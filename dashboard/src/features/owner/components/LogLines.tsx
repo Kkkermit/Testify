@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { EmptyState } from "@/components/primitives";
 import { contextSummary, type ErrorBlock, errorsIn, prettyJson } from "@/features/owner/logs.utils";
 import { cn } from "@/lib/cn";
-import { clockTime, dateAndTime } from "@/lib/datetime";
+import { numericDateTime } from "@/lib/datetime";
 
 const TONE: Record<string, string> = {
 	error: "text-destructive-text",
@@ -16,7 +16,6 @@ const TONE: Record<string, string> = {
 const PRE = "bg-muted rounded-field px-3 py-2 break-words whitespace-pre-wrap";
 const LABEL = "text-muted-foreground font-sans text-xs font-medium";
 
-/** `past` writes each line's date too, since a run that has ended may have spanned several days. */
 export function LogLines({ lines, past }: { lines: LogLine[]; past: boolean }): React.JSX.Element {
 	const { t } = useTranslation();
 	if (lines.length === 0) {
@@ -34,11 +33,11 @@ export function LogLines({ lines, past }: { lines: LogLine[]; past: boolean }): 
 			{lines.map((line, index) => (
 				<li key={`${line.at}-${String(index)}`}>
 					{Object.keys(line.context).length === 0 ? (
-						<Row line={line} past={past} />
+						<Row line={line} />
 					) : (
 						<details className="group">
 							<summary className="hover:bg-muted/60 rounded-field cursor-pointer list-none marker:content-none">
-								<Row line={line} past={past} expandable />
+								<Row line={line} expandable />
 							</summary>
 							<Detail context={line.context} />
 						</details>
@@ -49,10 +48,10 @@ export function LogLines({ lines, past }: { lines: LogLine[]; past: boolean }): 
 	);
 }
 
-function Row({ line, past, expandable = false }: { line: LogLine; past: boolean; expandable?: boolean }) {
+function Row({ line, expandable = false }: { line: LogLine; expandable?: boolean }) {
 	return (
 		<span className="flex flex-col gap-1 py-2 sm:flex-row sm:items-start sm:gap-3">
-			{/* The time and the level share a line on a phone, so the message gets the whole width under them. */}
+			{/* The date and the level share a line on a phone, so the message gets the whole width under them. */}
 			<span className="flex shrink-0 items-center gap-3">
 				<span className="text-muted-foreground flex items-center gap-1 tabular-nums">
 					<ChevronRight
@@ -60,7 +59,7 @@ function Row({ line, past, expandable = false }: { line: LogLine; past: boolean;
 						aria-hidden="true"
 						className={cn("transition-transform duration-150 group-open:rotate-90", !expandable && "invisible")}
 					/>
-					{past ? dateAndTime(line.at) : clockTime(line.at)}
+					{numericDateTime(line.at)}
 				</span>
 				<span className={cn("w-12 uppercase", TONE[line.level] ?? "text-muted-foreground")}>{line.level}</span>
 			</span>

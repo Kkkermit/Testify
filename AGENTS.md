@@ -3256,12 +3256,13 @@ and names a deleted channel rather than showing another. A form with several req
 still missing (`ticketMissing`), not only the first, so they can be filled in any order.
 
 **Nor does one format its own dates, numbers or units.** `lib/datetime.ts` holds `shortDate`, `dateAndTime`,
-`dayAndMonth`, `calendarDate`, `monthName`, `clockTime`, `since` and `formatUptime`, and `lib/intl.ts` holds `formatNumber`, `formatPercent` and `formatUnit`.
+`dayAndMonth`, `calendarDate`, `monthName`, `clockTime`, `numericDateTime`, `since` and `formatUptime`, and `lib/intl.ts` holds `formatNumber`, `formatPercent` and `formatUnit`.
 All of them write in the language the reader chose and never in the browser's own region: a bare
 `toLocaleString()` renders `7/30/2026` for one admin and `30/07/2026` for another, and the two are unreadable as
 each other. English is British (`formattingLocale` maps `en` to `en-GB`), so `30 Jul 2026` cannot be misread, and
 every other language gets its own month names, separators and unit symbols — `30. Juli 2026`, `7,2 ko`, `42 мс`.
-The month is always a word, which matters most on an audit trail. **A stored `YYYY-MM-DD` day goes through
+The month is always a word, which matters most on an audit trail, with one exception the owner asked for: each line
+in the owner console's logs is stamped `30/11/2026 14:03:07` (`numericDateTime`), day first in every language. **A stored `YYYY-MM-DD` day goes through
 `calendarDate` or `dayAndMonth`, never `shortDate`**: read as a time it is UTC midnight, which every reader west of
 UTC sees as the day before — the status page, traffic, insights and the privacy notice's date all did. Formatters are cached per locale, so switching
 language never reuses the old one. **No other file builds an `Intl` formatter or calls `toLocaleDateString`**, because
