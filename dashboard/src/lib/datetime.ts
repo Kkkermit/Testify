@@ -82,6 +82,15 @@ export function clockTime(iso: string): string {
 	return formatIso(iso, "time", TIME);
 }
 
+/** `30/11/2026 14:03:07`, day first in every language, which is how the owner console stamps a log line. */
+export function numericDateTime(iso: string): string {
+	const at = parseIso(iso);
+	if (at === null) return iso;
+
+	const two = (value: number): string => String(value).padStart(2, "0");
+	return `${two(at.getDate())}/${two(at.getMonth() + 1)}/${String(at.getFullYear())} ${clockTime(iso)}`;
+}
+
 export function since(iso: string, now = Date.now()): string {
 	const at = parseIso(iso);
 	if (at === null) return iso;
