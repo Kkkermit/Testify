@@ -133,6 +133,16 @@ describe("the logs tab", () => {
 		expect(await screen.findByText(/LOG_LEVEL=info/)).toBeInTheDocument();
 	});
 
+	/** A run can last for days, so a line from the run going now carries its date as well as its time. */
+	it("stamps every line with its date, day first, and its time", async () => {
+		renderTab("logs");
+		const line = (await screen.findByText("[READY] Logged in")).closest("li");
+
+		const at = new Date("2026-08-01T11:59:00.000Z");
+		const day = [at.getDate(), at.getMonth() + 1].map((part) => String(part).padStart(2, "0")).join("/");
+		expect(line).toHaveTextContent(new RegExp(`^${day}/2026 \\d{2}:\\d{2}:\\d{2}`));
+	});
+
 	it("says plainly that secrets were stripped before storage", async () => {
 		renderTab("logs");
 

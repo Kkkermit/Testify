@@ -1,5 +1,5 @@
 import { i18next } from "@/i18n";
-import { ahead, shortDate, since } from "@/lib/datetime";
+import { ahead, numericDateTime, shortDate, since } from "@/lib/datetime";
 
 const AT = "2026-07-30T18:04:09.000Z";
 
@@ -58,5 +58,25 @@ describe("ahead", () => {
 			"in 3 hours",
 			"in 2 days",
 		]);
+	});
+});
+
+describe("numericDateTime", () => {
+	// Built from the local clock, so the expectation holds in whatever time zone the suite runs.
+	const AT_LOCAL = new Date(2026, 10, 3, 9, 5, 7).toISOString();
+
+	/** The owner console's log lines are stamped dd/mm/yyyy, padded so every line's stamp lines up. */
+	it("writes the day first, then the month and the year, in every language", async () => {
+		expect(numericDateTime(AT_LOCAL)).toBe("03/11/2026 09:05:07");
+		await i18next.changeLanguage("ja");
+		try {
+			expect(numericDateTime(AT_LOCAL)).toMatch(/^03\/11\/2026 /);
+		} finally {
+			await i18next.changeLanguage("en");
+		}
+	});
+
+	it("hands back anything it cannot parse", () => {
+		expect(numericDateTime("nonsense")).toBe("nonsense");
 	});
 });
