@@ -1,6 +1,6 @@
 {
 	"name": "@testify/dashboard",
-	"version": "2.5.4",
+	"version": "2.5.5",
 	"private": true,
 	"description": "The web dashboard and public website the bot serves, built with Vite and React.",
 	"license": "MIT",
