@@ -1,14 +1,14 @@
-import { ChannelType, MessageFlags, StringSelectMenuOptionBuilder } from "discord.js";
+import { ChannelType, MessageFlags } from "discord.js";
 import { strings } from "@config/strings";
 import { customId, defineButton } from "@core/button";
 import { UserFacingError } from "@core/errors";
 import { getTicketByChannel, getTicketSetup } from "@database/repositories/ticketRepository";
-import { embed, select, selectRow, successEmbed } from "@lib/discord";
+import { embed, row, successEmbed, userSelect } from "@lib/discord";
 import {
 	claimTicketFor,
 	closeTicket,
 	lockTicket,
-	memberCandidates,
+	canJoinTicket,
 	openTicket,
 	TICKET_ID,
 	toggleTicketMember,
@@ -74,17 +74,13 @@ export default defineButton({
 
 			case "members": {
 				requireHandler();
-				const people = await memberCandidates(guild, ticket);
 				await interaction.reply({
 					embeds: [embed({ category: "tickets", description: strings.ticket.manageMenuTitle })],
 					components: [
-						selectRow(
-							select({
+						row(
+							userSelect({
 								id: customId(TICKET_ID, "toggle-member"),
 								placeholder: strings.ticket.manageMenuTitle,
-								options: people.map((person) =>
-									new StringSelectMenuOptionBuilder().setLabel(person.name).setValue(person.id),
-								),
 							}),
 						),
 					],
@@ -94,11 +90,14 @@ export default defineButton({
 			}
 
 			case "toggle-member": {
-				if (!interaction.isStringSelectMenu()) return;
+				if (!interaction.isUserSelectMenu()) return;
 				requireHandler();
 
 				const userId = interaction.values[0];
 				if (userId === undefined) return;
+				if (!canJoinTicket(ticket, interaction.users.get(userId), interaction.members.has(userId))) {
+					throw new UserFacingError(strings.ticket.cannotAdd);
+				}
 
 				const change = await toggleTicketMember(channel, ticket, userId);
 				await interaction.update({
