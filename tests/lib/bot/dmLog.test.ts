@@ -107,4 +107,13 @@ describe("the DM log's buttons", () => {
 			}),
 		);
 	});
+
+	/** A full-length reply was echoed whole after "Sent to", so the confirmation passed 2,000 and failed once it had sent. */
+	it("confirms a reply of the longest length the form allows within Discord's limit", async () => {
+		const submitted = pressed(OWNER, "a".repeat(2_000));
+		await run(submitted, "send");
+
+		const [confirmation] = submitted.reply.mock.calls[0] as unknown as [{ content: string }];
+		expect(confirmation.content.length).toBeLessThanOrEqual(2_000);
+	});
 });
