@@ -112,7 +112,7 @@ export function InsightsPage(): React.JSX.Element {
 							<HoursChart hours={results.hours} />
 						</Card>
 
-						<div className="grid items-start gap-4 lg:grid-cols-2">
+						<div className="grid items-start gap-4 lg:grid-cols-2 [&>*]:min-w-0">
 							<Card className="flex flex-col gap-3">
 								<h3 className={CARD_HEADING}>{t("insights.topChannels")}</h3>
 								<UsageBars
@@ -136,7 +136,7 @@ export function InsightsPage(): React.JSX.Element {
 												className="hover:text-accent flex items-center gap-2"
 											>
 												<Avatar name={member.name} url={member.avatarUrl} size={20} seed={member.userId} />
-												<span className="truncate">{member.name}</span>
+												<span className="min-w-0 truncate">{member.name}</span>
 											</Link>
 										),
 										count: member.messages,
@@ -152,7 +152,7 @@ export function InsightsPage(): React.JSX.Element {
 				<SectionHeading as="h2" id="insights-moves">
 					{t("insights.movesTitle")}
 				</SectionHeading>
-				<div className="grid items-start gap-4 lg:grid-cols-2">
+				<div className="grid items-start gap-4 lg:grid-cols-2 [&>*]:min-w-0">
 					<Card className="flex flex-col gap-3">
 						<h3 className={CARD_HEADING}>{t("insights.recentJoins")}</h3>
 						<MoveList guildId={guildId} moves={report.recentJoins} empty={t("insights.noJoins")} />
