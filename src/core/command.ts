@@ -78,6 +78,8 @@ export abstract class OptionReader {
 
 		const parsed = Number(raw);
 		if (!valid(parsed)) throw new UserFacingError(`\`${name}\` has to be a number.`);
+		// Discord takes nothing past 2^53 for either type, whatever the option's own bounds.
+		if (Math.abs(parsed) > Number.MAX_SAFE_INTEGER) throw new UserFacingError(`\`${name}\` is too large.`);
 
 		return this.withinDeclaration(name, parsed);
 	}
