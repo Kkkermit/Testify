@@ -241,6 +241,14 @@ describe("a channel a write names", () => {
 		passed(await asking(MANAGER, "PUT", "/levelling/ignores", { channelIds: [READ_ONLY], roleIds: [] }));
 	});
 
+	/** A hidden channel aimed at as a post is refused for posting too, so only a list shows the visibility check alone. */
+	it("must be visible even when it is a list", async () => {
+		expect(await asking(MANAGER, "PUT", "/levelling/ignores", { channelIds: [HIDDEN], roleIds: [] })).toMatchObject({
+			status: 403,
+			code: "channel_out_of_reach",
+		});
+	});
+
 	it("is not held to posting when it is a voice counter nobody posts in", async () => {
 		passed(await asking(MANAGER, "PATCH", "/settings/voice-stats", { memberChannelId: VOICE }));
 	});
