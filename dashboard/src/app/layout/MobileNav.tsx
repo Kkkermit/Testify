@@ -30,9 +30,16 @@ export function MobileNav({
 	const { t } = useTranslation();
 	const openerRef = useRef<HTMLButtonElement>(null);
 	const panelRef = useRef<HTMLDivElement>(null);
+	const wasOpen = useRef(false);
 
 	useEffect(() => {
-		if (!open) return;
+		// After the render that lifts `inert` from the header, or the button cannot take focus.
+		if (!open) {
+			if (wasOpen.current) openerRef.current?.focus();
+			wasOpen.current = false;
+			return;
+		}
+		wasOpen.current = true;
 
 		panelRef.current?.querySelector("a")?.focus();
 
@@ -53,12 +60,11 @@ export function MobileNav({
 
 	function close(): void {
 		onOpenChange(false);
-		openerRef.current?.focus();
 	}
 
 	return (
 		<>
-			<header className="border-border bg-sidebar flex items-center gap-3 border-b p-3 md:hidden">
+			<header inert={open} className="border-border bg-sidebar flex items-center gap-3 border-b p-3 md:hidden">
 				<button
 					ref={openerRef}
 					type="button"
