@@ -59,12 +59,14 @@ function within<T>(task: Promise<T>, ms: number, fallback: T): Promise<T> {
 	return Promise.race([task.catch(() => fallback), late]).finally(() => clearTimeout(timer));
 }
 
-/** The address this page is reached at, when the host has said; a path that will not parse leaves it out. */
+/** The address this page is reached at, when the host has said; set as a path, since `//host` resolves to another site. */
 function pageUrl(env: Env, path: string): string | null {
 	const base = siteUrl(env);
 	if (base === null) return null;
 	try {
-		return new URL(path, base).toString();
+		const url = new URL(base);
+		url.pathname = path;
+		return url.toString();
 	} catch {
 		return null;
 	}

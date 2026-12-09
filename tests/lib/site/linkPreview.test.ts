@@ -105,6 +105,22 @@ describe("readLinkPreview", () => {
 		expect(bannerURL).toHaveBeenCalledWith({ extension: "png", size: 1024, forceStatic: true });
 	});
 
+	/** `new URL("//evil.example", base)` is another site, so a link to this one unfurled with somebody else's address. */
+	it("keeps the card's address on this site, whatever the path a request carried", async () => {
+		const client = readyClient(BANNER);
+		const urls = await Promise.all(
+			["//evil.example/phish", "///evil.example", "/docs/a b"].map(
+				async (path) => (await readLinkPreview(client, ENV, path)).url,
+			),
+		);
+
+		expect(urls).toEqual([
+			"https://bot.example//evil.example/phish",
+			"https://bot.example///evil.example",
+			"https://bot.example/docs/a%20b",
+		]);
+	});
+
 	it("falls back to the bot's picture beside the text when it has no banner", async () => {
 		expect(await readLinkPreview(readyClient(null), ENV, "/")).toMatchObject({ imageUrl: PICTURE, wide: false });
 	});
