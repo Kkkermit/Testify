@@ -44,8 +44,12 @@ function channel(id: string, type: ChannelType): unknown {
 	return {
 		id,
 		type,
+		name: `channel-${id.slice(-1)}`,
 		isTextBased: () => true,
 		isVoiceBased: () => type === ChannelType.GuildVoice,
+		// discord.js reads both straight off the object, and a voice channel's chat has `send` like any other.
+		isSendable: () => true,
+		send: jest.fn(() => Promise.resolve({ url: `https://discord.com/channels/${GUILD}/${id}/1` })),
 	};
 }
 
@@ -62,6 +66,7 @@ function member(id: string, flags: bigint[], highest: number): unknown {
 		permissions: { has: (wanted: bigint | bigint[]) => [wanted].flat().every((flag) => flags.includes(flag)) },
 		permissionsIn: (target: { id: string }) => permissionsIn(target.id),
 		roles: { highest: { position: highest } },
+		displayAvatarURL: () => `https://cdn.discordapp.com/avatars/${id}/a.png`,
 	};
 }
 
@@ -241,8 +246,22 @@ describe("a channel a write names", () => {
 		passed(await asking(MANAGER, "PUT", "/levelling/ignores", { channelIds: [READ_ONLY], roleIds: [] }));
 	});
 
-	it("is not held to posting when it is a voice counter nobody posts in", async () => {
+	it("is not held to posting when it is a voice counter or a lobby nobody posts in", async () => {
 		passed(await asking(MANAGER, "PATCH", "/settings/voice-stats", { memberChannelId: VOICE }));
+		passed(await asking(MANAGER, "PATCH", "/temp-voice", { lobbyChannelId: VOICE }));
+	});
+
+	/** A voice channel's chat takes messages too, and every voice channel was waved past the posting check. */
+	it("must be one its person can post in when the bot will post in a voice channel's chat", async () => {
+		const answers = await Promise.all([
+			asking(MANAGER, "POST", "/announcements", { channelId: VOICE, style: "text", message: "Hello" }),
+			asking(MANAGER, "PATCH", "/welcome", { channelId: VOICE }),
+		]);
+
+		expect(answers.map((answer) => [answer.status, answer.code])).toEqual([
+			[403, "channel_out_of_reach"],
+			[403, "channel_out_of_reach"],
+		]);
 	});
 
 	it("is accepted when it is in reach", async () => {
