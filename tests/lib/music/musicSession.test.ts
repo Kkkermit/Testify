@@ -190,6 +190,25 @@ describe("skipping", () => {
 	});
 });
 
+describe("skipping a track still opening", () => {
+	/** The panel said "Skipped" while the player was idle waiting on yt-dlp, and then the same track started. */
+	it("never starts it, and opens the next one instead", async () => {
+		const { describeTrack, openStream } = jest.requireMock("@lib/music/musicSource.util");
+		const { session } = sessionWith(["a", "b"]);
+		let release: (value: unknown) => void = () => undefined;
+		describeTrack.mockImplementationOnce(() => new Promise((resolve) => (release = resolve)));
+
+		const opening = session.play(0);
+		session.skip();
+		release(DESCRIBED);
+		await opening;
+		await new Promise((resolve) => setImmediate(resolve));
+
+		expect(session.queue.index).toBe(1);
+		expect((openStream as jest.Mock).mock.calls.map((call) => call[0] as string)).toEqual(["https://youtu.be/b"]);
+	});
+});
+
 describe("stopping", () => {
 	it("ends the queue rather than advancing", async () => {
 		const { session, events } = sessionWith(["a", "b", "c"]);

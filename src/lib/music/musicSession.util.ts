@@ -445,6 +445,15 @@ export class MusicSession {
 
 	skip(): void {
 		this.#skipped = true;
+
+		// While a track opens the player is already idle, so stopping it would let that track start anyway.
+		if (this.#reopening && this.#player.state.status === AudioPlayerStatus.Idle) {
+			this.#generation += 1;
+			this.#reopening = false;
+			void this.#onIdle();
+			return;
+		}
+
 		this.#player.stop(true);
 	}
 
