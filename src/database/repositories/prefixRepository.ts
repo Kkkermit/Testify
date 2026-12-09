@@ -9,7 +9,7 @@ interface PrefixConfig {
 	isEnabled: boolean;
 }
 
-/** Prefixes are read on every single message, so they are cached. */
+/** Read on every message, so cached; a write forgets rather than sets, as two saves can answer out of order. */
 const cache = new ReadCache<PrefixConfig>();
 
 export async function getPrefixConfig(guildId: string): Promise<PrefixConfig> {
@@ -31,18 +31,23 @@ export async function getPrefix(guildId: string): Promise<string> {
 /** The default is stored as nothing, so a server that is on it moves when the host changes it. */
 export async function setPrefix(guildId: string, prefix: string): Promise<string> {
 	const update = prefix === instanceConfig().defaultPrefix ? { $unset: { prefix: 1 } } : { $set: { prefix } };
-	const record = await GuildPrefix.findOneAndUpdate({ guildId }, update, UPSERT).lean<PrefixSettings>().exec();
-
-	cache.set(guildId, { prefix, isEnabled: record?.isEnabled ?? true });
+	try {
+		await GuildPrefix.findOneAndUpdate({ guildId }, update, UPSERT).lean<PrefixSettings>().exec();
+	} finally {
+		cache.forget(guildId);
+	}
 	return prefix;
 }
 
 export async function setPrefixEnabled(guildId: string, isEnabled: boolean): Promise<PrefixConfig> {
-	const record = await GuildPrefix.findOneAndUpdate({ guildId }, { $set: { isEnabled } }, UPSERT)
-		.lean<PrefixSettings>()
-		.exec();
-
-	return cache.set(guildId, { prefix: record?.prefix ?? instanceConfig().defaultPrefix, isEnabled });
+	try {
+		const record = await GuildPrefix.findOneAndUpdate({ guildId }, { $set: { isEnabled } }, UPSERT)
+			.lean<PrefixSettings>()
+			.exec();
+		return { prefix: record?.prefix ?? instanceConfig().defaultPrefix, isEnabled };
+	} finally {
+		cache.forget(guildId);
+	}
 }
 
 /** Used by the tests. */
