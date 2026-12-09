@@ -1,4 +1,4 @@
-import { type Types } from "mongoose";
+import { isValidObjectId, type Types } from "mongoose";
 import {
 	TempChannel,
 	type TempChannelRecord,
@@ -60,10 +60,14 @@ export async function forgetTempChannel(guildId: string, channelId: string): Pro
 	return result.deletedCount > 0;
 }
 
-/** Every made channel the bot knows of, in every server, for the sweep that tidies up after a restart. */
-export async function listTempChannels(limit: number): Promise<StoredTempChannel[]> {
-	const rows = await TempChannel.find().sort({ createdAt: 1 }).limit(limit).lean<Lean[]>().exec();
-	return rows.map(toChannel);
+/** Made channels in every server, oldest first and a batch at a time after `after`, for the sweep after a restart. */
+export async function listTempChannels(
+	limit: number,
+	after: string | null = null,
+): Promise<(StoredTempChannel & { id: string })[]> {
+	const filter = after !== null && isValidObjectId(after) ? { _id: { $gt: after } } : {};
+	const rows = await TempChannel.find(filter).sort({ _id: 1 }).limit(limit).lean<Lean[]>().exec();
+	return rows.map((row) => ({ ...toChannel(row), id: row._id.toString() }));
 }
 
 export async function countTempChannels(guildId: string): Promise<number> {
