@@ -45,6 +45,11 @@ describe("sanitiseInput", () => {
 		expect(out).not.toContain("<script");
 	});
 
+	/** Three passes ended on the third decode, so a tag encoded three times deep came back as live markup. */
+	it("does not revive a tag however deep it was encoded", () => {
+		expect(sanitiseInput("&amp;amp;amp;lt;b&amp;amp;amp;gt;bold")).toBe("bold");
+	});
+
 	it("survives a value that is only markup", () => {
 		expect(sanitiseInput("<div><span></span></div>")).toBe("");
 	});
