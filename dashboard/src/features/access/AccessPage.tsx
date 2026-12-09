@@ -19,7 +19,7 @@ import {
 	Skeleton,
 	Summary,
 } from "@/components/primitives";
-import { refusalKey } from "@/features/access/access.utils";
+import { accessUndoKey, refusalKey } from "@/features/access/access.utils";
 import { AreaPicker } from "@/features/access/components/AreaPicker";
 import { useAccessList, useGrantAccess } from "@/features/access/useAccess";
 import { NeedsPermission } from "@/features/guild-overview/components/NeedsPermission";
@@ -41,7 +41,7 @@ export function AccessPage(): React.JSX.Element {
 	const [typed, setTyped] = useState("");
 	const [areas, setAreas] = useState<AccessArea[]>([]);
 	const undo = useUndo();
-	const people = list.data?.people.filter((person) => !undo.isHidden(`access:${person.userId}`));
+	const people = list.data?.people.filter((person) => !undo.isHidden(accessUndoKey(guildId, person.userId)));
 
 	usePageTitle(t("access.title"), overview.data?.name);
 

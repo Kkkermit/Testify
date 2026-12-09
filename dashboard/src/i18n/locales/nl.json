@@ -314,6 +314,7 @@
 		"scheduled": "het geplande bericht in {{channel}}",
 		"reminder": "de herinnering ‘{{text}}’",
 		"profile": "je profiel",
+		"access": "de toegang van {{name}} tot het dashboard",
 		"logsNow": "de logs van de huidige run",
 		"logsPast": "de logs van de run van {{time}}"
 	},
@@ -3532,7 +3533,6 @@
 		"removeTitle": "Toegang afnemen",
 		"removeBody": "{{name}} ziet deze server dan niet meer op het dashboard. Wat die heeft gewijzigd, blijft in het overzicht.",
 		"remove": "Toegang afnemen",
-		"removed": "Toegang van {{name}} afgenomen",
 		"serverGroup": "Server"
 	}
 }
