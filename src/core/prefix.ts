@@ -145,7 +145,10 @@ class PrefixOptions extends OptionReader implements CommandInputOptions {
 		let declared: CommandOption[];
 		let subcommand: string | null = null;
 
-		if (subcommands.length > 0) {
+		// A command's own `run` is what its name alone reaches, since a slash command can never arrive without a subcommand.
+		const bare = remaining.length === 0 && this.command.run !== undefined;
+
+		if (subcommands.length > 0 && !bare) {
 			const wanted = remaining[0]?.toLowerCase() ?? "";
 			const chosen = subcommands.find((candidate) => candidate.name === wanted);
 
