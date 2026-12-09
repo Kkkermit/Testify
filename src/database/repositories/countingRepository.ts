@@ -35,8 +35,11 @@ export async function advanceCount(
 		.exec();
 }
 
-export async function resetCount(guildId: string): Promise<void> {
-	await Counting.updateOne({ guildId }, { $set: { count: 0, lastUserId: null } }).exec();
+/** Given `from`, only resets a count still there, so a number judged against an old count cannot undo a new one. */
+export async function resetCount(guildId: string, from?: number): Promise<boolean> {
+	const filter = from === undefined ? { guildId } : { guildId, count: from };
+	const result = await Counting.updateOne(filter, { $set: { count: 0, lastUserId: null } }).exec();
+	return result.matchedCount > 0;
 }
 
 export async function purgeCounting(guildId: string): Promise<void> {
