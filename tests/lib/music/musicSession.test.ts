@@ -368,6 +368,24 @@ describe("a queue where nothing can be opened", () => {
 		expect(events.at(-1)?.kind).toBe("queue-ended");
 	});
 
+	/** A track that opens and then always breaks was replayed for ever under a loop, downloading it again each time. */
+	it("ends a looped queue whose every track breaks after it opens", async () => {
+		const ends: string[] = [];
+		for (const loop of ["queue", "track"] as const) {
+			const { session, events } = sessionWith(["a", "b"]);
+			session.queue = { ...session.queue, loop };
+			await session.play(0);
+
+			resource.playbackDuration = 20_000;
+			for (let idle = 0; idle < 60 && session.active; idle++) await player.goIdle();
+
+			ends.push(`${loop}: ${events.at(-1)?.kind ?? "nothing"}`);
+			session.destroy();
+		}
+
+		expect(ends).toEqual(["queue: queue-ended", "track: queue-ended"]);
+	});
+
 	it("steps past a track yt-dlp could not describe at all", async () => {
 		const { describeTrack } = jest.requireMock("@lib/music/musicSource.util");
 		describeTrack.mockRejectedValueOnce(new Error("yt-dlp exited 1"));
