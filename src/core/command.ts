@@ -35,6 +35,8 @@ import { type TestifyClient } from "@core/client";
 import { UserFacingError } from "@core/errors";
 
 export interface CommandInput {
+	/** The interaction's id, or the id of the message that ran a prefix command. */
+	readonly id?: string;
 	readonly user: User;
 	readonly member: GuildMember | APIInteractionGuildMember | null;
 	/** What the member may do in the channel it ran in, channel overrides included; a slash command has Discord's own. */

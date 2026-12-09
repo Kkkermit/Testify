@@ -305,6 +305,7 @@ class PrefixOptions extends OptionReader implements CommandInputOptions {
 
 /** A message pretending to be a slash interaction, closely enough that a command cannot tell. */
 export class PrefixInteraction implements CommandInput {
+	readonly id: string;
 	readonly options: PrefixOptions;
 	readonly user: User;
 	readonly member: GuildMember | null;
@@ -326,6 +327,7 @@ export class PrefixInteraction implements CommandInput {
 		command: Command,
 		args: string[],
 	) {
+		this.id = message.id;
 		this.options = new PrefixOptions(message, command, args);
 		this.user = message.author;
 		this.member = message.member;
@@ -357,7 +359,7 @@ export class PrefixInteraction implements CommandInput {
 
 	/** A follow-up is a second message, so it never edits the first. */
 	async followUp(options: InteractionReplyOptions | string): Promise<Message> {
-		const sent = await this.message.reply(this.tidied(withoutInteractionFlags(options)));
+		const sent = await this.message.reply(this.tidied(asReply(options)));
 		this.deleteLater(sent);
 		return sent;
 	}
@@ -377,7 +379,7 @@ export class PrefixInteraction implements CommandInput {
 
 	/** The first answer replies to the message and later ones edit that reply, as a slash command does. */
 	private async send(options: InteractionReplyOptions | InteractionEditReplyOptions | string): Promise<Message> {
-		const payload = this.tidied(withoutInteractionFlags(options));
+		const payload = this.tidied(asReply(options));
 		const first = this.sent === null;
 
 		this.sent = this.sent === null ? await this.message.reply(payload) : await this.sent.edit(payload);
@@ -419,4 +421,9 @@ function withoutInteractionFlags(options: InteractionReplyOptions | InteractionE
 
 	const kept = new MessageFlagsBitField(flags as MessageFlagsResolvable).remove(MessageFlags.Ephemeral).bitfield;
 	return (kept === 0 ? rest : { ...rest, flags: kept }) as never;
+}
+
+/** A message deleted before the answer, by its author or by the command itself, still gets one, as a plain message. */
+function asReply(options: InteractionReplyOptions | InteractionEditReplyOptions | string): never {
+	return { ...(withoutInteractionFlags(options) as object), failIfNotExists: false } as never;
 }

@@ -246,7 +246,7 @@ describe("replying to a message", () => {
 
 		await input.reply({ content: "Only for you.", flags: 64 });
 
-		expect(message.reply).toHaveBeenCalledWith({ content: "Only for you." });
+		expect(message.reply).toHaveBeenCalledWith({ content: "Only for you.", failIfNotExists: false });
 	});
 
 	/** Stripping every flag took the V2 one too, so Discord refused every panel run with the prefix. */
@@ -256,7 +256,7 @@ describe("replying to a message", () => {
 
 		await input.reply({ components: [], flags: 64 | 32_768 });
 
-		expect(message.reply).toHaveBeenCalledWith({ components: [], flags: 32_768 });
+		expect(message.reply).toHaveBeenCalledWith({ components: [], flags: 32_768, failIfNotExists: false });
 	});
 
 	/** A message cannot be private, so a private command run with the prefix cleans up after itself. */
