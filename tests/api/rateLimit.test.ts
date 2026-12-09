@@ -84,10 +84,19 @@ describe("callerKeys", () => {
 	/** A session identifies a person where an address identifies a household, so it narrows the bucket. */
 	it("adds the session as a second, tighter key, under either name", async () => {
 		const plain = await contextFor({ cookie: "dash_session=abc123" });
-		const prefixed = await contextFor({ cookie: "__Host-dash_session=def456" });
+		const prefixed = await contextFor({ cookie: "__Host-dash_session=abc123" });
+		const other = await contextFor({ cookie: "dash_session=def456" });
 
-		expect(callerKeys(plain, false)).toContain("s:abc123");
-		expect(callerKeys(prefixed, false)).toContain("s:def456");
+		expect(callerKeys(plain, false)).toHaveLength(2);
+		expect(callerKeys(prefixed, false)).toEqual(callerKeys(plain, false));
+		expect(callerKeys(other, false)[1]).not.toBe(callerKeys(plain, false)[1]);
+	});
+
+	/** Every limiter keeps ten thousand keys, so a cookie kept whole let a few addresses hold gigabytes in them. */
+	it("keeps the session's key short however long the cookie is", async () => {
+		const context = await contextFor({ cookie: `dash_session=${"x".repeat(12_000)}` });
+
+		expect(callerKeys(context, false).map((key) => key.length <= 64)).toEqual([true, true]);
 	});
 
 	it("counts only the address for anyone not signed in, which is who a sign-in flood is", async () => {

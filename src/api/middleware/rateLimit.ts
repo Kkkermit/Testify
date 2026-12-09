@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { getConnInfo } from "@hono/node-server/conninfo";
 import { type Context } from "hono";
 import { createMiddleware } from "hono/factory";
@@ -66,13 +67,13 @@ export class RateLimiter {
 
 /**
  * Every key a request is counted against. The address is always one, because the session cookie is attacker-controlled
- * and can only narrow the bucket.
+ * and can only narrow the bucket; it is kept as a digest, since a cookie can be kilobytes long.
  */
 export function callerKeys(context: Context, trustProxy: boolean): string[] {
 	const keys = [`i:${clientAddress(context, trustProxy)}`];
 	const session = readAnyCookie(context, SESSION_COOKIE);
 
-	if (session !== null && session !== "") keys.push(`s:${session}`);
+	if (session !== null && session !== "") keys.push(`s:${createHash("sha256").update(session).digest("base64url")}`);
 
 	return keys;
 }
