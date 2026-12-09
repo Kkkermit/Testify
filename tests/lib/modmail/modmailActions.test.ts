@@ -1,4 +1,4 @@
-import { ChannelType, PermissionsBitField } from "discord.js";
+import { ChannelType, DiscordAPIError, PermissionsBitField, RESTJSONErrorCodes } from "discord.js";
 import {
 	claimConversation,
 	closeConversation,
@@ -209,6 +209,38 @@ describe("relaying", () => {
 			expect(closeConversation).toHaveBeenCalledWith(GUILD, conversation().id, null);
 			expect(thread.send).not.toHaveBeenCalled();
 			expect(dm.reply).toHaveBeenCalledWith(expect.objectContaining({ content: expect.stringContaining("closed") }));
+		}
+	});
+
+	/** Any failure to fetch the thread closed the conversation and told the member staff had closed it. */
+	it("keeps the conversation open while its thread is being made or cannot be fetched for a moment", async () => {
+		const unknownChannel = new DiscordAPIError(
+			{ message: "Unknown Channel", code: RESTJSONErrorCodes.UnknownChannel },
+			RESTJSONErrorCodes.UnknownChannel,
+			404,
+			"GET",
+			"u",
+			{},
+		);
+		const cases: [StoredConversation, Error | null, boolean][] = [
+			[conversation({ threadId: null }), null, false],
+			[conversation(), new Error("Service Unavailable"), false],
+			[conversation(), unknownChannel, true],
+		];
+
+		for (const [open, refusal, closes] of cases) {
+			jest.clearAllMocks();
+			const { client, guild } = world();
+			if (refusal !== null) (guild as { channels: { fetch: jest.Mock } }).channels.fetch.mockRejectedValue(refusal);
+			const dm = message("Still there?");
+
+			await relayFromMember(client, open, dm as never);
+
+			expect([open.threadId, refusal?.message, jest.mocked(closeConversation).mock.calls.length > 0]).toEqual([
+				open.threadId,
+				refusal?.message,
+				closes,
+			]);
 		}
 	});
 });
