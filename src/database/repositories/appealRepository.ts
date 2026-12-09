@@ -115,7 +115,7 @@ export async function decideAppeal(
 				expiresAt: new Date(decision.at.getTime() + APPEAL_LIMITS.keepDays * DAY_MS),
 			},
 		},
-		{ new: true },
+		{ returnDocument: "after" },
 	)
 		.lean<Lean>()
 		.exec();

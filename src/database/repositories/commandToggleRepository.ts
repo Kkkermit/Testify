@@ -30,7 +30,7 @@ export async function setDisabled(scope: string, disabled: string[], updatedBy: 
 	await CommandToggleConfig.findOneAndUpdate(
 		{ guildId: scope },
 		{ $set: { disabled: unique, updatedBy } },
-		{ upsert: true, new: true, lean: true, setDefaultsOnInsert: true },
+		{ upsert: true, returnDocument: "after", lean: true, setDefaultsOnInsert: true },
 	).exec();
 
 	return cache.set(scope, unique);

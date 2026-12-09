@@ -1,6 +1,11 @@
 import { FixedStats, type FixedStatsMessage } from "@database/models/botStats.schema";
 
-const UPSERT = { upsert: true as const, new: true as const, lean: true as const, setDefaultsOnInsert: true as const };
+const UPSERT = {
+	upsert: true as const,
+	returnDocument: "after" as const,
+	lean: true as const,
+	setDefaultsOnInsert: true as const,
+};
 
 export async function getFixedStats(guildId: string): Promise<FixedStatsMessage | null> {
 	return FixedStats.findOne({ guildId }).lean<FixedStatsMessage>().exec();

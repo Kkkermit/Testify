@@ -33,7 +33,7 @@ export async function saveTempVoiceSettings(
 	return TempVoiceSettingsConfig.findOneAndUpdate(
 		{ guildId },
 		{ $set: { ...changes, updatedBy } },
-		{ upsert: true, new: true, setDefaultsOnInsert: true },
+		{ upsert: true, returnDocument: "after", setDefaultsOnInsert: true },
 	)
 		.select(SETTINGS_FIELDS)
 		.lean<StoredTempVoiceSettings>()

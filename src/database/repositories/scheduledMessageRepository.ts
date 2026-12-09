@@ -59,7 +59,7 @@ export async function updateSchedule(
 	const row = await ScheduledPost.findOneAndUpdate(
 		filter,
 		{ $set: { ...fields, claimedUntil: null, updatedBy } },
-		{ new: true },
+		{ returnDocument: "after" },
 	)
 		.lean<Lean>()
 		.exec();
@@ -77,7 +77,7 @@ export async function claimDueSchedule(now: Date, leaseMs: number): Promise<Stor
 	const row = await ScheduledPost.findOneAndUpdate(
 		{ nextAt: { $lte: now }, $or: [{ claimedUntil: null }, { claimedUntil: { $lte: now } }] },
 		{ $set: { claimedUntil: new Date(now.getTime() + leaseMs) } },
-		{ new: true, sort: { nextAt: 1 } },
+		{ returnDocument: "after", sort: { nextAt: 1 } },
 	)
 		.lean<Lean>()
 		.exec();

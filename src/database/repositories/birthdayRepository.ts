@@ -24,7 +24,7 @@ export async function saveBirthdaySettings(
 	return BirthdaySettingsConfig.findOneAndUpdate(
 		{ guildId },
 		{ $set: { ...changes, updatedBy } },
-		{ upsert: true, new: true, setDefaultsOnInsert: true },
+		{ upsert: true, returnDocument: "after", setDefaultsOnInsert: true },
 	)
 		.select(SETTINGS)
 		.lean<StoredBirthdaySettings>()
@@ -42,7 +42,7 @@ export async function shareBirthday(
 	return SharedBirthday.findOneAndUpdate(
 		{ guildId, userId },
 		{ $set: { username, day, month } },
-		{ upsert: true, new: true, setDefaultsOnInsert: true },
+		{ upsert: true, returnDocument: "after", setDefaultsOnInsert: true },
 	)
 		.select(BIRTHDAY)
 		.lean<StoredBirthday>()

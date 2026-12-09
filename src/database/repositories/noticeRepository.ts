@@ -76,7 +76,7 @@ export async function updateNotice(id: string, change: NoticePatch): Promise<Not
 	if (notifyAgain === true) set.publishedAt = new Date();
 
 	try {
-		const row = await BotNotice.findByIdAndUpdate(id, { $set: set }, { new: true }).lean<Row>().exec();
+		const row = await BotNotice.findByIdAndUpdate(id, { $set: set }, { returnDocument: "after" }).lean<Row>().exec();
 		return row === null ? null : toNotice(row);
 	} finally {
 		cache.forget(EVERY_NOTICE);

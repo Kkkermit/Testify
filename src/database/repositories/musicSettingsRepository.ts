@@ -26,7 +26,7 @@ export async function saveMusicSettings(
 		await MusicSettingsConfig.findOneAndUpdate(
 			{ guildId },
 			{ $set: { ...changes, updatedBy } },
-			{ upsert: true, new: true, lean: true, setDefaultsOnInsert: true },
+			{ upsert: true, returnDocument: "after", lean: true, setDefaultsOnInsert: true },
 		).exec();
 	} finally {
 		cache.forget(guildId);

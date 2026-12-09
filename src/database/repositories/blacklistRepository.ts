@@ -14,7 +14,7 @@ export async function addToBlacklist(userId: string, reason: string): Promise<Bl
 		return (await Blacklist.findOneAndUpdate(
 			{ userId },
 			{ $set: { reason }, $setOnInsert: { userId } },
-			{ upsert: true, new: true, lean: true, setDefaultsOnInsert: true },
+			{ upsert: true, returnDocument: "after", lean: true, setDefaultsOnInsert: true },
 		).exec()) as BlacklistEntry;
 	} finally {
 		cache.forget(userId);

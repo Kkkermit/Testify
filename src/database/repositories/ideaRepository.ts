@@ -42,7 +42,7 @@ export async function saveIdeaSettings(
 	const row = await IdeaSettingsConfig.findOneAndUpdate(
 		{ guildId },
 		{ $set: { ...changes, updatedBy } },
-		{ upsert: true, new: true, setDefaultsOnInsert: true },
+		{ upsert: true, returnDocument: "after", setDefaultsOnInsert: true },
 	)
 		.select("enabled channelId")
 		.lean<StoredIdeaSettings>()
@@ -56,7 +56,7 @@ export async function takeIdeaNumber(guildId: string): Promise<number> {
 	const row = await IdeaSettingsConfig.findOneAndUpdate(
 		{ guildId },
 		{ $inc: { nextNumber: 1 } },
-		{ upsert: true, new: true, setDefaultsOnInsert: true },
+		{ upsert: true, returnDocument: "after", setDefaultsOnInsert: true },
 	)
 		.select("nextNumber")
 		.lean<{ nextNumber: number }>()
@@ -111,7 +111,7 @@ export async function voteOnIdea(
 	const withdrawn = await Idea.findOneAndUpdate(
 		{ ...filter, status: "open", [mine]: userId },
 		{ $pull: { [mine]: userId } },
-		{ new: true },
+		{ returnDocument: "after" },
 	)
 		.lean<Lean>()
 		.exec();
@@ -120,7 +120,7 @@ export async function voteOnIdea(
 	const cast = await Idea.findOneAndUpdate(
 		{ ...filter, status: "open" },
 		{ $addToSet: { [mine]: userId }, $pull: { [theirs]: userId } },
-		{ new: true },
+		{ returnDocument: "after" },
 	)
 		.lean<Lean>()
 		.exec();
@@ -147,7 +147,7 @@ export async function decideIdea(
 				decidedAt: reopened ? null : decision.at,
 			},
 		},
-		{ new: true },
+		{ returnDocument: "after" },
 	)
 		.lean<Lean>()
 		.exec();
