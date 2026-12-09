@@ -43,6 +43,13 @@ export function sameChannelAs(session: MusicSession, member: GuildMember): void 
 	}
 }
 
+/** Refuses a request that would pull the player out of the channel it is playing to; an idle player may move. */
+function refuseOtherChannel(session: MusicSession, channel: VoiceBasedChannel): void {
+	if (session.active && session.channelId !== null && session.channelId !== channel.id) {
+		throw new UserFacingError("I am already playing in another voice channel. Join that one to add to the queue.");
+	}
+}
+
 /** What somebody typed as a song, refused before anything slow happens so the refusal can be the first reply. */
 export function requestedQuery(raw: string): Query {
 	const query = resolveQuery(raw);
@@ -132,6 +139,7 @@ export async function queueRequest(request: TrackRequest): Promise<{ session: Mu
 	const sources = await readMusicSources();
 	const query = withinSources(request.query, sources);
 	const session = openSession(request.guild, request.client);
+	refuseOtherChannel(session, request.channel);
 	const { found, fellBack } = await findTracks(request, query, sources);
 
 	if (found.length === 0) throw new UserFacingError("Nothing turned up for that.");
@@ -139,6 +147,7 @@ export async function queueRequest(request: TrackRequest): Promise<{ session: Mu
 	const tracks = query.kind === "search" ? found.slice(0, 1) : found;
 
 	// Joined first, so whether the player is idle is read in the same turn as the track that starts it.
+	refuseOtherChannel(session, request.channel);
 	await session.connect(request.channel);
 	const added = addTracks(session.queue, tracks, { next: request.next, idle: !session.active });
 

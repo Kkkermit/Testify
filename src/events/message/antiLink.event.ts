@@ -8,7 +8,8 @@ import { containsLink, issueWarning } from "@lib/moderation";
 
 export default defineMessageHandler({
 	name: "antiLink",
-	order: 25,
+	// Ahead of the prefix commands, which stop the chain, so a command cannot carry a link past the filter.
+	order: 9,
 	async run(message, client) {
 		if (!message.guild || !message.member) return;
 		if (!containsLink(message.content)) return;

@@ -88,6 +88,17 @@ describe("timeouts", () => {
 		expect(member.user.send).not.toHaveBeenCalled();
 	});
 
+	/** Discord leaves a timeout that ran out in the past rather than clearing it, so it read as still running. */
+	it("refuses to lift a timeout that has already run out, before telling anybody", async () => {
+		const { member, guild } = world();
+		member.communicationDisabledUntilTimestamp = Date.now() - 60_000;
+
+		await expect(removeTimeout(guild as never, member as never, MOD, "Served its time")).rejects.toThrow(
+			/not currently timed out/,
+		);
+		expect([member.timeout.mock.calls.length, member.user.send.mock.calls.length]).toEqual([0, 0]);
+	});
+
 	it("tells the member their timeout was lifted in words that read as news, not as something done to them", async () => {
 		const { member, guild } = world();
 		member.communicationDisabledUntilTimestamp = Date.now() + 60_000;

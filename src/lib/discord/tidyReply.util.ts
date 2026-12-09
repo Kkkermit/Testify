@@ -27,6 +27,7 @@ export async function replyTemporarily(
 ): Promise<void> {
 	const sent = await message.reply({
 		embeds: [content.setFooter({ text: cleanupFooter(afterMs) })],
+		failIfNotExists: false,
 		...(quiet ? { allowedMentions: { parse: [], repliedUser: false } } : {}),
 	});
 

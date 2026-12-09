@@ -63,10 +63,10 @@ export function shuffleUpcoming(state: QueueState, random: () => number = Math.r
 	return { ...state, tracks: [...played, ...upcoming] };
 }
 
-/** Where the queue goes when the current track is genuinely over, or `null` when there is nowhere left. */
-function nextIndex(state: QueueState): number | null {
+/** Where the queue goes next, or `null` when nowhere is left; a track left early is never repeated. */
+function nextIndex(state: QueueState, leftEarly: boolean): number | null {
 	if (state.tracks.length === 0) return null;
-	if (state.loop === "track" && state.index >= 0) return state.index;
+	if (state.loop === "track" && state.index >= 0 && !leftEarly) return state.index;
 
 	const following = state.index + 1;
 	if (following < state.tracks.length) return following;
@@ -111,11 +111,10 @@ export function decideOnIdle(input: {
 
 	if (stopping) return { action: "stop", reason: "requested" };
 
-	if (!skipped && endedEarly(playedMs, expectedMs) && attempts < attemptsAllowed) {
-		return { action: "retry", attempt: attempts + 1 };
-	}
+	const brokeEarly = !skipped && endedEarly(playedMs, expectedMs);
+	if (brokeEarly && attempts < attemptsAllowed) return { action: "retry", attempt: attempts + 1 };
 
-	const following = nextIndex(state);
+	const following = nextIndex(state, skipped || brokeEarly);
 
 	return following === null ? { action: "stop", reason: "empty" } : { action: "play", index: following };
 }

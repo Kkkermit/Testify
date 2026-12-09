@@ -35,6 +35,8 @@ export default defineCommand({
 
 		const fetched = await channel.messages.fetch({ limit: LIMITS.bulkDeleteMax });
 		const candidates = [...fetched.values()]
+			// A prefix run's own message is not one of the messages asked for.
+			.filter((message) => message.id !== interaction.id)
 			.filter((message) => (target ? message.author.id === target.id : true))
 			.filter((message) => !message.pinned)
 			.slice(0, amount);

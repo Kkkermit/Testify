@@ -33,6 +33,7 @@ function fakeSession(queue: QueueState, active: boolean) {
 	return {
 		queue,
 		active,
+		channelId: null as string | null,
 		connect: jest.fn(() => Promise.resolve()),
 		play: jest.fn(() => Promise.resolve()),
 	};
@@ -99,6 +100,26 @@ describe("queueRequest", () => {
 
 		expect(session.play).toHaveBeenCalledTimes(1);
 		expect([(await first).note, second.note]).toEqual(["Added **first** to the queue.", "Playing **second**."]);
+	});
+
+	/** `/play` from another voice channel moved the bot out of the channel it was playing to. */
+	it("refuses a request from another channel while the player is busy, and moves an idle one", async () => {
+		const busy = { ...fakeSession({ tracks: [track("current")], index: 0, loop: "off" }, true), channelId: "voice-2" };
+		sessionFor.mockReturnValue(busy);
+		findSession.mockReturnValue(busy);
+
+		await expect(queueRequest(request())).rejects.toThrow(UserFacingError);
+		expect([resolveTracks.mock.calls.length, busy.connect.mock.calls.length]).toEqual([0, 0]);
+
+		const idle = {
+			...fakeSession(finished({ tracks: [track("done")], index: 0, loop: "off" }), false),
+			channelId: "voice-2",
+		};
+		sessionFor.mockReturnValue(idle);
+		findSession.mockReturnValue(idle);
+
+		await queueRequest(request());
+		expect(idle.connect).toHaveBeenCalledWith({ id: "voice-1" });
 	});
 
 	/** Only the first result is played, so the search asks YouTube for one rather than eight. */

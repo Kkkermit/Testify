@@ -121,6 +121,8 @@ export class MusicSession {
 	#stopping = false;
 	#skipped = false;
 	#failures = 0;
+	/** Tracks given up on since one last played to its end, so a loop of broken tracks ends rather than replaying them. */
+	#givenUp = 0;
 	/** What the downloader of the current stream said before it died, when it said something that matters. */
 	#problem: DownloadProblem | null = null;
 	#problemReason: string | null = null;
@@ -349,16 +351,20 @@ export class MusicSession {
 				reason: problem?.advice ?? "the stream kept breaking",
 				problem: problem?.kind ?? "broken",
 			});
+			this.#givenUp += 1;
+		} else if (!this.#skipped && !this.#stopping) {
+			this.#givenUp = 0;
 		}
 
 		this.#attempts = 0;
 
-		if (decision.action === "play") {
+		if (decision.action === "play" && this.#givenUp <= this.queue.tracks.length) {
 			await this.play(decision.index);
 			return;
 		}
 
 		this.#stopping = false;
+		this.#givenUp = 0;
 		this.#endQueue();
 	}
 
@@ -439,12 +445,33 @@ export class MusicSession {
 
 	skip(): void {
 		this.#skipped = true;
+
+		// While a track opens the player is already idle, so stopping it would let that track start anyway.
+		if (this.#reopening && this.#player.state.status === AudioPlayerStatus.Idle) {
+			this.#generation += 1;
+			this.#reopening = false;
+			void this.#onIdle();
+			return;
+		}
+
 		this.#player.stop(true);
 	}
 
 	stop(): void {
-		this.#stopping = true;
 		this.queue = finished(this.queue);
+
+		// An idle player never falls idle again, so the flag would wait for the next queue and end that instead.
+		if (this.#player.state.status === AudioPlayerStatus.Idle) {
+			if (!this.#reopening) return;
+
+			// A track still opening is dropped before its stream starts.
+			this.#generation += 1;
+			this.#reopening = false;
+			this.#endQueue();
+			return;
+		}
+
+		this.#stopping = true;
 		this.#player.stop(true);
 	}
 

@@ -190,6 +190,25 @@ describe("skipping", () => {
 	});
 });
 
+describe("skipping a track still opening", () => {
+	/** The panel said "Skipped" while the player was idle waiting on yt-dlp, and then the same track started. */
+	it("never starts it, and opens the next one instead", async () => {
+		const { describeTrack, openStream } = jest.requireMock("@lib/music/musicSource.util");
+		const { session } = sessionWith(["a", "b"]);
+		let release: (value: unknown) => void = () => undefined;
+		describeTrack.mockImplementationOnce(() => new Promise((resolve) => (release = resolve)));
+
+		const opening = session.play(0);
+		session.skip();
+		release(DESCRIBED);
+		await opening;
+		await new Promise((resolve) => setImmediate(resolve));
+
+		expect(session.queue.index).toBe(1);
+		expect((openStream as jest.Mock).mock.calls.map((call) => call[0] as string)).toEqual(["https://youtu.be/b"]);
+	});
+});
+
 describe("stopping", () => {
 	it("ends the queue rather than advancing", async () => {
 		const { session, events } = sessionWith(["a", "b", "c"]);
@@ -199,6 +218,28 @@ describe("stopping", () => {
 		await player.goIdle();
 
 		expect(events.map((event) => event.kind)).toContain("queue-ended");
+	});
+
+	/** Stop with nothing playing left its flag up, so the next queue ended after its first song. */
+	it("leaves nothing behind when nothing was playing, and drops a track still opening", async () => {
+		const { describeTrack, openStream } = jest.requireMock("@lib/music/musicSource.util");
+		const { session, events } = sessionWith(["a"]);
+		let release: (value: unknown) => void = () => undefined;
+		describeTrack.mockImplementationOnce(() => new Promise((resolve) => (release = resolve)));
+
+		const opening = session.play(0);
+		session.stop();
+		release(DESCRIBED);
+		await opening;
+		expect([openStream.mock.calls.length, session.active, events.at(-1)?.kind]).toEqual([0, false, "queue-ended"]);
+
+		session.stop();
+		session.queue = { tracks: [track("b"), track("c")], index: 0, loop: "off" };
+		await session.play(0);
+		resource.playbackDuration = 180_000;
+		await player.goIdle();
+
+		expect(session.queue.index).toBe(1);
 	});
 });
 
@@ -366,6 +407,24 @@ describe("a queue where nothing can be opened", () => {
 
 		expect(events.filter((event) => event.kind === "failed")).toHaveLength(3);
 		expect(events.at(-1)?.kind).toBe("queue-ended");
+	});
+
+	/** A track that opens and then always breaks was replayed for ever under a loop, downloading it again each time. */
+	it("ends a looped queue whose every track breaks after it opens", async () => {
+		const ends: string[] = [];
+		for (const loop of ["queue", "track"] as const) {
+			const { session, events } = sessionWith(["a", "b"]);
+			session.queue = { ...session.queue, loop };
+			await session.play(0);
+
+			resource.playbackDuration = 20_000;
+			for (let idle = 0; idle < 60 && session.active; idle++) await player.goIdle();
+
+			ends.push(`${loop}: ${events.at(-1)?.kind ?? "nothing"}`);
+			session.destroy();
+		}
+
+		expect(ends).toEqual(["queue: queue-ended", "track: queue-ended"]);
 	});
 
 	it("steps past a track yt-dlp could not describe at all", async () => {

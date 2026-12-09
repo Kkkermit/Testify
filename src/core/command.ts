@@ -35,6 +35,8 @@ import { type TestifyClient } from "@core/client";
 import { UserFacingError } from "@core/errors";
 
 export interface CommandInput {
+	/** The interaction's id, or the id of the message that ran a prefix command. */
+	readonly id?: string;
 	readonly user: User;
 	readonly member: GuildMember | APIInteractionGuildMember | null;
 	/** What the member may do in the channel it ran in, channel overrides included; a slash command has Discord's own. */
@@ -76,6 +78,8 @@ export abstract class OptionReader {
 
 		const parsed = Number(raw);
 		if (!valid(parsed)) throw new UserFacingError(`\`${name}\` has to be a number.`);
+		// Discord takes nothing past 2^53 for either type, whatever the option's own bounds.
+		if (Math.abs(parsed) > Number.MAX_SAFE_INTEGER) throw new UserFacingError(`\`${name}\` is too large.`);
 
 		return this.withinDeclaration(name, parsed);
 	}

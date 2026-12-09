@@ -1,5 +1,5 @@
 import { type Message } from "discord.js";
-import { defineCommand, subcommandsOf } from "@core/command";
+import { type CommandOption, defineCommand, subcommandsOf } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import { loadEverything } from "@core/loader";
 import { parseMessage, PrefixInteraction } from "@core/prefix";
@@ -161,6 +161,57 @@ describe("options from a message", () => {
 		);
 	});
 
+	/** Discord takes no integer past 2^53, but `1e300` is a whole number to JavaScript, so `t?give` could hand it out. */
+	it("refuses a number past what Discord would take, where the option sets no maximum", () => {
+		const give = defineCommand({
+			name: "give",
+			description: "Gives.",
+			category: "economy",
+			options: [{ name: "amount", description: "How much.", type: "integer", required: true, min: 1 }],
+			run: jest.fn(),
+		});
+		const read = (typed: string) => () =>
+			new PrefixInteraction(fakeMessage(), give, [typed]).options.getInteger("amount");
+
+		expect(read("1e300")).toThrow(UserFacingError);
+		expect(read(String(Number.MAX_SAFE_INTEGER))()).toBe(Number.MAX_SAFE_INTEGER);
+	});
+
+	/** `t?play never gonna give you up` searched for "never", and `t?ban @bob being rude` failed on "rude". */
+	it("gives a text option every word the options after it cannot take", () => {
+		const client = createMockClient();
+		loadEverything(client);
+		const read = (name: string, args: string[], attachments: { url: string }[] = []) =>
+			new PrefixInteraction(fakeMessage({ mentions: [bob], attachments }), client.commands.get(name)!, args).options;
+
+		const cases: [string, () => unknown, unknown][] = [
+			[
+				"play",
+				() => read("play", ["never", "gonna", "give", "you", "up"]).getString("query"),
+				"never gonna give you up",
+			],
+			["play next", () => read("play", ["never", "gonna", "true"]).getBoolean("next"), true],
+			["play next query", () => read("play", ["never", "gonna", "true"]).getString("query"), "never gonna"],
+			["ban reason", () => read("ban", [`<@${BOB}>`, "being", "very", "rude"]).getString("reason"), "being very rude"],
+			["ban days", () => read("ban", [`<@${BOB}>`, "being", "rude", "3"]).getInteger("delete-days"), 3],
+			["ban one word", () => read("ban", [`<@${BOB}>`, "3"]).getString("reason"), "3"],
+			["say", () => read("say", ["hello", "everyone", "<#555555555555555555>"]).getString("message"), "hello everyone"],
+			["sticker name", () => read("add", ["sticker", "cool", "😎"], [{ url: "x" }]).getString("name"), "cool"],
+			["sticker tags", () => read("add", ["sticker", "cool", "😎"], [{ url: "x" }]).getString("tags"), "😎"],
+		];
+		const wrong = cases.flatMap(([label, get, wanted]) => {
+			let got: unknown;
+			try {
+				got = get();
+			} catch (error) {
+				got = error instanceof Error ? error.message : error;
+			}
+			return got === wanted ? [] : [`${label}: ${String(got)}`];
+		});
+
+		expect(wrong).toEqual([]);
+	});
+
 	it("resolves a channel from a mention", () => {
 		const command = defineCommand({
 			name: "say",
@@ -211,7 +262,7 @@ describe("replying to a message", () => {
 
 		await input.reply({ content: "Only for you.", flags: 64 });
 
-		expect(message.reply).toHaveBeenCalledWith({ content: "Only for you." });
+		expect(message.reply).toHaveBeenCalledWith({ content: "Only for you.", failIfNotExists: false });
 	});
 
 	/** Stripping every flag took the V2 one too, so Discord refused every panel run with the prefix. */
@@ -221,7 +272,7 @@ describe("replying to a message", () => {
 
 		await input.reply({ components: [], flags: 64 | 32_768 });
 
-		expect(message.reply).toHaveBeenCalledWith({ components: [], flags: 32_768 });
+		expect(message.reply).toHaveBeenCalledWith({ components: [], flags: 32_768, failIfNotExists: false });
 	});
 
 	/** A message cannot be private, so a private command run with the prefix cleans up after itself. */
@@ -288,6 +339,22 @@ describe("a value outside what the command declares", () => {
 		expect(new PrefixInteraction(fakeMessage(), lottery, ["enter", "3"]).options.getInteger("tickets")).toBe(3);
 	});
 
+	/** A word an earlier option would take as typed, so the value under test lands on its own option. */
+	const filler = (option: CommandOption): string[] => {
+		if (option.choices?.length) return [String(option.choices[0]!.value)];
+		const words: Record<CommandOption["type"], string[]> = {
+			string: ["x"],
+			integer: [String(option.min ?? Math.min(1, option.max ?? 1))],
+			number: [String(option.min ?? Math.min(1, option.max ?? 1))],
+			boolean: ["true"],
+			user: [`<@${BOB}>`],
+			channel: ["<#555555555555555555>"],
+			role: ["<@&666666666666666666>"],
+			attachment: [],
+		};
+		return words[option.type];
+	};
+
 	/** Discord holds a slash command to its declaration; every bounded option of every command is held here too. */
 	it("refuses each bounded option just past its bound, and takes the bound itself", () => {
 		const leaks: string[] = [];
@@ -316,7 +383,7 @@ describe("a value outside what the command declares", () => {
 
 					for (const [value, allowed] of cases) {
 						checked++;
-						const args = [...lead, ...options.slice(0, index).map(() => "x"), value];
+						const args = [...lead, ...options.slice(0, index).flatMap(filler), value];
 						const { options: read } = new PrefixInteraction(fakeMessage(), command, args);
 						const get = () => (option.type === "string" ? read.getString(option.name) : read.getNumber(option.name));
 						let refused = false;
