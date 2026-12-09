@@ -1,4 +1,5 @@
-import mongoose from "mongoose";
+import os from "node:os";
+import mongoose, { type ConnectOptions } from "mongoose";
 
 /** Set by `tests/helpers/mongoGlobal.ts` before any suite is built, so the decision below can be synchronous. */
 function testUri(): string | undefined {
@@ -18,6 +19,14 @@ export function mongoAvailable(): boolean {
 	return testUri() !== undefined;
 }
 
+/**
+ * The driver loads `os` with a dynamic import, which Jest refuses without `--experimental-vm-modules`, and it then sends
+ * no client metadata, which the server refuses; handing it `os` here keeps the import out of the sandbox.
+ */
+export function connectOptions(workerId: string): ConnectOptions {
+	return { dbName: workerDatabase(workerId), runtimeAdapters: { os } };
+}
+
 /** `describe` when a database is available and `describe.skip` when not, so a missing one shows as skipped. */
 export function describeWithMongo(name: string, suite: () => void): void {
 	const uri = testUri();
@@ -29,7 +38,7 @@ export function describeWithMongo(name: string, suite: () => void): void {
 
 	describe(name, () => {
 		beforeAll(async () => {
-			await mongoose.connect(uri, { dbName: workerDatabase(process.env["JEST_WORKER_ID"] ?? "1") });
+			await mongoose.connect(uri, connectOptions(process.env["JEST_WORKER_ID"] ?? "1"));
 			// Mongoose builds indexes in the background, and a test racing two writes needs the unique one already there.
 			await Promise.all(Object.values(mongoose.models).map((model) => model.syncIndexes()));
 		}, SETUP_MS);
