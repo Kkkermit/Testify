@@ -1,6 +1,6 @@
 import { type Context, Hono } from "hono";
 import { z } from "zod";
-import { type ApiBindings } from "@api/context";
+import { type ApiBindings, sessionOf } from "@api/context";
 import {
 	clearAuthCookies,
 	OAUTH_COOKIE,
@@ -66,13 +66,6 @@ const callbackQuery = z.object({
 	state: z.string().min(1).max(200).optional(),
 	error: z.string().max(100).optional(),
 });
-
-function sessionOf(context: ApiContext): DashboardSession {
-	const session = context.get("session");
-	if (session === undefined) throw unauthorised();
-
-	return session;
-}
 
 export const auth = new Hono<ApiBindings>();
 

@@ -1,9 +1,8 @@
 import { type Context, Hono } from "hono";
-import { type ApiBindings } from "@api/context";
-import { ApiProblem, badRequest, notFound, unauthorised } from "@api/errors";
+import { type ApiBindings, sessionOf } from "@api/context";
+import { ApiProblem, badRequest, notFound } from "@api/errors";
 import { requireAuth } from "@api/middleware/session";
 import { parseBody, parseParams, parseQuery } from "@api/validate";
-import { type DashboardSession } from "@database/models/dashboardSession.schema";
 import { auditServersOf, auditsBy } from "@database/repositories/dashboardAuditRepository";
 import { endOtherSessions, endSessionByHandle, sessionsFor } from "@database/repositories/dashboardSessionRepository";
 import { deleteProfile, getProfile } from "@database/repositories/profileRepository";
@@ -36,13 +35,6 @@ import {
 export const account = new Hono<ApiBindings>();
 
 account.use("*", requireAuth);
-
-function sessionOf(context: Context<ApiBindings>): DashboardSession {
-	const session = context.get("session");
-	if (session === undefined) throw unauthorised();
-
-	return session;
-}
 
 function guildNameOf(context: Context<ApiBindings>, guildId: string | null): string | null {
 	return guildId === null ? null : (context.get("client").guilds.cache.get(guildId)?.name ?? null);
