@@ -1,9 +1,21 @@
+import { Giveaway as LiveGiveaway, type GiveawayData } from "discord-giveaways";
 import { type TestifyClient } from "@core/client";
 import { logRing } from "@core/logRing";
 import { eraseUserData } from "@database/repositories/accountRepository";
 import { forgetInLogs } from "@database/repositories/logRepository";
 import { eraseAccount } from "@lib/account/accountActions.util";
+import { giveaways } from "@lib/giveaways/giveaways.util";
 import { activity } from "@lib/info/activity.util";
+
+// The real manager reads every giveaway from the database as it is made; this one starts empty and reads nothing.
+jest.mock("discord-giveaways", () => {
+	const actual = jest.requireActual<object>("discord-giveaways");
+	class GiveawaysManager {
+		giveaways: unknown[] = [];
+		constructor(readonly client: unknown) {}
+	}
+	return { ...actual, GiveawaysManager };
+});
 
 jest.mock("@database/repositories/accountRepository", () => ({
 	eraseUserData: jest.fn(() =>
@@ -81,5 +93,31 @@ describe("eraseAccount", () => {
 
 		expect(jest.mocked(forgetInLogs)).toHaveBeenCalledWith(PERSON);
 		expect(logRing.recent().lines.map((line) => line.message)).toEqual(["[READY] Online"]);
+	});
+
+	/** The giveaways manager writes each giveaway back whole from memory, which put an erased host and winner back. */
+	it("takes them out of the giveaways held in memory, so the next write cannot bring them back", async () => {
+		const client = clientWith(() => Promise.resolve(null));
+		const manager = giveaways(client);
+		const stored: GiveawayData = {
+			messageId: "500000000000000009",
+			channelId: "400000000000000009",
+			guildId: "900000000000000001",
+			startAt: 0,
+			endAt: 1,
+			ended: true,
+			winnerCount: 2,
+			prize: "Nitro",
+			messages: {} as GiveawayData["messages"],
+			hostedBy: `<@${PERSON}>`,
+			winnerIds: [PERSON, "100000000000000002"],
+		};
+		const live = new LiveGiveaway(manager, stored);
+		manager.giveaways.push(live);
+
+		await eraseAccount(client, PERSON);
+
+		expect(JSON.stringify(live.data)).not.toContain(PERSON);
+		expect(live.data.winnerIds).toEqual(["0", "100000000000000002"]);
 	});
 });
