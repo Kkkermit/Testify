@@ -60,4 +60,20 @@ describeWithMongo("lotteryRepository", () => {
 		expect(claimed).toHaveLength(1);
 		expect(claimed[0]?.nextDrawTime.getTime()).toBeGreaterThan(Date.now());
 	});
+
+	/** Saving the settings again put the pot back to its base, so the fees already paid into it vanished. */
+	it("starts a new lottery at its base and keeps a running one's pot through a change of settings", async () => {
+		await saveLottery(GUILD, {
+			entryFee: 10,
+			basePrizePool: 100,
+			frequency: "daily",
+			nextDrawTime: new Date(Date.now() + 60_000),
+			announcementChannelId: "333333333333333333",
+			lastModifiedBy: ALICE,
+		});
+		await addEntry(GUILD, { userId: ALICE, userTag: "alice", tickets: 3 }, 30);
+		await saveLottery(GUILD, { basePrizePool: 500, lastModifiedBy: ALICE });
+
+		expect((await getLottery(GUILD))?.prizePool).toBe(130);
+	});
 });

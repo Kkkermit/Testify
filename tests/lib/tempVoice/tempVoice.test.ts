@@ -10,6 +10,7 @@ import {
 	saveTempVoiceSettings,
 	type StoredTempVoiceSettings,
 } from "@database/repositories/tempVoiceRepository";
+import { SWEEP_BATCH } from "@lib/tempVoice/tempVoice.constants";
 import {
 	applyTempVoiceSettings,
 	handleVoiceChange,
@@ -200,10 +201,10 @@ describe("sweepTempChannels", () => {
 		const awake = client();
 		awake.guilds.cache.set(GUILD, guild as never);
 		jest.mocked(listTempChannels).mockResolvedValue([
-			{ guildId: GUILD, channelId: MADE, ownerId: ALICE },
-			{ guildId: GUILD, channelId: full.id, ownerId: ALICE },
-			{ guildId: GUILD, channelId: "400000000000000097", ownerId: ALICE },
-			{ guildId: "900000000000000005", channelId: "400000000000000096", ownerId: ALICE },
+			{ id: "a1", guildId: GUILD, channelId: MADE, ownerId: ALICE },
+			{ id: "a2", guildId: GUILD, channelId: full.id, ownerId: ALICE },
+			{ id: "a3", guildId: GUILD, channelId: "400000000000000097", ownerId: ALICE },
+			{ id: "a4", guildId: "900000000000000005", channelId: "400000000000000096", ownerId: ALICE },
 		]);
 		jest
 			.mocked(findTempChannel)
@@ -215,6 +216,23 @@ describe("sweepTempChannels", () => {
 		expect(full.delete).not.toHaveBeenCalled();
 		expect(forgetTempChannel).toHaveBeenCalledWith(GUILD, "400000000000000097");
 		expect(forgetTempChannel).not.toHaveBeenCalledWith(expect.anything(), "400000000000000096");
+	});
+
+	/** Each sweep read the same oldest batch, so records it could not close kept it from ever reaching the rest. */
+	it("carries on after the last batch it read, and starts again once it reaches the end", async () => {
+		const stuck = Array.from({ length: SWEEP_BATCH }, (_, index) => ({
+			id: `b${String(index)}`,
+			guildId: "900000000000000005",
+			channelId: `4000000000000${String(index).padStart(5, "0")}`,
+			ownerId: ALICE,
+		}));
+		jest.mocked(listTempChannels).mockResolvedValueOnce(stuck).mockResolvedValue([]);
+
+		await sweepTempChannels(client());
+		await sweepTempChannels(client());
+		await sweepTempChannels(client());
+
+		expect(jest.mocked(listTempChannels).mock.calls.map(([, after]) => after)).toEqual([null, stuck.at(-1)?.id, null]);
 	});
 });
 

@@ -76,6 +76,14 @@ describe("the lottery draw", () => {
 		);
 	});
 
+	/** Winners were paid before the pot was taken, so a draw whose record failed left the same pot to be paid again. */
+	it("takes the pot and the drawn tickets before paying anybody", async () => {
+		recorded.mockRejectedValueOnce(new Error("write refused"));
+
+		await expect(draw(lottery([{ userId: "a", tickets: 5 }], 1))).rejects.toThrow("write refused");
+		expect(paid).not.toHaveBeenCalled();
+	});
+
 	it("rolls the pot over when nobody entered, and says when the next draw is", async () => {
 		const channel = await draw(lottery([], 1));
 

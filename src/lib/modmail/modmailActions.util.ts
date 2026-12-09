@@ -1,11 +1,13 @@
 import {
 	type Attachment,
 	ChannelType,
+	DiscordAPIError,
 	type Guild,
 	type GuildBasedChannel,
 	type Message,
 	type MessageCreateOptions,
 	PermissionFlagsBits,
+	RESTJSONErrorCodes,
 	type TextChannel,
 	ThreadAutoArchiveDuration,
 	type User,
@@ -203,6 +205,9 @@ async function relay(
 	});
 }
 
+/** 10003 and 50001: the thread was deleted, or the bot can no longer reach it. */
+const THREAD_GONE = new Set<number>([RESTJSONErrorCodes.UnknownChannel, RESTJSONErrorCodes.MissingAccess]);
+
 /** A direct message from somebody with a conversation open goes to its thread; a thread that is gone ends it. */
 export async function relayFromMember(
 	client: TestifyClient,
@@ -219,11 +224,30 @@ export async function relayFromMember(
 		return;
 	}
 
+	// A thread still being made, or one Discord failed to fetch for a moment, is not one staff closed.
+	const notNow = (): Promise<unknown> =>
+		message.reply({ content: "⚠️ I could not pass that on. Try again in a moment.", ...SILENT });
+	if (conversation.threadId === null) {
+		await notNow();
+		return;
+	}
+
 	const guild = client.guilds.cache.get(conversation.guildId);
 	const thread =
-		guild === undefined || conversation.threadId === null
+		guild === undefined
 			? null
-			: await guild.channels.fetch(conversation.threadId).catch(() => null);
+			: await guild.channels.fetch(conversation.threadId).catch((error: unknown) => {
+					if (error instanceof DiscordAPIError && THREAD_GONE.has(Number(error.code))) return null;
+					client.logger.debug(
+						{ err: toError(error), guildId: guild.id },
+						"[MODMAIL] Could not fetch a conversation's thread.",
+					);
+					return undefined;
+				});
+	if (thread === undefined) {
+		await notNow();
+		return;
+	}
 
 	if (thread?.isThread() !== true || thread.locked === true) {
 		await closeConversation(conversation.guildId, conversation.id, null);
@@ -241,7 +265,7 @@ export async function relayFromMember(
 			{ err: toError(error), guildId: conversation.guildId },
 			"[MODMAIL] A message could not be passed to staff. Check the bot can send messages in threads there.",
 		);
-		await message.reply({ content: "⚠️ I could not pass that on. Try again in a moment.", ...SILENT });
+		await notNow();
 		return;
 	}
 	await noteMessage(conversation.id, true);

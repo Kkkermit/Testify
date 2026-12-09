@@ -121,4 +121,15 @@ describe("deliverSchedule", () => {
 		expect(await deliverSchedule(failing(refused), stored())).toBe("unreachable");
 		await expect(deliverSchedule(failing(new Error("socket hang up")), stored())).rejects.toThrow("socket hang up");
 	});
+
+	/** A channel Discord failed to fetch for a moment read as unreachable, and a one-off post was deleted unsent. */
+	it("lets a failure to fetch the channel that may pass through to be retried", async () => {
+		const client = createMockClient({
+			guilds: {
+				cache: new Map([[GUILD, { channels: { fetch: () => Promise.reject(new Error("Service Unavailable")) } }]]),
+			},
+		} as never);
+
+		await expect(deliverSchedule(client, stored({ repeat: "once" }))).rejects.toThrow("Service Unavailable");
+	});
 });

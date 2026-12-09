@@ -33,3 +33,16 @@ export function giveaways(client: TestifyClient): GiveawaysManager {
 	});
 	return manager;
 }
+
+/** The manager writes a giveaway back whole from memory on its next edit, so an erased person has to leave memory too. */
+export function forgetInGiveaways(userId: string, replacement: string): void {
+	const mention = `<@${userId}>`;
+
+	for (const giveaway of manager?.giveaways ?? []) {
+		if (giveaway.options.hostedBy === mention) {
+			delete giveaway.options.hostedBy;
+			delete giveaway.hostedBy;
+		}
+		giveaway.winnerIds = giveaway.winnerIds.map((id) => (id === userId ? replacement : id));
+	}
+}

@@ -5,6 +5,7 @@ import rob from "@commands/economy/rob.command";
 import work from "@commands/economy/work.command";
 import { type Command } from "@core/command";
 import { UserFacingError } from "@core/errors";
+import { Lottery } from "@database/models/lottery.schema";
 import { createMockClient, createMockInteraction, createMockUser, type MockOptions } from "@tests/helpers/mocks";
 
 jest.mock("@database/repositories/tuningRepository", () => ({
@@ -96,4 +97,32 @@ it("gives the lottery fee back when the lottery closes before the entry lands", 
 
 	expect(repository.debitWallet).toHaveBeenCalledWith(expect.any(String), expect.any(String), 300);
 	expect(repository.adjustWallet).toHaveBeenCalledWith(expect.any(String), expect.any(String), 300);
+});
+
+/** Setting a running lottery up again put its pot back to the base, so every fee its entrants had paid vanished. */
+it("leaves a running lottery's pot alone when it is set up again, and starts a new one at its base", async () => {
+	const update = jest
+		.spyOn(Lottery, "findOneAndUpdate")
+		.mockReturnValue({ exec: () => Promise.resolve(null) } as unknown as ReturnType<typeof Lottery.findOneAndUpdate>);
+	const channel = {
+		id: "400000000000000004",
+		isTextBased: () => true,
+		isSendable: () => true,
+		isThread: () => false,
+		guild: { members: { me: {} } },
+		permissionsFor: () => ({ missing: () => [] }),
+		toString: () => "<#400000000000000004>",
+	};
+	const interaction = createMockInteraction({
+		subcommand: "setup",
+		options: { channel: channel as never, "entry-fee": 10, "base-pool": 500 },
+		overrides: { guild: { channels: { cache: new Map([[channel.id, channel]]) } } as never },
+	});
+
+	await lottery.subcommands?.find((sub) => sub.name === "setup")?.run?.(interaction, createMockClient());
+
+	const changes = update.mock.calls[0]?.[1] as { $set: object; $setOnInsert: object } | undefined;
+	expect(changes?.$set).not.toHaveProperty("prizePool");
+	expect(changes?.$setOnInsert).toEqual(expect.objectContaining({ prizePool: 500 }));
+	update.mockRestore();
 });

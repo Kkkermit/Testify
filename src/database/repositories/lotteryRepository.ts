@@ -18,15 +18,19 @@ export async function getLottery(guildId: string): Promise<LotteryRecord | null>
 	return Lottery.findOne({ guildId }).lean<LotteryRecord>().exec();
 }
 
+/** The pot holds what entrants paid, so changing the settings never touches it; a new lottery starts at its base. */
 export async function saveLottery(
 	guildId: string,
-	fields: Partial<Omit<LotteryRecord, "guildId" | "entries" | "history" | "createdAt" | "updatedAt">> & {
+	fields: Partial<Omit<LotteryRecord, "guildId" | "entries" | "history" | "prizePool" | "createdAt" | "updatedAt">> & {
 		lastModifiedBy: string;
 	},
 ): Promise<LotteryRecord> {
 	return Lottery.findOneAndUpdate(
 		{ guildId },
-		{ $set: fields, $setOnInsert: { guildId, createdBy: fields.lastModifiedBy } },
+		{
+			$set: fields,
+			$setOnInsert: { guildId, createdBy: fields.lastModifiedBy, prizePool: fields.basePrizePool ?? 0 },
+		},
 		UPSERT,
 	).exec() as Promise<LotteryRecord>;
 }

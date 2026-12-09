@@ -1,7 +1,7 @@
 import { CommandToggleConfig, type CommandToggles } from "@database/models/commandToggles.schema";
 import { ReadCache } from "@database/readCache.util";
 
-/** Which commands are switched off; cached like the prefix, and each write replaces the entry it touched. */
+/** Which commands are switched off, cached like the prefix and forgotten on every write. */
 
 /** The bot-wide row's key. A Discord id is 17-20 digits, so this cannot collide with a real guild. */
 export const GLOBAL_SCOPE = "GLOBAL";
@@ -27,13 +27,16 @@ export async function disabledInGuild(guildId: string): Promise<string[]> {
 export async function setDisabled(scope: string, disabled: string[], updatedBy: string | null): Promise<string[]> {
 	const unique = [...new Set(disabled)];
 
-	await CommandToggleConfig.findOneAndUpdate(
-		{ guildId: scope },
-		{ $set: { disabled: unique, updatedBy } },
-		{ upsert: true, new: true, lean: true, setDefaultsOnInsert: true },
-	).exec();
-
-	return cache.set(scope, unique);
+	try {
+		await CommandToggleConfig.findOneAndUpdate(
+			{ guildId: scope },
+			{ $set: { disabled: unique, updatedBy } },
+			{ upsert: true, new: true, lean: true, setDefaultsOnInsert: true },
+		).exec();
+	} finally {
+		cache.forget(scope);
+	}
+	return unique;
 }
 
 export async function purgeCommandToggles(guildId: string): Promise<void> {
