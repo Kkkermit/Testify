@@ -272,6 +272,40 @@ describe("the mobile menu", () => {
 			expect(menu).toHaveFocus();
 		});
 	});
+
+	/** Escape closed the drawer from under the focused link, which left a keyboard reader on the page's body. */
+	it("puts focus back on the menu button when Escape closes it", async () => {
+		const user = userEvent.setup();
+		renderWithProviders(<AppShell />, { path: "/guilds" });
+		await screen.findByRole("link", { name: "Servers" });
+
+		const menu = screen.getByRole("button", { name: "Menu" });
+		await user.click(menu);
+		await user.keyboard("{Escape}");
+
+		await waitFor(() => {
+			expect(menu).toHaveFocus();
+		});
+	});
+
+	/** Tab walked out of the drawer into the page under its shade, onto controls nobody could see. */
+	it("keeps Tab out of the page behind while open", async () => {
+		const user = userEvent.setup();
+		renderWithProviders(<AppShell />, { path: "/guilds" });
+		await screen.findByRole("link", { name: "Servers" });
+		const main = screen.getByRole("main");
+		const header = screen.getByRole("button", { name: "Menu" }).closest("header");
+
+		await user.click(screen.getByRole("button", { name: "Menu" }));
+		expect(main).toHaveAttribute("inert");
+		expect(header).toHaveAttribute("inert");
+
+		await user.keyboard("{Escape}");
+		await waitFor(() => {
+			expect(main).not.toHaveAttribute("inert");
+		});
+		expect(header).not.toHaveAttribute("inert");
+	});
 });
 
 describe("RequireAuth", () => {

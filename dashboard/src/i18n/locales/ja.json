@@ -308,6 +308,7 @@
 		"scheduled": "{{channel}} の予約メッセージ",
 		"reminder": "リマインダー「{{text}}」",
 		"profile": "あなたのプロフィール",
+		"access": "{{name}} のダッシュボードへのアクセス",
 		"logsNow": "現在の実行のログ",
 		"logsPast": "{{time}} に起動した実行のログ"
 	},
@@ -3435,7 +3436,6 @@
 		"removeTitle": "アクセスを取り消す",
 		"removeBody": "{{name}} はダッシュボードでこのサーバーを見られなくなります。変更した内容は記録に残ります。",
 		"remove": "アクセスを取り消す",
-		"removed": "{{name}} のアクセスを取り消しました",
 		"serverGroup": "サーバー"
 	}
 }

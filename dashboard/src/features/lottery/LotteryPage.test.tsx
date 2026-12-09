@@ -4,6 +4,7 @@ import { http, HttpResponse } from "msw";
 import { LotteryPage } from "@/features/lottery/LotteryPage";
 import { expectNoViolations } from "@/test/axe";
 import { lotterySettings } from "@/test/fixtures/economy";
+import { asksBeforeUnload } from "@/test/leaving";
 import { renderWithProviders } from "@/test/renderWithProviders";
 import { server } from "@/test/setup";
 
@@ -145,5 +146,17 @@ describe("the lottery page", () => {
 		await screen.findByLabelText(/ticket price/i);
 
 		await expectNoViolations(container);
+	});
+
+	/** A draft held until Save was lost to one stray click in the sidebar, with nothing asking first. */
+	it("asks before an unsaved edit is left behind", async () => {
+		const user = userEvent.setup();
+		renderPage();
+		const field = await screen.findByLabelText(/winners a draw/i);
+		expect(asksBeforeUnload()).toBe(false);
+
+		await user.type(field, "1");
+
+		expect(asksBeforeUnload()).toBe(true);
 	});
 });

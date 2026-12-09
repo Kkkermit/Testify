@@ -320,6 +320,7 @@
 		"scheduled": "le message programmé dans {{channel}}",
 		"reminder": "le rappel « {{text}} »",
 		"profile": "ton profil",
+		"access": "accès au tableau de bord de {{name}}",
 		"logsNow": "les journaux de l’exécution en cours",
 		"logsPast": "les journaux de l’exécution du {{time}}"
 	},
@@ -3629,7 +3630,6 @@
 		"removeTitle": "Retirer l’accès",
 		"removeBody": "{{name}} ne verra plus ce serveur sur le tableau de bord. Ce qu’elle a modifié reste dans l’historique.",
 		"remove": "Retirer l’accès",
-		"removed": "Accès de {{name}} retiré",
 		"serverGroup": "Serveur"
 	}
 }

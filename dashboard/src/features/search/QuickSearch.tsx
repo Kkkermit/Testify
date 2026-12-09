@@ -56,6 +56,11 @@ export function QuickSearch({
 	const results = useMemo(() => searchFor(entries, query), [entries, query]);
 	const current = results[Math.min(active, results.length - 1)];
 
+	// Focus stays in the box, so nothing else brings a highlighted row below the list's edge back into view.
+	useEffect(() => {
+		if (current !== undefined) document.getElementById(`${listId}-${current.id}`)?.scrollIntoView({ block: "nearest" });
+	}, [current, listId]);
+
 	useEffect(() => {
 		const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
 		inputRef.current?.focus();

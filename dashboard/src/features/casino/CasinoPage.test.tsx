@@ -4,6 +4,7 @@ import { http, HttpResponse } from "msw";
 import { CasinoPage } from "@/features/casino/CasinoPage";
 import { expectNoViolations } from "@/test/axe";
 import { casinoSettings } from "@/test/fixtures/economy";
+import { asksBeforeUnload } from "@/test/leaving";
 import { renderWithProviders } from "@/test/renderWithProviders";
 import { server } from "@/test/setup";
 
@@ -91,5 +92,17 @@ describe("the casino page", () => {
 		await screen.findByText(/games running/i);
 
 		await expectNoViolations(container);
+	});
+
+	/** A draft held until Save was lost to one stray click in the sidebar, with nothing asking first. */
+	it("asks before an unsaved edit is left behind", async () => {
+		const user = userEvent.setup();
+		renderPage();
+		const field = await screen.findByLabelText(/smallest bet/i);
+		expect(asksBeforeUnload()).toBe(false);
+
+		await user.type(field, "1");
+
+		expect(asksBeforeUnload()).toBe(true);
 	});
 });

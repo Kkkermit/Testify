@@ -46,7 +46,10 @@ export function RoleMenuRow({
 				)}
 			</div>
 
-			<ul aria-label={t("roleMenus.rolesIn", { title: menu.title })} className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+			<ul
+				aria-label={t("roleMenus.rolesIn", { title: menu.title })}
+				className="flex flex-wrap gap-x-4 gap-y-1 text-sm [&>li]:min-w-0"
+			>
 				{offered.map((role, index) => (
 					<li key={menu.roleIds[index]}>
 						{role === undefined ? (

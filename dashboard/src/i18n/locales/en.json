@@ -314,6 +314,7 @@
 		"scheduled": "the scheduled message in {{channel}}",
 		"reminder": "the reminder “{{text}}”",
 		"profile": "your profile",
+		"access": "{{name}}’s dashboard access",
 		"logsNow": "the logs of the run going now",
 		"logsPast": "the logs of the run started {{time}}"
 	},
@@ -3532,7 +3533,6 @@
 		"removeTitle": "Take away access",
 		"removeBody": "{{name}} will no longer see this server on the dashboard. What they changed stays in the record.",
 		"remove": "Take away access",
-		"removed": "Took away {{name}}’s access",
 		"serverGroup": "Server"
 	}
 }

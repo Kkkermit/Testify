@@ -4,6 +4,7 @@ import { http, HttpResponse } from "msw";
 import { TreasurePage } from "@/features/treasure/TreasurePage";
 import { expectNoViolations } from "@/test/axe";
 import { treasureSettings } from "@/test/fixtures/economy";
+import { asksBeforeUnload } from "@/test/leaving";
 import { renderWithProviders } from "@/test/renderWithProviders";
 import { server } from "@/test/setup";
 
@@ -114,5 +115,17 @@ describe("the treasure page", () => {
 		await screen.findByLabelText(/smallest drop/i);
 
 		await expectNoViolations(container);
+	});
+
+	/** A draft held until Save was lost to one stray click in the sidebar, with nothing asking first. */
+	it("asks before an unsaved edit is left behind", async () => {
+		const user = userEvent.setup();
+		renderPage();
+		const field = await screen.findByLabelText(/smallest drop/i);
+		expect(asksBeforeUnload()).toBe(false);
+
+		await user.type(field, "1");
+
+		expect(asksBeforeUnload()).toBe(true);
 	});
 });

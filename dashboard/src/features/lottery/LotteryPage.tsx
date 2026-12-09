@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { useParams } from "react-router";
 import { ErrorState } from "@/app/ErrorState";
+import { LeaveGuard } from "@/app/LeaveGuard";
 import {
 	ChannelPicker,
 	Field,
@@ -67,6 +68,7 @@ export function LotteryPage(): React.JSX.Element {
 
 	return (
 		<>
+			<LeaveGuard when={dirty && !busy} />
 			<PageHeader
 				server={overview.data}
 				title={t("lottery.title")}

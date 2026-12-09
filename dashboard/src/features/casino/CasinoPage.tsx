@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
 import { ErrorState } from "@/app/ErrorState";
+import { LeaveGuard } from "@/app/LeaveGuard";
 import {
 	Field,
 	FIELD,
@@ -50,11 +51,13 @@ export function CasinoPage(): React.JSX.Element {
 
 	const problem = limitsProblem(draft, t);
 	const limits = limitsOf(draft);
+	const dirty = isDirty(draft, settings);
 	const refusal = (from: typeof source): React.JSX.Element | null =>
 		source === from ? <Refusal error={save.error} /> : null;
 
 	return (
 		<>
+			<LeaveGuard when={dirty && !save.isPending} />
 			<PageHeader
 				server={overview.data}
 				title={t("casino.title")}
@@ -135,7 +138,7 @@ export function CasinoPage(): React.JSX.Element {
 
 				<RowActions>
 					<Button
-						disabled={!isDirty(draft, settings) || limits === null || problem !== null || save.isPending}
+						disabled={!dirty || limits === null || problem !== null || save.isPending}
 						onClick={() => {
 							if (limits === null) return;
 							setSource("limits");

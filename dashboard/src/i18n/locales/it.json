@@ -320,6 +320,7 @@
 		"scheduled": "il messaggio programmato in {{channel}}",
 		"reminder": "il promemoria «{{text}}»",
 		"profile": "il tuo profilo",
+		"access": "l’accesso al pannello di {{name}}",
 		"logsNow": "i log dell’esecuzione in corso",
 		"logsPast": "i log dell’esecuzione del {{time}}"
 	},
@@ -3629,7 +3630,6 @@
 		"removeTitle": "Togli l’accesso",
 		"removeBody": "{{name}} non vedrà più questo server nel pannello. Ciò che ha modificato resta nel registro.",
 		"remove": "Togli l’accesso",
-		"removed": "Accesso di {{name}} tolto",
 		"serverGroup": "Server"
 	}
 }
