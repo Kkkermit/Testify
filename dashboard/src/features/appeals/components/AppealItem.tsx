@@ -40,7 +40,7 @@ export function AppealItem({
 	return (
 		<li className={cardClass("compact", "flex flex-col gap-3")}>
 			<div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
-				<h3 className="text-sm font-semibold">{personName(appeal.username, t)}</h3>
+				<h3 className="min-w-0 text-sm font-semibold wrap-anywhere">{personName(appeal.username, t)}</h3>
 				<Badge tone={APPEAL_STATUS_TONE[appeal.status]}>{t(APPEAL_STATUS_LABEL[appeal.status])}</Badge>
 			</div>
 
