@@ -53,6 +53,11 @@ export const raidPatch = z
 
 export type RaidPatch = z.infer<typeof raidPatch>;
 
+/** Raid protection with neither a minimum age nor an alert channel would be on and do nothing. */
+export function raidHasWork(settings: Pick<RaidSettings, "minAccountAgeMinutes" | "alertChannelId">): boolean {
+	return settings.minAccountAgeMinutes > 0 || settings.alertChannelId !== null;
+}
+
 /** Whole minutes, rounded down, since a snowflake's timestamp. */
 export function accountAgeMinutes(createdAt: number, now: number): number {
 	return Math.max(0, Math.floor((now - createdAt) / 60_000));

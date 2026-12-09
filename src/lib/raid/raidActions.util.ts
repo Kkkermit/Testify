@@ -9,7 +9,14 @@ import { embed } from "@lib/discord/embeds.util";
 import { discordTime, formatDurationLong } from "@lib/format/format.util";
 import { holdUntil, joinWatch, type JoinWatch, type Spike, type WatchedJoin } from "@lib/raid/raid.util";
 import { pingProblem } from "@lib/roles/roleReach.util";
-import { accountAgeMinutes, DEFAULT_RAID, type RaidOverview, type RaidPatch, type RaidSettings } from "@testify/shared";
+import {
+	accountAgeMinutes,
+	DEFAULT_RAID,
+	type RaidOverview,
+	type RaidPatch,
+	raidHasWork,
+	type RaidSettings,
+} from "@testify/shared";
 
 /** A server's raid protection: its settings, the hold on a young account, and what staff are told. */
 
@@ -29,11 +36,6 @@ export function normaliseRaid(stored: RaidSettingsOnDisk | null): RaidSettings {
 		spikeJoins: stored?.spikeJoins ?? DEFAULT_RAID.spikeJoins,
 		spikeMinutes: stored?.spikeMinutes ?? DEFAULT_RAID.spikeMinutes,
 	};
-}
-
-/** Raid protection with neither a minimum age nor an alert channel would be on and do nothing. */
-export function hasWork(settings: Pick<RaidSettings, "minAccountAgeMinutes" | "alertChannelId">): boolean {
-	return settings.minAccountAgeMinutes > 0 || settings.alertChannelId !== null;
 }
 
 export function overviewOf(guild: Guild, settings: RaidSettings): RaidOverview {
@@ -82,11 +84,11 @@ export async function applyRaidSettings(
 		const problem = patch.pingRoleId === current.pingRoleId ? null : pingProblem(role, mentionsEveryRole);
 		if (problem !== null) throw new UserFacingError(problem);
 	}
-	if (patch.enabled === true && !hasWork(next)) {
+	if (patch.enabled === true && !raidHasWork(next)) {
 		throw new UserFacingError("Set a minimum account age or an alert channel before turning raid protection on.");
 	}
 
-	await saveRaidSettings(guild.id, { ...next, enabled: next.enabled && hasWork(next) }, updatedBy);
+	await saveRaidSettings(guild.id, { ...next, enabled: next.enabled && raidHasWork(next) }, updatedBy);
 	return readRaidOverview(guild);
 }
 
