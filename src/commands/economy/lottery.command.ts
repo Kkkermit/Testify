@@ -135,7 +135,6 @@ export default recordsSettings(
 						maxWinners: interaction.options.getInteger("winners") ?? 1,
 						frequency,
 						basePrizePool,
-						prizePool: basePrizePool,
 						nextDrawTime: new Date(Date.now() + intervalFor(frequency)),
 						announcementChannelId: channel.id,
 						lastModifiedBy: interaction.user.id,
