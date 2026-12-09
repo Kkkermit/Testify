@@ -6,7 +6,7 @@ import {
 	type InviteSettingsRecord,
 } from "@database/models/invite.schema";
 import { ReadCache } from "@database/readCache.util";
-import { INVITE_LIMITS } from "@testify/shared";
+import { DELETED_USER_ID, INVITE_LIMITS } from "@testify/shared";
 
 export type StoredInviteSettings = Pick<InviteSettingsRecord, "enabled" | "logChannelId">;
 
@@ -92,7 +92,8 @@ export interface StoredStanding {
 /** Ranked by members who stayed, so a burst of joins that all left again does not top the board. */
 export async function topInviters(guildId: string, limit: number): Promise<StoredStanding[]> {
 	return InviteJoin.aggregate<StoredStanding>([
-		{ $match: { guildId, inviterId: { $ne: null } } },
+		// Everybody who deleted their data shares one id, and would otherwise be ranked as one person.
+		{ $match: { guildId, inviterId: { $nin: [null, DELETED_USER_ID] } } },
 		{ $sort: { joinedAt: -1 } },
 		{
 			$group: {
