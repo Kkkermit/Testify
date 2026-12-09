@@ -1,4 +1,4 @@
-import { nameHomeScreen, showBotIcon } from "@/lib/brand";
+import { nameHomeScreen, rememberBotName, rememberedBotName, showBotIcon } from "@/lib/brand";
 
 afterEach(() => {
 	document.head.querySelectorAll("meta[name]").forEach((meta) => {
@@ -33,5 +33,17 @@ describe("showBotIcon", () => {
 		expect(link.href).toBe("https://cdn.discordapp.com/avatars/1/abc.webp");
 		expect(link.hasAttribute("type")).toBe(false);
 		link.remove();
+	});
+});
+
+describe("rememberedBotName", () => {
+	/** A blank name is nothing remembered, so the sign-in screen shows its placeholder rather than an empty heading. */
+	it("treats a blank name as none", () => {
+		rememberBotName("   ");
+		expect(rememberedBotName()).toBeNull();
+
+		rememberBotName("Nova");
+		expect(rememberedBotName()).toBe("Nova");
+		localStorage.clear();
 	});
 });
