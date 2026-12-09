@@ -29,7 +29,7 @@ export async function saveCasinoSettings(
 		await CasinoSettingsConfig.findOneAndUpdate(
 			{ guildId },
 			{ $set: { ...fields, updatedBy } },
-			{ upsert: true, new: true, lean: true, setDefaultsOnInsert: true },
+			{ upsert: true, returnDocument: "after", lean: true, setDefaultsOnInsert: true },
 		).exec();
 	} finally {
 		cache.forget(guildId);

@@ -220,11 +220,10 @@ server, and each should be before it is relied on.
 
 ### Dependencies behind their latest release
 
-| Package                    | Here    | Latest | What it takes                                                                                                                                                                                                              |
-| -------------------------- | ------- | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `discord-html-transcripts` | 3.2.0   | 3.3.0  | Not an option: its author has deprecated 3.3.0 as "broken due to a critical bug" and points back to 3.2.0. Wait for the release after it, which should also move to undici 7 and let the `undici` override go              |
-| `typescript`               | 6.0.3   | 7.0.2  | The native compiler. It waits for typescript-eslint, whose 8.74 asks for TypeScript below 6.1, and it ships no compiler API, which `tests/core/untranslated.test.ts` parses the dashboard with                             |
-| `mongoose`                 | 8.24.11 | 9.13.0 | A major. It changes `new: true` (66 call sites in 41 files), the `FilterQuery` types, pre-middleware and update pipelines. Read its migration guide against every repository, then run the suite with `REQUIRE_DB_TESTS=1` |
+| Package                    | Here  | Latest | What it takes                                                                                                                                                                                                 |
+| -------------------------- | ----- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `discord-html-transcripts` | 3.2.0 | 3.3.0  | Not an option: its author has deprecated 3.3.0 as "broken due to a critical bug" and points back to 3.2.0. Wait for the release after it, which should also move to undici 7 and let the `undici` override go |
+| `typescript`               | 6.0.3 | 7.0.2  | The native compiler. It waits for typescript-eslint, whose 8.74 asks for TypeScript below 6.1, and it ships no compiler API, which `tests/core/untranslated.test.ts` parses the dashboard with                |
 
 `discord-giveaways` is at its latest, 6.0.1, but that was published in **August 2022** and nothing since. Replacing it
 with a giveaway system of the bot's own — records in MongoDB, a job that ends them, entries counted from a button —

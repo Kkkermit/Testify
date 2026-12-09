@@ -1,6 +1,6 @@
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
-import mongoose, { type Schema } from "mongoose";
+import mongoose from "mongoose";
 import { describeWithMongo } from "../helpers/mongo";
 import { AfkStatus } from "@database/models/afk.schema";
 import { AnalyticsOptOut } from "@database/models/analyticsOptOut.schema";
@@ -87,10 +87,14 @@ const NOT_A_PERSON = new Set([
 
 const MAY_HOLD_A_PERSON = /(?:Id|Ids|By|Voters)$|^players$/;
 
-function personPaths(schema: Schema, prefix = ""): string[] {
+interface Walkable {
+	eachPath(visit: (path: string, type: unknown) => void): unknown;
+}
+
+function personPaths(schema: Walkable, prefix = ""): string[] {
 	const found: string[] = [];
 	schema.eachPath((path, type) => {
-		const nested = (type as { schema?: Schema }).schema;
+		const nested = (type as { schema?: Walkable }).schema;
 		const name = path.split(".").at(-1) ?? path;
 		if (nested !== undefined) found.push(...personPaths(nested, `${prefix}${path}.`));
 		else if (MAY_HOLD_A_PERSON.test(name) && !NOT_A_PERSON.has(name)) found.push(`${prefix}${path}`);

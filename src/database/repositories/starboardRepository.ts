@@ -40,7 +40,7 @@ export async function saveStarboardSettings(
 	return StarboardSettingsConfig.findOneAndUpdate(
 		{ guildId },
 		{ $set: { ...changes, updatedBy } },
-		{ upsert: true, new: true, setDefaultsOnInsert: true },
+		{ upsert: true, returnDocument: "after", setDefaultsOnInsert: true },
 	)
 		.select(SETTINGS_FIELDS)
 		.lean<StoredStarboardSettings>()
@@ -88,7 +88,7 @@ export async function releaseStaleClaim(guildId: string, messageId: string, befo
 }
 
 export async function recordStars(guildId: string, messageId: string, stars: number): Promise<StoredStarPost | null> {
-	const row = await StarPost.findOneAndUpdate({ guildId, messageId }, { $set: { stars } }, { new: true })
+	const row = await StarPost.findOneAndUpdate({ guildId, messageId }, { $set: { stars } }, { returnDocument: "after" })
 		.lean<Lean>()
 		.exec();
 	return row === null ? null : toPost(row);

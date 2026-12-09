@@ -16,7 +16,7 @@ export async function saveGoodbyeSettings(
 	return GoodbyeSettingsConfig.findOneAndUpdate(
 		{ guildId },
 		{ $set: { ...changes, updatedBy } },
-		{ upsert: true, new: true, setDefaultsOnInsert: true },
+		{ upsert: true, returnDocument: "after", setDefaultsOnInsert: true },
 	)
 		.select(FIELDS)
 		.lean<StoredGoodbyeSettings>()

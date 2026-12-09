@@ -1,6 +1,11 @@
 import { Counting, type CountingSettings } from "@database/models/counting.schema";
 
-const UPSERT = { upsert: true as const, new: true as const, lean: true as const, setDefaultsOnInsert: true as const };
+const UPSERT = {
+	upsert: true as const,
+	returnDocument: "after" as const,
+	lean: true as const,
+	setDefaultsOnInsert: true as const,
+};
 
 export async function getCounting(guildId: string): Promise<CountingSettings | null> {
 	return Counting.findOne({ guildId }).lean<CountingSettings>().exec();
@@ -29,7 +34,7 @@ export async function advanceCount(
 	return Counting.findOneAndUpdate(
 		{ guildId, count: expected - 1, lastUserId: { $ne: userId } },
 		{ $set: { count: expected, lastUserId: userId } },
-		{ new: true, lean: true },
+		{ returnDocument: "after", lean: true },
 	)
 		.lean<CountingSettings>()
 		.exec();
