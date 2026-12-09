@@ -1,6 +1,6 @@
 import { type GuildTextBasedChannel, PermissionFlagsBits, PermissionsBitField } from "discord.js";
 import { UserFacingError } from "@core/errors";
-import { missingToPost, requirePostable } from "@lib/discord/channels.util";
+import { ageRestricted, missingToPost, requirePostable } from "@lib/discord/channels.util";
 
 function channelWhere(granted: bigint[], { thread = false } = {}): GuildTextBasedChannel {
 	return {
@@ -45,6 +45,19 @@ describe("requirePostable", () => {
 			new UserFacingError(
 				"In <#500000000000000005> fehlen mir diese Berechtigungen: `Nachrichten senden` und `Links einbetten`",
 			),
+		);
+	});
+});
+
+describe("ageRestricted", () => {
+	const channel = (nsfw: boolean) => ({ nsfw, isThread: () => false }) as never;
+	const thread = (parentNsfw: boolean | null) =>
+		({ isThread: () => true, parent: parentNsfw === null ? null : channel(parentNsfw) }) as never;
+
+	/** A thread has no flag of its own, so one in an age-restricted channel read as safe for every board and command. */
+	it("judges a thread by the channel it is in", () => {
+		expect([channel(true), channel(false), thread(true), thread(false), thread(null), null].map(ageRestricted)).toEqual(
+			[true, false, true, false, false, false],
 		);
 	});
 });

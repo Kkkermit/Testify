@@ -227,6 +227,20 @@ describe("runChecks", () => {
 		expect(await runChecks(interaction, command, createMockClient())).toBeNull();
 	});
 
+	/** A thread has no age restriction of its own, so one in an age-restricted channel refused every such command. */
+	it("judges a thread by the channel it is in", async () => {
+		const command = { ...plain, nsfw: true };
+		const inThread = (nsfw: boolean) =>
+			createMockInteraction({
+				overrides: {
+					channel: createMockChannel({ isThread: () => true, parent: createMockChannel({ nsfw }) } as never),
+				},
+			});
+
+		expect(await runChecks(inThread(true), command, createMockClient())).toBeNull();
+		expect(await runChecks(inThread(false), command, createMockClient())).toContain("age-restricted");
+	});
+
 	/** Asked before the command starts, so a half-done action never reaches Discord for it to refuse. */
 	it("names what the bot is missing, and lets the command run once the bot has it", async () => {
 		const command = { ...plain, botPermissions: [PermissionFlagsBits.ManageRoles] };
