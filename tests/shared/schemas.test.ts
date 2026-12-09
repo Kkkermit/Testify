@@ -1,4 +1,14 @@
-import { guildIdParam, pagination, returnTo, snowflake } from "@testify/shared";
+import { type ZodType } from "zod";
+import {
+	analyticsQuery,
+	commandRunRequest,
+	funnelQuery,
+	guildIdParam,
+	pagination,
+	returnTo,
+	snowflake,
+	sourceFileQuery,
+} from "@testify/shared";
 
 describe("snowflake", () => {
 	it("accepts a Discord ID", () => {
@@ -95,5 +105,24 @@ describe("pagination", () => {
 		expect(pagination.safeParse({ page: -1 }).success).toBe(false);
 		expect(pagination.safeParse({ perPage: 5_000 }).success).toBe(false);
 		expect(pagination.safeParse({ page: "not a number" }).success).toBe(false);
+	});
+});
+
+/** A field refused by a refinement reaches the page as these words; zod deprecated the parameter that used to carry them. */
+it("explains a refused window, path or argument list in its own words", () => {
+	const said = (schema: ZodType, value: unknown): string[] =>
+		schema.safeParse(value).error?.issues.map((issue) => issue.message) ?? [];
+	const tooMany = Object.fromEntries(Array.from({ length: 26 }, (_, index) => [`a${String(index)}`, "x"]));
+
+	expect({
+		days: said(analyticsQuery, { days: 3 }),
+		hours: said(funnelQuery, { steps: "help,ping", hours: 5 }),
+		path: said(sourceFileQuery, { path: "src/../../etc" }),
+		args: said(commandRunRequest, { args: tooMany }),
+	}).toEqual({
+		days: ["must be one of 7, 30, 90"],
+		hours: ["must be one of 1, 24, 72, 168"],
+		path: ["must be a path inside the repository"],
+		args: ["cannot carry more than 25 arguments"],
 	});
 });

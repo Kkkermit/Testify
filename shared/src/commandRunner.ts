@@ -36,7 +36,7 @@ export const commandRunRequest = z.object({
 	guildId: snowflake.nullish(),
 	subcommand: z.string().regex(COMMAND_NAME, "is not a subcommand name").nullish(),
 	args: z.record(z.string(), argValue).refine((args) => Object.keys(args).length <= RUN_LIMITS.maxArgs, {
-		message: `cannot carry more than ${String(RUN_LIMITS.maxArgs)} arguments`,
+		error: `cannot carry more than ${String(RUN_LIMITS.maxArgs)} arguments`,
 	}),
 });
 

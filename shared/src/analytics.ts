@@ -11,7 +11,7 @@ export const analyticsQuery = z.object({
 		.number()
 		.int()
 		.refine((value): value is AnalyticsWindow => (ANALYTICS_WINDOWS as readonly number[]).includes(value), {
-			message: `must be one of ${ANALYTICS_WINDOWS.join(", ")}`,
+			error: `must be one of ${ANALYTICS_WINDOWS.join(", ")}`,
 		})
 		.default(30),
 });
@@ -218,7 +218,7 @@ export const funnelQuery = analyticsZoneQuery.extend({
 		.number()
 		.int()
 		.refine((value) => (FUNNEL_WINDOWS as readonly number[]).includes(value), {
-			message: `must be one of ${FUNNEL_WINDOWS.join(", ")}`,
+			error: `must be one of ${FUNNEL_WINDOWS.join(", ")}`,
 		})
 		.default(24),
 });
