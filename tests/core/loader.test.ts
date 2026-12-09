@@ -123,12 +123,18 @@ describe("every right-click action", () => {
 });
 
 describe("prefix aliases", () => {
-	it("never shadows a real command name", () => {
-		for (const [alias] of client.aliases) expect(client.commands.has(alias)).toBe(false);
-	});
+	/** The prefix reads an alias before a name, so a clash in either order hid the command it shadowed. */
+	it("refuses to load an alias that is a command's name, whichever is loaded first", () => {
+		const [alias] = [...client.aliases.keys()];
+		const [name] = [...client.commands.keys()];
 
-	it("is unique across the whole bot", () => {
-		expect(new Set(client.aliases.keys()).size).toBe(client.aliases.size);
+		const aliasFirst = fakeClient();
+		aliasFirst.aliases.set(name!, "elsewhere");
+		expect(() => loadEverything(aliasFirst)).toThrow(`uses the command name "${name!}", which is an alias`);
+
+		const nameFirst = fakeClient();
+		nameFirst.commands.set(alias!, client.commands.get(name!)!);
+		expect(() => loadEverything(nameFirst)).toThrow(`uses the alias "${alias!}", which is a command's name`);
 	});
 
 	it("points at a command, or a subcommand, that exists", () => {
