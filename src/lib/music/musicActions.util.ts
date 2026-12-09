@@ -138,14 +138,16 @@ async function findTracks(
 export async function queueRequest(request: TrackRequest): Promise<{ session: MusicSession; note: string }> {
 	const sources = await readMusicSources();
 	const query = withinSources(request.query, sources);
-	const session = openSession(request.guild, request.client);
-	refuseOtherChannel(session, request.channel);
+	const playing = findSession(request.guild.id);
+	if (playing !== null) refuseOtherChannel(playing, request.channel);
 	const { found, fellBack } = await findTracks(request, query, sources);
 
 	if (found.length === 0) throw new UserFacingError("Nothing turned up for that.");
 
 	const tracks = query.kind === "search" ? found.slice(0, 1) : found;
 
+	// Opened once there is something to play, so a search that finds nothing leaves no session behind.
+	const session = openSession(request.guild, request.client);
 	// Joined first, so whether the player is idle is read in the same turn as the track that starts it.
 	refuseOtherChannel(session, request.channel);
 	await session.connect(request.channel);

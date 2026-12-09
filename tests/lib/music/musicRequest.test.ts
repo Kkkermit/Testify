@@ -36,6 +36,7 @@ function fakeSession(queue: QueueState, active: boolean) {
 		channelId: null as string | null,
 		connect: jest.fn(() => Promise.resolve()),
 		play: jest.fn(() => Promise.resolve()),
+		on: jest.fn(),
 	};
 }
 
@@ -54,6 +55,7 @@ function request(next = false) {
 
 beforeEach(() => {
 	jest.clearAllMocks();
+	findSession.mockReturnValue(null);
 	getBotSettings.mockResolvedValue({ musicSources: "youtube" });
 	resolveTracks.mockResolvedValue([track("new"), track("second result")]);
 });
@@ -120,6 +122,18 @@ describe("queueRequest", () => {
 
 		await queueRequest(request());
 		expect(idle.connect).toHaveBeenCalledWith({ id: "voice-1" });
+	});
+
+	/** A search that found nothing left a session behind, which `/music` then read as something playing. */
+	it("opens no session for a search that finds nothing or is refused", async () => {
+		resolveTracks.mockResolvedValueOnce([]);
+		await expect(queueRequest(request())).rejects.toThrow("Nothing turned up for that.");
+
+		const { MusicProblemError } = jest.requireActual<typeof Source>("@lib/music/musicSource.util");
+		resolveTracks.mockRejectedValueOnce(new MusicProblemError({ kind: "unavailable", advice: "Gone." }));
+		await expect(queueRequest(request())).rejects.toThrow("Gone.");
+
+		expect(sessionFor).not.toHaveBeenCalled();
 	});
 
 	/** Only the first result is played, so the search asks YouTube for one rather than eight. */
@@ -247,9 +261,13 @@ describe("hostAdvice", () => {
 describe("counting tracks", () => {
 	/** One listener per session, attached as it opens, so a long queue is not counted once per request. */
 	it("counts a fresh start and a give-up, and nothing for a track opened again", async () => {
-		const session = { ...fakeSession({ tracks: [], index: -1, loop: "off" }, false), on: jest.fn() };
-		sessionFor.mockReturnValue(session);
-		findSession.mockReturnValueOnce(null);
+		const session = fakeSession({ tracks: [], index: -1, loop: "off" }, false);
+		let opened = false;
+		sessionFor.mockImplementation(() => {
+			opened = true;
+			return session;
+		});
+		findSession.mockImplementation(() => (opened ? session : null));
 
 		await queueRequest(request());
 		await queueRequest(request());
