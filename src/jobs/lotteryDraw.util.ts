@@ -9,23 +9,38 @@ import { formatNumber } from "@lib/format";
 
 const DRAWS_PER_RUN = 10;
 
-type Ticket = LotteryRecord["entries"][number];
+/** Each person's tickets, summed in case one person holds two entries. */
+function ticketsHeld(lottery: LotteryRecord): Map<string, { userTag: string; tickets: number }> {
+	const held = new Map<string, { userTag: string; tickets: number }>();
+	for (const entry of lottery.entries) {
+		if (!(entry.tickets > 0)) continue;
+		held.set(entry.userId, { userTag: entry.userTag, tickets: (held.get(entry.userId)?.tickets ?? 0) + entry.tickets });
+	}
+	return held;
+}
 
 /** Different people picked by ticket, so more tickets is a better chance but never a second prize. */
-function pickWinners(lottery: LotteryRecord, tickets: readonly Ticket[]): LotteryWinner[] {
-	const entrants = new Set(tickets.map((ticket) => ticket.userId)).size;
-	const count = Math.min(lottery.maxWinners, entrants);
+function pickWinners(lottery: LotteryRecord, held: Map<string, { userTag: string; tickets: number }>): LotteryWinner[] {
+	const count = Math.min(lottery.maxWinners, held.size);
+	if (count === 0) return [];
 	// Divided between the people who actually win, so a pot with fewer entrants than prizes is still paid out whole.
 	const share = Math.floor(lottery.prizePool / count);
+	const left = new Map(held);
+	let ticketsLeft = [...left.values()].reduce((total, entry) => total + entry.tickets, 0);
 	const winners: LotteryWinner[] = [];
-	const chosen = new Set<string>();
 
 	while (winners.length < count) {
-		const ticket = tickets[randomInt(tickets.length)];
-		if (ticket === undefined || chosen.has(ticket.userId)) continue;
-
-		chosen.add(ticket.userId);
-		winners.push({ userId: ticket.userId, userTag: ticket.userTag, prizeAmount: share });
+		let roll = randomInt(ticketsLeft);
+		for (const [userId, entry] of left) {
+			if (roll >= entry.tickets) {
+				roll -= entry.tickets;
+				continue;
+			}
+			left.delete(userId);
+			ticketsLeft -= entry.tickets;
+			winners.push({ userId, userTag: entry.userTag, prizeAmount: share });
+			break;
+		}
 	}
 
 	return winners;
@@ -64,21 +79,22 @@ export async function runLotteryDraws(client: TestifyClient): Promise<void> {
 		const lottery = await claimDueDraw();
 		if (!lottery) return;
 
-		const tickets = lottery.entries.flatMap((entry) => Array.from({ length: entry.tickets }, () => entry));
-		const winners = tickets.length === 0 ? [] : pickWinners(lottery, tickets);
+		const held = ticketsHeld(lottery);
+		const tickets = [...held.values()].reduce((total, entry) => total + entry.tickets, 0);
+		const winners = pickWinners(lottery, held);
 
 		// The pot and the drawn tickets go first, so a payout that fails part-way cannot leave them to be paid again.
 		await recordDraw(lottery, {
 			drawTime: new Date(),
 			totalPrizePool: lottery.prizePool,
-			totalTickets: tickets.length,
+			totalTickets: tickets,
 			winners,
 		});
 		for (const winner of winners) await adjustWallet(lottery.guildId, winner.userId, winner.prizeAmount);
 
 		const channel = await client.channels.fetch(lottery.announcementChannelId).catch(() => null);
 		if (channel?.isTextBased() && channel.isSendable()) {
-			await channel.send({ embeds: [drawEmbed(lottery, winners, tickets.length)] });
+			await channel.send({ embeds: [drawEmbed(lottery, winners, tickets)] });
 		}
 	}
 }

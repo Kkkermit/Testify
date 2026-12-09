@@ -1,9 +1,15 @@
+import type * as crypto from "node:crypto";
+import { randomInt } from "node:crypto";
 import { type LotteryRecord } from "@database/models/lottery.schema";
 import { adjustWallet } from "@database/repositories/economyRepository";
 import { claimDueDraw, recordDraw } from "@database/repositories/lotteryRepository";
 import { runLotteryDraws } from "@jobs/lotteryDraw.util";
 import { createMockChannel, createMockClient, GUILD_ID } from "@tests/helpers/mocks";
 
+jest.mock("node:crypto", () => {
+	const actual = jest.requireActual<typeof crypto>("node:crypto");
+	return { ...actual, randomInt: jest.fn((max: number) => actual.randomInt(max)) };
+});
 jest.mock("@database/repositories/lotteryRepository", () => ({
 	claimDueDraw: jest.fn(),
 	recordDraw: jest.fn(() => Promise.resolve()),
@@ -74,6 +80,40 @@ describe("the lottery draw", () => {
 			expect.objectContaining({ guildId: GUILD_ID, basePrizePool: 100 }),
 			expect.objectContaining({ totalTickets: 52, winners: expect.any(Array) as unknown }),
 		);
+	});
+
+	/** Every ticket was a slot in an array, so a big enough pile of tickets ran the bot out of memory at the draw. */
+	it("draws by ticket counts without a slot per ticket", async () => {
+		await draw(
+			lottery(
+				[
+					{ userId: "a", tickets: 2 ** 32 },
+					{ userId: "b", tickets: 1 },
+				],
+				2,
+			),
+		);
+
+		expect(paid.mock.calls.map(([, userId]) => userId).sort()).toEqual(["a", "b"]);
+		expect(recorded).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ totalTickets: 2 ** 32 + 1 }));
+	});
+
+	it("picks the person whose tickets the roll lands in, and leaves out anybody with none", async () => {
+		jest.mocked(randomInt).mockImplementationOnce(() => 3);
+
+		await draw(
+			lottery(
+				[
+					{ userId: "none", tickets: 0 },
+					{ userId: "a", tickets: 3 },
+					{ userId: "b", tickets: 5 },
+				],
+				1,
+			),
+		);
+
+		expect(randomInt).toHaveBeenCalledWith(8);
+		expect(paid.mock.calls).toEqual([[GUILD_ID, "b", 900]]);
 	});
 
 	/** Winners were paid before the pot was taken, so a draw whose record failed left the same pot to be paid again. */
