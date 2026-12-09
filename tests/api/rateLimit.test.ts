@@ -1,6 +1,6 @@
 import { type Context, Hono } from "hono";
 import { ApiProblem } from "@api/errors";
-import { callerKeys, clientAddress, rateLimit, RateLimiter } from "@api/middleware/rateLimit";
+import { addressBucket, callerKeys, clientAddress, rateLimit, RateLimiter } from "@api/middleware/rateLimit";
 
 describe("RateLimiter", () => {
 	it("allows up to the limit and refuses the next one", () => {
@@ -125,6 +125,33 @@ describe("clientAddress", () => {
 		const context = await contextFor();
 
 		expect(clientAddress(context, true)).toBe("unknown");
+	});
+});
+
+describe("addressBucket", () => {
+	/** One IPv6 caller usually holds a whole /64, which was 2^64 fresh buckets to rotate through. */
+	it("counts an IPv6 address by its /64, and leaves IPv4 as it is", () => {
+		const rows: [string, string][] = [
+			["2001:db8:1:2:aaaa::1", "2001:db8:1:2::/64"],
+			["2001:0DB8:0001:0002:ffff:ffff:ffff:ffff", "2001:db8:1:2::/64"],
+			["2001:db8::1", "2001:db8:0:0::/64"],
+			["::1", "0:0:0:0::/64"],
+			["fe80::1%eth0", "fe80:0:0:0::/64"],
+			["::ffff:203.0.113.7", "203.0.113.7"],
+			["203.0.113.7", "203.0.113.7"],
+			["unknown", "unknown"],
+		];
+
+		expect(rows.filter(([address, bucket]) => addressBucket(address) !== bucket)).toEqual([]);
+	});
+
+	it("puts two addresses in one /64 in the same bucket through the forwarded header", async () => {
+		const [first, second] = await Promise.all([
+			contextFor({ "x-forwarded-for": "2001:db8:1:2::a" }),
+			contextFor({ "x-forwarded-for": "2001:db8:1:2::b" }),
+		]);
+
+		expect(callerKeys(first, true)[0]).toBe(callerKeys(second, true)[0]);
 	});
 });
 
