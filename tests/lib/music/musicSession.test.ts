@@ -200,6 +200,28 @@ describe("stopping", () => {
 
 		expect(events.map((event) => event.kind)).toContain("queue-ended");
 	});
+
+	/** Stop with nothing playing left its flag up, so the next queue ended after its first song. */
+	it("leaves nothing behind when nothing was playing, and drops a track still opening", async () => {
+		const { describeTrack, openStream } = jest.requireMock("@lib/music/musicSource.util");
+		const { session, events } = sessionWith(["a"]);
+		let release: (value: unknown) => void = () => undefined;
+		describeTrack.mockImplementationOnce(() => new Promise((resolve) => (release = resolve)));
+
+		const opening = session.play(0);
+		session.stop();
+		release(DESCRIBED);
+		await opening;
+		expect([openStream.mock.calls.length, session.active, events.at(-1)?.kind]).toEqual([0, false, "queue-ended"]);
+
+		session.stop();
+		session.queue = { tracks: [track("b"), track("c")], index: 0, loop: "off" };
+		await session.play(0);
+		resource.playbackDuration = 180_000;
+		await player.goIdle();
+
+		expect(session.queue.index).toBe(1);
+	});
 });
 
 describe("the registry", () => {

@@ -449,8 +449,20 @@ export class MusicSession {
 	}
 
 	stop(): void {
-		this.#stopping = true;
 		this.queue = finished(this.queue);
+
+		// An idle player never falls idle again, so the flag would wait for the next queue and end that instead.
+		if (this.#player.state.status === AudioPlayerStatus.Idle) {
+			if (!this.#reopening) return;
+
+			// A track still opening is dropped before its stream starts.
+			this.#generation += 1;
+			this.#reopening = false;
+			this.#endQueue();
+			return;
+		}
+
+		this.#stopping = true;
 		this.#player.stop(true);
 	}
 
