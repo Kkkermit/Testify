@@ -92,7 +92,7 @@
 		"ajv": {
 			"fast-uri": "^3.1.9"
 		},
-		"undici@^5": "^6.29.1",
+		"undici@^5": "^6.29.2",
 		"discord-giveaways": {
 			"deepmerge-ts": "^8.0.1"
 		},
@@ -126,7 +126,7 @@
 		"figlet": "1.13.0",
 		"gifenc": "1.0.3",
 		"glob": "14.0.6",
-		"hono": "4.13.21",
+		"hono": "4.13.27",
 		"image-size": "2.1.0",
 		"mathjs": "15.3.0",
 		"mongoose": "9.13.3",
