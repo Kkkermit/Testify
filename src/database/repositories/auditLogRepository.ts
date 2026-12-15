@@ -1,6 +1,11 @@
 import { AuditLogConfig, type AuditLogSettings } from "@database/models/auditLog.schema";
 
-const UPSERT = { upsert: true as const, new: true as const, lean: true as const, setDefaultsOnInsert: true as const };
+const UPSERT = {
+	upsert: true as const,
+	returnDocument: "after" as const,
+	lean: true as const,
+	setDefaultsOnInsert: true as const,
+};
 
 export async function getAuditLogConfig(guildId: string): Promise<AuditLogSettings | null> {
 	return AuditLogConfig.findOne({ guildId }).lean<AuditLogSettings>().exec();

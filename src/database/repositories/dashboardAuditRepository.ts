@@ -1,4 +1,4 @@
-import { type FilterQuery, type Types } from "mongoose";
+import { type QueryFilter, type Types } from "mongoose";
 import { type DashboardAudit, DashboardAudits } from "@database/models/dashboardAudit.schema";
 
 export type NewAudit = Omit<DashboardAudit, "at">;
@@ -12,7 +12,7 @@ const EVERYTHING: AuditAudience = { moderation: true };
 
 const MODERATION_ACTION = /^member\.(?:warn|kick|ban|unban|softban|timeout)(?:\.|$)/;
 
-function scopeOf(guildId: string, reader: AuditAudience): FilterQuery<DashboardAudit> {
+function scopeOf(guildId: string, reader: AuditAudience): QueryFilter<DashboardAudit> {
 	return reader.moderation ? { guildId } : { guildId, action: { $not: MODERATION_ACTION } };
 }
 
@@ -61,7 +61,7 @@ export async function auditsSince(
 		.exec();
 }
 
-function byActor(actorId: string, guildId?: string): FilterQuery<DashboardAudit> {
+function byActor(actorId: string, guildId?: string): QueryFilter<DashboardAudit> {
 	return guildId === undefined ? { actorId } : { actorId, guildId };
 }
 

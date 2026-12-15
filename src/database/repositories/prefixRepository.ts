@@ -2,7 +2,12 @@ import { instanceConfig } from "@config/instance";
 import { GuildPrefix, type PrefixSettings } from "@database/models/prefix.schema";
 import { ReadCache } from "@database/readCache.util";
 
-const UPSERT = { upsert: true as const, new: true as const, lean: true as const, setDefaultsOnInsert: true as const };
+const UPSERT = {
+	upsert: true as const,
+	returnDocument: "after" as const,
+	lean: true as const,
+	setDefaultsOnInsert: true as const,
+};
 
 interface PrefixConfig {
 	prefix: string;

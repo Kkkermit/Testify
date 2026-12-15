@@ -72,7 +72,7 @@ export async function addBets(
 			$set: { [`${seat}.name`]: player.name },
 			$min: { [`${seat}.joinedAt`]: now },
 		},
-		{ new: true },
+		{ returnDocument: "after" },
 	)
 		.lean<StoredRound>()
 		.exec();
@@ -102,7 +102,7 @@ export async function setSeatChip(
 	const round = await RouletteRound.findOneAndUpdate(
 		{ _id: roundId, status: "betting" },
 		{ $set: { [`${seat}.chip`]: chip, [`${seat}.name`]: player.name }, $min: { [`${seat}.joinedAt`]: now } },
-		{ new: true },
+		{ returnDocument: "after" },
 	)
 		.lean<StoredRound>()
 		.exec();
@@ -116,7 +116,7 @@ export async function clearBets(roundId: string, userId: string): Promise<RoundR
 	const round = await RouletteRound.findOneAndUpdate(
 		{ _id: roundId, status: "betting", [`players.${userId}.bets.0`]: { $exists: true } },
 		{ $set: { [`players.${userId}.bets`]: [] } },
-		{ new: false },
+		{ returnDocument: "before" },
 	)
 		.lean<StoredRound>()
 		.exec();
@@ -130,7 +130,7 @@ export async function claimRound(roundId: string, pocket: number): Promise<Round
 	const round = await RouletteRound.findOneAndUpdate(
 		{ _id: roundId, status: "betting" },
 		{ $set: { status: "spinning", pocket } },
-		{ new: true },
+		{ returnDocument: "after" },
 	)
 		.lean<StoredRound>()
 		.exec();

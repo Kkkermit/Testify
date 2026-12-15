@@ -32,7 +32,7 @@ export async function saveRaidSettings(
 		return await RaidSettingsConfig.findOneAndUpdate(
 			{ guildId },
 			{ $set: { ...changes, updatedBy }, ...retire },
-			{ upsert: true, new: true, setDefaultsOnInsert: true, runValidators: true },
+			{ upsert: true, returnDocument: "after", setDefaultsOnInsert: true, runValidators: true },
 		)
 			.select(FIELDS)
 			.lean<RaidSettingsOnDisk>()

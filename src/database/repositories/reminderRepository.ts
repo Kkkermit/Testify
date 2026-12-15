@@ -58,7 +58,9 @@ export async function setReminderDelivery(
 	const filter = owned(userId, reminderId);
 	if (filter === null) return null;
 
-	const row = await Reminder.findOneAndUpdate(filter, { $set: { deliver } }, { new: true }).lean<Lean>().exec();
+	const row = await Reminder.findOneAndUpdate(filter, { $set: { deliver } }, { returnDocument: "after" })
+		.lean<Lean>()
+		.exec();
 	return row === null ? null : toReminder(row);
 }
 
@@ -75,7 +77,7 @@ export async function editReminder(
 	const row = await Reminder.findOneAndUpdate(
 		{ ...filter, $or: [{ claimedUntil: null }, { claimedUntil: { $lte: now } }] },
 		{ $set: { text: change.text, dueAt: change.dueAt } },
-		{ new: true },
+		{ returnDocument: "after" },
 	)
 		.lean<Lean>()
 		.exec();
@@ -94,7 +96,7 @@ export async function claimDueReminder(now: Date, leaseMs: number): Promise<Stor
 	const row = await Reminder.findOneAndUpdate(
 		{ dueAt: { $lte: now }, $or: [{ claimedUntil: null }, { claimedUntil: { $lte: now } }] },
 		{ $set: { claimedUntil: new Date(now.getTime() + leaseMs) } },
-		{ new: true, sort: { dueAt: 1 } },
+		{ returnDocument: "after", sort: { dueAt: 1 } },
 	)
 		.lean<Lean>()
 		.exec();

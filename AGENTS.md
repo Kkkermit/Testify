@@ -1116,6 +1116,11 @@ What good tests here look like:
   because fixtures carry fixed dates: the command run log's are dated 1 August 2026, so they expired on 31 August
   and the sweep, which runs once a minute, deleted them partway through a test on CI. A test checks that an expiry is
   set, never that MongoDB acted on it, and `testDatabase.test.ts` pins the setting.
+- **A suite connects through `connectOptions`, which hands the driver Node's `os`.** Driver 7.9 loads `os` with a
+  dynamic `import()`, which Jest refuses without `--experimental-vm-modules`; the driver swallows that, sends the
+  server empty client metadata, and the server refuses every connection, so all 39 database suites failed on CI after
+  the Mongoose 9 upgrade while the bot itself, in plain Node, connected fine. `testDatabase.test.ts` reads the
+  handshake from a server that answers nothing, so it runs with no MongoDB and was proved to go red.
 - **A worker's database outlives each suite.** Every test starts on emptied collections, but the database is not
   dropped between suites, because dropping it made the next suite build every collection and index again: 464
   collection creations a run instead of 137, and on the Windows runner five suites once timed out together while
