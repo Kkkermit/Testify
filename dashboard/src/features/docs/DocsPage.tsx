@@ -51,7 +51,7 @@ export function DocsPage(): React.JSX.Element {
 					{slug === undefined && articleId === undefined ? (
 						<DocsIndex />
 					) : page === undefined ? (
-						<SiteError title={t("docs.missingTitle")} body={t("docs.missingBody")} />
+						<SiteError as="h1" title={t("docs.missingTitle")} body={t("docs.missingBody")} />
 					) : (
 						<DocView page={page} articleId={articleId} />
 					)}

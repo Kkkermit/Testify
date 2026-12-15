@@ -1,4 +1,5 @@
 import {
+	type Channel,
 	type Guild,
 	type GuildBasedChannel,
 	type GuildMember,
@@ -66,4 +67,10 @@ export function requirePostable(
 /** Discord hides a channel from whoever cannot view it; a bot owner, who need not be a member, is `undefined` here. */
 export function readerSees(channel: GuildBasedChannel, reader: GuildMember | undefined): boolean {
 	return reader === undefined || channel.permissionsFor(reader).has(PermissionFlagsBits.ViewChannel);
+}
+
+/** A thread has no age restriction of its own; it is as restricted as the channel it is in. */
+export function ageRestricted(channel: Channel | null): boolean {
+	const judged = channel?.isThread() ? channel.parent : channel;
+	return judged !== null && "nsfw" in judged && judged.nsfw;
 }

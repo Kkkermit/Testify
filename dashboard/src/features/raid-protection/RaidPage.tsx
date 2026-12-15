@@ -1,4 +1,4 @@
-import { RAID_LIMITS, type RaidPatch } from "@testify/shared";
+import { RAID_LIMITS, raidHasWork, type RaidPatch } from "@testify/shared";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
@@ -22,7 +22,7 @@ import { useGuildOverview } from "@/features/guild-overview/useGuildOverview";
 import { useLacks } from "@/features/guild-overview/useLacks";
 import { useChannels, useRoles } from "@/features/levelling/useLevelling";
 import { AgeField } from "@/features/raid-protection/components/AgeField";
-import { hasWork, numberIn, raidSummary } from "@/features/raid-protection/raid.utils";
+import { numberIn, raidSummary } from "@/features/raid-protection/raid.utils";
 import { useRaid, useUpdateRaid } from "@/features/raid-protection/useRaid";
 import { usePageTitle } from "@/hooks/usePageTitle";
 import { channelLabel } from "@/lib/channels";
@@ -71,9 +71,9 @@ export function RaidPage(): React.JSX.Element {
 					<SettingRows description={t("raid.neverKicks")}>
 						<Toggle
 							label={t("raid.enabled")}
-							hint={hasWork(settings) ? t("raid.enabledHint") : t("raid.enabledHintNothing")}
+							hint={raidHasWork(settings) ? t("raid.enabledHint") : t("raid.enabledHintNothing")}
 							checked={settings.enabled}
-							disabled={save.isPending || (!settings.enabled && !hasWork(settings))}
+							disabled={save.isPending || (!settings.enabled && !raidHasWork(settings))}
 							onChange={(enabled) => {
 								write({ enabled });
 							}}

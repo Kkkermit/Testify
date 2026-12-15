@@ -65,6 +65,7 @@ export const CACHE = {
 export const LIMITS = {
 	/** Discord hard limits. */
 	customIdLength: 100,
+	messageContent: 2_000,
 	embedDescription: 4_096,
 	embedFieldValue: 1_024,
 	embedTitle: 256,

@@ -6,6 +6,7 @@ import { parseBody } from "@api/validate";
 import { theme } from "@config/theme";
 import { AttemptThrottle, ownerLogChannel, postToLogChannel } from "@lib/bot";
 import { embed } from "@lib/discord";
+import { escapeMarkdown } from "@lib/format";
 import { programReport, runsAsProgram } from "@testify/shared";
 
 /**
@@ -49,8 +50,8 @@ guildBackup.post("/program", async (context) => {
 					description:
 						"They chose a program or a script on the dashboard's Back up and copy page. Nothing in it was opened or run, and nothing was blocked: somebody may have talked them into it.",
 					fields: [
-						{ name: "Account", value: `${actor.name} (\`${actor.id}\`)`, inline: true },
-						{ name: "Server", value: `${guild.name} (\`${guild.id}\`)`, inline: true },
+						{ name: "Account", value: `${escapeMarkdown(actor.name)} (\`${actor.id}\`)`, inline: true },
+						{ name: "Server", value: `${escapeMarkdown(guild.name)} (\`${guild.id}\`)`, inline: true },
 						...(held > 0 ? [{ name: "Held back", value: `${String(held)} more in the minute before this` }] : []),
 					],
 					footer: "Block them with /blacklist add only if it looks deliberate.",

@@ -1,5 +1,6 @@
 import { getAntiLink } from "@database/repositories/antiLinkRepository";
 import handler from "@events/message/antiLink.event";
+import prefixCommands from "@events/message/prefixCommands.event";
 import { issueWarning } from "@lib/moderation";
 import { createMockClient, createMockMessage } from "@tests/helpers/mocks";
 
@@ -35,5 +36,10 @@ describe("the link filter", () => {
 
 		expect(track.mock.calls).toEqual([["link_deleted", {}, { guildId: expect.any(String) as string }]]);
 		expect(issueWarning).toHaveBeenCalledTimes(2);
+	});
+
+	/** The prefix commands stop the chain, so `t?ping https://…` kept its link while the filter never saw it. */
+	it("reads a message before the prefix commands can stop the chain", () => {
+		expect(handler.order ?? 100).toBeLessThan(prefixCommands.order ?? 100);
 	});
 });

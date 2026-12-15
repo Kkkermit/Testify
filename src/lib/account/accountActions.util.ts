@@ -4,14 +4,17 @@ import { logRing } from "@core/logRing";
 import { eraseUserData } from "@database/repositories/accountRepository";
 import { clearAfkCache } from "@database/repositories/afkRepository";
 import { forgetInLogs } from "@database/repositories/logRepository";
+import { forgetInGiveaways } from "@lib/giveaways/giveaways.util";
 import { activity } from "@lib/info/activity.util";
 import { forgetNoticeHint } from "@lib/notices/noticeActions.util";
+import { DELETED_USER_ID } from "@testify/shared";
 
 /** Deletes everything the bot keeps about one person, at their own request; nothing can bring it back. */
 export async function eraseAccount(client: TestifyClient, userId: string): Promise<void> {
 	activity.forget(userId);
 	forgetNoticeHint(userId);
 	logRing.forget(userId);
+	forgetInGiveaways(userId, DELETED_USER_ID);
 	const [posts] = await Promise.all([
 		eraseUserData(userId),
 		forgetInLogs(userId),

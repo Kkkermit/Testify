@@ -33,6 +33,7 @@ export const strings = {
 		manageLabel: "Members",
 		manageEmoji: "➕",
 		manageMenuTitle: "Choose a member.",
+		cannotAdd: "Pick a person in this server who did not open the ticket. Bots cannot be added.",
 		closingTitle: "This ticket is being closed…",
 		closingDescription: "The ticket will be closed in 5 seconds.",
 		locked: "Ticket was locked successfully.",

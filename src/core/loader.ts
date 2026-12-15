@@ -91,6 +91,8 @@ function loadCommands(client: TestifyClient, off: ReadonlySet<BotFeature>): numb
 			fail(file, "needs either `run` or `subcommands`");
 		}
 		if (client.commands.has(command.name)) fail(file, `uses the command name "${command.name}" twice`);
+		// The prefix reads an alias before a name, so an alias that is also a name would hide the command.
+		if (client.aliases.has(command.name)) fail(file, `uses the command name "${command.name}", which is an alias`);
 
 		const loadedCommand = withoutOffParts(command as unknown as Command, off);
 		if (loadedCommand === null) continue;
@@ -105,7 +107,7 @@ function loadCommands(client: TestifyClient, off: ReadonlySet<BotFeature>): numb
 		];
 
 		for (const [alias, target] of named) {
-			if (client.commands.has(alias)) continue;
+			if (client.commands.has(alias)) fail(file, `uses the alias "${alias}", which is a command's name`);
 			if (client.aliases.has(alias)) fail(file, `uses the alias "${alias}", which is already taken`);
 			client.aliases.set(alias, target);
 		}

@@ -47,6 +47,60 @@ function splitArgs(input: string): string[] {
 	return args;
 }
 
+/** Whether a word can only be meant for an option of this type, so free text before it never claims it. */
+function plainlyFor(option: CommandOption, word: string): boolean {
+	switch (option.type) {
+		case "integer":
+			return /^-?\d+$/.test(word);
+		case "number":
+			return /^-?\d+(\.\d+)?$/.test(word);
+		case "boolean":
+			return /^(true|false)$/i.test(word);
+		case "user":
+			return MENTION.test(word) || SNOWFLAKE.test(word);
+		case "channel":
+			return CHANNEL_MENTION.test(word) || SNOWFLAKE.test(word);
+		case "role":
+			return ROLE_MENTION.test(word) || SNOWFLAKE.test(word);
+		case "string":
+		case "attachment":
+			return false;
+	}
+}
+
+/** Words to options in order; free text takes the rest, less the words plainly meant for the options after it. */
+function positionalValues(declared: CommandOption[], words: string[]): Map<string, string> {
+	const values = new Map<string, string>();
+	const set = (name: string, value: string | undefined): void => {
+		if (value !== undefined && value !== "") values.set(name, value);
+	};
+	// An attachment arrives with the message, not as a word.
+	const options = declared.filter((option) => option.type !== "attachment");
+
+	for (const [index, option] of options.entries()) {
+		const later = options.slice(index + 1);
+		if (option.type !== "string" || later.some((next) => next.type === "string")) {
+			set(option.name, words[index]);
+			continue;
+		}
+
+		const rest = words.slice(index);
+		let claimed = Math.max(0, Math.min(later.length, rest.length - 1));
+		while (
+			claimed > 0 &&
+			!later.slice(0, claimed).every((next, at) => plainlyFor(next, rest[rest.length - claimed + at]!))
+		) {
+			claimed -= 1;
+		}
+
+		set(option.name, rest.slice(0, rest.length - claimed).join(" "));
+		later.slice(0, claimed).forEach((next, at) => set(next.name, rest[rest.length - claimed + at]));
+		break;
+	}
+
+	return values;
+}
+
 interface ParsedMessage {
 	name: string;
 	args: string[];
@@ -91,7 +145,10 @@ class PrefixOptions extends OptionReader implements CommandInputOptions {
 		let declared: CommandOption[];
 		let subcommand: string | null = null;
 
-		if (subcommands.length > 0) {
+		// A command's own `run` is what its name alone reaches, since a slash command can never arrive without a subcommand.
+		const bare = remaining.length === 0 && this.command.run !== undefined;
+
+		if (subcommands.length > 0 && !bare) {
 			const wanted = remaining[0]?.toLowerCase() ?? "";
 			const chosen = subcommands.find((candidate) => candidate.name === wanted);
 
@@ -106,12 +163,7 @@ class PrefixOptions extends OptionReader implements CommandInputOptions {
 			declared = this.command.options ?? [];
 		}
 
-		declared.forEach((option, index) => {
-			const isLast = index === declared.length - 1;
-			const value = isLast && option.type === "string" ? remaining.slice(index).join(" ") : remaining[index];
-
-			if (value !== undefined && value !== "") values.set(option.name, value);
-		});
+		for (const [name, value] of positionalValues(declared, remaining)) values.set(name, value);
 
 		this.parsed = { values, subcommand, declared };
 		return this.parsed;
@@ -253,6 +305,7 @@ class PrefixOptions extends OptionReader implements CommandInputOptions {
 
 /** A message pretending to be a slash interaction, closely enough that a command cannot tell. */
 export class PrefixInteraction implements CommandInput {
+	readonly id: string;
 	readonly options: PrefixOptions;
 	readonly user: User;
 	readonly member: GuildMember | null;
@@ -274,6 +327,7 @@ export class PrefixInteraction implements CommandInput {
 		command: Command,
 		args: string[],
 	) {
+		this.id = message.id;
 		this.options = new PrefixOptions(message, command, args);
 		this.user = message.author;
 		this.member = message.member;
@@ -305,7 +359,7 @@ export class PrefixInteraction implements CommandInput {
 
 	/** A follow-up is a second message, so it never edits the first. */
 	async followUp(options: InteractionReplyOptions | string): Promise<Message> {
-		const sent = await this.message.reply(this.tidied(withoutInteractionFlags(options)));
+		const sent = await this.message.reply(this.tidied(asReply(options)));
 		this.deleteLater(sent);
 		return sent;
 	}
@@ -325,7 +379,7 @@ export class PrefixInteraction implements CommandInput {
 
 	/** The first answer replies to the message and later ones edit that reply, as a slash command does. */
 	private async send(options: InteractionReplyOptions | InteractionEditReplyOptions | string): Promise<Message> {
-		const payload = this.tidied(withoutInteractionFlags(options));
+		const payload = this.tidied(asReply(options));
 		const first = this.sent === null;
 
 		this.sent = this.sent === null ? await this.message.reply(payload) : await this.sent.edit(payload);
@@ -367,4 +421,9 @@ function withoutInteractionFlags(options: InteractionReplyOptions | InteractionE
 
 	const kept = new MessageFlagsBitField(flags as MessageFlagsResolvable).remove(MessageFlags.Ephemeral).bitfield;
 	return (kept === 0 ? rest : { ...rest, flags: kept }) as never;
+}
+
+/** A message deleted before the answer, by its author or by the command itself, still gets one, as a plain message. */
+function asReply(options: InteractionReplyOptions | InteractionEditReplyOptions | string): never {
+	return { ...(withoutInteractionFlags(options) as object), failIfNotExists: false } as never;
 }

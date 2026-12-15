@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { StickyPage } from "@/features/sticky/StickyPage";
 import { expectNoViolations } from "@/test/axe";
+import { stickyList } from "@/test/fixtures/channels";
 import { someChannels } from "@/test/fixtures/server";
 import { renderWithProviders } from "@/test/renderWithProviders";
 import { server } from "@/test/setup";
@@ -78,6 +79,38 @@ describe("the sticky page", () => {
 		await screen.findByRole("heading", { name: "#general" });
 
 		await expectNoViolations(container);
+	});
+
+	/** The deleted key stayed hidden for the rest of the session, so a new sticky in the same channel never showed. */
+	it("shows a new sticky in a channel whose old one has been deleted", async () => {
+		const user = userEvent.setup();
+		const GENERAL = "400000000000000001";
+		let entries = [...stickyList.entries];
+		server.use(
+			http.get(`/api/guilds/${GUILD}/sticky`, () => HttpResponse.json({ limit: 25, entries })),
+			http.delete(`/api/guilds/${GUILD}/sticky/:channelId`, () => {
+				entries = [];
+				return HttpResponse.json({ limit: 25, entries });
+			}),
+			http.put(`/api/guilds/${GUILD}/sticky`, async ({ request }) => {
+				const body = (await request.json()) as { channelId: string; message: string; cap: number };
+				entries = [{ ...body, count: 0, posted: false, canSend: true }];
+				return HttpResponse.json({ limit: 25, entries });
+			}),
+		);
+		renderPage();
+		await screen.findByRole("heading", { name: "#general" });
+
+		await user.click(screen.getByRole("button", { name: /remove the sticky in #general/i }));
+		screen.getByRole("button", { name: "Undo" }).focus();
+		await user.keyboard("{Escape}");
+		expect(await screen.findByRole("option", { name: "#general" })).toBeInTheDocument();
+
+		await user.selectOptions(screen.getByLabelText(/^Channel/), GENERAL);
+		await user.type(screen.getByLabelText(/^Message/, { selector: "#sticky-message" }), "Welcome back");
+		await user.click(screen.getByRole("button", { name: /add sticky/i }));
+
+		expect(await screen.findByRole("heading", { name: "#general" })).toBeInTheDocument();
 	});
 });
 

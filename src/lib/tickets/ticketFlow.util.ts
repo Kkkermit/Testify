@@ -143,16 +143,13 @@ export async function claimTicketFor(ticket: TicketRecord, moderatorId: string):
 	}
 }
 
-/** Whoever could be added to a ticket: people, not bots, and not the person who opened it. */
-export async function memberCandidates(guild: Guild, ticket: TicketRecord): Promise<{ id: string; name: string }[]> {
-	const candidates = await guild.members.fetch({ limit: 25 });
-	const people = candidates
-		.filter((candidate) => !candidate.user.bot && candidate.id !== ticket.ownerId)
-		.first(25)
-		.map((candidate) => ({ id: candidate.id, name: candidate.displayName }));
-
-	if (people.length === 0) throw new UserFacingError("There is nobody else to add.");
-	return people;
+/** Who may be added to a ticket: a person in the server, not a bot, and not whoever opened it. */
+export function canJoinTicket(
+	ticket: TicketRecord,
+	picked: { id: string; bot: boolean } | undefined,
+	inServer: boolean,
+): boolean {
+	return picked !== undefined && !picked.bot && picked.id !== ticket.ownerId && inServer;
 }
 
 /** Adds somebody who is not on the ticket and removes somebody who is. */

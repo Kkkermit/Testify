@@ -11,6 +11,7 @@ import {
 	StringSelectMenuBuilder,
 	StringSelectMenuOptionBuilder,
 	TextInputBuilder,
+	UserSelectMenuBuilder,
 	TextInputStyle,
 } from "discord.js";
 import { theme } from "@config/theme";
@@ -115,6 +116,14 @@ export function roleSelect(options: {
 
 	if (options.placeholder !== undefined) builder.setPlaceholder(truncate(options.placeholder, CAPS.placeholder));
 	if (options.defaultRoleIds !== undefined) builder.setDefaultRoles(options.defaultRoleIds);
+	return builder;
+}
+
+/** Discord's own member search, so a server of any size can be picked from. */
+export function userSelect(options: { id: string; placeholder?: string }): UserSelectMenuBuilder {
+	const builder = new UserSelectMenuBuilder().setCustomId(options.id).setMinValues(1).setMaxValues(1);
+
+	if (options.placeholder !== undefined) builder.setPlaceholder(truncate(options.placeholder, CAPS.placeholder));
 	return builder;
 }
 

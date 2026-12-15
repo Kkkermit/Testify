@@ -82,7 +82,9 @@ function tableTotal(view: RoundView): number {
 	return view.players.reduce((sum, player) => sum + staked(player), 0);
 }
 
-const BET_ROWS: readonly (readonly { bet: RouletteBet; style: ButtonStyle }[])[] = [
+type BetRow = readonly { bet: RouletteBet; style: ButtonStyle }[];
+
+const BET_ROWS: readonly [outside: BetRow, bands: BetRow, columns: BetRow] = [
 	[
 		{ bet: { kind: "red" }, style: ButtonStyle.Danger },
 		{ bet: { kind: "black" }, style: ButtonStyle.Secondary },
@@ -162,12 +164,12 @@ export function roundBettingMessage(view: RoundView): ContainerMessageWithFiles 
 		...historyParts(view),
 		text(playersText(view)),
 		row(
-			...outside!.map((choice) => betButton(view.id, choice.bet, choice.style)),
+			...outside.map((choice) => betButton(view.id, choice.bet, choice.style)),
 			button({ id: customId(ROULETTE_ID, "num", view.id), label: "Number…", emoji: "🎯", style: ButtonStyle.Success }),
 		),
-		row(...bands!.map((choice) => betButton(view.id, choice.bet, choice.style))),
+		row(...bands.map((choice) => betButton(view.id, choice.bet, choice.style))),
 		row(
-			...columns!.map((choice) => betButton(view.id, choice.bet, choice.style)),
+			...columns.map((choice) => betButton(view.id, choice.bet, choice.style)),
 			button({
 				id: customId(ROULETTE_ID, "chip", view.id),
 				label: "Other…",

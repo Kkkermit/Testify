@@ -25,7 +25,7 @@ import {
 	type StoredStarPost,
 } from "@database/repositories/starboardRepository";
 import { recordAction } from "@lib/bot/shardlens.util";
-import { canPostIn } from "@lib/discord/channels.util";
+import { ageRestricted, canPostIn } from "@lib/discord/channels.util";
 import { VOTER_PAGE } from "@lib/starboard/starboard.constants";
 import { starboardPost, starLine, starsFrom, type StarredMessage } from "@lib/starboard/starboardPanel.util";
 import { STARBOARD_EMOJI, STARBOARD_LIMITS, type StarboardPatch, type StarboardSettings } from "@testify/shared";
@@ -189,9 +189,7 @@ export async function handleStarChange(
 
 	// Nothing from an age-restricted channel reaches a board that is not one.
 	const board = await guild.channels.fetch(settings.channelId).catch(() => null);
-	const sourceNsfw = "nsfw" in message.channel && message.channel.nsfw;
-	const boardNsfw = board !== null && "nsfw" in board && board.nsfw;
-	if (sourceNsfw && !boardNsfw)
+	if (ageRestricted(message.channel) && !ageRestricted(board))
 		return trace("A ⭐ in an age-restricted channel does not reach a board that is not one.");
 
 	let existing = await findStarPost(guild.id, message.id);
@@ -288,8 +286,7 @@ export async function addToStarboard(message: Message<true>): Promise<{ channelI
 	if (board?.isSendable() !== true) {
 		throw new UserFacingError("The board's channel is gone. Pick another with `/starboard`.");
 	}
-	const sourceNsfw = "nsfw" in message.channel && message.channel.nsfw;
-	if (sourceNsfw && !("nsfw" in board && board.nsfw)) {
+	if (ageRestricted(message.channel) && !ageRestricted(board)) {
 		throw new UserFacingError("A message from an age-restricted channel cannot go on a board that is not one.");
 	}
 

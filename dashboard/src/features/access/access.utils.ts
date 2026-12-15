@@ -63,3 +63,8 @@ const REFUSALS: Record<string, TranslationKey> = {
 export function refusalKey(error: unknown): TranslationKey | null {
 	return error instanceof ApiError ? (REFUSALS[error.code] ?? null) : null;
 }
+
+/** Keyed by server too, so a take-away waiting on one server leaves the same person listed on another. */
+export function accessUndoKey(guildId: string, userId: string): string {
+	return `access:${guildId}:${userId}`;
+}

@@ -3,9 +3,9 @@ import { channelSelect, roleSelect, row } from "@lib/discord/components.util";
 import { withoutPings } from "@lib/discord/containers.util";
 import { type ContainerMessage } from "@lib/discord/discord.types";
 import { RAID_PANEL_ID } from "@lib/raid/raid.constants";
-import { ageWords, hasWork } from "@lib/raid/raidActions.util";
+import { ageWords } from "@lib/raid/raidActions.util";
 import { type ScreenRow, settingsScreen, statusDot, switchAction } from "@lib/settings/settingsScreen.util";
-import { type RaidOverview } from "@testify/shared";
+import { type RaidOverview, raidHasWork } from "@testify/shared";
 
 const minutes = (count: number): string => (count === 1 ? "minute" : `${String(count)} minutes`);
 
@@ -36,7 +36,7 @@ export function raidPanel(
 ): ContainerMessage & { allowedMentions: { parse: [] } } {
 	const status = raid.enabled
 		? `${statusDot(true)} — new joins are being watched.`
-		: hasWork(raid)
+		: raidHasWork(raid)
 			? `${statusDot(false)} — nothing is being watched yet.`
 			: `${statusDot(false)} — set a minimum account age or pick an alert channel, then turn it on.`;
 
@@ -93,7 +93,7 @@ export function raidPanel(
 					),
 				},
 			],
-			actions: [switchAction(raid.enabled, hasWork(raid))],
+			actions: [switchAction(raid.enabled, raidHasWork(raid))],
 			footer:
 				"Nothing here kicks or bans. Lift a hold sooner with `/unmute`. Joins are counted in memory and never stored.",
 		}),

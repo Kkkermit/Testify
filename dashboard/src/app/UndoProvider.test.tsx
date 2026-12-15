@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { useUndo, UNDO_WINDOW_MS } from "@/app/undo";
 import { UndoProvider } from "@/app/UndoProvider";
 import { ApiError } from "@/lib/api";
@@ -7,22 +8,40 @@ import "@/i18n";
 
 function Rows({ commit }: { commit: (id: string) => Promise<unknown> }): React.JSX.Element {
 	const undo = useUndo();
+	const [ids, setIds] = useState(["a", "b"]);
 	return (
 		<ul>
-			{["a", "b"]
+			{ids
 				.filter((id) => !undo.isHidden(id))
 				.map((id) => (
 					<li key={id}>
 						<button
 							type="button"
 							onClick={() => {
-								undo.schedule({ key: id, label: `row ${id}`, commit: () => commit(id) });
+								undo.schedule({
+									key: id,
+									label: `row ${id}`,
+									commit: async () => {
+										await commit(id);
+										setIds((was) => was.filter((one) => one !== id));
+									},
+								});
 							}}
 						>
 							Delete {id}
 						</button>
 					</li>
 				))}
+			<li>
+				<button
+					type="button"
+					onClick={() => {
+						setIds((was) => [...was, "a"]);
+					}}
+				>
+					Make a again
+				</button>
+			</li>
 		</ul>
 	);
 }
@@ -67,6 +86,22 @@ describe("undoable deletes", () => {
 		expect(spy).toHaveBeenCalledWith("a");
 		expect(screen.queryByRole("button", { name: "Undo" })).not.toBeInTheDocument();
 		expect(screen.queryByRole("button", { name: "Delete a" })).not.toBeInTheDocument();
+	});
+
+	/** The key stayed hidden for the session, so a sticky made again in a channel whose old one was deleted never showed. */
+	it("shows a row made again under the key of a delete that has gone through", async () => {
+		const { user } = setup();
+
+		await user.click(screen.getByRole("button", { name: "Delete a" }));
+		await act(async () => {
+			jest.advanceTimersByTime(UNDO_WINDOW_MS);
+			await Promise.resolve();
+		});
+		expect(screen.queryByRole("button", { name: "Delete a" })).not.toBeInTheDocument();
+
+		await user.click(screen.getByRole("button", { name: "Make a again" }));
+
+		expect(screen.getByRole("button", { name: "Delete a" })).toBeInTheDocument();
 	});
 
 	it("puts the row back on Undo and never sends it", async () => {
@@ -162,8 +197,9 @@ describe("undoable deletes", () => {
 		const { spy, user } = setup();
 
 		await user.click(screen.getByRole("button", { name: "Delete a" }));
-		act(() => {
+		await act(async () => {
 			window.dispatchEvent(new Event("pagehide"));
+			await Promise.resolve();
 		});
 
 		expect(spy).toHaveBeenCalledWith("a");

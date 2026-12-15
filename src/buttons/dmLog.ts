@@ -1,10 +1,11 @@
 import { DiscordAPIError, MessageFlags, RESTJSONErrorCodes } from "discord.js";
+import { LIMITS } from "@config/constants";
 import { defineButton } from "@core/button";
 import { UserFacingError } from "@core/errors";
 import { findDirectMessage } from "@database/repositories/profileRepository";
 import { DM_LOG_ID, dmLogMessage, dmLogRow, loggedUser } from "@lib/bot";
 import { modalForm } from "@lib/discord";
-import { escapeMarkdown } from "@lib/format";
+import { escapeMarkdown, truncate } from "@lib/format";
 import { userInfoEmbed } from "@lib/info";
 
 export default defineButton({
@@ -71,7 +72,7 @@ export default defineButton({
 
 				client.logger.info({ userId: author.id, by: interaction.user.id }, "[DM_LOG] Replied to a direct message");
 				await interaction.reply({
-					content: `Sent to **@${escapeMarkdown(author.username)}**:\n>>> ${text}`,
+					content: truncate(`Sent to **@${escapeMarkdown(author.username)}**:\n>>> ${text}`, LIMITS.messageContent),
 					flags: MessageFlags.Ephemeral,
 					allowedMentions: { parse: [] },
 				});

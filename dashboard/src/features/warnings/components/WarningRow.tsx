@@ -36,7 +36,10 @@ export function WarningRow({
 		<li className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-start sm:justify-between">
 			<div className="flex min-w-0 flex-1 flex-col gap-1">
 				{member !== undefined && (
-					<Link to={member.href} className="hover:text-accent w-fit text-sm font-medium transition-colors duration-150">
+					<Link
+						to={member.href}
+						className="hover:text-accent w-fit max-w-full text-sm font-medium wrap-anywhere transition-colors duration-150"
+					>
 						{member.name}
 					</Link>
 				)}

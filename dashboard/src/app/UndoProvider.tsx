@@ -31,10 +31,16 @@ export function UndoProvider({ children }: { children: ReactNode }): React.JSX.E
 			stopClock();
 			current.current = null;
 			setWaiting(null);
-			entry.commit().catch((error: unknown) => {
-				setHidden((was) => without(was, entry.key));
-				setFailure({ label: entry.label, message: entry.refusal?.(error) ?? refusalText(error, "") });
-			});
+			// Let go once sent, or a sticky made again in the same channel would stay hidden.
+			entry.commit().then(
+				() => {
+					setHidden((was) => without(was, entry.key));
+				},
+				(error: unknown) => {
+					setHidden((was) => without(was, entry.key));
+					setFailure({ label: entry.label, message: entry.refusal?.(error) ?? refusalText(error, "") });
+				},
+			);
 		},
 		[stopClock],
 	);

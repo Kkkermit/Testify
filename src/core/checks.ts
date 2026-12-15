@@ -13,6 +13,7 @@ import { reportOwnerAttempt } from "@lib/bot/ownerAudit.util";
 import { ownerContacts } from "@lib/bot/owners.util";
 import { CASINO_COMMAND, CASINO_SETTINGS_SUBCOMMAND, CASINO_STATS_SUBCOMMAND } from "@lib/casino/casino.constants";
 import { casinoRefusal, readCasinoSettings } from "@lib/casino/casinoSettings.util";
+import { ageRestricted } from "@lib/discord/channels.util";
 import { MUSIC_SYSTEM_SUBCOMMAND } from "@lib/music/music.constants";
 import { musicRefusal, normaliseMusicSettings } from "@lib/music/musicSettings.util";
 import { type CasinoGame, isAlwaysEnabled, isCasinoGame, type RefusalReason } from "@testify/shared";
@@ -97,9 +98,7 @@ export async function checkCommand(
 	}
 
 	if (command.nsfw) {
-		const channel = interaction.channel;
-		const isNsfw = channel !== null && "nsfw" in channel && channel.nsfw;
-		if (!isNsfw) return refused("nsfw_only", say(language, "nsfwOnly"));
+		if (!ageRestricted(interaction.channel)) return refused("nsfw_only", say(language, "nsfwOnly"));
 	}
 
 	const member = interaction.member;

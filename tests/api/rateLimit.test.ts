@@ -1,6 +1,6 @@
 import { type Context, Hono } from "hono";
 import { ApiProblem } from "@api/errors";
-import { callerKeys, clientAddress, rateLimit, RateLimiter } from "@api/middleware/rateLimit";
+import { addressBucket, callerKeys, clientAddress, rateLimit, RateLimiter } from "@api/middleware/rateLimit";
 
 describe("RateLimiter", () => {
 	it("allows up to the limit and refuses the next one", () => {
@@ -84,10 +84,19 @@ describe("callerKeys", () => {
 	/** A session identifies a person where an address identifies a household, so it narrows the bucket. */
 	it("adds the session as a second, tighter key, under either name", async () => {
 		const plain = await contextFor({ cookie: "dash_session=abc123" });
-		const prefixed = await contextFor({ cookie: "__Host-dash_session=def456" });
+		const prefixed = await contextFor({ cookie: "__Host-dash_session=abc123" });
+		const other = await contextFor({ cookie: "dash_session=def456" });
 
-		expect(callerKeys(plain, false)).toContain("s:abc123");
-		expect(callerKeys(prefixed, false)).toContain("s:def456");
+		expect(callerKeys(plain, false)).toHaveLength(2);
+		expect(callerKeys(prefixed, false)).toEqual(callerKeys(plain, false));
+		expect(callerKeys(other, false)[1]).not.toBe(callerKeys(plain, false)[1]);
+	});
+
+	/** Every limiter keeps ten thousand keys, so a cookie kept whole let a few addresses hold gigabytes in them. */
+	it("keeps the session's key short however long the cookie is", async () => {
+		const context = await contextFor({ cookie: `dash_session=${"x".repeat(12_000)}` });
+
+		expect(callerKeys(context, false).map((key) => key.length <= 64)).toEqual([true, true]);
 	});
 
 	it("counts only the address for anyone not signed in, which is who a sign-in flood is", async () => {
@@ -116,6 +125,33 @@ describe("clientAddress", () => {
 		const context = await contextFor();
 
 		expect(clientAddress(context, true)).toBe("unknown");
+	});
+});
+
+describe("addressBucket", () => {
+	/** One IPv6 caller usually holds a whole /64, which was 2^64 fresh buckets to rotate through. */
+	it("counts an IPv6 address by its /64, and leaves IPv4 as it is", () => {
+		const rows: [string, string][] = [
+			["2001:db8:1:2:aaaa::1", "2001:db8:1:2::/64"],
+			["2001:0DB8:0001:0002:ffff:ffff:ffff:ffff", "2001:db8:1:2::/64"],
+			["2001:db8::1", "2001:db8:0:0::/64"],
+			["::1", "0:0:0:0::/64"],
+			["fe80::1%eth0", "fe80:0:0:0::/64"],
+			["::ffff:203.0.113.7", "203.0.113.7"],
+			["203.0.113.7", "203.0.113.7"],
+			["unknown", "unknown"],
+		];
+
+		expect(rows.filter(([address, bucket]) => addressBucket(address) !== bucket)).toEqual([]);
+	});
+
+	it("puts two addresses in one /64 in the same bucket through the forwarded header", async () => {
+		const [first, second] = await Promise.all([
+			contextFor({ "x-forwarded-for": "2001:db8:1:2::a" }),
+			contextFor({ "x-forwarded-for": "2001:db8:1:2::b" }),
+		]);
+
+		expect(callerKeys(first, true)[0]).toBe(callerKeys(second, true)[0]);
 	});
 });
 

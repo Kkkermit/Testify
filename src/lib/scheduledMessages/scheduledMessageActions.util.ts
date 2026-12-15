@@ -146,16 +146,22 @@ export async function deliverSchedule(
 	schedule: StoredSchedule,
 ): Promise<"sent" | "unreachable"> {
 	const guild = client.guilds.cache.get(schedule.guildId);
-	const channel = await guild?.channels.fetch(schedule.channelId).catch(() => null);
+	// A fetch that fails for now is thrown to be retried, since `unreachable` drops a one-off post.
+	const channel = await guild?.channels.fetch(schedule.channelId).catch((error: unknown) => {
+		if (willNeverWork(error)) return null;
+		throw error;
+	});
 	if (channel?.isSendable() !== true) return "unreachable";
 
 	try {
 		await channel.send({ content: schedule.message, allowedMentions: { parse: [] } });
 		return "sent";
 	} catch (error) {
-		if (error instanceof DiscordAPIError && typeof error.code === "number" && NEVER.has(error.code)) {
-			return "unreachable";
-		}
+		if (willNeverWork(error)) return "unreachable";
 		throw error;
 	}
+}
+
+function willNeverWork(error: unknown): boolean {
+	return error instanceof DiscordAPIError && typeof error.code === "number" && NEVER.has(error.code);
 }

@@ -3,7 +3,7 @@ import { z } from "zod";
 import { botName } from "@core/brand";
 import { defineCommand } from "@core/command";
 import { UserFacingError } from "@core/errors";
-import { embed, reply } from "@lib/discord";
+import { ageRestricted, embed, reply } from "@lib/discord";
 import { formatNumber } from "@lib/format";
 import { fetchJson } from "@lib/infra";
 
@@ -52,7 +52,7 @@ export default defineCommand({
 			headers: { "User-Agent": `${botName()} Discord bot` },
 		});
 
-		const nsfwAllowed = interaction.channel !== null && "nsfw" in interaction.channel && interaction.channel.nsfw;
+		const nsfwAllowed = ageRestricted(interaction.channel);
 		const posts = listing.data.children
 			.map((child) => child.data)
 			.filter((post) => !post.is_video && (nsfwAllowed || !post.over_18))

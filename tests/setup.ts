@@ -1,6 +1,7 @@
 /** Module-level caches the harness empties between tests, so no test inherits another's state. */
 const RESETS: readonly (readonly [module: string, name: string])[] = [
 	["@api/routes/guildBackup", "clearProgramReports"],
+	["@api/routes/status", "forgetStatus"],
 	["@config/env", "resetEnv"],
 	["@config/instance", "resetInstance"],
 	["@core/checks", "clearCooldowns"],
@@ -14,10 +15,13 @@ const RESETS: readonly (readonly [module: string, name: string])[] = [
 	["@database/repositories/raidRepository", "clearRaidCache"],
 	["@database/repositories/tuningRepository", "clearTuningCache"],
 	["@lib/appeals/appealActions.util", "clearListedBans"],
+	["@lib/bot/performance.util", "resetCommandTimes"],
+	["@lib/infra/serviceHealth.util", "resetServiceHealth"],
 	["@lib/invites/inviteTracker.util", "clearInviteSnapshots"],
 	["@lib/modmail/messageReport.util", "clearReports"],
 	["@lib/modmail/modmailActions.util", "clearModmailOffers"],
 	["@lib/notices/noticeActions.util", "clearNoticeHints"],
+	["@lib/support/supportDesk.util", "resetSupportDesk"],
 ];
 
 beforeEach(() => {

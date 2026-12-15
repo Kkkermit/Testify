@@ -11,10 +11,19 @@ import {
 	refusalText,
 	runChecks,
 } from "@core/checks";
-import { defineCommand } from "@core/command";
+import { defineCommand, dispatch } from "@core/command";
 import { PrefixInteraction } from "@core/prefix";
 import { refusalEmbed } from "@lib/discord/embeds.util";
-import { createMockClient, createMockInteraction, createMockMessage, OWNER_ID, USER_ID } from "@tests/helpers/mocks";
+import {
+	createMockChannel,
+	createMockClient,
+	createMockGuild,
+	createMockInteraction,
+	createMockMember,
+	createMockMessage,
+	OWNER_ID,
+	USER_ID,
+} from "@tests/helpers/mocks";
 
 const findBlacklistEntry = jest.fn<Promise<{ reason: string; createdAt?: Date } | null>, []>(() =>
 	Promise.resolve(null),
@@ -72,6 +81,12 @@ const music = defineCommand({
 		},
 	],
 });
+
+/** A server where the bot itself holds no permissions at all. */
+function withPowerlessBot(): ReturnType<typeof createMockInteraction> {
+	const me = createMockMember({ permissions: new PermissionsBitField(0n) });
+	return createMockInteraction({ overrides: { guild: createMockGuild({ members: { me } as never }) } });
+}
 
 /** `permissions` as a bitfield string is the shape an uncached member arrives in. */
 function memberWith(permissions: bigint, roles: string[] = []): { member: never } {
@@ -134,6 +149,25 @@ describe("runChecks", () => {
 		);
 	});
 
+	it("names a lone owner as the one to ask, and asks for the owner when Discord finds nobody", async () => {
+		findBlacklistEntry.mockResolvedValue({ reason: "Spamming", createdAt: new Date() });
+		const askedOf = async (found: boolean): Promise<string | undefined> => {
+			const client = createMockClient({
+				env: { DISCORD_OWNER_IDS: ["100000000000000001"] },
+				users: {
+					fetch: jest.fn(() =>
+						found ? Promise.resolve({ username: "owner1" }) : Promise.reject(new Error("Unknown User")),
+					),
+				},
+			} as never);
+			const fields = refusalEmbed((await runChecks(createMockInteraction(), plain, client))!).toJSON().fields ?? [];
+			return fields.find((field) => field.name === "Think this is a mistake?")?.value;
+		};
+
+		expect(await askedOf(true)).toContain("Contact **owner1**, the bot's owner.");
+		expect(await askedOf(false)).toContain("Contact the bot's owner.");
+	});
+
 	/** Deleting your own data is the one thing the blacklist does not take away, and no server can switch it off. */
 	it("lets anybody delete their data, blacklisted or not, wherever commands are switched off", async () => {
 		const erase = { ...plain, name: "delete-my-data" };
@@ -186,6 +220,35 @@ describe("runChecks", () => {
 		expect(await runChecks(createMockInteraction(), command, createMockClient())).toContain("age-restricted");
 	});
 
+	it("lets an age-restricted command run in an age-restricted channel", async () => {
+		const command = { ...plain, nsfw: true };
+		const interaction = createMockInteraction({ overrides: { channel: createMockChannel({ nsfw: true }) } });
+
+		expect(await runChecks(interaction, command, createMockClient())).toBeNull();
+	});
+
+	/** A thread has no age restriction of its own, so one in an age-restricted channel refused every such command. */
+	it("judges a thread by the channel it is in", async () => {
+		const command = { ...plain, nsfw: true };
+		const inThread = (nsfw: boolean) =>
+			createMockInteraction({
+				overrides: {
+					channel: createMockChannel({ isThread: () => true, parent: createMockChannel({ nsfw }) } as never),
+				},
+			});
+
+		expect(await runChecks(inThread(true), command, createMockClient())).toBeNull();
+		expect(await runChecks(inThread(false), command, createMockClient())).toContain("age-restricted");
+	});
+
+	/** Asked before the command starts, so a half-done action never reaches Discord for it to refuse. */
+	it("names what the bot is missing, and lets the command run once the bot has it", async () => {
+		const command = { ...plain, botPermissions: [PermissionFlagsBits.ManageRoles] };
+
+		expect(await runChecks(withPowerlessBot(), command, createMockClient())).toMatch(/I need.*manage roles/);
+		expect(await runChecks(createMockInteraction(), command, createMockClient())).toBeNull();
+	});
+
 	it("names the permissions the user is missing", async () => {
 		const command = { ...plain, permissions: [PermissionFlagsBits.BanMembers] };
 		const interaction = createMockInteraction({
@@ -213,9 +276,13 @@ describe("runChecks", () => {
 	it("applies a cooldown, then lets it expire", async () => {
 		const command = { ...plain, cooldown: 5_000 };
 		const client = createMockClient();
+		const now = jest.spyOn(Date, "now").mockReturnValue(1_000_000);
 
 		expect(await runChecks(createMockInteraction(), command, client)).toBeNull();
+		now.mockReturnValue(1_004_999);
 		expect(await runChecks(createMockInteraction(), command, client)).toContain("Slow down");
+		now.mockReturnValue(1_005_000);
+		expect(await runChecks(createMockInteraction(), command, client)).toBeNull();
 	});
 
 	it("does not put the owner on cooldown", async () => {
@@ -225,6 +292,17 @@ describe("runChecks", () => {
 
 		expect(await runChecks(owner(), command, client)).toBeNull();
 		expect(await runChecks(owner(), command, client)).toBeNull();
+	});
+
+	/** A cooldown keyed without the server let `/beg` in one server block `/beg` in another, whose economy is its own. */
+	it("keeps cooldowns separate per server", async () => {
+		const command = { ...plain, cooldown: 5_000 };
+		const client = createMockClient();
+		const elsewhere = createMockInteraction({ overrides: { guildId: "400000000000000009" } });
+
+		await runChecks(createMockInteraction(), command, client);
+
+		expect(await runChecks(elsewhere, command, client)).toBeNull();
 	});
 
 	it("keeps cooldowns separate per user", async () => {
@@ -285,6 +363,15 @@ describe("checkCommand", () => {
 					checkCommand(
 						createMockInteraction({ overrides: { member: { permissions: "0" } as never } }),
 						{ ...plain, permissions: [PermissionFlagsBits.BanMembers] },
+						createMockClient(),
+					),
+			],
+			[
+				"bot_lacks",
+				() =>
+					checkCommand(
+						withPowerlessBot(),
+						{ ...plain, botPermissions: [PermissionFlagsBits.ManageRoles] },
 						createMockClient(),
 					),
 			],
@@ -460,6 +547,19 @@ describe("a prefix run that names no subcommand the command has", () => {
 		expect(await runChecks(typed(role, ["add", `<@${USER_ID}>`]), role, client)).toBeNull();
 	});
 
+	/** `t?welcome` was refused, so the panel its own `run` opens was out of reach on the prefix. */
+	it("runs a command's own run when nothing follows its name", async () => {
+		const panel = jest.fn();
+		const welcome = defineCommand({ ...role, name: "welcome", run: panel });
+		const client = createMockClient();
+
+		const bare = typed(welcome, []);
+		expect(await runChecks(bare, welcome, client)).toBeNull();
+		await dispatch(bare, welcome, client);
+		expect(panel).toHaveBeenCalledTimes(1);
+		expect(await runChecks(typed(welcome, ["nonsense"]), welcome, client)).toContain("`add` or `remove`");
+	});
+
 	/** The music and casino gates read the subcommand before the permissions do, and threw there first. */
 	it("is refused by the commands the music and casino gates look at too", async () => {
 		const refusals = await Promise.all(
@@ -609,6 +709,13 @@ describe("the casino's switches", () => {
 		expect(await runChecks(createMockInteraction({ subcommand: "info" }), casino, createMockClient())).toBeNull();
 	});
 
+	/** Closing the casino is about the casino, so every other command in the server stays open. */
+	it("leaves every other command open while the casino is closed", async () => {
+		casinoSettings.mockResolvedValue(closed);
+
+		expect(await runChecks(createMockInteraction(), plain, createMockClient())).toBeNull();
+	});
+
 	/** Stats only look back at games already played, so a closed casino can still show them. */
 	it("lets `/casino stats` through while the casino is closed", async () => {
 		casinoSettings.mockResolvedValue(closed);
@@ -687,6 +794,14 @@ describe("checkContextMenu", () => {
 			/I need.*moderate members/,
 		);
 		await expect(checkContextMenu(client, pressing(moderator, moderator), timeout)).resolves.toBeNull();
+	});
+
+	it("refuses in the reader's own language", async () => {
+		const french = { ...pressing(0n, 0n), locale: "fr" };
+
+		await expect(checkContextMenu(createMockClient(), french, warn)).resolves.toBe(
+			"Il vous faut ces permissions : `Exclure temporairement des membres`",
+		);
 	});
 
 	/** Turning `/warn` off has to take the Warn action with it, or the switch only hides half of the feature. */

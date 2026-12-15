@@ -85,6 +85,23 @@ describe("quick search", () => {
 		expect(options.at(-1)).toHaveAttribute("aria-selected", "true");
 	});
 
+	/** On a short screen the list scrolls, and the highlight moved below its edge where nobody could see it. */
+	it("scrolls the highlighted row into view as the arrows move it", async () => {
+		const user = userEvent.setup();
+		renderShell();
+
+		await openWithShortcut(user);
+		await user.keyboard("levelling");
+		const options = within(screen.getByRole("listbox")).getAllByRole("option");
+		const scrolled = jest.spyOn(Element.prototype, "scrollIntoView");
+
+		await user.keyboard("{ArrowUp}");
+
+		expect(scrolled.mock.contexts.at(-1)).toBe(options.at(-1));
+		expect(scrolled).toHaveBeenLastCalledWith({ block: "nearest" });
+		scrolled.mockRestore();
+	});
+
 	it("says when nothing matches, and counts the results for a screen reader", async () => {
 		const user = userEvent.setup();
 		renderShell();

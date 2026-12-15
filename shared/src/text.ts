@@ -7,8 +7,8 @@ import { containsMarkup, MARKUP_REFUSAL } from "./markup";
 // eslint-disable-next-line no-control-regex -- Matching control characters is the entire job of this line.
 const CONTROL = /[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/g;
 
-/** Bidi overrides and invisible characters, which make a stored string read differently from what was typed. */
-const INVISIBLE = /[\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff]/g;
+/** Bidi marks and overrides, and format characters that draw nothing: a stored string reads other than as typed. */
+const INVISIBLE = /[\u00ad\u061c\u180e\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u206f\ufeff\ufff9-\ufffb]/g;
 
 export function sanitiseText(value: string): string {
 	return value.normalize("NFC").replace(CONTROL, "").replace(INVISIBLE, "").trim();

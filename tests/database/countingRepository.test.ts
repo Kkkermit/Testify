@@ -44,6 +44,17 @@ describeWithMongo("countingRepository", () => {
 		expect(await advanceCount(GUILD, 1, ALICE)).toMatchObject({ count: 1 });
 	});
 
+	/** A number judged against a count somebody has since moved must not break the chain they just added to. */
+	it("resets from a count only while the count is still there", async () => {
+		await advanceCount(GUILD, 1, ALICE);
+		await advanceCount(GUILD, 2, BOB);
+
+		expect(await resetCount(GUILD, 1)).toBe(false);
+		expect(await getCounting(GUILD)).toMatchObject({ count: 2 });
+		expect(await resetCount(GUILD, 2)).toBe(true);
+		expect(await getCounting(GUILD)).toMatchObject({ count: 0 });
+	});
+
 	it("keeps the count when the channel or the limit changes", async () => {
 		await advanceCount(GUILD, 1, ALICE);
 		await setCounting(GUILD, "400000000000000002", 50);

@@ -141,7 +141,8 @@ export async function removeTimeout(
 	moderator: Moderator,
 	reason: string,
 ): Promise<Sanctioned> {
-	if (member.communicationDisabledUntilTimestamp === null) {
+	// Discord leaves a timeout that has run out in the past rather than clearing it.
+	if ((member.communicationDisabledUntilTimestamp ?? 0) <= Date.now()) {
 		throw new UserFacingError(`${member.user.username} is not currently timed out.`);
 	}
 	if (!member.moderatable) throw new UserFacingError(strings.moderation.notModeratable);
