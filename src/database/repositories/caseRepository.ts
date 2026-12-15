@@ -17,7 +17,7 @@ export async function nextCaseNumber(guildId: string): Promise<number> {
 	const counter = await ModCaseCounter.findOneAndUpdate(
 		{ guildId },
 		{ $inc: { last: 1 } },
-		{ upsert: true, new: true, setDefaultsOnInsert: true },
+		{ upsert: true, returnDocument: "after", setDefaultsOnInsert: true },
 	)
 		.lean<{ last: number }>()
 		.exec();

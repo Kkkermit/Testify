@@ -134,7 +134,7 @@ export async function closeConversation(
 				expiresAt: new Date(at.getTime() + MODMAIL_LIMITS.keepDays * DAY_MS),
 			},
 		},
-		{ new: true },
+		{ returnDocument: "after" },
 	)
 		.lean<Lean>()
 		.exec();

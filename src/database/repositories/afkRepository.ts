@@ -21,7 +21,7 @@ export async function setAfk(guildId: string, userId: string, note: string): Pro
 	const row = await AfkStatus.findOneAndUpdate(
 		{ guildId, userId },
 		{ $set: { note } },
-		{ upsert: true, new: true, setDefaultsOnInsert: true },
+		{ upsert: true, returnDocument: "after", setDefaultsOnInsert: true },
 	)
 		.lean<AfkRecord>()
 		.exec();

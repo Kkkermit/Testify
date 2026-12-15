@@ -1,6 +1,11 @@
 import { Sticky, type StickyMessage } from "@database/models/sticky.schema";
 
-const UPSERT = { upsert: true as const, new: true as const, lean: true as const, setDefaultsOnInsert: true as const };
+const UPSERT = {
+	upsert: true as const,
+	returnDocument: "after" as const,
+	lean: true as const,
+	setDefaultsOnInsert: true as const,
+};
 
 export async function listSticky(guildId: string): Promise<StickyMessage[]> {
 	return Sticky.find({ guildId }).lean<StickyMessage[]>().exec();
@@ -28,7 +33,7 @@ export async function bumpSticky(guildId: string, channelId: string): Promise<St
 	const record = await Sticky.findOneAndUpdate(
 		{ guildId, channelId },
 		{ $inc: { count: 1 } },
-		{ new: true, lean: true },
+		{ returnDocument: "after", lean: true },
 	)
 		.lean<StickyMessage>()
 		.exec();
@@ -38,7 +43,7 @@ export async function bumpSticky(guildId: string, channelId: string): Promise<St
 	return Sticky.findOneAndUpdate(
 		{ guildId, channelId, count: { $gte: record.cap } },
 		{ $set: { count: 0 } },
-		{ new: true, lean: true },
+		{ returnDocument: "after", lean: true },
 	)
 		.lean<StickyMessage>()
 		.exec();

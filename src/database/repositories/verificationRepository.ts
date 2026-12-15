@@ -6,7 +6,12 @@ import {
 	type VerifySettings,
 } from "@database/models/verification.schema";
 
-const UPSERT = { upsert: true as const, new: true as const, lean: true as const, setDefaultsOnInsert: true as const };
+const UPSERT = {
+	upsert: true as const,
+	returnDocument: "after" as const,
+	lean: true as const,
+	setDefaultsOnInsert: true as const,
+};
 
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 

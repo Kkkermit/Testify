@@ -57,7 +57,7 @@ export async function updateAutoResponder(
 		const row = await AutoResponderEntry.findOneAndUpdate(
 			{ _id: id, guildId },
 			{ $set: { ...input, key: triggerKey(input.trigger), updatedBy } },
-			{ new: true },
+			{ returnDocument: "after" },
 		)
 			.lean<Row>()
 			.exec();

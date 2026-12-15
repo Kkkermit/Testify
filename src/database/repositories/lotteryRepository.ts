@@ -1,7 +1,12 @@
 import { DAY_MS, HOUR_MS, WEEK_MS } from "@config/constants";
 import { Lottery, type LotteryDraw, type LotteryFrequency, type LotteryRecord } from "@database/models/lottery.schema";
 
-const UPSERT = { upsert: true as const, new: true as const, lean: true as const, setDefaultsOnInsert: true as const };
+const UPSERT = {
+	upsert: true as const,
+	returnDocument: "after" as const,
+	lean: true as const,
+	setDefaultsOnInsert: true as const,
+};
 
 export function intervalFor(frequency: LotteryFrequency): number {
 	switch (frequency) {
@@ -46,7 +51,7 @@ export async function addEntry(
 		Lottery.findOneAndUpdate(
 			{ ...open, "entries.userId": entry.userId },
 			{ $inc: { "entries.$.tickets": entry.tickets, prizePool: feePaid } },
-			{ new: true, lean: true },
+			{ returnDocument: "after", lean: true },
 		)
 			.lean<LotteryRecord>()
 			.exec();
@@ -61,7 +66,7 @@ export async function addEntry(
 			$push: { entries: { ...entry, enteredAt: new Date() } },
 			$inc: { prizePool: feePaid },
 		},
-		{ new: true, lean: true },
+		{ returnDocument: "after", lean: true },
 	)
 		.lean<LotteryRecord>()
 		.exec();
@@ -81,7 +86,7 @@ export async function claimDueDraw(now: Date = new Date()): Promise<LotteryRecor
 	return Lottery.findOneAndUpdate(
 		{ guildId: due.guildId, nextDrawTime: due.nextDrawTime },
 		{ $set: { nextDrawTime } },
-		{ new: true, lean: true },
+		{ returnDocument: "after", lean: true },
 	)
 		.lean<LotteryRecord>()
 		.exec();

@@ -1,4 +1,4 @@
-import { type FilterQuery } from "mongoose";
+import { type QueryFilter } from "mongoose";
 import { LOG_RANK } from "@core/logRing";
 import { type LogLineRecord, LogLines, type LogRunRecord, LogRuns } from "@database/models/logHistory.schema";
 import { LOG_LIMITS } from "@testify/shared";
@@ -29,7 +29,7 @@ function literally(text: string): RegExp {
 	return new RegExp(text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
 }
 
-function mentioning(text: string): FilterQuery<LogLineRecord> {
+function mentioning(text: string): QueryFilter<LogLineRecord> {
 	const pattern = literally(text);
 	return { $or: [{ message: pattern }, { context: pattern }] };
 }
@@ -142,7 +142,7 @@ export async function readLogLines(
 	run: string,
 	{ limit, minRank, search }: { limit: number; minRank: number; search?: string },
 ): Promise<StoredLines> {
-	const filter: FilterQuery<LogLineRecord> = {
+	const filter: QueryFilter<LogLineRecord> = {
 		run,
 		rank: { $gte: minRank },
 		...(search === undefined || search === "" ? {} : mentioning(search)),

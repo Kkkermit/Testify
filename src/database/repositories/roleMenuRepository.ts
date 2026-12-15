@@ -58,7 +58,7 @@ export async function updateRoleMenu(
 	const filter = recordIn(guildId, menuId);
 	if (filter === null) return null;
 
-	const row = await RoleMenu.findOneAndUpdate(filter, { $set: { ...fields, updatedBy } }, { new: true })
+	const row = await RoleMenu.findOneAndUpdate(filter, { $set: { ...fields, updatedBy } }, { returnDocument: "after" })
 		.lean<Lean>()
 		.exec();
 	return row === null ? null : toMenu(row);

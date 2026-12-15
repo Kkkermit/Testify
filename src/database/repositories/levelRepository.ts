@@ -1,7 +1,7 @@
 import { LEVELLING } from "@config/constants";
 import { LevelConfig, type LevelSettings, UserLevel, type UserLevelRecord } from "@database/models/levelling.schema";
 
-const LEAN = { lean: true as const, new: true as const };
+const LEAN = { lean: true as const, returnDocument: "after" as const };
 
 export async function getLevelSettings(guildId: string): Promise<LevelSettings | null> {
 	return LevelConfig.findOne({ guildId }).lean<LevelSettings>().exec();

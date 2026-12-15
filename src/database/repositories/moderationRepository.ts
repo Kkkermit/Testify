@@ -10,7 +10,7 @@ import {
 	type WarnRecord,
 } from "@database/models/moderation.schema";
 
-const LEAN = { lean: true as const, new: true as const };
+const LEAN = { lean: true as const, returnDocument: "after" as const };
 
 /**
  * Adds a warning and counts the member's warnings given at or after `countsSince` from the write's own answer, so two
@@ -37,7 +37,7 @@ export async function recordWarning(
 		Warnings.findOneAndUpdate(
 			{ guildId, userId },
 			{ $push: { warnings: entry }, $set: { userTag }, $setOnInsert: { guildId, userId } },
-			{ upsert: true, new: true, setDefaultsOnInsert: true },
+			{ upsert: true, returnDocument: "after", setDefaultsOnInsert: true },
 		)
 			.lean<WarnRecord>()
 			.exec();
@@ -132,7 +132,7 @@ export async function saveWarnLadder(
 			$set: { steps, lastModifiedBy: userId, ...(expireAfterDays === undefined ? {} : { expireAfterDays }) },
 			$setOnInsert: { guildId },
 		},
-		{ upsert: true, new: true, lean: true },
+		{ upsert: true, returnDocument: "after", lean: true },
 	).exec() as Promise<WarnLadderRecord>;
 }
 
