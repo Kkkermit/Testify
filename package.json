@@ -64,6 +64,7 @@
 		"lint:fix": "tsx scripts/lintRunner.ts --fix",
 		"music:setup": "tsx scripts/setupMusic.ts",
 		"prepare": "husky && npm run build:shared",
+		"release:bump": "tsx scripts/release.ts bump",
 		"secret": "tsx scripts/createSecret.ts",
 		"setup": "tsx scripts/setupEnv.ts",
 		"start": "node dist/index.js",

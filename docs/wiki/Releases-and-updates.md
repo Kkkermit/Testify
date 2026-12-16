@@ -3,6 +3,8 @@
 - **Work lands on `develop`.** Every change is a pull request into `develop`, tested on the way in.
 - **A release is a pull request from `develop` into `main`.** Its **Release notes** section becomes the release's
   text.
+- **The Prepare release workflow opens it.** Given the version, it opens the version bump into `develop` and the
+  release pull request, with notes drafted from what merged since the last release for a maintainer to rewrite.
 - **Merging into `main` publishes it automatically.** CI reads the version from `package.json`, tags it
   `release/v<version>`, publishes a [GitHub Release](https://github.com/Kkkermit/Testify/releases) with those notes,
   and pushes the Docker image.
