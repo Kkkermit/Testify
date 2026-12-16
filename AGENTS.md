@@ -13,6 +13,11 @@ here, so every agent reads the same rules.
 > - [`docs/commands.md`](docs/commands.md) — the command list. **Generated. Never hand-edit it**; run
 >   `npm run docs:commands`.
 
+**The `testify-*` skills in [`.claude/skills`](.claude/skills/README.md) turn this file into procedures**: finding
+your way around, what a new feature has to reach, the scripts, verifying a change, branches and pull requests,
+dependencies, and releasing. They point back here rather than repeating it, so this file stays the authority; when a
+rule here changes, change the skill that walks through it.
+
 ---
 
 ## Contents
