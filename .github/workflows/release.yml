@@ -21,6 +21,8 @@ jobs:
     name: Tag and release
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    # Several times its slowest normal run, so a hung job fails instead of holding a runner for six hours.
+    timeout-minutes: 10
     permissions:
       contents: write
       pull-requests: read
@@ -78,6 +80,7 @@ jobs:
   image:
     name: Docker image
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     permissions:
       contents: read
       packages: write
