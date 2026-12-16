@@ -32,8 +32,9 @@ changed screen is proved.
 > rises, and the CSP and security boundary in §9 are untouchable.
 
 > [!IMPORTANT]
-> [`../../AGENTS.md`](../../AGENTS.md) §24 holds the repo-wide rules, the security model and the reasoning behind
-> them. **Where it and this file disagree, it wins.** This file is the practical detail; that one is the contract.
+> [`../conventions/dashboard/`](../conventions/dashboard/README.md) holds the repo-wide rules, the security model and
+> the reasoning behind them. **Where it and this file disagree, it wins.** This file is the practical detail; that one
+> is the contract.
 
 ---
 
@@ -536,7 +537,7 @@ React 19. The child keeps its own `ref`, so a button inside a tooltip can still 
 A chart is different: its cells are not controls, so it takes `ChartReadout` instead, one box for the whole chart in
 the same theme. Give each cell `data-readout="14 Nov: 1,115"`, the chart a `label` (its caption), `column` for bars,
 `slide` unless the chart scrolls sideways itself, and `columns` for a grid. Never a `title` on a cell: a phone never
-shows one. AGENTS.md §24 has the rules.
+shows one. [`charts.md`](../conventions/dashboard/charts.md) has the rules.
 
 ### Deleting and leaving
 
@@ -641,7 +642,8 @@ export interface NavGroup {
 Inside a server the sidebar is Overview, Channels, Members and Settings, then **Community**, **Messages**,
 **Moderation**, **Stats**, **Economy** and **Entertainment**, each holding only the screens its name says, with no
 catch-all. It never lists the server's channels: those are on the Channels page, in Discord's order, and a feature's
-channel is chosen on that feature's own page ([AGENTS §24](../../AGENTS.md#24-the-dashboard) says why). Every
+channel is chosen on that feature's own page
+([`responsiveness.md`](../conventions/dashboard/responsiveness.md) says why). Every
 feature's own page sits in one of those sections, which are also what quick search and the help page read.
 `navigation.test.ts` pins the full set of server paths and which screens each section holds, refuses a section of
 one screen, and refuses two screens in one section sharing an icon. Four things are load-bearing:
@@ -860,7 +862,7 @@ precisely the screen you want when something is wrong.
   `token|secret|password|credential|authorization|cookie|session|uri|url|dsn|key$` is replaced before the record
   is stored, and an error keeps its whole stack and its cause but never `requestBody`. The run going now is read
   from memory, so the tab still works while the database is down; the five before it are read from the database,
-  and a seventh start deletes the oldest. AGENTS.md §24 has the rest.
+  and a seventh start deletes the oldest. [`owner-console.md`](../conventions/dashboard/owner-console.md) has the rest.
 - **The blacklist is bot-wide, and one module owns the rule about who may be on it.** `blacklistActions.util.ts`
   holds `blacklistProblem`, which both `/blacklist add` and the route call — an owner able to block another owner
   could lock every one of them out of their own bot.
@@ -880,7 +882,7 @@ own bot without a line of CSS. The banner is **not** in the READY payload — `c
 until the user is fetched over REST, so `botIdentity()` fetches once and caches for an hour. The bot's picture and
 banner are always what is drawn: `useBotLook()` answers with the ones it last gave until the live profile lands,
 and `BotMark` draws the bot's initial only when there is no picture at all. There is no built-in logo to fall back
-to, and one must not be added ([AGENTS §24](../../AGENTS.md#the-dashboard-wears-the-bots-face)).
+to, and one must not be added ([`bot-face.md`](../conventions/dashboard/bot-face.md)).
 
 ---
 
@@ -1475,7 +1477,7 @@ Each rule gets a verdict, because a checklist where everything is "todo" is not 
 
 | #   | Rule                               | Verdict | Note                                                                                            |
 | --- | ---------------------------------- | ------- | ----------------------------------------------------------------------------------------------- |
-| 11  | Simplicity by reduction            | Held    | `AGENTS.md`'s "two commands that do one job" is the same instinct applied to the bot            |
+| 11  | Simplicity by reduction            | Held    | The anti-patterns' "two commands that do one job" is the same instinct applied to the bot       |
 | 12  | Organisation makes many look fewer | Held    | Collapsible sidebar sections, the nine-tab owner console, seven settings sections on one page   |
 | 13  | Don't make users think             | Held    | A channel the bot cannot post in is disabled **before** saving, not refused after               |
 | 14  | As little design as possible       | Held    | No drop shadows, no chart library, one accent colour                                            |

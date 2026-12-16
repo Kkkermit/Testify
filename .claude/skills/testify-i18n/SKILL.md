@@ -5,8 +5,8 @@ description: Add or change text in Testify's eight languages, the dashboard's st
 
 # Translations in Testify
 
-AGENTS.md §21 ("The bot speaks eight languages") and §24 ("Every string comes from i18next") are the rules.
-English is the source in both places; the others are German, Spanish, French, Italian, Japanese, Dutch and Russian.
+`docs/conventions/decisions/languages.md` and `docs/conventions/dashboard/i18n.md` are the rules. English is the source
+in both places; the others are German, Spanish, French, Italian, Japanese, Dutch and Russian.
 
 ```bash
 node .claude/skills/testify-i18n/scripts/check.mjs [--lang de] [--all]
@@ -34,9 +34,8 @@ placeholders that differ, plural forms a language needs, command text past Disco
   `", "`. English is British, with curly apostrophes, in the second person (`voice.test.ts`).
 - **Command menus**: names are never translated, only descriptions; at most 100 characters, 32 for a right-click
   action's name (`menu: …` keys); code spans such as `` `all` `` stay exactly as in English.
-- **No English in a component**: `tests/core/untranslated.test.ts` fails on text a reader would meet that is not a
-  key.
+- **No English in a component**: `tests/core/untranslated.test.ts` fails on text a reader would meet that is not a key.
 
-Write each translation as a native speaker would say it in the product, not word for word, and keep the same
-register across a screen. The suite runs the same checks: `npx jest --config dashboard/jest.config.ts
-dashboard/src/i18n` and `npx jest tests/core/commandLocales.test.ts`.
+Write each translation as a native speaker would say it in the product, not word for word, and keep the same register
+across a screen. The suite runs the same checks: `npx jest --config dashboard/jest.config.ts dashboard/src/i18n` and
+`npx jest tests/core/commandLocales.test.ts`.

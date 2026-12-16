@@ -1,7 +1,8 @@
 Contributions are welcome: code, translations, help articles, bug reports and ideas. Start with
 [`docs/contributing.md`](https://github.com/Kkkermit/Testify/blob/main/docs/contributing.md), then
-[`AGENTS.md`](https://github.com/Kkkermit/Testify/blob/main/AGENTS.md), which records how the code is built, the
-conventions, and the decisions already made. Both apply to people and coding agents alike.
+[`AGENTS.md`](https://github.com/Kkkermit/Testify/blob/main/AGENTS.md), the rules every change follows, with the
+detail in [`docs/conventions/`](https://github.com/Kkkermit/Testify/blob/main/docs/conventions/README.md): how the code
+is built, the conventions, and the decisions already made. They apply to people and coding agents alike.
 
 ## Getting set up
 

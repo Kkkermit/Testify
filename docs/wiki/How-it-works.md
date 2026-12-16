@@ -25,6 +25,8 @@ has the diagram, and [The codebase](https://testify.lol/docs/codebase) the full 
 
 ## Why it's built this way
 
-[`AGENTS.md`](https://github.com/Kkkermit/Testify/blob/main/AGENTS.md) records each decision and the reason for it:
-§21 lists the decisions already made, and §22 the defects in the original JavaScript bot that the conventions exist
-to prevent.
+[`docs/conventions/`](https://github.com/Kkkermit/Testify/blob/main/docs/conventions/README.md) records each decision
+and the reason for it: [`decisions/`](https://github.com/Kkkermit/Testify/blob/main/docs/conventions/decisions/README.md)
+holds the decisions already made, one file per feature, and
+[`anti-patterns.md`](https://github.com/Kkkermit/Testify/blob/main/docs/conventions/anti-patterns.md) the defects in the
+original JavaScript bot that the conventions exist to prevent.

@@ -622,7 +622,7 @@ release it is running. It is **on by default** and needs nothing set. After `npm
 | `SITE_ENABLED`      | `false` to turn it off. With the dashboard off too, the bot then listens on no port at all                                               |
 | `SITE_GITHUB_TOKEN` | Optional. Lifts GitHub's limit of 60 requests an hour per address, which a shared host can use up, and shows views, clones and referrers |
 
-Nothing on it is written twice. The docs are this README, `AGENTS.md` and `docs/`, bundled when the page is built,
+Nothing on it is written twice. The docs are this README and `docs/`, bundled when the page is built,
 so they describe the version you run. The source browser and the repository's numbers come from GitHub, asked only
 when somebody opens the page and kept for an hour, so nothing runs on a timer and a busy page stays well inside the
 60 requests an hour GitHub allows without a token. Traffic needs a token with **Administration: read** on the
@@ -916,7 +916,8 @@ dashboard's screens, and where each thing lives.
 | 🤝 [`docs/contributing.md`](docs/contributing.md)       | Branches, commits and what CI checks                     |
 | 🔒 [`docs/security.md`](docs/security.md)               | Reporting a vulnerability, and how data is handled       |
 | 🖥️ [`docs/dashboard/guide.md`](docs/dashboard/guide.md) | Working on the web dashboard                             |
-| 🧭 [`AGENTS.md`](AGENTS.md)                             | The conventions every change here follows                |
+| 🧭 [`AGENTS.md`](AGENTS.md)                             | The rules every change here follows                      |
+| 📐 [`docs/conventions/`](docs/conventions/README.md)    | The detail behind them, one file per topic               |
 | 💡 [`docs/articles/`](docs/articles/README.md)          | How parts of it are built and why, with the code         |
 
 ## 🤝 Contributing

@@ -5,7 +5,8 @@ description: Prove a Testify change works before committing, and read CI afterwa
 
 # Verifying a Testify change
 
-AGENTS.md §3 and §17 are the rules. These scripts do the parts that are slow to type and easy to get wrong.
+`docs/conventions/verifying.md` and `docs/conventions/testing.md` are the rules. These scripts do the parts that are
+slow to type and easy to get wrong.
 
 ## While working
 
@@ -21,15 +22,15 @@ npx eslint path/to/file.ts && npx prettier --check path/to/file.ts
 node .claude/skills/testify-verify/scripts/prove-red.mjs <file> "<find>" "<replace>" <test path...>
 ```
 
-It makes the one change (the text must occur exactly once), runs the tests, always puts the file back, then runs them
-on the real code. `Killed` is the proof; `SURVIVED` means the test does not check what you changed, so tighten the
-test. A test path under `dashboard/` uses the dashboard's Jest config.
+It makes the one change (the text must occur exactly once), runs the tests, always puts the file back, then runs them on
+the real code. `Killed` is the proof; `SURVIVED` means the test does not check what you changed, so tighten the test. A
+test path under `dashboard/` uses the dashboard's Jest config.
 
 ## Before committing
 
-`npm run check` (typecheck → lint → format:check → test, several minutes). Read the `Tests:` and `error(s)` lines,
-not just the exit code. **The MongoDB suites skip locally** when no MongoDB can be downloaded, and say so at the
-start; they run on CI, where a missing database fails. Say so when a change touches a query.
+`npm run check` (typecheck → lint → format:check → test, several minutes). Read the `Tests:` and `error(s)` lines, not
+just the exit code. **The MongoDB suites skip locally** when no MongoDB can be downloaded, and say so at the start; they
+run on CI, where a missing database fails. Say so when a change touches a query.
 
 After changing the loader, the build, a file name or a `define*` contract:
 
@@ -37,9 +38,9 @@ After changing the loader, the build, a file name or a `define*` contract:
 rm -rf dist && npm run build && node .claude/skills/testify-verify/scripts/dist-check.cjs
 ```
 
-It loads `dist/` as the bot does and prints the counts (98 commands, 53 buttons, 4 menus, 107 aliases at 2.6.0; a
-count that moved without a reason is the bug), and fails on any tsconfig alias left unrewritten. After touching
-dependencies: `rm -rf node_modules && npm ci` (see `testify-dependencies`).
+It loads `dist/` as the bot does and prints the counts (98 commands, 53 buttons, 4 menus, 107 aliases at 2.6.0; a count
+that moved without a reason is the bug), and fails on any tsconfig alias left unrewritten. After touching dependencies:
+`rm -rf node_modules && npm ci` (see `testify-dependencies`).
 
 ## Reading CI
 

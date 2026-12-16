@@ -99,7 +99,8 @@ The dashboard is **off by default**. Turned on, it is guarded in layers, each wi
 | **Rate limiting**           | A bounded fixed window per session, falling back to the address                                                                                            |
 | **Cookies**                 | Set in one place, `SameSite=Lax`, `HttpOnly` but for the CSRF token, and `Secure` and named `__Host-` outside development, so a subdomain cannot plant one |
 
-The full model, and the rules that are easy to break silently, are in [`AGENTS.md` §24](../AGENTS.md#24-the-dashboard).
+The full model, and the rules that are easy to break silently, are in
+[`conventions/dashboard/security-layer.md`](conventions/dashboard/security-layer.md) and the files beside it.
 
 ## 🛠️ Self-hosting checklist
 

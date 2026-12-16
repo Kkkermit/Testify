@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -61,16 +61,35 @@ describe("find.mjs", () => {
 });
 
 describe("section.mjs", () => {
-	it("lists every heading AGENTS.md has, and prints one section from its own heading", () => {
-		const agents = readFileSync(join(ROOT, "AGENTS.md"), "utf8");
-		const headings = agents.split("\n").filter((line) => /^#{2,3} /.test(line)).length;
+	const conventions = (folder: string): string[] =>
+		readdirSync(folder, { withFileTypes: true }).flatMap((entry) =>
+			entry.isDirectory() ? conventions(join(folder, entry.name)) : entry.name.endsWith(".md") ? [entry.name] : [],
+		);
+
+	it("lists AGENTS.md and every convention file as the index, and prints one section from its own heading", () => {
+		const files = conventions(join(ROOT, "docs", "conventions")).length + 1;
 		const listed = run("testify-map/scripts/section.mjs", "--list").out.trim().split("\n").length;
 		const section = run("testify-map/scripts/section.mjs", "verification", "discipline").out;
 
-		expect({ listed, startsWithHeading: section.includes("\n### The verification discipline") }).toEqual({
-			listed: headings,
-			startsWithHeading: true,
+		expect({ listed, section: section.split("\n\n")[0], heading: section.includes("\n## The verification") }).toEqual({
+			listed: files,
+			section: expect.stringMatching(/^docs\/conventions\/verifying\.md:\d+$/),
+			heading: true,
 		});
+	});
+
+	/** A title that merely holds the word, "earns its comments", once beat the section actually called Comments. */
+	it("prefers a file named for the words, then a heading that is exactly them, over a longer heading", () => {
+		const first = (...words: string[]): string =>
+			run("testify-map/scripts/section.mjs", ...words)
+				.out.split("\n")[0]
+				?.replace(/:\d+$/, "") ?? "";
+
+		expect([first("comments"), first("data"), first("delete", "my", "data")]).toEqual([
+			"docs/conventions/style.md",
+			"docs/conventions/data.md",
+			"docs/conventions/decisions/delete-my-data.md",
+		]);
 	});
 });
 

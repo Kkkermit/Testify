@@ -5,8 +5,8 @@ description: Release a new version of Testify. Shows what develop would ship, ru
 
 # Releasing Testify
 
-AGENTS.md §20 is the rule. **Preparing is as far as a request to prepare goes**: merging into `develop` or `main`
-waits until the person asks.
+`docs/conventions/ci.md` is the rule. **Preparing is as far as a request to prepare goes**: merging into `develop` or
+`main` waits until the person asks.
 
 ```bash
 node .claude/skills/testify-release/scripts/release-check.mjs          # what develop would ship, and what is open
@@ -14,12 +14,12 @@ node .claude/skills/testify-release/scripts/release-check.mjs 2.7.0    # afterwa
 ```
 
 **A push to `main` whose version is not yet tagged is a release**: `release.yml` tags `release/v<version>`, publishes
-`v<version> Testify` from the merged pull request's `## Release notes` section, and pushes
-`ghcr.io/kkkermit/testify` as the version, `latest` and `sha-<commit>`. The image job runs on every push to `main`,
-so a release merged without a bump moves `latest` and overwrites that version's tag. The bump merges first.
+`v<version> Testify` from the merged pull request's `## Release notes` section, and pushes `ghcr.io/kkkermit/testify` as
+the version, `latest` and `sha-<commit>`. The image job runs on every push to `main`, so a release merged without a bump
+moves `latest` and overwrites that version's tag. The bump merges first.
 
-**The version**: patch for fixes only, minor when a behaviour changes or something is added, major for a breaking
-change to setup, data or commands. The release pull request's **Why** names the change that decided it.
+**The version**: patch for fixes only, minor when a behaviour changes or something is added, major for a breaking change
+to setup, data or commands. The release pull request's **Why** names the change that decided it.
 
 ## The usual way
 
@@ -31,10 +31,10 @@ change to setup, data or commands. The release pull request's **Why** names the 
    repository needs **Settings → Actions → General → Allow GitHub Actions to create and approve pull requests**.
 3. **Rewrite the notes** for the people who run the bot, in the shape of 2.6.0's
    (`gh api repos/Kkkermit/Testify/pulls/262 --jq .body`): `### Testify vX` and a line on the kind of release;
-   `### ⚠️ Before you upgrade` with every behaviour change, new variable, intent, command, collection or migration
-   (or "Nothing needs setting up"); grouped sections of bold lead and plain sentence; the full changelog link.
-4. Merge the bump once its CI is green, then the release once its checks are (the `Docker image` check starts when
-   the bump's merge moves `develop`).
+   `### ⚠️ Before you upgrade` with every behaviour change, new variable, intent, command, collection or migration (or
+   "Nothing needs setting up"); grouped sections of bold lead and plain sentence; the full changelog link.
+4. Merge the bump once its CI is green, then the release once its checks are (the `Docker image` check starts when the
+   bump's merge moves `develop`).
 
 ## By hand
 
