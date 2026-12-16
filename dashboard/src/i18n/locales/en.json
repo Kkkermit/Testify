@@ -3100,6 +3100,8 @@
 		"taskOpen": "Not done",
 		"copy": "Copy the code",
 		"copied": "Copied",
+		"codeExample": "Code example",
+		"table": "Table",
 		"alerts": {
 			"note": "Note",
 			"tip": "Tip",

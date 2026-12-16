@@ -3180,6 +3180,8 @@
 		"taskOpen": "Da fare",
 		"copy": "Copia il codice",
 		"copied": "Copiato",
+		"codeExample": "Esempio di codice",
+		"table": "Tabella",
 		"alerts": {
 			"note": "Nota",
 			"tip": "Suggerimento",

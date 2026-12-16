@@ -26,6 +26,15 @@ describe("Markdown", () => {
 		expect(page.querySelector("script, img, [onclick], [onerror]")).toBeNull();
 	});
 
+	/** Safari moves no focus into a scroller, so a wide code sample or table could not be scrolled from a keyboard. */
+	it("lets a keyboard reach a code sample or a table that scrolls sideways", async () => {
+		show("```bash\nnpm ci\n```\n\n| Command | Does |\n| --- | --- |\n| `npm ci` | Installs |");
+
+		for (const name of ["Code example", "Table"]) {
+			expect(await screen.findByRole("group", { name })).toHaveAttribute("tabindex", "0");
+		}
+	});
+
 	it("links a file the docs show to its page, any other to the source browser, and the web to the web", async () => {
 		show("[hosting](docs/hosting.md) [loader](src/core/loader.ts) [web](https://discord.com)");
 
