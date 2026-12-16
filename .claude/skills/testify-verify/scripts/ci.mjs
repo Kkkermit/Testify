@@ -12,7 +12,8 @@ const repo =
 	process.env.GITHUB_REPOSITORY ?? /github\.com[/:]([^/]+\/[^/]+?)(?:\.git)?$/.exec(git("remote", "get-url", "origin"))?.[1];
 if (!repo) throw new Error("Could not tell the repository from the origin remote; set GITHUB_REPOSITORY=owner/repo.");
 
-const gh = (path, ...extra) => execFileSync("gh", ["api", path, ...extra], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+const gh = (path, ...extra) =>
+	execFileSync("gh", ["api", path, ...extra], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"] });
 const json = (path) => JSON.parse(gh(path));
 const [command = "status", first, second] = process.argv.slice(2);
 const current = () => git("branch", "--show-current");

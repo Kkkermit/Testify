@@ -1,106 +1,53 @@
 ---
 name: testify-release
-description: Releasing a new version of Testify. Choosing the version, running the Prepare release workflow (or bumping by hand when it cannot run), the five files every bump touches, writing the release pull request's Release notes section, merging in the right order, and checking the tag, the GitHub Release, the Docker image and the nightly afterwards. Use when asked to release, cut, ship, tag or bump a version, to write release notes, or when a release or its image did not appear.
+description: Release a new version of Testify. Shows what develop would ship, runs the Prepare release workflow or bumps by hand, writes the release notes, and checks the tag, GitHub Release, Docker image and nightly afterwards. Use when asked to release, ship, tag or bump a version, write release notes, or find out why a release or image did not appear.
 ---
 
 # Releasing Testify
 
-AGENTS.md §19 (branches) and §20 (the `prepare-release`, `release` and `nightly` workflows) are the rules. Never
-merge into `main` or `develop` unless the person asked you to; opening the pull requests is as far as a request to
-"prepare" a release goes.
+AGENTS.md §20 is the rule. **Preparing is as far as a request to prepare goes**: merging into `develop` or `main`
+waits until the person asks.
 
-## How a release works
+```bash
+node .claude/skills/testify-release/scripts/release-check.mjs          # what develop would ship, and what is open
+node .claude/skills/testify-release/scripts/release-check.mjs 2.7.0    # afterwards: tag, Release, runs, image, nightly
+```
 
-- Work merges into `develop` through pull requests. `main` is what runs, and only takes the release pull request
-  from `develop`.
-- **A push to `main` whose version is not tagged yet is a release.** `release.yml` tags `release/v<version>`,
-  publishes a GitHub Release named `v<version> Testify` from the merged pull request's `## Release notes` section
-  (up to the next level-two heading), and publishes `ghcr.io/kkkermit/testify` as `<version>`, `latest` and
-  `sha-<commit>` for amd64 and arm64.
-- **A push to `main` whose version is already tagged releases nothing**, but the image job still runs and moves
-  `latest` and that version's tag. So the bump always merges before the release.
+**A push to `main` whose version is not yet tagged is a release**: `release.yml` tags `release/v<version>`, publishes
+`v<version> Testify` from the merged pull request's `## Release notes` section, and pushes
+`ghcr.io/kkkermit/testify` as the version, `latest` and `sha-<commit>`. The image job runs on every push to `main`,
+so a release merged without a bump moves `latest` and overwrites that version's tag. The bump merges first.
 
-## Choosing the version
+**The version**: patch for fixes only, minor when a behaviour changes or something is added, major for a breaking
+change to setup, data or commands. The release pull request's **Why** names the change that decided it.
 
-Read what merged since the last tag (`git log --merges --format=%s release/v<last>..origin/develop`). Patch for
-fixes only; minor when a behaviour changes or something is added; major for a breaking change to setup, data or
-commands. Say which change decided it, in the release pull request's **Why**.
+## The usual way
 
-## The normal way: Prepare release
+1. **Actions → Prepare release**, with the version (`2.7.0`). From a session:
+   `gh api --method POST repos/Kkkermit/Testify/actions/workflows/prepare-release.yml/dispatches -f ref=main -f 'inputs[version]=2.7.0'`.
+   It runs from the default branch, so only once the workflow file is on `main`.
+2. It opens the bump into `develop` (on the next `testify/chore-<nn>`, with `main` merged in and CI started) and the
+   release pull request into `main`, with notes drafted from the merged titles. A refusal to open them means the
+   repository needs **Settings → Actions → General → Allow GitHub Actions to create and approve pull requests**.
+3. **Rewrite the notes** for the people who run the bot, in the shape of 2.6.0's
+   (`gh api repos/Kkkermit/Testify/pulls/262 --jq .body`): `### Testify vX` and a line on the kind of release;
+   `### ⚠️ Before you upgrade` with every behaviour change, new variable, intent, command, collection or migration
+   (or "Nothing needs setting up"); grouped sections of bold lead and plain sentence; the full changelog link.
+4. Merge the bump once its CI is green, then the release once its checks are (the `Docker image` check starts when
+   the bump's merge moves `develop`).
 
-1. **Actions → Prepare release → Run workflow**, and give the version (`2.7.0`, no `v`). It runs from the default
-   branch, so it exists only once `.github/workflows/prepare-release.yml` has reached `main`.
-
-   From a session, the same:
-
-   ```bash
-   gh api --method POST repos/Kkkermit/Testify/actions/workflows/prepare-release.yml/dispatches \
-     -f ref=main -f 'inputs[version]=2.7.0'
-   ```
-
-2. It refuses a version that is not newer than `develop`'s or is already tagged, and a `develop` with nothing new.
-   Otherwise it cuts the next `testify/chore-<nn>`, merges `main` into it, bumps the five files, pushes, starts CI
-   on it, and opens:
-   - **the bump**, "Bump the version to X" into `develop`;
-   - **the release**, "Release vX" from `develop` into `main` (or rewrites the one already open), with notes drafted
-     from the merged pull requests' titles, sorted by branch type.
-
-   Its run summary links both. If it fails at "Open the pull requests" with a refusal, the repository needs
-   **Settings → Actions → General → Allow GitHub Actions to create and approve pull requests**; the error carries
-   the compare link to open it by hand meanwhile.
-
-3. **Rewrite the release notes.** The draft is titles. Write them for the people who run the bot, in the shape of
-   the 2.6.0 release (`gh api repos/Kkkermit/Testify/pulls/262 --jq .body`):
-   - `### Testify vX`, then a sentence or two on what kind of release it is.
-   - `### ⚠️ Before you upgrade`: every behaviour change, new variable, intent, command or collection, migration,
-     and the image or `npm ci && npm run build` line. Say "Nothing needs setting up" when that is true.
-   - Grouped sections with emoji headings, each a bold lead and a plain sentence on what changed for a user, not
-     how it was coded.
-   - `**Full changelog:** …compare/release/vPREV...release/vX`.
-   - Fill **Why** and tick the **Checklist**.
-
-4. **Merge the bump into `develop` once its CI is green**, then the release into `main` once its checks are green
-   (the `Docker image` check starts when the bump's merge updates `develop`).
-
-## By hand, when the workflow cannot run
+## By hand
 
 ```bash
 git fetch origin develop main
-git switch -c testify/chore-<nn> origin/develop     # <nn>: one past the highest chore branch or PR
+git switch -c "$(node .claude/skills/testify-branch-and-pr/scripts/next-branch.mjs chore)" origin/develop
 git merge --no-edit origin/main
-npm run release:bump -- 2.7.0                        # the same rules as the workflow
-git diff --stat                                      # exactly five files, eight lines
+npm run release:bump -- 2.7.0          # the five files: three manifests, four lockfile fields, the bug template
+git diff --stat                        # five files, eight lines
 git commit -am "chore: Bump the version to 2.7.0"
+npx tsx scripts/release.ts bump-body 2.7.0 2.6.0    # and release-body, for the pull request bodies
 ```
 
-`npx tsx scripts/release.ts bump-body 2.7.0 2.6.0` and `release-body` print the pull request bodies the workflow
-would have written; see the usage line from `npx tsx scripts/release.ts`.
-
-**The five files**, and nothing else changes in a bump:
-
-| File                                    | Field                                                         |
-| --------------------------------------- | ------------------------------------------------------------- |
-| `package.json`                          | `version`                                                     |
-| `dashboard/package.json`                | `version`                                                     |
-| `shared/package.json`                   | `version`                                                     |
-| `package-lock.json`                     | top-level `version`, and `packages[""]`, `["dashboard"]`, `["shared"]` |
-| `.github/ISSUE_TEMPLATE/bug_report.yml` | `placeholder:` under `id: version`                            |
-
-Do not let an older npm rewrite the lockfile for a bump: `release:bump` edits it as JSON, byte for byte.
-
-## After the merge into main
-
-```bash
-gh api "repos/Kkkermit/Testify/actions/runs?branch=main&per_page=3" \
-  --jq '.workflow_runs[] | "\(.name) \(.status) \(.conclusion)"'
-gh api repos/Kkkermit/Testify/releases/tags/release/v2.7.0 --jq '.name, .html_url'
-gh api "users/Kkkermit/packages/container/testify/versions?per_page=3" \
-  --jq '.[] | .metadata.container.tags'
-```
-
-- **Release** is green and the GitHub Release has the notes (not GitHub's generated ones, which means the
-  `## Release notes` heading was missing or misspelt).
-- The image has the version and `latest`.
-- The next scheduled **Nightly** on `main` passes (it runs about 03:37 UTC and often starts late).
-
-If the package listing is refused, open the repository's **Packages** page instead; do not look for another route.
+Never let npm rewrite the lockfile for a bump; `release:bump` edits it as JSON. The GitHub Release showing GitHub's
+generated notes means the `## Release notes` heading was missing; the image job failing means a broken `Dockerfile`,
+which the release pull request's amd64 build should have caught.

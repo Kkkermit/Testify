@@ -715,9 +715,10 @@ What good tests here look like:
 
 > [!NOTE]
 > **`npm run check` passing is necessary but not sufficient.** jsdom evaluates no CSS, so every breakpoint,
-> `sr-only`-vs-`hidden` and overflow question needs a real browser. Playwright is available:
-> `playwright-core` with `/opt/pw-browsers/chromium-1194/chrome-linux/chrome`. Route `**/api/**` to fixtures,
-> listen for `pageerror`, and assert on `getClientRects().length` for "is it actually visible".
+> `sr-only`-vs-`hidden` and overflow question needs a real browser.
+> `.claude/skills/testify-screen-check/scripts/sweep.mjs` walks screens on fixture data wherever Playwright is
+> installed ([§22](#22-checking-a-screen)). For a check of your own, route `**/api/**` to fixtures, listen for
+> `pageerror`, and assert on `getClientRects().length` for "is it actually visible".
 
 ---
 
@@ -1623,20 +1624,21 @@ done
 
 ### The browser sweep
 
-jsdom computes no layout, so a real browser is the only thing that measures a page. The sweep is deliberately
-**not** in the repository — it needs Playwright, and a self-hosted bot should not carry a browser download for a
-design check. Rebuild it per session: serve the built `dashboard/dist`, answer `/api/**` from the test handlers
-through MSW's `getResponse`, and walk every route at 320, 390, 820 and 1440 in both themes, with reduced motion, and
-once more at 1440 under `prefers-contrast: more` (Playwright's `contrast` option). At 390 and 1440, inject
-`axe-core` — `jest-axe` ships it — and run it in the page: a real browser computes styles, so its `color-contrast`
-rule measures what jsdom cannot. The last sweep was 570 page loads with nothing found. Check:
+jsdom computes no layout, so a real browser is the only thing that measures a page. Playwright is deliberately
+**not** a dependency — a self-hosted bot should not carry a browser download for a design check — so
+`.claude/skills/testify-screen-check/scripts/sweep.mjs` runs the sweep wherever Playwright is already installed. It
+starts `dashboard:fixtures`, walks the routes with reduced motion, and prints only what fails;
+`--all --widths 320,390,820,1440 --dark --contrast --axe` is the full sweep: every route at four widths in both
+themes, once more at 1440 under `prefers-contrast: more`, and `axe-core` (which `jest-axe` ships) run in the page at
+390 and 1440, where a real browser computes the styles its `color-contrast` rule needs. The last full sweep was 570
+page loads with nothing found. It checks:
 
 - exactly one `<h1>`, and no heading level skipped
 - `documentElement.scrollWidth` against the viewport
 - every `button`, `a[href]`, `input`, `select` and `textarea` has an accessible name
-- every target is at least 24×24 (WCAG 2.2 AA, 2.5.8)
+- every target is at least 24×24, or spaced as WCAG 2.2's 2.5.8 allows (a checkbox's target is its label)
 - no `<table>` wider than the card that holds it
-- no script error, and `<html lang>` one of the six locales
+- no script error, no failed request to the page's own origin, and `<html lang>` one of the eight locales
 
 The script is quick to rewrite; **the exemptions are the part worth keeping**, because each one cost a round of
 chasing a finding that was not a defect:

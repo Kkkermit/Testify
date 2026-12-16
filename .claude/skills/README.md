@@ -10,17 +10,26 @@ There are two kinds: Testify's own, written for this repository, and design skil
 ## Testify's own
 
 They turn `AGENTS.md` into procedures and point back into it rather than copying it, so `AGENTS.md` stays the
-authority. Change one when the procedure it describes changes.
+authority and a skill costs little to load. Most carry a script in `scripts/` that does in one call what would
+otherwise be a long, easily mistyped command. The scripts are plain Node (`.mjs`, one `.cjs`), so they need nothing
+the repository does not already have; run them from the repository root.
 
-| Skill                   | For                                                                                     |
-| ----------------------- | --------------------------------------------------------------------------------------- |
-| `testify-map`           | Finding the file behind a command, custom ID or URL, and the AGENTS.md section on a subject |
-| `testify-new-feature`   | Every registry, generated file, translation and privacy note a feature has to reach    |
-| `testify-scripts`       | Every npm script: what it reads and writes, which are live or destructive              |
-| `testify-verify`        | Proving a change before committing, and reading CI through `gh api`                    |
-| `testify-branch-and-pr` | Branch numbering, the commit format, pull request bodies                               |
-| `testify-dependencies`  | Vetting, pinning and upgrading packages, the lockfile, advisories and suppressions      |
-| `testify-release`       | The Prepare release workflow, the release notes, and checking what was published       |
+| Skill                   | For                                                         | Scripts                          |
+| ----------------------- | ----------------------------------------------------------- | -------------------------------- |
+| `testify-map`           | The file behind a command, custom ID or URL; one AGENTS.md section | `find.mjs`, `section.mjs`  |
+| `testify-new-feature`   | Every registry, file and note a feature has to reach        |                                  |
+| `testify-scripts`       | Every npm script, and which are live or destructive         |                                  |
+| `testify-verify`        | Proving a change, mutation, the built `dist/`, reading CI   | `prove-red.mjs`, `dist-check.cjs`, `ci.mjs` |
+| `testify-branch-and-pr` | Branch numbering, the commit format, pull request bodies    | `next-branch.mjs`                |
+| `testify-dependencies`  | Packages, the lockfile, advisories and suppressions         | `lock-diff.mjs`                  |
+| `testify-release`       | What would ship, the Prepare release workflow, the checks after | `release-check.mjs`          |
+| `testify-i18n`          | The eight languages, and every translation problem in one pass | `check.mjs`                   |
+| `testify-screen-check`  | Dashboard screens in a real browser on fixture data         | `sweep.mjs` (needs Playwright)   |
+
+Each script was run against the real repository and GitHub, and the ones that judge something were shown to fail on
+a planted fault. Change a script when the thing it reads changes shape: `find.mjs` reads how commands, buttons,
+routes and mounts are declared, `check.mjs` mirrors the locale tests, `sweep.mjs` takes its routes from
+`dashboard/src/routes.tsx` and its ids from the test fixtures.
 
 ## Vendored design skills
 
