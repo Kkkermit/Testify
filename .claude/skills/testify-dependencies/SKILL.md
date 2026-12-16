@@ -5,16 +5,16 @@ description: Add, upgrade, pin or remove a dependency in Testify, or clear an np
 
 # Dependencies in Testify
 
-AGENTS.md §2 (allowScripts), §20 (suppressions) and `docs/security.md` ("Dependency scanning", "Version pins") are
-the rules.
+`docs/conventions/setup.md` (allowScripts), `docs/conventions/ci.md` (suppressions) and `docs/security.md` ("Dependency
+scanning", "Version pins") are the rules.
 
 ## Before adding one
 
 - **Prefer none.** The bot installs on Windows, macOS and Linux with nothing extra; a package with native code or a
   download goes in `optionalDependencies` and must degrade, never fail `npm ci` (see `ffmpeg-static`).
 - **Read it first**: its publisher, its install scripts and dependencies (`npm view <pkg>@<v> scripts dependencies`),
-  and when the version shipped (`npm view <pkg> time --json`). A release hours old with no notes is a reason to take
-  the one before. Exact versions only (`.npmrc` has `save-exact`).
+  and when the version shipped (`npm view <pkg> time --json`). A release hours old with no notes is a reason to take the
+  one before. Exact versions only (`.npmrc` has `save-exact`).
 - **An install script is named in `allowScripts`** in `package.json`, in the same change. `shared/` takes zod only.
 
 ## Keep the lockfile to the change
@@ -37,11 +37,11 @@ Removals it leaves to you: an entry another npm dropped (`@emnapi/*`, `ffmpeg-st
 1. `npm ls <pkg>` and `npm explain <pkg>` give the path.
 2. Upgrade the direct dependency if a release of it takes the fix.
 3. Otherwise pin it in `overrides`, as narrowly as works (`"parent": { "child": "^x" }`, or `"undici@^5"`), and add a
-   row to the **Version pins** table in `docs/security.md`: what reaches it, which advisories the version fixes, why
-   it is scoped so. Drop the pin when its parent catches up.
+   row to the **Version pins** table in `docs/security.md`: what reaches it, which advisories the version fixes, why it
+   is scoped so. Drop the pin when its parent catches up.
 4. A suppression in `.nsprc` or `.snyk` is the last resort. It needs a reason, the fixing version (or the words
-   `no fixed release yet`, with an expiry inside 90 days) and an expiry within a year; `suppressions.test.ts`
-   enforces all three.
+   `no fixed release yet`, with an expiry inside 90 days) and an expiry within a year; `suppressions.test.ts` enforces
+   all three.
 5. `npm run audit` must pass; `develop` requires it.
 
 **Snyk sees what npm audit does not**, and its site may be unreachable from here: prove a fix with

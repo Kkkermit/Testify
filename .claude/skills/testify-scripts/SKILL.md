@@ -5,8 +5,8 @@ description: What each npm script in Testify reads and writes, which connect to 
 
 # Testify's scripts
 
-All run with `tsx` from `scripts/`. AGENTS.md §3 is the short list. **Never run one marked live unless the person
-asked**: it connects to Discord or a database.
+All run with `tsx` from `scripts/`. `docs/conventions/verifying.md` is the short list. **Never run one marked live
+unless the person asked**: it connects to Discord or a database.
 
 ## Generated files: regenerate, never edit by hand
 
@@ -17,8 +17,8 @@ asked**: it connects to Discord or a database.
 | `npm run config:schema` | `testify.config.schema.json`      | the zod schema in `src/config/instance.ts` changed                                    |
 | `npm run docs:images`   | `docs/images/bot/*`               | a card renderer in `src/lib/canvas/` changed                                          |
 
-The first two load every command with nothing switched off (`scripts/registry.ts`). The suite fails when `en.json`
-or the schema drift from the code.
+The first two load every command with nothing switched off (`scripts/registry.ts`). The suite fails when `en.json` or
+the schema drift from the code.
 
 ## Live, or destructive
 
@@ -51,5 +51,5 @@ Never print, log or paste a value from `.env`; name the variable instead.
 
 **Adding a script**: `scripts/<camelCase>.ts` with a one-line `/** */` header; export the pure parts and end with
 `if (require.main === module) main();` so `tests/scripts/<name>.test.ts` can import them (`release.ts`,
-`createSecret.ts`); add it to `package.json` and AGENTS.md §3. Anything that downloads is opt-in, never part of
-`npm ci`.
+`createSecret.ts`); add it to `package.json` and `docs/conventions/verifying.md`. Anything that downloads is opt-in,
+never part of `npm ci`.

@@ -178,7 +178,8 @@ async function sourcesOf(page: MarkdownPage): Promise<MarkdownSource[]> {
 		page.sources.map(async (source) => {
 			const markdown = await LOADERS[source.file]();
 			const sections = source.sections;
-			if (sections === undefined) return { file: source.file, markdown, dropTitle: true };
+			// A file shown alone takes the page's title; beside others, its own title says where it starts.
+			if (sections === undefined) return { file: source.file, markdown, dropTitle: page.sources.length === 1 };
 
 			const found = sectionsOf(markdown, sections).filter((section): section is string => section !== null);
 			return { file: source.file, markdown: found.join("\n\n"), dropTitle: sections.length === 1 };

@@ -5,8 +5,8 @@ description: Branch, commit, push and open pull requests in Testify. Names the n
 
 # Branches, commits and pull requests
 
-AGENTS.md §19 is the rule. **Open a pull request only when asked, never push to `main` or `develop`**, and when the
-session names a branch to develop on, use that one.
+`docs/conventions/git.md` is the rule. **Open a pull request only when asked, never push to `main` or `develop`**, and
+when the session names a branch to develop on, use that one.
 
 ## Branch
 
@@ -15,15 +15,15 @@ B=$(node .claude/skills/testify-branch-and-pr/scripts/next-branch.mjs feature)  
 git fetch origin develop && git switch -c "$B" origin/develop
 ```
 
-The number is one past the highest the type has used on a remote branch **or any pull request**, since merged
-branches are deleted; the script counts both.
+The number is one past the highest the type has used on a remote branch **or any pull request**, since merged branches
+are deleted; the script counts both.
 
 ## Commit
 
-`type: Capitalized subject`, one line, at most 100 characters: no scope, body, trailer or `!`. Types: `feat fix docs
-style refactor perf test chore add update remove`. The `commit-msg` hook (commitlint) refuses anything else, and
-`pre-commit` runs the type check and lint-staged but not the tests, so run `npm run check` first. When asked to commit
-under a given name, pass it per commit: `git -c user.name=… -c user.email=… commit -m …`.
+`type: Capitalized subject`, one line, at most 100 characters: no scope, body, trailer or `!`. Types:
+`feat fix docs style refactor perf test chore add update remove`. The `commit-msg` hook (commitlint) refuses anything
+else, and `pre-commit` runs the type check and lint-staged but not the tests, so run `npm run check` first. When asked
+to commit under a given name, pass it per commit: `git -c user.name=… -c user.email=… commit -m …`.
 
 ## Push
 
@@ -33,8 +33,8 @@ has commits you lack: fetch and merge them, never force.
 ## Pull request
 
 Into `develop`. The title is the commit subject without `type:`. The body follows `.github/pull_request_template.md`:
-**What this changes**, **Why**, **How to verify**, then the **Checklist** with each box ticked or explained, and
-names anything not verified. Write it to a file, then:
+**What this changes**, **Why**, **How to verify**, then the **Checklist** with each box ticked or explained, and names
+anything not verified. Write it to a file, then:
 
 ```bash
 gh api repos/Kkkermit/Testify/pulls -f title="…" -f head="$B" -f base=develop -F body=@body.md --jq .html_url

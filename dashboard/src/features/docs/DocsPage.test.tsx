@@ -33,6 +33,15 @@ describe("the docs", () => {
 		expect(screen.getByRole("link", { name: "README.md" })).toHaveAttribute("href", "/source-code/README.md");
 	});
 
+	/** Without its own title, one file's text ran straight on from the last with nothing to say where it began. */
+	it("keeps each file's title on a page made of several", async () => {
+		open("/docs/codebase");
+
+		for (const title of ["Project structure", "How a command runs, end to end", "Naming conventions"]) {
+			expect(await screen.findByRole("heading", { level: 2, name: title })).toBeInTheDocument();
+		}
+	});
+
 	it("lists every environment variable, and marks the ones the bot needs", async () => {
 		open("/docs/configuration");
 

@@ -1,0 +1,94 @@
+# The website is on by default, and the dashboard is a part of it
+
+`/`, `/docs` and `/source-code` are a public website for whoever runs a copy of the bot: what it is, how to run it
+and change it, and its code. They are routes in the same SPA and the same process as the dashboard, under
+`features/site/`, `features/docs/` and `features/source/`, wrapped in `SiteShell` rather than `AppShell`.
+`SITE_ENABLED` is on unless it says `false`, and the API starts when either it or `DASHBOARD_ENABLED` is on, on the
+same `DASHBOARD_PORT` and `DASHBOARD_BIND` — a second set of names would have been a second place to configure one
+listener. Five things about it are load-bearing:
+
+- **With the dashboard off, nothing of it is mounted.** `createApi` always mounts the public routes — health,
+  `/api/bot`, `/api/site`, `/api/status` and the help articles — and everything else only under `DASHBOARD_ENABLED`, so a site-only
+  install answers 404 to `/api/auth` rather than a half-configured sign-in. `GET /api/site` tells the page which it
+  is: the header's dashboard link and the landing page's sign-in disappear, and `/sign-in` explains why. The support
+  router is split for the same reason: reading articles is public, asking needs a session.
+- **The docs are the repository's own Markdown, bundled at build time.** `docs.pages.ts` names a file, or sections
+  of one by heading, per page, and `?raw` imports through the `@repo` alias pull them in as their own chunks — so a
+  copy's docs describe the code it runs, and nothing is fetched to read them. `docs.pages.test.ts` fails on a section
+  that no longer exists, which is what catches a renamed heading. The Dockerfile copies `README.md`,
+  `docs/` and `.env.example` into the build stage for this, and `.dockerignore` keeps only the pictures out.
+- **Markdown is lexed by marked and drawn as React elements, never as HTML.** A raw HTML token is dropped and its
+  entities decoded; `dangerouslySetInnerHTML` stays banned, and a link with any scheme but `http`, `https` or `mailto`
+  is drawn as its text (`SAFE_SCHEME`). A link to a file a docs page shows goes to that page, any
+  other repository path to the source browser, and a picture becomes its description with a link. Highlighting is
+  lowlight's tree turned into spans, with every colour a token `contrast.test.ts` measures. `marked`, `lowlight` and
+  `highlight.js` sit in their own `markdown` chunk, so the first load grew by the routes and the English strings,
+  about 6 kB gzipped, and not by the renderer.
+- **GitHub is read on request, never on a timer.** `GitHubReader` in `src/lib/site/` asks only when a page does,
+  keeps each answer an hour, shares a request already on its way and keeps no failure; every call goes through
+  `fetchJson`/`fetchRaw` and lands on the status page as GitHub. The code shown is the running release's tag
+  (`release/v<version>`, then `v<version>` or the bare version), and the default branch only without one. A file
+  is served only if the tree lists it, and a private repository is refused outright, because a host's token could
+  otherwise read it out to anybody. Without `SITE_GITHUB_TOKEN` that is GitHub's 60 requests an hour per address,
+  and on a shared host other customers spend the same 60, so the page can be refused before it asks once: the 502's
+  log line then names the token (`gitHubAdvice`), as it does when GitHub refuses a token that has expired. The token
+  is never sent anywhere but `api.github.com`, and `findLeak` treats it as a secret. **Visitors cannot make it ask
+  GitHub without end.** The answers are shared and kept an hour, but each file not already held is a fresh download,
+  so at most `SITE_LIMITS.freshFilesPerHour` (200, one cache's worth) are fetched an hour for everybody together,
+  judged before the cache is touched so a refusal pushes out no file already held; past it a new file answers 503
+  `source_busy`, and one address reads at most 60 files a minute (`SOURCE_LIMIT`). A 429, or a 403 outside the traffic
+  calls, stops every request to GitHub for `pauseMinutes` (5), so reloads cannot add to a limit GitHub is enforcing; a
+  403 from the traffic calls is a token without Administration read, and pauses nothing.
+- **Traffic needs the token and is kept, the numbers do not.** GitHub holds 14 days of views and clones and wants
+  Administration read for them; `githubtraffic` keeps a row per day for `SITE_LIMITS.trafficDaysKept` (365) under a
+  TTL, written whenever the page reads them, so the chart reaches past a fortnight. Without a token, or with one
+  GitHub refuses, the card says how to add one rather than drawing zeros.
+
+**A link to the website unfurls as the bot.** Discord and every other site that previews a link read the page's
+HTML and run none of its script, and the brand test keeps the bot's name out of `index.html`, so `serveDashboard`
+fills the head as it sends the page (`readLinkPreview`, `withPreview` in `src/lib/site/linkPreview.util.ts`): the
+bot's name as the title, the landing page's sentence (`strings.site.preview`), its banner across the card or its
+picture beside the text, as PNG because not every unfurler reads WebP, and the page's own address under
+`DASHBOARD_BASE_URL`. Three things about it are load-bearing: everything written is escaped, since the name is
+whatever the owner typed; the head is filled through replacer functions, so a `$&` in a name stays literal; and the
+page waits at most `PREVIEW_WAIT_MS` for Discord, then goes out with the name alone, and a preview that throws costs
+the card and never the page.
+
+**Only the website is indexable.** `security.ts` sends `X-Robots-Tag: noindex` on every path but `/`, `/docs`, a
+docs page, `/source-code`, `/terms` and `/privacy` (`indexable`), and `robots.txt` says the same; a source file is
+GitHub's to be found by, not this copy's. `serveDashboard` answers a path with a file extension under
+`/source-code/` with the page rather than a 404, because `src/core/loader.ts` is a route there, not an asset.
+
+**The language is chosen on the site and kept through sign-in.** `LanguageSelect` sits in the site's header and on
+`/sign-in`, and writes the same `testify:locale` the Appearance screen does, so somebody who picks German on the
+landing page signs in to a dashboard already in German. Everything the site draws is translated; the docs' bodies
+are the repository's English, and a page read in another language says so (`docs.englishOnly`).
+
+**Appearance belongs to the reader, so it needs no account.** `/appearance` sits outside `RequireAuth` under
+`ReaderShell`, which draws it in the website for somebody signed out, or on a host with no dashboard, and in the
+dashboard for somebody signed in; on a host with no dashboard it never asks `/auth/me`, which would only refuse. The
+site's header links it with a palette icon and the footer by name. Below 640px the header holds only the links and that
+icon, with the language reached through Appearance: measured at 320px in every language, the select did not fit
+beside Spanish, Italian or Russian, and a link label that wraps reads as two links. Header links never wrap.
+
+**A link followed out of the docs or the source leaves a way back.** `followTrails` in `lib/trail.ts` subscribes to
+the router, so the page a link was followed from is recorded before React renders the page it leads to and
+`TrailBack` can show "Back to …" on that page's first render; a trail recorded in an effect would arrive one render
+late. Three things about it are load-bearing:
+
+- **The trail belongs to the history entry**, keyed by `location.key` and kept in `sessionStorage`, so Back,
+  Forward and a reload all find it again. What is read back must name a docs or source page, so nothing written into
+  storage by hand becomes a link off the site.
+- **The button goes back through history, not forward to the address** (`navigate(-1)`), which is what returns the
+  reader to their place on the page — measured in a browser, a link followed from 7,694px down a docs page comes back
+  to 7,694px. A modified click is left alone, so it opens the page afresh as any link would.
+- **`ScrollRestoration` is mounted only on the site's pages** (`remembersScroll`), by `ScrollMemory` at the router's
+  root. It returns a new page to its top on every change of address, and the dashboard's screens keep their filters,
+  pages and tabs in the address, so mounted everywhere it would throw a reader to the top of the members list on each
+  keystroke. The site's pages never write their own address.
+
+**The landing page types real commands.** `Composer` is Discord's message box typing `/play`, `/remind me` and
+`/warn create`, with the menu filled from the generated `docs/commands.md`. `composer.utils.test.ts` reads each
+command's own file and fails on a command, option or prefix alias it types that the bot no longer declares. It holds
+still on the finished line under reduced motion, stops while the tab is hidden, and says what it typed in words for
+a screen reader, since the box itself is `aria-hidden`.

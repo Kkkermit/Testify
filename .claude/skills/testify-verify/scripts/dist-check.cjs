@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Checks the built bot as it will run: every tsconfig alias rewritten in dist/, and the loader registering everything
-// from dist/ against a stub client. It is AGENTS.md §3's loader smoke test and alias grep in one run.
+// from dist/ against a stub client. It is docs/conventions/verifying.md's loader smoke test and alias grep in one run.
 const { existsSync, readdirSync, readFileSync } = require("node:fs");
 const { join, relative } = require("node:path");
 

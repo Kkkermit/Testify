@@ -15,8 +15,9 @@
 </div>
 
 > [!TIP]
-> This page is the short version. [`AGENTS.md`](../AGENTS.md) is the full set of conventions every change follows —
-> written for people and coding agents alike — and it wins wherever the two differ.
+> This page is the short version. [`AGENTS.md`](../AGENTS.md) holds the rules every change follows, and
+> [`conventions/`](conventions/README.md) the detail behind them, one file per topic — written for people and coding
+> agents alike — and they win wherever this page differs.
 
 ---
 
@@ -86,8 +87,8 @@ and none of them runs the tests.
 - [ ] The branch is cut from `develop`, and the pull request targets `develop`
 
 **Changed the loader, a file name or the build?** `npm run check` cannot see a broken glob — it compiles, passes
-every test and registers nothing. Run the loader smoke test in [`AGENTS.md` §3](../AGENTS.md#3-running-testing-verifying)
-as well.
+every test and registers nothing. Run the loader smoke test in
+[`conventions/verifying.md`](conventions/verifying.md#the-verification-discipline--this-part-matters) as well.
 
 ## 🎨 House style
 

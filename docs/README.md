@@ -14,22 +14,23 @@
 
 ## 🧭 Where to start
 
-| You are…                                     | Read                                                                                    |
-| -------------------------------------------- | --------------------------------------------------------------------------------------- |
-| 🚀 Running the bot for the first time        | [`../README.md`](../README.md#-quick-start) — install, configure, start                 |
-| 🐳 Hosting it in Docker, Railway or a VPS    | [`hosting.md`](hosting.md) — the image, compose, and the traps                          |
-| 📈 Switching on analytics                    | [`analytics.md`](analytics.md) — one setting inside the bot, or a collector you run     |
-| 📋 Looking for what a command does           | [`commands.md`](commands.md) — every one, generated from the code                       |
-| 🤝 About to contribute a change              | [`contributing.md`](contributing.md), then [`../AGENTS.md`](../AGENTS.md)               |
-| 🔒 Reporting a security problem              | [`security.md`](security.md) — the private route, and how data is handled               |
-| 🖥️ Working on the web dashboard              | [`dashboard/guide.md`](dashboard/guide.md)                                              |
-| 🤔 Wondering why the code is shaped this way | [`../AGENTS.md`](../AGENTS.md) §21 and §22 — the decisions, and the defects they answer |
-| 💡 After the story behind a part of it       | [`articles/`](articles/README.md) — how it is built and why, with the code              |
+| You are…                                     | Read                                                                                                                                                                        |
+| -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 🚀 Running the bot for the first time        | [`../README.md`](../README.md#-quick-start) — install, configure, start                                                                                                     |
+| 🐳 Hosting it in Docker, Railway or a VPS    | [`hosting.md`](hosting.md) — the image, compose, and the traps                                                                                                              |
+| 📈 Switching on analytics                    | [`analytics.md`](analytics.md) — one setting inside the bot, or a collector you run                                                                                         |
+| 📋 Looking for what a command does           | [`commands.md`](commands.md) — every one, generated from the code                                                                                                           |
+| 🤝 About to contribute a change              | [`contributing.md`](contributing.md), then [`../AGENTS.md`](../AGENTS.md)                                                                                                   |
+| 🔒 Reporting a security problem              | [`security.md`](security.md) — the private route, and how data is handled                                                                                                   |
+| 🖥️ Working on the web dashboard              | [`dashboard/guide.md`](dashboard/guide.md)                                                                                                                                  |
+| 🤔 Wondering why the code is shaped this way | [`conventions/decisions/`](conventions/decisions/README.md) and [`conventions/anti-patterns.md`](conventions/anti-patterns.md) — the decisions, and the defects they answer |
+| 💡 After the story behind a part of it       | [`articles/`](articles/README.md) — how it is built and why, with the code                                                                                                  |
 
 > [!NOTE]
-> [`../AGENTS.md`](../AGENTS.md) stays in the repository root deliberately: it is the single set of conventions
-> for changing this codebase, and the file both people and coding agents are expected to find first.
-> [`../CLAUDE.md`](../CLAUDE.md) only points at it.
+> [`../AGENTS.md`](../AGENTS.md) stays in the repository root deliberately: it is the short set of rules every change
+> follows, and the file both people and coding agents are expected to find first. It is kept short because every
+> coding agent loads it whole; [`conventions/`](conventions/README.md) holds the detail, one file per topic, and
+> [`../CLAUDE.md`](../CLAUDE.md) only imports `AGENTS.md`.
 
 ---
 
@@ -58,7 +59,7 @@ The web dashboard is a workspace of its own (`dashboard/`), with an API inside t
 | 🖥️ [`dashboard/guide.md`](dashboard/guide.md)                  | The practical guide: layout, components, the six edits a screen takes, the traps |
 | 📸 [`dashboard/screenshots/`](dashboard/screenshots/README.md) | The screens the root README shows, and how to retake one when a screen changes   |
 
-`AGENTS.md` §24 wins wherever it and `dashboard/guide.md` disagree.
+[`conventions/dashboard/`](conventions/dashboard/README.md) wins wherever it and `dashboard/guide.md` disagree.
 
 ### Images
 
@@ -94,4 +95,4 @@ Six rules keep this from rotting:
 5. **An alert never sits inside HTML.** `> [!NOTE]` inside a `<details>`, a `<div>` or a table cell renders as a
    plain quote with the marker showing; use an ordinary quote there instead.
 6. **Finished plans are deleted, not kept.** A plan whose work is done is history, and `git log` already keeps
-   it; the rules it produced belong in `AGENTS.md` or the dashboard guide.
+   it; the rules it produced belong in `conventions/` or the dashboard guide.
