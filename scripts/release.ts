@@ -1,7 +1,7 @@
+// The release steps the Prepare release workflow runs: check the version, bump it, name the branch, draft both PRs.
+// `npm run release:bump -- <version>` is the bump by hand. Run with --help for every command.
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-
-/** What the Prepare release workflow runs: checks the version, bumps it, names the branch and drafts both pull requests. */
 
 const ROOT = resolve(__dirname, "..");
 
@@ -12,6 +12,8 @@ const TEMPLATE = ".github/ISSUE_TEMPLATE/bug_report.yml";
 const WORKSPACES = ["", "dashboard", "shared"] as const;
 
 const VERSION = /^(\d+)\.(\d+)\.(\d+)$/;
+
+// ── Versions and the five files ──
 
 export interface MergedPull {
 	number: number;
@@ -63,12 +65,16 @@ export function withTemplateVersion(text: string, version: string): string {
 	return text.replace(field, (_match, before: string) => `${before}${version}`);
 }
 
+// ── The branch ──
+
 /** One past the highest number the type has used, counting pull requests too, since a merged branch is deleted. */
 export function nextBranch(names: readonly string[], type = "chore"): string {
 	const pattern = new RegExp(`^(?:refs/heads/)?testify/${type}-(\\d+)$`);
 	const used = names.map((name) => Number(pattern.exec(name.trim())?.[1] ?? 0));
 	return `testify/${type}-${String(Math.max(0, ...used) + 1).padStart(2, "0")}`;
 }
+
+// ── The two pull request bodies ──
 
 const SECTIONS = [
 	{ kind: "feature", heading: "✨ Features" },
@@ -197,6 +203,8 @@ export function bumpBody(input: { version: string; previous: string }): string {
 	].join("\n");
 }
 
+// ── Main ──
+
 function readStdin(): string {
 	try {
 		return readFileSync(0, "utf8");
@@ -220,21 +228,42 @@ function bumpFiles(version: string): void {
 	writeFileSync(template, withTemplateVersion(readFileSync(template, "utf8"), version));
 }
 
-const USAGE = [
-	"Usage:",
-	"  release.ts check <version>     refuses a version that is not newer than develop's or already tagged (tags on stdin)",
-	"  release.ts bump <version>      writes the version into the five files a release bumps",
-	"  release.ts branch              prints the next testify/chore-NN branch (branch and pull request names on stdin)",
-	"  release.ts bump-body <version> <previous>",
-	"  release.ts release-body <version> <previous> <bump PR> <owner/repo>   (merged pull requests as JSON on stdin)",
-].join("\n");
+const USAGE = `Usage: npx tsx scripts/release.ts <command>
+
+  check <version>          exit 1 when the version is not newer than package.json's or is already tagged.
+                           Reads the tags, one a line, on stdin.
+  bump <version>           write the version into the three manifests, the lockfile and the bug report
+                           template. Same as npm run release:bump -- <version>.
+  branch                   print the next testify/chore-NN. Reads branch and pull request names on stdin.
+  bump-body <version> <previous>
+                           print the version bump pull request's body.
+  release-body <version> <previous> <bump PR number> <owner/repo>
+                           print the release pull request's body. Reads the merged pull requests on stdin,
+                           as JSON: [{ "number", "title", "branch" }].
+
+The Prepare release workflow (.github/workflows/prepare-release.yml) runs these in that order.`;
+
+/** How many arguments each command needs, so a missing one prints the usage instead of a misleading refusal. */
+const ARGUMENTS: Record<string, number> = { check: 1, bump: 1, branch: 0, "bump-body": 2, "release-body": 4 };
 
 function main(): void {
-	const [command, ...args] = process.argv.slice(2);
+	const [command = "", ...args] = process.argv.slice(2);
 
-	switch (command ?? "") {
+	if (command === "--help" || command === "-h") {
+		console.log(USAGE);
+		return;
+	}
+	const needed = ARGUMENTS[command];
+	if (needed === undefined || args.length < needed) {
+		console.error(USAGE);
+		process.exitCode = 2;
+		return;
+	}
+	const [version = "", previous = ""] = args;
+
+	switch (command) {
 		case "check": {
-			const problem = versionProblem(args[0] ?? "", currentVersion(), readStdin().split("\n"));
+			const problem = versionProblem(version, currentVersion(), readStdin().split("\n"));
 			if (problem !== null) {
 				console.error(problem);
 				process.exitCode = 1;
@@ -242,36 +271,33 @@ function main(): void {
 			return;
 		}
 		case "bump": {
-			const problem = versionProblem(args[0] ?? "", currentVersion(), []);
+			const problem = versionProblem(version, currentVersion(), []);
 			if (problem !== null) {
 				console.error(problem);
 				process.exitCode = 1;
 				return;
 			}
-			bumpFiles(args[0] ?? "");
-			console.log(`Bumped ${currentVersion()} into the manifests, the lockfile and the bug report template.`);
+			bumpFiles(version);
+			console.log(`Bumped to ${version} in the manifests, the lockfile and the bug report template.`);
 			return;
 		}
 		case "branch":
 			console.log(nextBranch(readStdin().split("\n")));
 			return;
 		case "bump-body":
-			console.log(bumpBody({ version: args[0] ?? "", previous: args[1] ?? "" }));
+			console.log(bumpBody({ version, previous }));
 			return;
 		case "release-body":
 			console.log(
 				releaseBody({
-					version: args[0] ?? "",
-					previous: args[1] ?? "",
+					version,
+					previous,
 					bump: Number(args[2]),
 					repository: args[3] ?? "",
 					pulls: JSON.parse(readStdin() || "[]") as MergedPull[],
 				}),
 			);
 			return;
-		default:
-			console.error(USAGE);
-			process.exitCode = 1;
 	}
 }
 
