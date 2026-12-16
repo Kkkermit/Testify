@@ -69,11 +69,11 @@ describe("destinationOf", () => {
 		});
 	});
 
-	/** AGENTS.md is split across pages, so a link to one of its sections finds the page that shows that section. */
+	/** The setup guide is split across pages, so a link to one of its sections finds the page that shows that section. */
 	it("opens the page showing a section for a link to that section", () => {
-		expect(destinationOf("AGENTS.md#8-adding-a-command", context)).toEqual({
+		expect(destinationOf("docs/setup.md#the-npm-scripts", context)).toEqual({
 			kind: "route",
-			to: "/docs/adding-a-command#8-adding-a-command",
+			to: "/docs/scripts#the-npm-scripts",
 		});
 	});
 

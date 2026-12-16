@@ -15,8 +15,9 @@
 </div>
 
 > [!TIP]
-> This page is the short version. [`AGENTS.md`](../AGENTS.md) is the full set of conventions every change follows —
-> written for people and coding agents alike — and it wins wherever the two differ.
+> This page is the short version. [`AGENTS.md`](../AGENTS.md) holds the rules every change follows, and
+> [`conventions/`](conventions/README.md) the detail behind them, one file per topic — written for people and coding
+> agents alike — and they win wherever this page differs.
 
 ---
 
@@ -36,6 +37,11 @@ through building is not live everywhere.
 
 `main` is the released code — what is deployed to the bot — and it is protected. `develop` is where work is
 merged. Every few days a release pull request from `develop` into `main` ships what has gathered there.
+
+A maintainer starts a release from **Actions → Prepare release**, giving the version. It opens the version bump into
+`develop` and the release pull request into `main`, with release notes drafted from what has merged since the last one.
+The bump merges first, and the notes are rewritten for the people who run the bot before the release merges. Where the
+workflow cannot run, `npm run release:bump -- 2.7.0` writes the version into the five files a release bumps.
 
 <p align="center">
   <picture>
@@ -81,8 +87,8 @@ and none of them runs the tests.
 - [ ] The branch is cut from `develop`, and the pull request targets `develop`
 
 **Changed the loader, a file name or the build?** `npm run check` cannot see a broken glob — it compiles, passes
-every test and registers nothing. Run the loader smoke test in [`AGENTS.md` §3](../AGENTS.md#3-running-testing-verifying)
-as well.
+every test and registers nothing. Run the loader smoke test in
+[`conventions/verifying.md`](conventions/verifying.md#the-verification-discipline--this-part-matters) as well.
 
 ## 🎨 House style
 
@@ -95,6 +101,20 @@ as well.
   a generic apology with a reference.
 - **Build embeds with `embed()`** from `@lib/discord` so everything matches. The linter enforces this.
 - **Answer with `reply()`**, never `interaction.reply` directly — it picks reply, edit or follow-up for you.
+
+## 🏗️ How the code fits together
+
+One command object serves both kinds of command. A slash command and a prefix command arrive by different routes, pass
+the same checks and run the same code. The dashboard reaches the same logic through the bot's web API.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="images/diagrams/architecture-dark.png">
+    <img alt="Both kinds of command arrive by different roads — interactionCreate for slash, core/prefix.ts for prefix — pass the same checks in checks.ts and run the same command; the web dashboard reaches the same domain logic through the Hono API, and everything is stored through repositories in MongoDB" src="images/diagrams/architecture-light.png" width="420">
+  </picture>
+</p>
+
+[One command, two surfaces](articles/one-command-two-surfaces.md) explains how, with the code.
 
 ## 🗺️ Where things go
 

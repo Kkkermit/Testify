@@ -6,7 +6,7 @@ import { sectionsOf } from "@/features/docs/markdown.utils";
 const ROOT = resolve(__dirname, "..", "..", "..", "..");
 
 describe("the docs pages", () => {
-	/** A heading renamed in the README or AGENTS.md would otherwise leave a page silently empty. */
+	/** A heading renamed in the README would otherwise leave a page silently empty. */
 	it("finds every section a page names, in the file it names", () => {
 		const missing = DOC_PAGES.flatMap((page) =>
 			page.kind !== "markdown"

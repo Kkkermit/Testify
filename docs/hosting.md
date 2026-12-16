@@ -16,7 +16,7 @@
 
 > [!NOTE]
 > Docker is an option, not a requirement. Running from source is covered in
-> [the README](../README.md#-quick-start), and the bot has no container-only behaviour.
+> [the setup guide](setup.md), and the bot has no container-only behaviour.
 
 <p align="center">
   <picture>

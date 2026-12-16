@@ -3020,6 +3020,8 @@
 		"taskOpen": "未完了",
 		"copy": "コードをコピー",
 		"copied": "コピーしました",
+		"codeExample": "コード例",
+		"table": "表",
 		"alerts": {
 			"note": "注記",
 			"tip": "ヒント",

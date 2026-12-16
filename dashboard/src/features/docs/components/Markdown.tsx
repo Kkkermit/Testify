@@ -262,11 +262,17 @@ function List({ list, scope }: { list: Tokens.List; scope: Scope }): React.JSX.E
 const ALIGN = { left: "text-left", center: "text-center", right: "text-right" } as const;
 
 function Table({ table, scope }: { table: Tokens.Table; scope: Scope }): React.JSX.Element {
+	const { t } = useTranslation();
 	const cell = (align: Tokens.TableCell["align"]): string =>
 		cn("border-border border-b px-3 py-2 align-top", align === null ? "text-left" : ALIGN[align]);
 
 	return (
-		<div className="border-border rounded-field min-w-0 overflow-x-auto border">
+		<div
+			role="group"
+			aria-label={t("docs.table")}
+			tabIndex={0}
+			className="border-border rounded-field focus-visible:outline-ring min-w-0 overflow-x-auto border focus-visible:outline-2"
+		>
 			<table className="w-full border-collapse text-sm">
 				<thead className="bg-muted/50">
 					<tr>

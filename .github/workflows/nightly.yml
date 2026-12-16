@@ -20,6 +20,8 @@ jobs:
     name: Tests (${{ matrix.os }})
     # Every system the bot is run on. CI tests Windows on each push; this is where Linux and macOS are checked.
     runs-on: ${{ matrix.os }}
+    # Several times its slowest normal run, so a hung job fails instead of holding a runner for six hours.
+    timeout-minutes: 30
     strategy:
       # Every system reports, so a failure on one is never hidden by a failure on another.
       fail-fast: false
@@ -53,6 +55,7 @@ jobs:
   npm-audit:
     name: Dependency audit
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
 
@@ -70,6 +73,7 @@ jobs:
   snyk:
     name: Snyk
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     # A Snyk quota or permission change must not raise a false alarm about this repository.
     continue-on-error: true
     # A secret cannot be read in `if:` directly, so it is lifted into the job's environment first.
@@ -97,6 +101,7 @@ jobs:
   notify-on-failure:
     name: Open an issue if the nightly failed
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     needs: [unit-tests, npm-audit, snyk]
     if: failure()
     permissions:

@@ -40,8 +40,7 @@ the failure can be found in the logs.
 | Cards render with no text on them        | You're in a container without fonts: use the repository's `Dockerfile`               |
 | `Sign in to confirm you're not a bot`    | YouTube is refusing your host. Update yt-dlp, or set `/play` to SoundCloud only      |
 
-More in the README's [FAQ](https://github.com/Kkkermit/Testify/blob/main/README.md#-faq) and
-[troubleshooting table](https://github.com/Kkkermit/Testify/blob/main/README.md#-troubleshooting), and in
+More in [Questions and troubleshooting](https://github.com/Kkkermit/Testify/blob/main/docs/faq.md), and in
 [`docs/hosting.md`](https://github.com/Kkkermit/Testify/blob/main/docs/hosting.md).
 
 **Leaked a token?** Reset it straight away under **Developer Portal → your application → Bot → Reset Token**, then

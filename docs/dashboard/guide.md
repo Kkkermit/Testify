@@ -32,8 +32,9 @@ changed screen is proved.
 > rises, and the CSP and security boundary in §9 are untouchable.
 
 > [!IMPORTANT]
-> [`../../AGENTS.md`](../../AGENTS.md) §24 holds the repo-wide rules, the security model and the reasoning behind
-> them. **Where it and this file disagree, it wins.** This file is the practical detail; that one is the contract.
+> [`../conventions/dashboard/`](../conventions/dashboard/README.md) holds the repo-wide rules, the security model and
+> the reasoning behind them. **Where it and this file disagree, it wins.** This file is the practical detail; that one
+> is the contract.
 
 ---
 
@@ -536,7 +537,7 @@ React 19. The child keeps its own `ref`, so a button inside a tooltip can still 
 A chart is different: its cells are not controls, so it takes `ChartReadout` instead, one box for the whole chart in
 the same theme. Give each cell `data-readout="14 Nov: 1,115"`, the chart a `label` (its caption), `column` for bars,
 `slide` unless the chart scrolls sideways itself, and `columns` for a grid. Never a `title` on a cell: a phone never
-shows one. AGENTS.md §24 has the rules.
+shows one. [`charts.md`](../conventions/dashboard/charts.md) has the rules.
 
 ### Deleting and leaving
 
@@ -641,7 +642,8 @@ export interface NavGroup {
 Inside a server the sidebar is Overview, Channels, Members and Settings, then **Community**, **Messages**,
 **Moderation**, **Stats**, **Economy** and **Entertainment**, each holding only the screens its name says, with no
 catch-all. It never lists the server's channels: those are on the Channels page, in Discord's order, and a feature's
-channel is chosen on that feature's own page ([AGENTS §24](../../AGENTS.md#24-the-dashboard) says why). Every
+channel is chosen on that feature's own page
+([`responsiveness.md`](../conventions/dashboard/responsiveness.md) says why). Every
 feature's own page sits in one of those sections, which are also what quick search and the help page read.
 `navigation.test.ts` pins the full set of server paths and which screens each section holds, refuses a section of
 one screen, and refuses two screens in one section sharing an icon. Four things are load-bearing:
@@ -715,9 +717,10 @@ What good tests here look like:
 
 > [!NOTE]
 > **`npm run check` passing is necessary but not sufficient.** jsdom evaluates no CSS, so every breakpoint,
-> `sr-only`-vs-`hidden` and overflow question needs a real browser. Playwright is available:
-> `playwright-core` with `/opt/pw-browsers/chromium-1194/chrome-linux/chrome`. Route `**/api/**` to fixtures,
-> listen for `pageerror`, and assert on `getClientRects().length` for "is it actually visible".
+> `sr-only`-vs-`hidden` and overflow question needs a real browser.
+> `.claude/skills/testify-screen-check/scripts/sweep.mjs` walks screens on fixture data wherever Playwright is
+> installed ([§22](#22-checking-a-screen)). For a check of your own, route `**/api/**` to fixtures, listen for
+> `pageerror`, and assert on `getClientRects().length` for "is it actually visible".
 
 ---
 
@@ -859,7 +862,7 @@ precisely the screen you want when something is wrong.
   `token|secret|password|credential|authorization|cookie|session|uri|url|dsn|key$` is replaced before the record
   is stored, and an error keeps its whole stack and its cause but never `requestBody`. The run going now is read
   from memory, so the tab still works while the database is down; the five before it are read from the database,
-  and a seventh start deletes the oldest. AGENTS.md §24 has the rest.
+  and a seventh start deletes the oldest. [`owner-console.md`](../conventions/dashboard/owner-console.md) has the rest.
 - **The blacklist is bot-wide, and one module owns the rule about who may be on it.** `blacklistActions.util.ts`
   holds `blacklistProblem`, which both `/blacklist add` and the route call — an owner able to block another owner
   could lock every one of them out of their own bot.
@@ -879,7 +882,7 @@ own bot without a line of CSS. The banner is **not** in the READY payload — `c
 until the user is fetched over REST, so `botIdentity()` fetches once and caches for an hour. The bot's picture and
 banner are always what is drawn: `useBotLook()` answers with the ones it last gave until the live profile lands,
 and `BotMark` draws the bot's initial only when there is no picture at all. There is no built-in logo to fall back
-to, and one must not be added ([AGENTS §24](../../AGENTS.md#the-dashboard-wears-the-bots-face)).
+to, and one must not be added ([`bot-face.md`](../conventions/dashboard/bot-face.md)).
 
 ---
 
@@ -1474,7 +1477,7 @@ Each rule gets a verdict, because a checklist where everything is "todo" is not 
 
 | #   | Rule                               | Verdict | Note                                                                                            |
 | --- | ---------------------------------- | ------- | ----------------------------------------------------------------------------------------------- |
-| 11  | Simplicity by reduction            | Held    | `AGENTS.md`'s "two commands that do one job" is the same instinct applied to the bot            |
+| 11  | Simplicity by reduction            | Held    | The anti-patterns' "two commands that do one job" is the same instinct applied to the bot       |
 | 12  | Organisation makes many look fewer | Held    | Collapsible sidebar sections, the nine-tab owner console, seven settings sections on one page   |
 | 13  | Don't make users think             | Held    | A channel the bot cannot post in is disabled **before** saving, not refused after               |
 | 14  | As little design as possible       | Held    | No drop shadows, no chart library, one accent colour                                            |
@@ -1623,20 +1626,21 @@ done
 
 ### The browser sweep
 
-jsdom computes no layout, so a real browser is the only thing that measures a page. The sweep is deliberately
-**not** in the repository — it needs Playwright, and a self-hosted bot should not carry a browser download for a
-design check. Rebuild it per session: serve the built `dashboard/dist`, answer `/api/**` from the test handlers
-through MSW's `getResponse`, and walk every route at 320, 390, 820 and 1440 in both themes, with reduced motion, and
-once more at 1440 under `prefers-contrast: more` (Playwright's `contrast` option). At 390 and 1440, inject
-`axe-core` — `jest-axe` ships it — and run it in the page: a real browser computes styles, so its `color-contrast`
-rule measures what jsdom cannot. The last sweep was 570 page loads with nothing found. Check:
+jsdom computes no layout, so a real browser is the only thing that measures a page. Playwright is deliberately
+**not** a dependency — a self-hosted bot should not carry a browser download for a design check — so
+`.claude/skills/testify-screen-check/scripts/sweep.mjs` runs the sweep wherever Playwright is already installed. It
+starts `dashboard:fixtures`, walks the routes with reduced motion, and prints only what fails;
+`--all --widths 320,390,820,1440 --dark --contrast --axe` is the full sweep: every route at four widths in both
+themes, once more at 1440 under `prefers-contrast: more`, and `axe-core` (which `jest-axe` ships) run in the page at
+390 and 1440, where a real browser computes the styles its `color-contrast` rule needs. The last full sweep was 570
+page loads with nothing found. It checks:
 
 - exactly one `<h1>`, and no heading level skipped
 - `documentElement.scrollWidth` against the viewport
 - every `button`, `a[href]`, `input`, `select` and `textarea` has an accessible name
-- every target is at least 24×24 (WCAG 2.2 AA, 2.5.8)
+- every target is at least 24×24, or spaced as WCAG 2.2's 2.5.8 allows (a checkbox's target is its label)
 - no `<table>` wider than the card that holds it
-- no script error, and `<html lang>` one of the six locales
+- no script error, no failed request to the page's own origin, and `<html lang>` one of the eight locales
 
 The script is quick to rewrite; **the exemptions are the part worth keeping**, because each one cost a round of
 chasing a finding that was not a defect:

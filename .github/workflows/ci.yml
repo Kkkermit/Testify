@@ -22,6 +22,8 @@ jobs:
     name: Typecheck, lint, format
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork
     runs-on: ubuntu-latest
+    # Several times its slowest normal run, so a hung job fails instead of holding a runner for six hours.
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
 
@@ -63,6 +65,7 @@ jobs:
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork
     # Windows, because that is what most people clone this onto. Linux and macOS run every night.
     runs-on: windows-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
 
@@ -101,6 +104,7 @@ jobs:
     name: Dashboard tests
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork
     runs-on: windows-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
 
@@ -128,6 +132,7 @@ jobs:
     name: Build
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
 
@@ -166,6 +171,7 @@ jobs:
     name: Dependency audit
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
 

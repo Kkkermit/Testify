@@ -1,4 +1,4 @@
-/** The house commit format, `type: Capitalized subject`, as AGENTS.md §19 describes it. */
+/** The house commit format, `type: Capitalized subject`, as docs/conventions/git.md describes it. */
 export default {
 	rules: {
 		"type-enum": [

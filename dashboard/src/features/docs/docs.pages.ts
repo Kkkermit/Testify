@@ -3,7 +3,23 @@ import { type TranslationKey } from "@/i18n";
 
 export const DOC_FILES = [
 	"README.md",
-	"AGENTS.md",
+	"docs/conventions/structure.md",
+	"docs/conventions/command-flow.md",
+	"docs/conventions/naming.md",
+	"docs/conventions/imports.md",
+	"docs/conventions/adding-a-command.md",
+	"docs/conventions/adding-an-event.md",
+	"docs/conventions/panels.md",
+	"docs/conventions/components-v2.md",
+	"docs/conventions/verifying.md",
+	"docs/conventions/testing.md",
+	"docs/conventions/style.md",
+	"docs/conventions/git.md",
+	"docs/conventions/ci.md",
+	"docs/setup.md",
+	"docs/features.md",
+	"docs/website-and-dashboard.md",
+	"docs/faq.md",
 	"docs/hosting.md",
 	"docs/customising.md",
 	"docs/analytics.md",
@@ -22,7 +38,26 @@ type DocFile = (typeof DOC_FILES)[number];
 
 export const LOADERS: Record<DocFile, () => Promise<string>> = {
 	"README.md": async () => (await import("@repo/README.md?raw")).default,
-	"AGENTS.md": async () => (await import("@repo/AGENTS.md?raw")).default,
+	"docs/conventions/structure.md": async () => (await import("@repo/docs/conventions/structure.md?raw")).default,
+	"docs/conventions/command-flow.md": async () => (await import("@repo/docs/conventions/command-flow.md?raw")).default,
+	"docs/conventions/naming.md": async () => (await import("@repo/docs/conventions/naming.md?raw")).default,
+	"docs/conventions/imports.md": async () => (await import("@repo/docs/conventions/imports.md?raw")).default,
+	"docs/conventions/adding-a-command.md": async () =>
+		(await import("@repo/docs/conventions/adding-a-command.md?raw")).default,
+	"docs/conventions/adding-an-event.md": async () =>
+		(await import("@repo/docs/conventions/adding-an-event.md?raw")).default,
+	"docs/conventions/panels.md": async () => (await import("@repo/docs/conventions/panels.md?raw")).default,
+	"docs/conventions/components-v2.md": async () =>
+		(await import("@repo/docs/conventions/components-v2.md?raw")).default,
+	"docs/conventions/verifying.md": async () => (await import("@repo/docs/conventions/verifying.md?raw")).default,
+	"docs/conventions/testing.md": async () => (await import("@repo/docs/conventions/testing.md?raw")).default,
+	"docs/conventions/style.md": async () => (await import("@repo/docs/conventions/style.md?raw")).default,
+	"docs/conventions/git.md": async () => (await import("@repo/docs/conventions/git.md?raw")).default,
+	"docs/conventions/ci.md": async () => (await import("@repo/docs/conventions/ci.md?raw")).default,
+	"docs/setup.md": async () => (await import("@repo/docs/setup.md?raw")).default,
+	"docs/features.md": async () => (await import("@repo/docs/features.md?raw")).default,
+	"docs/website-and-dashboard.md": async () => (await import("@repo/docs/website-and-dashboard.md?raw")).default,
+	"docs/faq.md": async () => (await import("@repo/docs/faq.md?raw")).default,
 	"docs/hosting.md": async () => (await import("@repo/docs/hosting.md?raw")).default,
 	"docs/customising.md": async () => (await import("@repo/docs/customising.md?raw")).default,
 	"docs/analytics.md": async () => (await import("@repo/docs/analytics.md?raw")).default,
@@ -80,7 +115,7 @@ export const DOC_PAGES: readonly DocPage[] = [
 		kind: "markdown",
 		titleKey: "docs.pages.requirements",
 		summaryKey: "docs.pages.requirementsSummary",
-		sources: [{ file: "README.md", sections: ["Compatibility"] }],
+		sources: [{ file: "docs/setup.md", sections: ["Requirements"] }],
 	},
 	{
 		slug: "quick-start",
@@ -96,7 +131,7 @@ export const DOC_PAGES: readonly DocPage[] = [
 		kind: "markdown",
 		titleKey: "docs.pages.setup",
 		summaryKey: "docs.pages.setupSummary",
-		sources: [{ file: "README.md", sections: ["Full setup guide"] }],
+		sources: [{ file: "docs/setup.md" }],
 	},
 	{
 		slug: "configuration",
@@ -111,7 +146,7 @@ export const DOC_PAGES: readonly DocPage[] = [
 		kind: "markdown",
 		titleKey: "docs.pages.features",
 		summaryKey: "docs.pages.featuresSummary",
-		sources: [{ file: "README.md", sections: ["Switching features off"] }],
+		sources: [{ file: "docs/features.md", sections: ["Switching features off"] }],
 	},
 	{
 		slug: "make-it-yours",
@@ -143,7 +178,7 @@ export const DOC_PAGES: readonly DocPage[] = [
 		kind: "markdown",
 		titleKey: "docs.pages.dashboard",
 		summaryKey: "docs.pages.dashboardSummary",
-		sources: [{ file: "README.md", sections: ["The website", "The web dashboard"] }],
+		sources: [{ file: "docs/website-and-dashboard.md" }],
 	},
 	{
 		slug: "scripts",
@@ -151,7 +186,7 @@ export const DOC_PAGES: readonly DocPage[] = [
 		kind: "markdown",
 		titleKey: "docs.pages.scripts",
 		summaryKey: "docs.pages.scriptsSummary",
-		sources: [{ file: "README.md", sections: ["Scripts"] }],
+		sources: [{ file: "docs/setup.md", sections: ["The npm scripts"] }],
 	},
 	{
 		slug: "commands",
@@ -167,7 +202,7 @@ export const DOC_PAGES: readonly DocPage[] = [
 		kind: "markdown",
 		titleKey: "docs.pages.slashAndPrefix",
 		summaryKey: "docs.pages.slashAndPrefixSummary",
-		sources: [{ file: "README.md", sections: ["Slash and prefix", "Command categories"] }],
+		sources: [{ file: "docs/features.md", sections: ["Slash and prefix", "Command categories"] }],
 	},
 	{
 		slug: "guides",
@@ -182,7 +217,7 @@ export const DOC_PAGES: readonly DocPage[] = [
 		kind: "markdown",
 		titleKey: "docs.pages.faq",
 		summaryKey: "docs.pages.faqSummary",
-		sources: [{ file: "README.md", sections: ["FAQ"] }],
+		sources: [{ file: "docs/faq.md", sections: ["Questions"] }],
 	},
 	{
 		slug: "troubleshooting",
@@ -190,7 +225,7 @@ export const DOC_PAGES: readonly DocPage[] = [
 		kind: "markdown",
 		titleKey: "docs.pages.troubleshooting",
 		summaryKey: "docs.pages.troubleshootingSummary",
-		sources: [{ file: "README.md", sections: ["Troubleshooting"] }],
+		sources: [{ file: "docs/faq.md", sections: ["Troubleshooting"] }],
 	},
 	{
 		slug: "adding-a-command",
@@ -199,11 +234,10 @@ export const DOC_PAGES: readonly DocPage[] = [
 		titleKey: "docs.pages.addingACommand",
 		summaryKey: "docs.pages.addingACommandSummary",
 		sources: [
-			{ file: "README.md", sections: ["Adding your own command"] },
-			{
-				file: "AGENTS.md",
-				sections: ["Adding a command", "Adding an event", "Adding an interactive panel", "Components V2"],
-			},
+			{ file: "docs/conventions/adding-a-command.md" },
+			{ file: "docs/conventions/adding-an-event.md" },
+			{ file: "docs/conventions/panels.md" },
+			{ file: "docs/conventions/components-v2.md" },
 		],
 	},
 	{
@@ -213,15 +247,10 @@ export const DOC_PAGES: readonly DocPage[] = [
 		titleKey: "docs.pages.codebase",
 		summaryKey: "docs.pages.codebaseSummary",
 		sources: [
-			{
-				file: "AGENTS.md",
-				sections: [
-					"Project structure",
-					"How a command runs, end to end",
-					"Naming conventions",
-					"Import aliases and barrels",
-				],
-			},
+			{ file: "docs/conventions/structure.md" },
+			{ file: "docs/conventions/command-flow.md" },
+			{ file: "docs/conventions/naming.md" },
+			{ file: "docs/conventions/imports.md" },
 		],
 	},
 	{
@@ -230,7 +259,11 @@ export const DOC_PAGES: readonly DocPage[] = [
 		kind: "markdown",
 		titleKey: "docs.pages.testing",
 		summaryKey: "docs.pages.testingSummary",
-		sources: [{ file: "AGENTS.md", sections: ["Running, testing, verifying", "Testing", "Lint, format, style"] }],
+		sources: [
+			{ file: "docs/conventions/verifying.md" },
+			{ file: "docs/conventions/testing.md" },
+			{ file: "docs/conventions/style.md" },
+		],
 	},
 	{
 		slug: "ci",
@@ -238,7 +271,7 @@ export const DOC_PAGES: readonly DocPage[] = [
 		kind: "markdown",
 		titleKey: "docs.pages.ci",
 		summaryKey: "docs.pages.ciSummary",
-		sources: [{ file: "AGENTS.md", sections: ["Committing and branching", "CI"] }],
+		sources: [{ file: "docs/conventions/git.md" }, { file: "docs/conventions/ci.md" }],
 	},
 	{
 		slug: "contributing",

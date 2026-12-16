@@ -3100,6 +3100,8 @@
 		"taskOpen": "Niet klaar",
 		"copy": "De code kopiëren",
 		"copied": "Gekopieerd",
+		"codeExample": "Codevoorbeeld",
+		"table": "Tabel",
 		"alerts": {
 			"note": "Opmerking",
 			"tip": "Tip",
