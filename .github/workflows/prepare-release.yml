@@ -1,0 +1,130 @@
+name: Prepare release
+
+# Run by hand with the version to release. It opens the two pull requests a release takes: the bump into develop, with
+# main merged in, and develop into main, with release notes drafted from the titles of what merged since the last one.
+# Merging them, bump first, is still a person's decision, and so are the final notes.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "The version to release, such as 2.7.0"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: prepare-release
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    name: Open the bump and release pull requests
+    runs-on: ubuntu-latest
+    permissions:
+      # Pushes the bump branch.
+      contents: write
+      # Opens both pull requests.
+      pull-requests: write
+      # Starts CI on the bump branch, since a push made with this job's token starts no workflow.
+      actions: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      REPOSITORY: ${{ github.repository }}
+      VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: develop
+          # Every tag, to refuse a version already released, and the history the notes are drafted from.
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      # Only tsx is needed, and nothing here runs a binary an install script fetches.
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      # The version is checked before it is used anywhere else.
+      - name: Check the version
+        run: |
+          git tag --list 'release/v*' | npx tsx scripts/release.ts check "$VERSION"
+          if [ "$(git rev-list --count origin/main..origin/develop)" = "0" ]; then
+            echo "::error::Nothing has merged into develop since the last release, so there is nothing to release."
+            exit 1
+          fi
+
+      - name: Name the branch
+        id: branch
+        run: |
+          {
+            git ls-remote --heads origin | cut -f2
+            gh api --paginate "repos/$REPOSITORY/pulls?state=all&per_page=100" --jq '.[].head.ref'
+          } > names.txt
+          echo "name=$(npx tsx scripts/release.ts branch < names.txt)" >> "$GITHUB_OUTPUT"
+          rm names.txt
+
+      - name: Merge main and bump the version
+        env:
+          BRANCH: ${{ steps.branch.outputs.name }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git switch --create "$BRANCH" origin/develop
+          if ! git merge --no-edit origin/main; then
+            echo "::error::main does not merge cleanly into develop. Merge it by hand, then run this again."
+            exit 1
+          fi
+          npx tsx scripts/release.ts bump "$VERSION"
+          git commit --all --message "chore: Bump the version to $VERSION"
+          git push --set-upstream origin "$BRANCH"
+          gh workflow run ci.yml --ref "$BRANCH"
+
+      - name: Draft the notes from what merged
+        run: |
+          git log --merges --format=%s origin/main..origin/develop \
+            | sed -nE 's/^Merge pull request #([0-9]+) .*/\1/p' \
+            | while read -r number; do
+                gh api "repos/$REPOSITORY/pulls/$number" \
+                  --jq 'select(.base.ref == "develop" and .merged_at != null) | {number, title, branch: .head.ref}'
+              done \
+            | jq --slurp . > pulls.json
+          echo "$(jq length pulls.json) pull requests merged into develop since the last release."
+
+      - name: Open the pull requests
+        env:
+          BRANCH: ${{ steps.branch.outputs.name }}
+        run: |
+          previous="$(git show origin/develop:package.json | jq -r .version)"
+          owner="${REPOSITORY%%/*}"
+
+          # A refusal here is nearly always the repository setting that lets workflows open pull requests.
+          refused() {
+            echo "::error::GitHub refused to open the $1 pull request. Turn on 'Allow GitHub Actions to create and approve pull requests' under Settings → Actions → General, or open it by hand: https://github.com/$REPOSITORY/compare/$2"
+            exit 1
+          }
+
+          npx tsx scripts/release.ts bump-body "$VERSION" "$previous" > bump.md
+          bump="$(gh api "repos/$REPOSITORY/pulls" -f title="Bump the version to $VERSION" -f head="$BRANCH" \
+            -f base=develop -F body=@bump.md --jq .number)" || refused bump "develop...$BRANCH"
+
+          npx tsx scripts/release.ts release-body "$VERSION" "$previous" "$bump" "$REPOSITORY" < pulls.json > release.md
+          open="$(gh api "repos/$REPOSITORY/pulls?state=open&base=main&head=$owner:develop" --jq '.[0].number // empty')"
+          if [ -n "$open" ]; then
+            gh api --method PATCH "repos/$REPOSITORY/pulls/$open" -f title="Release v$VERSION" -F body=@release.md --silent
+            release="$open"
+          else
+            release="$(gh api "repos/$REPOSITORY/pulls" -f title="Release v$VERSION" -f head=develop -f base=main \
+              -F body=@release.md --jq .number)" || refused release "main...develop"
+          fi
+
+          {
+            echo "## Release v$VERSION"
+            echo
+            echo "1. Merge [#$bump](https://github.com/$REPOSITORY/pull/$bump), the version bump, into \`develop\` once CI is green."
+            echo "2. Rewrite the draft notes in [#$release](https://github.com/$REPOSITORY/pull/$release), then merge it into \`main\`."
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -37,6 +37,11 @@ through building is not live everywhere.
 `main` is the released code — what is deployed to the bot — and it is protected. `develop` is where work is
 merged. Every few days a release pull request from `develop` into `main` ships what has gathered there.
 
+A maintainer starts a release from **Actions → Prepare release**, giving the version. It opens the version bump into
+`develop` and the release pull request into `main`, with release notes drafted from what has merged since the last one.
+The bump merges first, and the notes are rewritten for the people who run the bot before the release merges. Where the
+workflow cannot run, `npm run release:bump -- 2.7.0` writes the version into the five files a release bumps.
+
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="images/diagrams/release-flow-dark.png">

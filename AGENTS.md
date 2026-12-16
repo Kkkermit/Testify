@@ -148,6 +148,7 @@ except the `.example` templates. Use `cluster0.example.mongodb.net` in any docum
 | `npm run music:setup`    | Fetches yt-dlp into `bin/`, and reports whether FFmpeg is there      |
 | `npm run secret`         | Generate `DASHBOARD_SESSION_SECRET`. `-- --write` puts it in `.env`  |
 | `npm run commit`         | Guided commit wizard (enforces the message format)                   |
+| `npm run release:bump`   | Writes a version into the five files a release bumps                 |
 | `npm run commands:clear` | Deregister all application commands                                  |
 | `npm run db:wipe`        | Destructive. Asks development or production, then which collections  |
 | `npm run db:wipe:dev`    | The same, against `.env.development`'s database without asking       |
@@ -1336,6 +1337,24 @@ escalated to `issues: write` on that one job only. **The schedule sits off the h
 runs started two and a half hours late and then stopped arriving at all for three weeks, while the workflow still
 showed as active: GitHub delays scheduled runs at the start of an hour, when its queue is busiest, and drops them
 under enough load. A schedule only takes effect from `main`, so a change to it waits for the next release.
+
+`.github/workflows/prepare-release.yml` — **a release is prepared from Actions → Prepare release, with the
+version.** It refuses a version that is not newer than `develop`'s or is already tagged, and a `develop` with nothing
+new, then cuts the next `testify/chore-<nn>`, merges `main` into it, writes the version into the five files every
+release bumps — the three manifests, the lockfile's four version fields and the bug report's placeholder — and opens the
+bump into `develop` and the release pull request into `main`, or rewrites the one already open, with notes drafted from
+the titles of the pull requests merged since the last release, sorted by branch type. `scripts/release.ts` holds every
+rule it applies, and `npm run release:bump -- <version>` is the same bump by hand. Three things about it are
+load-bearing:
+
+- **A push or a pull request made with the job's own token starts no workflow**, so it starts CI on the bump branch
+  itself (`gh workflow run`, which is all `actions: write` is for). The release pull request's image check runs once
+  the bump merges, because that merge is a person's push.
+- **It needs "Allow GitHub Actions to create and approve pull requests"** under Settings → Actions → General. Without
+  it the step fails naming the setting and the compare link to open the pull request by hand.
+- **It decides nothing.** Merging stays a person's call, bump first, and the drafted notes are titles, so they are
+  rewritten for the people running the bot before the release merges. GitHub offers a manual workflow only from the
+  default branch, so a change to it takes effect once it reaches `main`.
 
 `.github/workflows/release.yml` — **a push to `main` is a release.** Two jobs, each with only the permission it
 needs:
