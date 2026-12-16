@@ -39,8 +39,9 @@ Removals it leaves to you: an entry another npm dropped (`@emnapi/*`, `ffmpeg-st
 3. Otherwise pin it in `overrides`, as narrowly as works (`"parent": { "child": "^x" }`, or `"undici@^5"`), and add a
    row to the **Version pins** table in `docs/security.md`: what reaches it, which advisories the version fixes, why
    it is scoped so. Drop the pin when its parent catches up.
-4. A suppression in `.nsprc` or `.snyk` is the last resort and needs a reason, the fixing version (or `no fixed
-   release yet` with an expiry inside 90 days) and an expiry within a year; `suppressions.test.ts` enforces it.
+4. A suppression in `.nsprc` or `.snyk` is the last resort. It needs a reason, the fixing version (or the words
+   `no fixed release yet`, with an expiry inside 90 days) and an expiry within a year; `suppressions.test.ts`
+   enforces all three.
 5. `npm run audit` must pass; `develop` requires it.
 
 **Snyk sees what npm audit does not**, and its site may be unreachable from here: prove a fix with

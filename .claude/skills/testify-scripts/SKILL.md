@@ -10,42 +10,42 @@ asked**: it connects to Discord or a database.
 
 ## Generated files: regenerate, never edit by hand
 
-| Script                  | Writes                            | When                                                  |
-| ----------------------- | --------------------------------- | ----------------------------------------------------- |
+| Script                  | Writes                            | When                                                                                  |
+| ----------------------- | --------------------------------- | ------------------------------------------------------------------------------------- |
 | `npm run docs:commands` | `docs/commands.md`                | any command, option, alias or description changed. **No test catches it going stale** |
-| `npm run i18n:commands` | `assets/locales/commands/en.json` | the same; then translate the new keys (`testify-i18n`) |
-| `npm run config:schema` | `testify.config.schema.json`      | the zod schema in `src/config/instance.ts` changed    |
-| `npm run docs:images`   | `docs/images/bot/*`               | a card renderer in `src/lib/canvas/` changed          |
+| `npm run i18n:commands` | `assets/locales/commands/en.json` | the same; then translate the new keys (`testify-i18n`)                                |
+| `npm run config:schema` | `testify.config.schema.json`      | the zod schema in `src/config/instance.ts` changed                                    |
+| `npm run docs:images`   | `docs/images/bot/*`               | a card renderer in `src/lib/canvas/` changed                                          |
 
 The first two load every command with nothing switched off (`scripts/registry.ts`). The suite fails when `en.json`
 or the schema drift from the code.
 
 ## Live, or destructive
 
-| Script                       | Does                                                                          |
-| ---------------------------- | ----------------------------------------------------------------------------- |
-| `npm run dev` / `dev:all`    | the development bot (reads `.env.development`); `dev:all` adds Vite on :5174, the API on :3000 |
-| `npm start`                  | the production bot from `dist/`, reading `.env`                               |
-| `npm run commands:clear`     | deregisters every slash command. **Reads `.env`, so it clears the production bot** unless run as `npx cross-env NODE_ENV=development npm run commands:clear` |
-| `npm run db:wipe`            | empties a database after its name is typed back; `-- --dev` or `-- --prod` skips the first question |
-| `npm run db:wipe:dev`        | the same against `.env.development`'s database                                |
+| Script                    | Does                                                                                                                                                         |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `npm run dev` / `dev:all` | the development bot (reads `.env.development`); `dev:all` adds Vite on :5174, the API on :3000                                                               |
+| `npm start`               | the production bot from `dist/`, reading `.env`                                                                                                              |
+| `npm run commands:clear`  | deregisters every slash command. **Reads `.env`, so it clears the production bot** unless run as `npx cross-env NODE_ENV=development npm run commands:clear` |
+| `npm run db:wipe`         | empties a database after its name is typed back; `-- --dev` or `-- --prod` skips the first question                                                          |
+| `npm run db:wipe:dev`     | the same against `.env.development`'s database                                                                                                               |
 
 `npm run dashboard:fixtures` is **not** live: Vite on fixture data, signed in as an owner, with no bot, database or
 Discord. It is the safe way to look at a screen (`testify-screen-check`).
 
 ## Everything else
 
-| Script                                | Notes                                                                |
-| ------------------------------------- | -------------------------------------------------------------------- |
-| `check`, `typecheck`, `lint`, `format`, `test`, `test:coverage`, `build` | see `testify-verify`. `lint -- --cache` is off by default on purpose |
-| `build:shared`                        | by hand after editing `shared/src`, before any `tsx` run but the dev bot |
-| `verify:bundle`                       | `build:dashboard` runs it: two Reacts, source maps, the owner chunk, Zod's `jitless`, `light-dark()` |
-| `commit`                              | the guided commit; refuses a header past 100 characters as it is typed |
-| `audit`                               | `better-npm-audit` at high, reading `.nsprc`                        |
-| `setup` (`-- --dev`)                  | interactive; writes `.env` (or `.env.development`) and optionally `testify.config.json` |
-| `secret`                              | prints a session secret; `-- --write` puts it in `.env`, `-- --write --dev` in `.env.development` |
-| `music:setup`                         | downloads yt-dlp into `bin/`; re-runnable                           |
-| `release:bump -- 2.7.0`               | the five version files (`testify-release`)                          |
+| Script                                                                   | Notes                                                                                                |
+| ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| `check`, `typecheck`, `lint`, `format`, `test`, `test:coverage`, `build` | see `testify-verify`. `lint -- --cache` is off by default on purpose                                 |
+| `build:shared`                                                           | by hand after editing `shared/src`, before any `tsx` run but the dev bot                             |
+| `verify:bundle`                                                          | `build:dashboard` runs it: two Reacts, source maps, the owner chunk, Zod's `jitless`, `light-dark()` |
+| `commit`                                                                 | the guided commit; refuses a header past 100 characters as it is typed                               |
+| `audit`                                                                  | `better-npm-audit` at high, reading `.nsprc`                                                         |
+| `setup` (`-- --dev`)                                                     | interactive; writes `.env` (or `.env.development`) and optionally `testify.config.json`              |
+| `secret`                                                                 | prints a session secret; `-- --write` puts it in `.env`, `-- --write --dev` in `.env.development`    |
+| `music:setup`                                                            | downloads yt-dlp into `bin/`; re-runnable                                                            |
+| `release:bump -- 2.7.0`                                                  | the five version files (`testify-release`)                                                           |
 
 Never print, log or paste a value from `.env`; name the variable instead.
 

@@ -13,14 +13,14 @@ node .claude/skills/testify-map/scripts/find.mjs <query>
 node .claude/skills/testify-map/scripts/section.mjs [--file docs/dashboard/guide.md] [--list] [words]
 ```
 
-| `find.mjs` query                                         | Prints                                                       |
-| -------------------------------------------------------- | ------------------------------------------------------------ |
-| `/warn create`, `t?bal`, `dad-joke`, `animalfact`        | the command, subcommand or folded subcommand file, or whose alias it is |
+| `find.mjs` query                                         | Prints                                                                      |
+| -------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `/warn create`, `t?bal`, `dad-joke`, `animalfact`        | the command, subcommand or folded subcommand file, or whose alias it is     |
 | `shop:buy:3:123`                                         | the button handler for that custom-ID prefix, resolving its `*_ID` constant |
-| `"Report message"`, `guildMemberAdd`, `afk`, `reminders` | the right-click action, gateway event, message handler or job |
-| `/guilds/123/levelling`, `/status`                       | the dashboard page file and its line in `routes.tsx`          |
-| `/api/guilds/1/members/2`                                | every API handler that answers it, following each `.route()` mount |
-| `music-volume`, `casino`                                 | the help article and the feature in `shared/src/botFeatures.ts` |
+| `"Report message"`, `guildMemberAdd`, `afk`, `reminders` | the right-click action, gateway event, message handler or job               |
+| `/guilds/123/levelling`, `/status`                       | the dashboard page file and its line in `routes.tsx`                        |
+| `/api/guilds/1/members/2`                                | every API handler that answers it, following each `.route()` mount          |
+| `music-volume`, `casino`                                 | the help article and the feature in `shared/src/botFeatures.ts`             |
 
 `section.mjs casino takes` prints AGENTS.md's section on the casino up to the next heading of its level;
 `section.mjs --list music` lists matching headings with their line numbers; `--file` reads another Markdown file.

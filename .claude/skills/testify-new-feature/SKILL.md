@@ -10,6 +10,7 @@ Each names the AGENTS.md section that owns the rule (`testify-map`'s `section.mj
 `###` in §21 first if it has one.
 
 ## A command
+
 - [ ] One `src/commands/<category>/<name>.command.ts`, `export default defineCommand({ … })`; near Discord's 100,
       fold it in with `asSubcommand` (§8). Gates are fields: `guildOnly`, `permissions`, `botPermissions`,
       `cooldown`, `ownerOnly`, `private`.
@@ -24,12 +25,14 @@ Each names the AGENTS.md section that owns the rule (`testify-map`'s `section.mj
       assistant"). The dashboard's runner only through `ALLOWED_IN_DASHBOARD`, never an owner command (§24).
 
 ## A panel, button or form
+
 - [ ] Pure renderer in `src/lib/<domain>/`, handler in `src/buttons/`; copy the nearest row of §4's panel table.
 - [ ] State in the custom ID or re-read; re-read before every write; presser's id last when `ownerOnly` (§10).
 - [ ] Pressable by anybody: `checkOpenControl`. Writes a restorable setting: wrapped in `recordsSettings` (§24
       "The changes page").
 
 ## Stored data
+
 - [ ] Schema with `guildId` plus a repository; nothing else touches the model; money and slots move atomically (§12, §13).
 - [ ] `purge<Feature>` called from `purgeGuild`, with a test, unless kept on purpose and the notice says so (§13).
 - [ ] Every field naming a person in `ERASURE` (`accountRepository.ts`); the privacy notice (`legal.*` in the
@@ -38,6 +41,7 @@ Each names the AGENTS.md section that owns the rule (`testify-map`'s `section.mj
       normalised on read (§13, §17).
 
 ## Events, jobs, configuration
+
 - [ ] `defineEvent`, client first (§9); a message handler's `order` relative to the prefix commands.
 - [ ] A job in `src/jobs/`, started in `events/ready/scheduleJobs.event.ts`, listed by timer name in `botFeatures.ts`.
 - [ ] An env variable: `src/config/env.ts`, both `.env*.example`, `scripts/setupQuestions.ts` if asked,
@@ -45,6 +49,7 @@ Each names the AGENTS.md section that owns the rule (`testify-map`'s `section.mj
 - [ ] A limit both surfaces check lives in `shared/src`.
 
 ## A dashboard screen
+
 - [ ] The six edits (§24 "Adding to the dashboard"): shared schema → route → one line in `src/api/routes/guilds.ts`
       → `dashboard/src/features/<name>/` → `routes.tsx` and `config/navigation.ts` → `FEATURE_SOURCES`,
       `config/features.ts`, `commands.utils.ts`.
@@ -57,6 +62,7 @@ Each names the AGENTS.md section that owns the rule (`testify-map`'s `section.mj
 - [ ] Looked at in a real browser: `testify-screen-check`.
 
 ## Before the pull request
+
 - [ ] Each new test proved able to fail, `npm run check`, and `dist-check.cjs` if a file name or `define*` changed
       (`testify-verify`).
 - [ ] AGENTS.md updated where a rule changed; a new feature's load-bearing rules as one `###` in §21.

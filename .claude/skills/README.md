@@ -14,34 +14,37 @@ authority and a skill costs little to load. Most carry a script in `scripts/` th
 otherwise be a long, easily mistyped command. The scripts are plain Node (`.mjs`, one `.cjs`), so they need nothing
 the repository does not already have; run them from the repository root.
 
-| Skill                   | For                                                         | Scripts                          |
-| ----------------------- | ----------------------------------------------------------- | -------------------------------- |
-| `testify-map`           | The file behind a command, custom ID or URL; one AGENTS.md section | `find.mjs`, `section.mjs`  |
-| `testify-new-feature`   | Every registry, file and note a feature has to reach        |                                  |
-| `testify-scripts`       | Every npm script, and which are live or destructive         |                                  |
-| `testify-verify`        | Proving a change, mutation, the built `dist/`, reading CI   | `prove-red.mjs`, `dist-check.cjs`, `ci.mjs` |
-| `testify-branch-and-pr` | Branch numbering, the commit format, pull request bodies    | `next-branch.mjs`                |
-| `testify-dependencies`  | Packages, the lockfile, advisories and suppressions         | `lock-diff.mjs`                  |
-| `testify-release`       | What would ship, the Prepare release workflow, the checks after | `release-check.mjs`          |
-| `testify-i18n`          | The eight languages, and every translation problem in one pass | `check.mjs`                   |
-| `testify-screen-check`  | Dashboard screens in a real browser on fixture data         | `sweep.mjs` (needs Playwright)   |
+| Skill                   | For                                                                | Scripts                                     |
+| ----------------------- | ------------------------------------------------------------------ | ------------------------------------------- |
+| `testify-map`           | The file behind a command, custom ID or URL; one AGENTS.md section | `find.mjs`, `section.mjs`                   |
+| `testify-new-feature`   | Every registry, file and note a feature has to reach               |                                             |
+| `testify-scripts`       | Every npm script, and which are live or destructive                |                                             |
+| `testify-verify`        | Proving a change, mutation, the built `dist/`, reading CI          | `prove-red.mjs`, `dist-check.cjs`, `ci.mjs` |
+| `testify-branch-and-pr` | Branch numbering, the commit format, pull request bodies           | `next-branch.mjs`                           |
+| `testify-dependencies`  | Packages, the lockfile, advisories and suppressions                | `lock-diff.mjs`                             |
+| `testify-release`       | What would ship, the Prepare release workflow, the checks after    | `release-check.mjs`                         |
+| `testify-i18n`          | The eight languages, and every translation problem in one pass     | `check.mjs`                                 |
+| `testify-screen-check`  | Dashboard screens in a real browser on fixture data                | `sweep.mjs` (needs Playwright)              |
 
-Each script was run against the real repository and GitHub, and the ones that judge something were shown to fail on
-a planted fault. Change a script when the thing it reads changes shape: `find.mjs` reads how commands, buttons,
-routes and mounts are declared, `check.mjs` mirrors the locale tests, `sweep.mjs` takes its routes from
-`dashboard/src/routes.tsx` and its ids from the test fixtures.
+Every script starts with a line saying what it is for and a `USAGE` text, which `--help` prints and which names what
+the script reads. Each was run against the real repository and GitHub, and the ones that judge something were shown
+to fail on a planted fault. `tests/skills/skillScripts.test.ts` runs the offline ones against the repository on every
+CI run, so a change to how commands, routes, lockfiles or locales are written that would leave a script answering
+nothing fails there rather than in somebody's session. The scripts that need the network, a build or a browser
+(`ci.mjs`, `next-branch.mjs`, `release-check.mjs`, `dist-check.cjs`, `prove-red.mjs`, `sweep.mjs`) are covered only for
+`--help`; when what they read changes shape, run them by hand.
 
 ## Vendored design skills
 
-| Directory                                                       | Upstream                                    | Installs as        |
-| --------------------------------------------------------------- | ------------------------------------------- | ------------------ |
-| `frontend-design`                                               | `anthropics/skills`                         | skill directory    |
-| `web-design-guidelines`                                         | `vercel-labs/agent-skills`                  | skill directory    |
-| `react-best-practices`                                          | `vercel-labs/agent-skills`                  | skill directory    |
-| `composition-patterns`                                          | `vercel-labs/agent-skills`                  | skill directory    |
-| `uiux-design-system`                                            | `nextlevelbuilder/ui-ux-pro-max-skill`      | marketplace plugin |
-| `bencium-innovative-ux-designer`, `design-audit`, `typography`  | `bencium/bencium-claude-code-design-skill`  | marketplace plugin |
-| `accessibility-*` (five), `shared`                              | `accesslint/claude-marketplace`             | marketplace plugin |
+| Directory                                                      | Upstream                                   | Installs as        |
+| -------------------------------------------------------------- | ------------------------------------------ | ------------------ |
+| `frontend-design`                                              | `anthropics/skills`                        | skill directory    |
+| `web-design-guidelines`                                        | `vercel-labs/agent-skills`                 | skill directory    |
+| `react-best-practices`                                         | `vercel-labs/agent-skills`                 | skill directory    |
+| `composition-patterns`                                         | `vercel-labs/agent-skills`                 | skill directory    |
+| `uiux-design-system`                                           | `nextlevelbuilder/ui-ux-pro-max-skill`     | marketplace plugin |
+| `bencium-innovative-ux-designer`, `design-audit`, `typography` | `bencium/bencium-claude-code-design-skill` | marketplace plugin |
+| `accessibility-*` (five), `shared`                             | `accesslint/claude-marketplace`            | marketplace plugin |
 
 `docs/dashboard/guide.md`'s "Which skill to reach for" says which of these answers which design question.
 
@@ -55,13 +58,13 @@ no `.claude-plugin/marketplace.json` at all, and `anthropics/skills` is a market
 Skills are chosen by their description, so one that does not fit this repository still gets offered, and the
 dashboard is not the place for its advice. These were removed:
 
-| Skill                                          | Why it does not belong here                                                     |
-| ---------------------------------------------- | ------------------------------------------------------------------------------- |
-| `uiux-banner-design`, `uiux-slides`            | Social banners and HTML slide decks                                             |
-| `uiux-brand`, `uiux-design`                    | Logos, brand identity programmes and icons generated with an image model         |
-| `uiux-ui-styling`                              | shadcn/ui and Radix, which the dashboard does not use                           |
-| `bencium-impact-designer`                      | A copy of `frontend-design`                                                     |
-| `bencium-controlled-ux-designer`               | Asks before every design decision, where `bencium-innovative-ux-designer` decides |
+| Skill                               | Why it does not belong here                                                       |
+| ----------------------------------- | --------------------------------------------------------------------------------- |
+| `uiux-banner-design`, `uiux-slides` | Social banners and HTML slide decks                                               |
+| `uiux-brand`, `uiux-design`         | Logos, brand identity programmes and icons generated with an image model          |
+| `uiux-ui-styling`                   | shadcn/ui and Radix, which the dashboard does not use                             |
+| `bencium-impact-designer`           | A copy of `frontend-design`                                                       |
+| `bencium-controlled-ux-designer`    | Asks before every design decision, where `bencium-innovative-ux-designer` decides |
 
 `uiux-design-system` stays for its token architecture. Its slide generator and its references to the `brand` and
 `ui-styling` skills do not apply here. Nothing else from `ui-ux-pro-max` was vendored: its CLI source,
@@ -86,9 +89,11 @@ Three things do **not** move, because they are architecture rather than aestheti
 
 ## Updating them
 
-Testify's own are edited here like any other file. For a vendored one there is no lockfile: re-clone the upstream
-repository and copy the directory over; the table above says which repository. The whole folder is in
-`.prettierignore` and ESLint's `ignores`, so an update is a clean diff rather than a reformat.
+Testify's own are edited here like any other file, and Prettier formats them as it does the rest of the repository.
+ESLint leaves the whole folder alone, because its type-aware rules need a tsconfig these plain Node scripts are not in.
+For a vendored skill there is no lockfile: re-clone the upstream repository and copy the directory over; the table
+above says which repository. Vendored skills are in `.prettierignore`, so an update is a clean diff rather than a
+reformat.
 
 ## A note on the scripts
 

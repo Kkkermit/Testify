@@ -45,7 +45,7 @@ git merge --no-edit origin/main
 npm run release:bump -- 2.7.0          # the five files: three manifests, four lockfile fields, the bug template
 git diff --stat                        # five files, eight lines
 git commit -am "chore: Bump the version to 2.7.0"
-npx tsx scripts/release.ts bump-body 2.7.0 2.6.0    # and release-body, for the pull request bodies
+npx tsx scripts/release.ts bump-body 2.7.0 2.6.0    # the PR body; --help lists release-body and the rest
 ```
 
 Never let npm rewrite the lockfile for a bump; `release:bump` edits it as JSON. The GitHub Release showing GitHub's

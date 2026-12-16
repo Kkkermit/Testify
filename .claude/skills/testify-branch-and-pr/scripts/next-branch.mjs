@@ -1,23 +1,50 @@
 #!/usr/bin/env node
-// Prints the next testify/<type>-<nn> branch: one past the highest number the type has used on a remote branch or
-// any pull request, open or merged, since merged branches are deleted.
-// Usage: node .claude/skills/testify-branch-and-pr/scripts/next-branch.mjs <feature|bugfix|chore|docs>
+// Prints the next testify/<type>-<nn> branch name: one past the highest number the type has used on a remote branch or
+// on any pull request, open or merged, because a merged branch is usually deleted.
 import { execFileSync } from "node:child_process";
 
-const type = process.argv[2];
-if (!["feature", "bugfix", "chore", "docs"].includes(type ?? "")) {
-	console.error("Usage: next-branch.mjs <feature|bugfix|chore|docs>");
-	process.exit(2);
-}
-const run = (command, args) => execFileSync(command, args, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
-const repo =
-	process.env.GITHUB_REPOSITORY ?? /github\.com[/:]([^/]+\/[^/]+?)(?:\.git)?$/.exec(run("git", ["remote", "get-url", "origin"]).trim())?.[1];
+const USAGE = `Usage: node .claude/skills/testify-branch-and-pr/scripts/next-branch.mjs <feature | bugfix | chore | docs>
 
-const names = run("git", ["ls-remote", "--heads", "origin"]).split("\n").map((line) => line.split("\t")[1] ?? "");
-try {
-	names.push(...run("gh", ["api", "--paginate", `repos/${repo}/pulls?state=all&per_page=100`, "--jq", ".[].head.ref"]).split("\n"));
-} catch {
-	console.error("Could not list pull requests with gh, so a number used only by a deleted branch may be reused.");
+Prints a name such as testify/chore-54. Reads the remote's branches with git and every pull request with gh api;
+without gh it counts branches only and says so. scripts/release.ts's nextBranch applies the same rule.`;
+
+const TYPES = ["feature", "bugfix", "chore", "docs"];
+const run = (command, args) =>
+	execFileSync(command, args, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"] });
+
+/** owner/repo, from GITHUB_REPOSITORY or the origin remote. */
+function repository() {
+	const origin = run("git", ["remote", "get-url", "origin"]).trim();
+	return process.env.GITHUB_REPOSITORY ?? /github\.com[/:]([^/]+\/[^/]+?)(?:\.git)?$/.exec(origin)?.[1];
 }
-const used = names.map((name) => Number(new RegExp(`^(?:refs/heads/)?testify/${type}-(\\d+)$`).exec(name.trim())?.[1] ?? 0));
-console.log(`testify/${type}-${String(Math.max(0, ...used) + 1).padStart(2, "0")}`);
+
+/** Every branch name on the remote and every pull request's head branch. */
+function usedNames() {
+	const branches = run("git", ["ls-remote", "--heads", "origin"])
+		.split("\n")
+		.map((line) => line.split("\t")[1] ?? "");
+	try {
+		const pulls = run("gh", [
+			"api",
+			"--paginate",
+			`repos/${repository()}/pulls?state=all&per_page=100`,
+			"--jq",
+			".[].head.ref",
+		]);
+		return [...branches, ...pulls.split("\n")];
+	} catch {
+		console.error("Could not list pull requests with gh, so a number used only by a deleted branch may be reused.");
+		return branches;
+	}
+}
+
+// ── Main ────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+const type = process.argv[2];
+if (!TYPES.includes(type ?? "")) {
+	console.log(USAGE);
+	process.exit(type === "--help" ? 0 : 2);
+}
+const pattern = new RegExp(`^(?:refs/heads/)?testify/${type}-(\\d+)$`);
+const highest = Math.max(0, ...usedNames().map((name) => Number(pattern.exec(name.trim())?.[1] ?? 0)));
+console.log(`testify/${type}-${String(highest + 1).padStart(2, "0")}`);
