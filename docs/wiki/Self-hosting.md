@@ -13,8 +13,8 @@ switch off what you don't want. The code is MIT licensed. The one condition is t
   tier is plenty, or use the one in `docker-compose.yml`.
 - **Node.js 24.11 or newer**, unless you use Docker.
 
-The [full setup guide](https://github.com/Kkkermit/Testify/blob/main/README.md#-full-setup-guide) walks through each
-of these from scratch.
+[Setting up Testify](https://github.com/Kkkermit/Testify/blob/main/docs/setup.md) walks through each of these from
+scratch.
 
 ## Three ways to run it
 
@@ -88,8 +88,8 @@ DISABLED_FEATURES=music,casino
 ```
 
 Those features vanish from Discord's command menu, `/help`, the dashboard and the docs, and nothing in the database is
-deleted. The [README's list](https://github.com/Kkkermit/Testify/blob/main/README.md#-switching-features-off) has every
-feature that can go, and
+deleted. [Switching features off](https://github.com/Kkkermit/Testify/blob/main/docs/features.md#switching-features-off) lists
+every feature that can go, and
 [Switching off a whole feature](https://testify.lol/docs/switching-features-off) explains how it works.
 
 ## Music

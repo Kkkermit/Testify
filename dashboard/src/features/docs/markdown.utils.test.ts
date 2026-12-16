@@ -69,11 +69,11 @@ describe("destinationOf", () => {
 		});
 	});
 
-	/** The README is split across pages, so a link to one of its sections finds the page that shows that section. */
+	/** The setup guide is split across pages, so a link to one of its sections finds the page that shows that section. */
 	it("opens the page showing a section for a link to that section", () => {
-		expect(destinationOf("README.md#️-adding-your-own-command", context)).toEqual({
+		expect(destinationOf("docs/setup.md#the-npm-scripts", context)).toEqual({
 			kind: "route",
-			to: "/docs/adding-a-command#️-adding-your-own-command",
+			to: "/docs/scripts#the-npm-scripts",
 		});
 	});
 

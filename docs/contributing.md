@@ -102,6 +102,20 @@ every test and registers nothing. Run the loader smoke test in
 - **Build embeds with `embed()`** from `@lib/discord` so everything matches. The linter enforces this.
 - **Answer with `reply()`**, never `interaction.reply` directly — it picks reply, edit or follow-up for you.
 
+## 🏗️ How the code fits together
+
+One command object serves both kinds of command. A slash command and a prefix command arrive by different routes, pass
+the same checks and run the same code. The dashboard reaches the same logic through the bot's web API.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="images/diagrams/architecture-dark.png">
+    <img alt="Both kinds of command arrive by different roads — interactionCreate for slash, core/prefix.ts for prefix — pass the same checks in checks.ts and run the same command; the web dashboard reaches the same domain logic through the Hono API, and everything is stored through repositories in MongoDB" src="images/diagrams/architecture-light.png" width="420">
+  </picture>
+</p>
+
+[One command, two surfaces](articles/one-command-two-surfaces.md) explains how, with the code.
+
 ## 🗺️ Where things go
 
 | You are adding…            | Put it in                                     |

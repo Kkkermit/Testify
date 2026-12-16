@@ -2,8 +2,8 @@
 
 # 📸 Dashboard screenshots
 
-**The screens the [root README](../../../README.md#️-the-web-dashboard) shows. Committed rather than hosted, so a
-fork carries them.**
+**The screens the [website and dashboard page](../../website-and-dashboard.md#the-dashboard) shows. Committed rather
+than hosted, so a fork carries them.**
 
 ![Screens: 12](https://img.shields.io/badge/screens-12-8b5cf6?style=for-the-badge)
 ![Width: 1280px](https://img.shields.io/badge/width-1280px-0ea5e9?style=for-the-badge)

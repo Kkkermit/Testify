@@ -81,7 +81,7 @@ The dashboard is off by default, so a bot-only install needs none of this. It ta
 
 Add your base URL with `/api/auth/callback` on the end as a redirect on that same OAuth2 page. Before you put it on
 the internet, read
-[If you put it on the internet](https://github.com/Kkkermit/Testify/blob/main/README.md#if-you-put-it-on-the-internet):
+[Putting it on the internet](https://github.com/Kkkermit/Testify/blob/main/docs/website-and-dashboard.md#putting-it-on-the-internet):
 the defaults assume it stays on your own machine. [Self-hosting](Self-hosting) covers the rest of the setup.
 
 ## Working on the dashboard's code

@@ -1,0 +1,97 @@
+# Questions and troubleshooting
+
+## Questions
+
+### Does it cost anything?
+
+No. Discord bots are free to make and run, and MongoDB Atlas has a free tier that is enough for most servers. You only
+pay if you outgrow the free database, or rent a server to run the bot on.
+
+### Do I need to know how to code?
+
+Not to run it. Setting up and running the bot doesn't touch the code. To add your own command, some JavaScript is enough:
+copy a file in `src/commands/` and change it. TypeScript's types will tell you about many mistakes before you start the
+bot.
+
+### My slash commands don't show up in Discord
+
+Usually one of three things:
+
+1. **Discord is showing an old list.** The bot registers its commands straight away, but the Discord app keeps the list
+   it saw last. Reload Discord with Ctrl+R (Cmd+R on a Mac).
+2. **The bot was added without `applications.commands`.** Add it again with both `bot` and `applications.commands`
+   ticked in the URL Generator.
+3. **Start-up failed before the commands were registered.** Check the terminal for an error.
+
+If Discord shows commands that no longer exist, run `npm run commands:clear` and start the bot again.
+
+### Prefix commands don't work
+
+Check that **Message Content Intent** is on in the Developer Portal. Without it, Discord sends the bot empty messages and
+it can't see the prefix; the bot warns about this at start-up. Then check `/prefix show`, and that prefix commands
+haven't been turned off with `/prefix disable`.
+
+### Can I use only slash commands?
+
+Yes. Run `/prefix disable` in each server.
+
+### Which privileged intents does it need, and why?
+
+Two. **Message Content**, because prefix commands, the link filter, levelling and counting read messages. **Server
+Members**, for welcome messages, roles given on join and member counters. The bot won't start without both, and says
+which one is missing. It never asks for **Presence**.
+
+### Can I switch off commands I don't want?
+
+Yes. On the dashboard's **Commands** screen you can switch any command off in one server, and the bot's owner can switch
+it off in every server. To remove a whole feature, such as music or the casino, see
+[Switching features off](features.md#switching-features-off). Or delete the command's file; nothing else needs
+changing.
+
+### What is the difference between `npm run dev` and `npm start`?
+
+`npm run dev` runs the bot from the source code, restarts it when you save a file, and reads `.env.development`, so it
+can run a separate test bot. `npm start` runs the compiled code in `dist/` and reads `.env`. Run `npm run build` before
+`npm start`.
+
+### Where can I host it?
+
+Anywhere a program can keep running: a VPS, a Raspberry Pi, Railway, Fly.io, Render, or a computer at home. Serverless
+hosts such as Vercel, Netlify and Cloudflare Workers can't run it, because the bot keeps a connection to Discord open the
+whole time. [Hosting](hosting.md) has the details.
+
+### How do I update to a newer version?
+
+See [Updating to a new version](setup.md#updating-to-a-new-version).
+
+### I leaked my token. What now?
+
+Reset it straight away: Developer Portal, your application, **Bot**, **Reset Token**. Then put the new one in your
+`.env`. If a database password leaked, change it in Atlas under **Database Access**. Deleting the commit isn't enough:
+treat anything that was ever pushed to GitHub as public.
+
+### Can I use it for my own bot, or rename it?
+
+Yes. Testify is released under the [MIT licence](../LICENSE): you can use it, change it, rename it, run it for your
+own servers and even sell it. The condition is to keep the copyright notice in [`LICENSE`](../LICENSE), which names
+the original author, with every copy or fork you share.
+
+The bot takes its name and picture from your Discord application, so renaming it happens in the Developer Portal.
+[Make it your own](customising.md) covers your links, the default prefix and keeping a fork up to date.
+
+## Troubleshooting
+
+| What you see                                     | What to do                                                                                                     |
+| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
+| `Your .env file needs attention`                 | The message lists the values that are wrong. Optional ones can be left blank                                   |
+| `querySrv ECONNREFUSED`                          | Your network can't look up the Atlas address. Try another network, or Atlas's non-SRV connection string        |
+| `MongoServerError: bad auth`                     | The database password is wrong, or `<password>` is still in the connection string                              |
+| `Used disallowed intents`                        | Turn on the two privileged intents in the Developer Portal                                                     |
+| `Maximum number of application commands reached` | There are more than Discord's 100 slash commands. Move some under a shared parent command                      |
+| `EBADENGINE` during install                      | Your Node.js is older than 24.11. Install a newer one, or run `nvm use`                                        |
+| Images have no text on them                      | The bot is in a container without fonts. Use this repository's `Dockerfile`                                    |
+| `Sign in to confirm you're not a bot`            | YouTube is refusing the computer the bot runs on. Run `npm run music:setup`, or set `/play` to SoundCloud only |
+| `ECANCELED`, or the bot keeps restarting itself  | The project is in a synced folder such as iCloud Drive. Move it, or rename the folder to end in `.nosync`      |
+
+Still stuck? Ask in the [Discord server](https://discord.gg/xcMVwAVjSD) or
+[open an issue](https://github.com/Kkkermit/Testify/issues/new/choose).
