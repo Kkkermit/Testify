@@ -5,4 +5,7 @@ assets
 package-lock.json
 
 # Third-party skills, vendored verbatim. Reformatting them would make every upstream update a conflict.
-.claude/skills
+# Testify's own skills and this folder's README are formatted like the rest of the repository.
+.claude/skills/*
+!.claude/skills/testify-*
+!.claude/skills/README.md
