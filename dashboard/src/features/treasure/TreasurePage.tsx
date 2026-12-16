@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
 import { ErrorState } from "@/app/ErrorState";
+import { LeaveGuard } from "@/app/LeaveGuard";
 import { Refusal, RowActions, SavingIndicator, savingStateOf, SettingRows, Toggle, Warning } from "@/components/form";
 import { Button, PageHeader, Skeleton, Summary } from "@/components/primitives";
 import { useGuildOverview } from "@/features/guild-overview/useGuildOverview";
@@ -54,6 +55,7 @@ export function TreasurePage(): React.JSX.Element {
 
 	return (
 		<>
+			<LeaveGuard when={dirty && !busy} />
 			<PageHeader
 				server={overview.data}
 				title={t("treasure.title")}

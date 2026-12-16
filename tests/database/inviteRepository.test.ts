@@ -8,6 +8,7 @@ import {
 	saveInviteSettings,
 	topInviters,
 } from "@database/repositories/inviteRepository";
+import { DELETED_USER_ID } from "@testify/shared";
 
 const GUILD = "900000000000000001";
 const KERMIT = "100000000000000001";
@@ -43,6 +44,16 @@ describeWithMongo("inviteRepository", () => {
 			{ inviterId: SAM, inviterName: "sam", joins: 2, left: 0 },
 			{ inviterId: KERMIT, inviterName: "kermit", joins: 3, left: 3 },
 		]);
+	});
+
+	/** Everybody who deleted their data shares one id, so they were ranked together as one "Deleted user". */
+	it("leaves people who deleted their data off the board", async () => {
+		await join("200000000000000001", SAM, 3);
+		await Promise.all(
+			["200000000000000002", "200000000000000003"].map((memberId, index) => join(memberId, DELETED_USER_ID, index + 1)),
+		);
+
+		expect((await topInviters(GUILD, 10)).map((standing) => standing.inviterId)).toEqual([SAM]);
 	});
 
 	it("marks only the latest join of somebody who came back", async () => {

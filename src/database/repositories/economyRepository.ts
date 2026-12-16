@@ -42,22 +42,34 @@ export async function deleteAccount(guildId: string, userId: string): Promise<bo
 	return result.deletedCount > 0;
 }
 
+const ADJUST_ATTEMPTS = 3;
+
+/** Made first when missing, and made again when it was deleted between the two writes, so a payout is never lost. */
+async function adjustBalance(
+	field: "wallet" | "bank",
+	guildId: string,
+	userId: string,
+	delta: number,
+): Promise<EconomyAccount> {
+	for (let attempt = 0; attempt < ADJUST_ATTEMPTS; attempt += 1) {
+		await getOrCreateAccount(guildId, userId);
+		const account = (await Economy.findOneAndUpdate(
+			{ guildId, userId },
+			{ $inc: { [field]: delta } },
+			LEAN,
+		).exec()) as EconomyAccount | null;
+		if (account !== null) return account;
+	}
+
+	throw new Error(`The ${field} of ${userId} in ${guildId} could not be changed: the account kept being deleted.`);
+}
+
 export async function adjustWallet(guildId: string, userId: string, delta: number): Promise<EconomyAccount> {
-	await getOrCreateAccount(guildId, userId);
-	return Economy.findOneAndUpdate(
-		{ guildId, userId },
-		{ $inc: { wallet: delta } },
-		LEAN,
-	).exec() as Promise<EconomyAccount>;
+	return adjustBalance("wallet", guildId, userId, delta);
 }
 
 export async function adjustBank(guildId: string, userId: string, delta: number): Promise<EconomyAccount> {
-	await getOrCreateAccount(guildId, userId);
-	return Economy.findOneAndUpdate(
-		{ guildId, userId },
-		{ $inc: { bank: delta } },
-		LEAN,
-	).exec() as Promise<EconomyAccount>;
+	return adjustBalance("bank", guildId, userId, delta);
 }
 
 /** A negative debit would be a credit, so one is a bug however it arrived, and nothing moves. */

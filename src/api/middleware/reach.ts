@@ -39,6 +39,9 @@ interface Named {
 /** Deeper than any form the page sends, and shallow enough that a hostile body cannot exhaust the stack. */
 const MAX_DEPTH = 16;
 
+/** Voice channels the bot renames or moves people through and never posts in; every other voice chat takes posts. */
+const NEVER_POSTED = new Set(["memberChannelId", "botChannelId", "lobbyChannelId"]);
+
 /** Snowflakes under a key naming a channel or a role, at any depth; a singular channel key is somewhere the bot posts. */
 function collect(value: unknown, key: string, found: Named, depth = 0): Named {
 	if (depth > MAX_DEPTH) throw badRequest("That request is nested too deeply.");
@@ -50,7 +53,7 @@ function collect(value: unknown, key: string, found: Named, depth = 0): Named {
 	} else if (typeof value === "string" && SNOWFLAKE.test(value)) {
 		if (/channel|category/i.test(key)) {
 			found.channels.push(value);
-			if (!key.endsWith("Ids")) found.targets.push(value);
+			if (!key.endsWith("Ids") && !NEVER_POSTED.has(key)) found.targets.push(value);
 		} else if (/role/i.test(key)) {
 			found.roles.push(value);
 		}
@@ -93,8 +96,7 @@ export const requireReach = createMiddleware<ApiBindings>(async (context, next) 
 				"You cannot see that channel yourself, so you cannot point the bot at it.",
 			);
 		}
-		// A voice channel's chat is text-based too, but the counters there are locked by design and never posted in.
-		const postsHere = named.targets.includes(id) && channel.isTextBased() && !channel.isVoiceBased();
+		const postsHere = named.targets.includes(id) && channel.isTextBased();
 		if (allowed !== undefined && postsHere && !allowed.has(PermissionFlagsBits.SendMessages)) {
 			throw forbidden(
 				"channel_out_of_reach",

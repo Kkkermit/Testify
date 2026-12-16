@@ -1,4 +1,4 @@
-import { type Guild, type MessageCreateOptions, type User } from "discord.js";
+import { DiscordAPIError, type Guild, type MessageCreateOptions, RESTJSONErrorCodes, type User } from "discord.js";
 import { type TestifyClient } from "@core/client";
 import { UserFacingError } from "@core/errors";
 import {
@@ -129,6 +129,8 @@ export function birthdayPost(
 	};
 }
 
+const NOT_HERE = new Set<number>([RESTJSONErrorCodes.UnknownMember, RESTJSONErrorCodes.UnknownUser]);
+
 /** `gone` when the member has left, `unreachable` when the channel will not take it. */
 export async function postBirthday(
 	client: TestifyClient,
@@ -138,7 +140,11 @@ export async function postBirthday(
 	const guild = client.guilds.cache.get(birthday.guildId);
 	if (guild === undefined || settings.channelId === null) return "unreachable";
 
-	const member = await guild.members.fetch(birthday.userId).catch(() => null);
+	// Only Discord saying they are not here means gone; anything else may pass, and "gone" deletes their birthday.
+	const member = await guild.members.fetch(birthday.userId).catch((error: unknown) => {
+		if (error instanceof DiscordAPIError && NOT_HERE.has(Number(error.code))) return null;
+		throw error;
+	});
 	if (member === null) return "gone";
 
 	const channel = await guild.channels.fetch(settings.channelId).catch(() => null);

@@ -4,56 +4,70 @@ import { advanceCount, getCounting, resetCount } from "@database/repositories/co
 import { embed, errorEmbed, replyTemporarily } from "@lib/discord";
 import { formatNumber } from "@lib/format";
 
+/** How often a number is judged again because another one moved the count between the read and the write. */
+const JUDGE_ATTEMPTS = 3;
+
 export default defineMessageHandler({
 	name: "counting",
 	order: 20,
 	async run(message, client) {
 		if (!message.guild) return;
+		const guildId = message.guild.id;
 
-		const settings = await getCounting(message.guild.id);
+		let settings = await getCounting(guildId);
 		if (settings?.channelId !== message.channelId) return;
 
 		const parsed = Number.parseInt(message.content.trim(), 10);
 		if (Number.isNaN(parsed) || String(parsed) !== message.content.trim()) return;
 
-		const expected = settings.count + 1;
+		for (let attempt = 0; attempt < JUDGE_ATTEMPTS; attempt += 1) {
+			const expected = settings.count + 1;
 
-		if (parsed !== expected) {
-			await resetCount(message.guild.id);
-
-			await replyTemporarily(
-				client,
-				message,
-				errorEmbed(
-					`**${message.author.username}** broke the chain at **${formatNumber(settings.count)}**. The next number is **1**.`,
-				),
-			);
-			return true;
-		}
-
-		const advanced = await advanceCount(message.guild.id, expected, message.author.id);
-		if (!advanced) {
-			await replyTemporarily(client, message, errorEmbed("You cannot count twice in a row."));
-			return true;
-		}
-
-		await message.react(theme.emoji.counting).catch(() => null);
-
-		if (advanced.count >= advanced.maxCount) {
-			await resetCount(message.guild.id);
-			if (message.channel.isSendable()) {
-				await message.channel.send({
-					embeds: [
-						embed({
-							category: "settings",
-							title: "Goal reached",
-							description: `**${message.author.username}** counted all the way to **${formatNumber(advanced.maxCount)}**. The counter has been reset.`,
-						}),
-					],
-				});
+			if (parsed !== expected) {
+				if (await resetCount(guildId, settings.count)) {
+					await replyTemporarily(
+						client,
+						message,
+						errorEmbed(
+							`**${message.author.username}** broke the chain at **${formatNumber(settings.count)}**. The next number is **1**.`,
+						),
+					);
+					return true;
+				}
+			} else {
+				const advanced = await advanceCount(guildId, expected, message.author.id);
+				if (advanced) {
+					await message.react(theme.emoji.counting).catch(() => null);
+					if (advanced.count >= advanced.maxCount) await celebrate(message, advanced.maxCount, guildId);
+					return true;
+				}
 			}
+
+			const fresh = await getCounting(guildId);
+			if (fresh?.channelId !== message.channelId) return true;
+
+			if (parsed === expected && fresh.count === settings.count && fresh.lastUserId === message.author.id) {
+				await replyTemporarily(client, message, errorEmbed("You cannot count twice in a row."));
+				return true;
+			}
+			settings = fresh;
 		}
 
 		return true;
 	},
 });
+
+async function celebrate(message: Parameters<typeof replyTemporarily>[1], maxCount: number, guildId: string) {
+	await resetCount(guildId, maxCount);
+	if (!message.channel.isSendable()) return;
+
+	await message.channel.send({
+		embeds: [
+			embed({
+				category: "settings",
+				title: "Goal reached",
+				description: `**${message.author.username}** counted all the way to **${formatNumber(maxCount)}**. The counter has been reset.`,
+			}),
+		],
+	});
+}

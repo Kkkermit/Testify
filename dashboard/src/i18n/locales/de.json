@@ -314,6 +314,7 @@
 		"scheduled": "die geplante Nachricht in {{channel}}",
 		"reminder": "die Erinnerung „{{text}}“",
 		"profile": "dein Profil",
+		"access": "Dashboard-Zugang von {{name}}",
 		"logsNow": "die Logs des aktuellen Laufs",
 		"logsPast": "die Logs des Laufs vom {{time}}"
 	},
@@ -3532,7 +3533,6 @@
 		"removeTitle": "Zugang entziehen",
 		"removeBody": "{{name}} sieht diesen Server dann nicht mehr im Dashboard. Was die Person geändert hat, bleibt im Protokoll.",
 		"remove": "Zugang entziehen",
-		"removed": "{{name}} den Zugang entzogen",
 		"serverGroup": "Server"
 	}
 }

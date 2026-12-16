@@ -6,7 +6,7 @@ import { ErrorState } from "@/app/ErrorState";
 import { useUndo } from "@/app/undo";
 import { Refusal, RowActions, SavingIndicator, savingStateOf, SettingRows } from "@/components/form";
 import { Avatar, Button, DataList, PageHeader, SectionHeading, Skeleton } from "@/components/primitives";
-import { areaLabel, sameAreas } from "@/features/access/access.utils";
+import { accessUndoKey, areaLabel, sameAreas } from "@/features/access/access.utils";
 import { AreaPicker } from "@/features/access/components/AreaPicker";
 import { useAccessPerson, useChangeAccess, useRemoveAccess } from "@/features/access/useAccess";
 import { NeedsPermission } from "@/features/guild-overview/components/NeedsPermission";
@@ -146,8 +146,8 @@ function TakeAway({ guildId, person }: { guildId: string; person: AccessPerson }
 					variant="destructive"
 					onClick={() => {
 						undo.schedule({
-							key: `access:${person.userId}`,
-							label: t("access.removed", { name: person.username }),
+							key: accessUndoKey(guildId, person.userId),
+							label: t("undo.access", { name: person.username }),
 							commit: () => remove.mutateAsync(person.userId),
 						});
 						void navigate(`/guilds/${guildId}/access`);

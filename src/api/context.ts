@@ -1,6 +1,6 @@
 import { type Guild, type GuildMember } from "discord.js";
 import { type Context } from "hono";
-import { notInGuild } from "@api/errors";
+import { notInGuild, unauthorised } from "@api/errors";
 import { type OauthConfig } from "@api/oauth";
 import { type Env } from "@config/env";
 import { type TestifyClient } from "@core/client";
@@ -50,6 +50,14 @@ export function areasOf(context: Context<ApiBindings>): readonly AccessArea[] | 
 export function opensArea(context: Context<ApiBindings>, area: AccessArea): boolean {
 	const areas = areasOf(context);
 	return areas === null || areas.includes(area);
+}
+
+/** The signed-in session, for a route behind `requireAuth`; a 401 is the only answer without one. */
+export function sessionOf(context: Context<ApiBindings>): DashboardSession {
+	const session = context.get("session");
+	if (session === undefined) throw unauthorised();
+
+	return session;
 }
 
 export function actorOf(context: Context<ApiBindings>): { id: string; name: string } {

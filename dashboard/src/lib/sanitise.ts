@@ -25,7 +25,8 @@ export function sanitiseInput(value: string): string {
 function strip(value: string): string {
 	let current = value;
 
-	for (let pass = 0; pass < 3; pass += 1) {
+	// A pass that changes the text shortens it, so the fixed point comes within as many passes as it has characters.
+	for (let pass = 0; pass <= value.length; pass += 1) {
 		const fragment = DOMPurify.sanitize(current, {
 			ALLOWED_TAGS: [],
 			ALLOWED_ATTR: [],

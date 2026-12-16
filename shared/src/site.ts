@@ -119,7 +119,7 @@ const sourcePath = z
 	.refine(
 		(path) => !path.startsWith("/") && !path.split("/").some((part) => part === "" || part === "." || part === ".."),
 		{
-			message: "must be a path inside the repository",
+			error: "must be a path inside the repository",
 		},
 	);
 

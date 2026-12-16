@@ -15,7 +15,7 @@ export function MemberIdentity({ detail }: { detail: MemberDetail }): React.JSX.
 
 			<div className="min-w-0 flex-1">
 				<p className="flex flex-wrap items-center gap-2 text-sm font-medium">
-					{detail.displayName}
+					<span className="min-w-0 wrap-anywhere">{detail.displayName}</span>
 					{detail.isBot && <Badge>{t("members.bot")}</Badge>}
 					{!detail.inGuild && <Badge tone="warning">{t("members.leftServer")}</Badge>}
 					{softbanActive(detail) && <Badge tone="danger">{t("members.softbanned")}</Badge>}

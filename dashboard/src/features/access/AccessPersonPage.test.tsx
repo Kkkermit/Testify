@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { createMemoryRouter, Outlet, RouterProvider } from "react-router";
@@ -11,6 +11,8 @@ import { helper } from "@/test/fixtures/access";
 import { aGuild } from "@/test/fixtures/session";
 import { renderWithProviders } from "@/test/renderWithProviders";
 import { server } from "@/test/setup";
+
+const OTHER_GUILD = "900000000000000002";
 
 function renderPage() {
 	return renderWithProviders(<AccessPersonPage />, {
@@ -88,5 +90,11 @@ describe("one person's dashboard access", () => {
 		expect(router.state.location.pathname).toBe(`/guilds/${aGuild.id}/access`);
 		expect(await screen.findByText(/nobody has been given access/i)).toBeInTheDocument();
 		expect(removed).toBe(false);
+		// The label once read "Deleted Took away helper’s access.", and the key hid them on every other server's list.
+		expect(screen.getByText(`Deleted ${helper.username}’s dashboard access.`)).toBeInTheDocument();
+
+		await act(() => router.navigate(`/guilds/${OTHER_GUILD}/access`));
+
+		expect(await screen.findByRole("link", { name: new RegExp(helper.username) })).toBeInTheDocument();
 	});
 });

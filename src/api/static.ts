@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { basename, dirname, extname, join, posix, relative, resolve, sep } from "node:path";
-import { type Hono } from "hono";
+import { type Context, type Hono } from "hono";
 import { type ApiBindings } from "@api/context";
 import { signedInOwner } from "@api/middleware/session";
 import { type LinkPreview, withPreview } from "@lib/site";
@@ -81,6 +81,13 @@ async function previewed(
 	}
 }
 
+/** The same for every missing file and every refused one, and never stored, so no cache hands a refusal to the owner. */
+function missing(context: Context<ApiBindings>): Response | Promise<Response> {
+	context.header("Cache-Control", "private, no-store");
+	context.header("Vary", "Cookie");
+	return context.notFound();
+}
+
 export function serveDashboard(
 	app: Hono<ApiBindings>,
 	root = dashboardRoot(),
@@ -97,11 +104,11 @@ export function serveDashboard(
 		const asset = resolveAsset(root, context.req.path, files);
 
 		// A source map rebuilds the code it describes, so one left in a build is never handed out, however it is spelt.
-		if (asset !== null && extname(asset) === ".map") return context.notFound();
+		if (asset !== null && extname(asset) === ".map") return missing(context);
 
 		// Answered like any missing file, so somebody else learns neither that it exists nor what the console holds.
 		if (asset !== null && isOwnerChunk(root, asset)) {
-			if (!(await signedInOwner(context))) return context.notFound();
+			if (!(await signedInOwner(context))) return missing(context);
 			// Private and never stored, or a cache in front of the bot could hand the owner's copy to anybody.
 			context.header("Cache-Control", "private, no-store");
 			context.header("Vary", "Cookie");
@@ -122,7 +129,7 @@ export function serveDashboard(
 
 		// A missing file is a 404: answering `/favicon.ico` with the page hands a home-screen icon an HTML document. The
 		// source browser's addresses are the repository's own paths, so a `.ts` under it is a page rather than an asset.
-		if (extname(context.req.path) !== "" && !context.req.path.startsWith("/source-code/")) return context.notFound();
+		if (extname(context.req.path) !== "" && !context.req.path.startsWith("/source-code/")) return missing(context);
 
 		context.header("Cache-Control", "no-cache");
 		return context.html(await previewed(index, context.req.path, preview));

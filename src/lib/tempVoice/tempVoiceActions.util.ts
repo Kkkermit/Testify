@@ -236,9 +236,15 @@ export async function handleVoiceChange(
 	await openTempChannel(client, guild, member, settings, now);
 }
 
+/** Where the last sweep stopped, so channels it cannot close yet never keep it from the records after them. */
+let sweptPast: string | null = null;
+
 /** Catches what a restart missed: channels that emptied while the bot was away, and records of channels gone. */
 export async function sweepTempChannels(client: TestifyClient): Promise<void> {
-	for (const record of await listTempChannels(SWEEP_BATCH)) {
+	const records = await listTempChannels(SWEEP_BATCH, sweptPast);
+	sweptPast = records.length < SWEEP_BATCH ? null : (records.at(-1)?.id ?? null);
+
+	for (const record of records) {
 		const guild = client.guilds.cache.get(record.guildId);
 		if (guild === undefined) continue;
 

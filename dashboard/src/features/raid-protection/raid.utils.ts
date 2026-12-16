@@ -1,4 +1,4 @@
-import { RAID_LIMITS, type RaidSettings } from "@testify/shared";
+import { RAID_LIMITS, raidHasWork, type RaidSettings } from "@testify/shared";
 import { type TFunction } from "i18next";
 import { formatUnit } from "@/lib/intl";
 
@@ -36,16 +36,12 @@ export function ageText(minutes: number): string {
 	return formatUnit(value, INTL_UNIT[unit], { display: "long" });
 }
 
-export function hasWork(settings: Pick<RaidSettings, "minAccountAgeMinutes" | "alertChannelId">): boolean {
-	return settings.minAccountAgeMinutes > 0 || settings.alertChannelId !== null;
-}
-
 export function raidSummary(
 	settings: Pick<RaidSettings, "enabled" | "minAccountAgeMinutes" | "alertChannelId">,
 	channel: string,
 	t: TFunction,
 ): string {
-	if (!settings.enabled || !hasWork(settings)) return t("raid.summaryOff");
+	if (!settings.enabled || !raidHasWork(settings)) return t("raid.summaryOff");
 
 	const minutes = settings.minAccountAgeMinutes;
 	if (settings.alertChannelId === null) return t("raid.summaryHold", { age: ageText(minutes) });

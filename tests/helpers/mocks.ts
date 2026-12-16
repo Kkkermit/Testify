@@ -88,6 +88,7 @@ export function createMockChannel(overrides: Overrides<TextChannel> = {}): TextC
 			id: CHANNEL_ID,
 			name: "general",
 			nsfw: false,
+			isThread: jest.fn(() => false),
 			isTextBased: jest.fn(() => true),
 			isSendable: jest.fn(() => true),
 			send: jest.fn(() => Promise.resolve({ id: "sent" })),

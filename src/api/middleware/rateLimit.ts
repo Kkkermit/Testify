@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+import { isIPv4, isIPv6 } from "node:net";
 import { getConnInfo } from "@hono/node-server/conninfo";
 import { type Context } from "hono";
 import { createMiddleware } from "hono/factory";
@@ -66,15 +68,36 @@ export class RateLimiter {
 
 /**
  * Every key a request is counted against. The address is always one, because the session cookie is attacker-controlled
- * and can only narrow the bucket.
+ * and can only narrow the bucket; it is kept as a digest, since a cookie can be kilobytes long.
  */
 export function callerKeys(context: Context, trustProxy: boolean): string[] {
-	const keys = [`i:${clientAddress(context, trustProxy)}`];
+	const keys = [`i:${addressBucket(clientAddress(context, trustProxy))}`];
 	const session = readAnyCookie(context, SESSION_COOKIE);
 
-	if (session !== null && session !== "") keys.push(`s:${session}`);
+	if (session !== null && session !== "") keys.push(`s:${createHash("sha256").update(session).digest("base64url")}`);
 
 	return keys;
+}
+
+/** One IPv6 caller usually holds a whole /64, so that is the bucket rather than each of its 2^64 addresses. */
+export function addressBucket(address: string): string {
+	const plain = address.split("%")[0] ?? address;
+	if (!isIPv6(plain)) return address;
+
+	const mapped = /^::ffff:(.+)$/i.exec(plain)?.[1];
+	if (mapped !== undefined && isIPv4(mapped)) return mapped;
+
+	const [head = "", tail] = plain.split("::");
+	const lead = head === "" ? [] : head.split(":");
+	const rest = tail === undefined || tail === "" ? [] : tail.split(":");
+	// A dotted IPv4 ending is the last two groups.
+	const restGroups = rest.length + (isIPv4(rest.at(-1) ?? "") ? 1 : 0);
+	const groups = [...lead, ...Array<string>(Math.max(0, 8 - lead.length - restGroups)).fill("0"), ...rest];
+
+	return `${groups
+		.slice(0, 4)
+		.map((group) => Number.parseInt(group, 16).toString(16))
+		.join(":")}::/64`;
 }
 
 export function clientAddress(context: Context, trustProxy: boolean): string {

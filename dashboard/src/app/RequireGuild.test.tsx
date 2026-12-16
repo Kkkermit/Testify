@@ -144,17 +144,40 @@ describe("reaching a server's screens", () => {
 		expect(asked).toEqual([]);
 	});
 
-	/** Lacking Kick Members is about one action, not about the server, so the manager stays where they are. */
+	/** Lacking Kick Members is about one action, not about the server, so the re-ask finds access and the manager stays. */
 	it("keeps a manager in place when only one action is refused", async () => {
 		const user = userEvent.setup();
+		let asked = 0;
+		overviewAnswers(() => {
+			asked += 1;
+			return HttpResponse.json(overview);
+		});
 		server.use(http.post(`/api/guilds/${GUILD}/members/1/kick`, () => refusal(403, "missing_permission")));
 		const { router } = visit();
 		await screen.findByRole("heading", { name: "Server settings" });
 
 		await user.click(screen.getByRole("button", { name: "Kick" }));
-		await new Promise((resolve) => setTimeout(resolve, 50));
+		await waitFor(() => {
+			expect(asked).toBe(2);
+		});
 
+		expect(await screen.findByRole("heading", { name: "Server settings" })).toBeInTheDocument();
 		expect(router.state.location.pathname).toBe(`/guilds/${GUILD}/settings`);
+	});
+
+	/** A refused write has to re-ask as a refused read does, or losing Manage Server mid-session leaves the screen up. */
+	it("ejects mid-session once a write is refused and the server no longer lets the reader manage it", async () => {
+		const user = userEvent.setup();
+		const { router } = visit();
+		await screen.findByRole("heading", { name: "Server settings" });
+
+		overviewAnswers(() => refusal(403, "missing_manage_guild"));
+		server.use(http.post(`/api/guilds/${GUILD}/members/1/kick`, () => refusal(403, "missing_manage_guild")));
+		await user.click(screen.getByRole("button", { name: "Kick" }));
+
+		await waitFor(() => {
+			expect(router.state.location.pathname).toBe("/guilds");
+		});
 	});
 });
 

@@ -48,10 +48,11 @@ describe("the docs", () => {
 		expect(screen.getByRole("link", { name: /all guides/i })).toHaveAttribute("href", "/docs/guides");
 	});
 
-	it("says so for a page that does not exist", async () => {
+	/** The page had no level-one heading at all, so a screen reader's heading list began at the nav's groups. */
+	it("says so for a page that does not exist, as the page's heading", async () => {
 		open("/docs/nothing-here");
 
-		expect(await screen.findByText(/there is no such page/i)).toBeInTheDocument();
+		expect(await screen.findByRole("heading", { level: 1, name: /there is no such page/i })).toBeInTheDocument();
 	});
 
 	it("passes axe", async () => {

@@ -32,6 +32,22 @@ describe("createSecretBox", () => {
 		expect(box.open(parts.join("."))).toBeNull();
 	});
 
+	/** GCM checks only as many tag bytes as it is handed, so a four-byte tag is a 1 in 4 billion guess, not a key. */
+	it("refuses its own value with the tag cut short", () => {
+		const [version, iv, tag, body] = box.seal("token").split(".");
+		const cut = (bytes: number) =>
+			Buffer.from(tag ?? "", "base64url")
+				.subarray(0, bytes)
+				.toString("base64url");
+
+		expect([4, 8, 12, 15].map((bytes) => box.open([version, iv, cut(bytes), body].join(".")))).toEqual([
+			null,
+			null,
+			null,
+			null,
+		]);
+	});
+
 	it("refuses something that is not a sealed value at all", () => {
 		expect(box.open("")).toBeNull();
 		expect(box.open("v1.only.three")).toBeNull();

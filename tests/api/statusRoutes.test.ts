@@ -47,4 +47,23 @@ describe("GET /status", () => {
 
 		expect(statusReport).toHaveBeenCalledTimes(1);
 	});
+
+	/** The page is public, so anybody could send a burst while a report was being built and have each build its own. */
+	it("builds one report for requests that arrive together, and keeps no failure", async () => {
+		const app = appFor(false);
+		let finish: (report: StatusResponse) => void = () => undefined;
+		jest.mocked(statusReport).mockReturnValueOnce(new Promise((resolve) => (finish = resolve)));
+
+		const burst = Array.from({ length: 10 }, () => Promise.resolve(app.request("/status")));
+		finish(REPORT);
+		const answers = await Promise.all(burst);
+
+		expect(answers.map((answer) => answer.status)).toEqual(Array(10).fill(200));
+		expect(statusReport).toHaveBeenCalledTimes(1);
+
+		forgetStatus();
+		jest.mocked(statusReport).mockRejectedValueOnce(new Error("database down"));
+		expect((await app.request("/status")).status).toBe(500);
+		expect((await app.request("/status")).status).toBe(200);
+	});
 });
