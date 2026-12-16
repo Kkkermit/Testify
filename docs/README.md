@@ -16,11 +16,14 @@
 
 | You are…                                     | Read                                                                                                                                                                        |
 | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 🚀 Running the bot for the first time        | [`../README.md`](../README.md#-quick-start) — install, configure, start                                                                                                     |
+| 🌱 New to Discord bots, coding or GitHub     | [`new-here.md`](new-here.md) — the words and tools, and your first contribution                                                                                             |
+| 🚀 Running the bot for the first time        | [`setup.md`](setup.md) — create the bot, the database and the settings, step by step                                                                                        |
+| 🧩 Finding out what it does                  | [`features.md`](features.md) — every feature, slash and prefix, and switching features off                                                                                  |
 | 🐳 Hosting it in Docker, Railway or a VPS    | [`hosting.md`](hosting.md) — the image, compose, and the traps                                                                                                              |
 | 📈 Switching on analytics                    | [`analytics.md`](analytics.md) — one setting inside the bot, or a collector you run                                                                                         |
 | 📋 Looking for what a command does           | [`commands.md`](commands.md) — every one, generated from the code                                                                                                           |
 | 🤝 About to contribute a change              | [`contributing.md`](contributing.md), then [`../AGENTS.md`](../AGENTS.md)                                                                                                   |
+| 🩺 Stuck on an error                         | [`faq.md`](faq.md) — common questions, and fixes for the errors people hit                                                                                                  |
 | 🔒 Reporting a security problem              | [`security.md`](security.md) — the private route, and how data is handled                                                                                                   |
 | 🖥️ Working on the web dashboard              | [`dashboard/guide.md`](dashboard/guide.md)                                                                                                                                  |
 | 🤔 Wondering why the code is shaped this way | [`conventions/decisions/`](conventions/decisions/README.md) and [`conventions/anti-patterns.md`](conventions/anti-patterns.md) — the decisions, and the defects they answer |
@@ -38,17 +41,22 @@
 
 ### For everyone
 
-| File                                          | What it is                                                                       |
-| --------------------------------------------- | -------------------------------------------------------------------------------- |
-| 📋 [`commands.md`](commands.md)               | Every command, subcommand and alias. **Generated** — run `npm run docs:commands` |
-| 🤝 [`contributing.md`](contributing.md)       | Branches, commit format, house style and what CI will check                      |
-| 🎨 [`customising.md`](customising.md)         | Your links, who runs it and the prefix in `testify.config.json`, and forks       |
-| 📈 [`analytics.md`](analytics.md)             | Shardlens analytics: inside the bot, or a collector you run, and on Railway      |
-| 🐳 [`hosting.md`](hosting.md)                 | Running the bot and dashboard in Docker, and what is deliberately not there      |
-| 🔒 [`security.md`](security.md)               | Reporting a vulnerability, the data model, and every dependency exception        |
-| 🌱 [`code-of-conduct.md`](code-of-conduct.md) | The standard everybody here is held to, and how to report a problem              |
-| 🔭 [`future-feature.md`](future-feature.md)   | What could come next, what has never been tried live, and the upkeep waiting     |
-| 🗺️ [`wiki/`](wiki/Home.md)                    | The GitHub wiki's pages, published from here: edit them here, never on GitHub    |
+| File                                                      | What it is                                                                       |
+| --------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| 🌱 [`new-here.md`](new-here.md)                           | The words the docs use, and a first contribution step by step                    |
+| 🚀 [`setup.md`](setup.md)                                 | Running your own copy: requirements, every step, Docker, updating, npm scripts   |
+| 🧩 [`features.md`](features.md)                           | What the bot does, slash and prefix, the categories and switching features off   |
+| 📋 [`commands.md`](commands.md)                           | Every command, subcommand and alias. **Generated** — run `npm run docs:commands` |
+| 🌐 [`website-and-dashboard.md`](website-and-dashboard.md) | The website and the dashboard: turning them on, who sees what, going online      |
+| 🩺 [`faq.md`](faq.md)                                     | Questions people ask, and the troubleshooting table                              |
+| 🤝 [`contributing.md`](contributing.md)                   | Branches, commit format, house style and what CI will check                      |
+| 🎨 [`customising.md`](customising.md)                     | Your links, who runs it and the prefix in `testify.config.json`, and forks       |
+| 📈 [`analytics.md`](analytics.md)                         | Shardlens analytics: inside the bot, or a collector you run, and on Railway      |
+| 🐳 [`hosting.md`](hosting.md)                             | Running the bot and dashboard in Docker, and what is deliberately not there      |
+| 🔒 [`security.md`](security.md)                           | Reporting a vulnerability, the data model, and every dependency exception        |
+| 🌱 [`code-of-conduct.md`](code-of-conduct.md)             | The standard everybody here is held to, and how to report a problem              |
+| 🔭 [`future-feature.md`](future-feature.md)               | What could come next, what has never been tried live, and the upkeep waiting     |
+| 🗺️ [`wiki/`](wiki/Home.md)                                | The GitHub wiki's pages, published from here: edit them here, never on GitHub    |
 
 ### The dashboard
 
@@ -57,7 +65,7 @@ The web dashboard is a workspace of its own (`dashboard/`), with an API inside t
 | File                                                           | What it is                                                                       |
 | -------------------------------------------------------------- | -------------------------------------------------------------------------------- |
 | 🖥️ [`dashboard/guide.md`](dashboard/guide.md)                  | The practical guide: layout, components, the six edits a screen takes, the traps |
-| 📸 [`dashboard/screenshots/`](dashboard/screenshots/README.md) | The screens the root README shows, and how to retake one when a screen changes   |
+| 📸 [`dashboard/screenshots/`](dashboard/screenshots/README.md) | The screens the docs show, and how to retake one when a screen changes           |
 
 [`conventions/dashboard/`](conventions/dashboard/README.md) wins wherever it and `dashboard/guide.md` disagree.
 

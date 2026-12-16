@@ -13,7 +13,7 @@ import { rouletteStill } from "@lib/canvas/rouletteWheel.util";
 import { slotsStill } from "@lib/canvas/slotMachine.util";
 import { renderWelcomeCard } from "@lib/canvas/welcomeCard.util";
 
-/** Draws the images the README shows from the bot's own renderers, with invented people, so no real account appears. */
+/** Draws the images the docs show from the bot's own renderers, with invented people, so no real account appears. */
 
 const OUT = resolve(repoRoot(), "docs/images/bot");
 

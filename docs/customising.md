@@ -98,15 +98,15 @@ blacklisted accounts get nothing, and `"greetInviter": false` turns it off.
 
 Everything else is a small number of files, chosen so that a change to them rarely meets a change from upstream:
 
-| To change                                  | Edit                                                                                             |
-| ------------------------------------------ | ------------------------------------------------------------------------------------------------ |
-| The colour of each category's embeds       | `src/config/theme.ts`, the only place a colour is written                                        |
-| The emoji the bot uses                     | `src/config/theme.ts`                                                                            |
-| The dashboard's colours, corners and fonts | `dashboard/src/index.css`, whose `@theme` tokens are the whole palette                           |
-| What the bot says                          | `src/config/strings.ts`; the refusals every command shares are `src/config/replies.ts`           |
-| What the dashboard says                    | `dashboard/src/i18n/locales/*.json`, one file per language                                       |
-| The help articles `/ask` answers with      | `assets/support/*.md`                                                                            |
-| A command of your own                      | A new file under `src/commands/` — see [Adding a command](../README.md#️-adding-your-own-command) |
+| To change                                  | Edit                                                                                       |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------ |
+| The colour of each category's embeds       | `src/config/theme.ts`, the only place a colour is written                                  |
+| The emoji the bot uses                     | `src/config/theme.ts`                                                                      |
+| The dashboard's colours, corners and fonts | `dashboard/src/index.css`, whose `@theme` tokens are the whole palette                     |
+| What the bot says                          | `src/config/strings.ts`; the refusals every command shares are `src/config/replies.ts`     |
+| What the dashboard says                    | `dashboard/src/i18n/locales/*.json`, one file per language                                 |
+| The help articles `/ask` answers with      | `assets/support/*.md`                                                                      |
+| A command of your own                      | A new file under `src/commands/` — see [Adding a command](conventions/adding-a-command.md) |
 
 Switching whole features off needs no code either: `DISABLED_FEATURES` in `.env` takes them out of Discord, the
 dashboard and the docs. [Switching off a whole feature](articles/switching-features-off.md) explains how.

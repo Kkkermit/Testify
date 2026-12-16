@@ -24,13 +24,13 @@ describe("the docs", () => {
 		);
 	});
 
-	/** The page is the README's own words, so it cannot describe a bot that is no longer there. */
+	/** The page is the repository's own words, so it cannot describe a bot that is no longer there. */
 	it("shows a page read from the repository, with where it was read from", async () => {
 		open("/docs/requirements");
 
 		expect(await screen.findByRole("heading", { level: 1, name: "Requirements" })).toBeInTheDocument();
 		expect(await screen.findByRole("heading", { level: 3, name: /operating systems/i })).toBeInTheDocument();
-		expect(screen.getByRole("link", { name: "README.md" })).toHaveAttribute("href", "/source-code/README.md");
+		expect(screen.getByRole("link", { name: "docs/setup.md" })).toHaveAttribute("href", "/source-code/docs/setup.md");
 	});
 
 	/** Without its own title, one file's text ran straight on from the last with nothing to say where it began. */

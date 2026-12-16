@@ -9,7 +9,7 @@ on, and one setting when you do.**
 [![Off by default](https://img.shields.io/badge/default-off-6b7280?style=for-the-badge)](#-choose-how-to-run-it)
 [![Railway](https://img.shields.io/badge/Railway-works-0B0D0E?style=for-the-badge&logo=railway&logoColor=white)](#-on-railway)
 
-[Choose](#-choose-how-to-run-it) · [Inside the bot](#-inside-the-bot) · [A collector you run](#-a-collector-you-run) ·
+[Choose](#-choose-how-to-run-it) · [Inside the bot](#-inside-the-bot) · [A collector you run](#️-a-collector-you-run) ·
 [Railway](#-on-railway) · [Checking it works](#-checking-it-works) · [Trying it out](#-trying-it-out)
 
 </div>
