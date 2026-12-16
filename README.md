@@ -20,7 +20,10 @@ dashboard.</h3>
 
 <p align="center">
   <a href="https://discord.com/oauth2/authorize?client_id=1211784897627168778&permissions=1374821936374&scope=bot+applications.commands"><img alt="Invite Testify to your server" src="https://img.shields.io/badge/Invite_Testify-to_your_server-5865F2?style=for-the-badge&logo=discord&logoColor=white"></a>
+  <a href="https://buymeacoffee.com/kkermit"><img alt="Buy me a coffee" src="https://img.shields.io/badge/Buy_me_a_coffee-support_the_project-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=black"></a>
 </p>
+
+<p align="center"><sub>⭐ If Testify saves you time, a star on GitHub is the easiest way to help other people find it.</sub></p>
 
 <p align="center">
   <a href="#add-testify-to-your-server">Add it to your server</a> ·
@@ -29,6 +32,10 @@ dashboard.</h3>
   <a href="docs/README.md">Docs</a> ·
   <a href="docs/new-here.md">New here?</a>
 </p>
+
+> [!TIP]
+> ⭐ **If Testify is useful to you, or you have borrowed any of its code, please leave a star.** It tells us the
+> project is worth continuing.
 
 ## What is Testify?
 
@@ -137,8 +144,7 @@ Pull requests go into the `develop` branch. Before you open one, run `npm run ch
 For help with setup or anything else, join the [Discord server](https://discord.gg/xcMVwAVjSD). To report a bug or
 suggest a feature, [open an issue](https://github.com/Kkkermit/Testify/issues/new/choose).
 
-If Testify is useful to you, starring the repository helps other people find it, and you can
-[buy the author a coffee](https://buymeacoffee.com/kkermit).
+If Testify is useful to you, you can [buy the author a coffee](https://buymeacoffee.com/kkermit).
 
 ## Licence
 
