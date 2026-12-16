@@ -150,4 +150,14 @@ describe("the bump pull request", () => {
 		expect(body).toContain("2.6.0 → 2.7.0");
 		expect(body).toContain("`release/v2.6.0` already exists");
 	});
+
+	/** Dependencies share version numbers with Testify, so searching the tree for the old version always found some. */
+	it("checks the bump by its diff, not by searching for the old version", () => {
+		const body = bumpBody({ version: "2.7.0", previous: "2.6.0" });
+
+		expect({ diff: body.includes("git diff --stat origin/develop...HEAD"), grep: body.includes("git grep") }).toEqual({
+			diff: true,
+			grep: false,
+		});
+	});
 });
