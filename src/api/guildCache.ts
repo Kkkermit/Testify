@@ -1,3 +1,4 @@
+import { DiscordAPIError, type Guild, type GuildMember, RESTJSONErrorCodes } from "discord.js";
 import { type OauthGuild } from "@api/discord";
 
 /** Reused outright inside this window; Discord limits `/users/@me/guilds` tightly. */
@@ -38,3 +39,54 @@ export class GuildListCache {
 }
 
 export const guildLists = new GuildListCache();
+
+/** How long Discord's word that somebody is not in a server is taken before it is asked again. */
+export const ABSENT_MS = 30_000;
+const MAX_ABSENT = 10_000;
+
+/**
+ * Who Discord last said is not in a server. A member is found in the cache and costs nothing; somebody who is not
+ * costs a request to Discord every time, so a signed-in stranger asking for a server's pages over and over would
+ * otherwise queue requests in front of the bot's own for that server.
+ */
+export class AbsentMembers {
+	readonly #until = new Map<string, number>();
+
+	has(guildId: string, userId: string, now = Date.now()): boolean {
+		const key = `${guildId}:${userId}`;
+		const until = this.#until.get(key);
+		if (until === undefined) return false;
+		if (until > now) return true;
+
+		this.#until.delete(key);
+		return false;
+	}
+
+	add(guildId: string, userId: string, now = Date.now()): void {
+		const key = `${guildId}:${userId}`;
+		this.#until.delete(key);
+		this.#until.set(key, now + ABSENT_MS);
+		const oldest = this.#until.keys().next();
+		if (this.#until.size > MAX_ABSENT && oldest.done !== true) this.#until.delete(oldest.value);
+	}
+
+	clear(): void {
+		this.#until.clear();
+	}
+}
+
+export const absentMembers = new AbsentMembers();
+
+/** The member, or null when they are not in the server; only Discord saying so is remembered, never an outage. */
+export async function memberOrNull(guild: Guild, userId: string): Promise<GuildMember | null> {
+	if (absentMembers.has(guild.id, userId)) return null;
+
+	try {
+		return await guild.members.fetch(userId);
+	} catch (error) {
+		if (error instanceof DiscordAPIError && error.code === RESTJSONErrorCodes.UnknownMember) {
+			absentMembers.add(guild.id, userId);
+		}
+		return null;
+	}
+}
