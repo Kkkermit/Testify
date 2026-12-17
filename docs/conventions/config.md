@@ -11,6 +11,9 @@ IDs) and its default.
 - **One source of truth for ownership:** `DISCORD_OWNER_IDS`. The original had two competing ones.
 - **One list of what is secret:** `secretValues(env)`, which `/eval`, the logs (`hideInLogs`) and the support
   assistant all hide. A variable holding a secret is added to it in the same change, and `env.test.ts` lists them.
+- **`DASHBOARD_BASE_URL` is a plain web address**: `http` or `https`, with no user name, password, query, fragment
+  or character it would have to escape. It is written into every page's canonical link, the sitemap, Discord's
+  buttons and the OAuth redirect, so a login put there for a proxy would be published to everybody.
 - **The constants modules read zero environment variables.** `constants.ts` / `theme.ts` / `strings.ts` /
   `categories.ts` hold only values identical for every deployment, exported `as const` so `embedColor` is the
   literal `"Blurple"` and not `string`.

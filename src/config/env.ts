@@ -9,6 +9,19 @@ const id = z.string().regex(/^\d{17,20}$/, "should be a Discord ID (17-20 digits
 /** `true`/`false` as written in a .env file. `z.coerce.boolean()` reads "false" as true. */
 const flag = z.enum(["true", "false"]).transform((value) => value === "true");
 
+/**
+ * Written into every page's canonical link, the sitemap, Discord's buttons and the OAuth redirect, so it is a web
+ * address with nothing in it a reader should not see: no login, query or fragment, and no character it would escape.
+ */
+const siteAddress = z
+	.url()
+	.regex(/^[^\s"'<>\\`]+$/, "should be a plain web address")
+	.refine((value) => {
+		const url = new URL(value);
+		const web = url.protocol === "https:" || url.protocol === "http:";
+		return web && url.username === "" && url.password === "" && url.search === "" && url.hash === "";
+	}, "should be an http:// or https:// address with no user name, password, query or #");
+
 const fields = z.object({
 	// Required.
 	DISCORD_TOKEN: z.string().min(1, "is required — copy it from the Developer Portal"),
@@ -65,7 +78,7 @@ const fields = z.object({
 	// Dashboard. Off by default, so a bot-only install needs none of these. The website shares its port and address.
 	DASHBOARD_ENABLED: flag.default(false),
 	DISCORD_CLIENT_SECRET: z.string().min(1).optional(),
-	DASHBOARD_BASE_URL: z.url().optional(),
+	DASHBOARD_BASE_URL: siteAddress.optional(),
 	DASHBOARD_SESSION_SECRET: z.string().min(32, "needs at least 32 characters").optional(),
 	DASHBOARD_PORT: z.coerce.number().int().min(1).max(65_535).default(3_000),
 	DASHBOARD_BIND: z.string().min(1).default("127.0.0.1"),

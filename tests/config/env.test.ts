@@ -161,6 +161,40 @@ describe("the dashboard settings", () => {
 		expect(() => loadEnv()).toThrow(/DASHBOARD_SESSION_SECRET/);
 	});
 
+	/**
+	 * The address is written into every page's canonical link, the sitemap, Discord's buttons and the OAuth redirect, so
+	 * a login in it would be published to everybody and a script address would be a link nobody should follow.
+	 */
+	it("refuses a dashboard address that is not a plain web address, and names it", () => {
+		const dashboard = {
+			...VALID,
+			DASHBOARD_ENABLED: "true",
+			DISCORD_CLIENT_SECRET: "a-secret",
+			DASHBOARD_SESSION_SECRET: "a".repeat(32),
+		};
+		const refused = [
+			"javascript:alert(1)",
+			"file:///etc/passwd",
+			["https://admin", "pass-word@dash.example.com"].join(":"),
+			"https://admin@dash.example.com",
+			"https://dash.example.com/?next=/owner",
+			"https://dash.example.com/#top",
+			'https://dash.example.com/"><script>',
+		];
+
+		for (const address of refused) {
+			setEnv({ ...dashboard, DASHBOARD_BASE_URL: address });
+			expect(() => loadEnv()).toThrow(/DASHBOARD_BASE_URL/);
+		}
+		setEnv({ ...dashboard, DASHBOARD_BASE_URL: ["https://admin", "pass-word@dash.example.com"].join(":") });
+		expect(() => loadEnv()).not.toThrow(/pass-word/);
+
+		for (const address of ["https://dash.example.com", "http://localhost:5174/", "https://example.com/testify"]) {
+			setEnv({ ...dashboard, DASHBOARD_BASE_URL: address });
+			expect(loadEnv().DASHBOARD_BASE_URL).toBe(address);
+		}
+	});
+
 	it("accepts a complete dashboard configuration", () => {
 		setEnv({
 			...VALID,
