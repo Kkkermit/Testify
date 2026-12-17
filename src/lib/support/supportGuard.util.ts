@@ -1,34 +1,9 @@
-import { type Env, ENV_KEYS } from "@config/env";
+import { ENV_KEYS, secretValues } from "@config/env";
 
 /** The last check before anything reaches a reader: names what in a text looks secret or personal, never the value. */
 
-const MIN_SECRET_LENGTH = 8;
-
-export function secretsOf(env: Env): string[] {
-	const values = [
-		env.DISCORD_TOKEN,
-		env.DISCORD_CLIENT_SECRET,
-		env.DASHBOARD_SESSION_SECRET,
-		env.MONGODB_URI,
-		env.SUPPORT_AI_API_KEY,
-		env.SITE_GITHUB_TOKEN,
-		env.SHARDLENS_INGEST_KEY,
-		env.SHARDLENS_READ_KEY,
-		env.SHARDLENS_ACTIVITY_KEY,
-		...credentialsIn(env.MONGODB_URI),
-	];
-
-	return values.filter((value): value is string => value !== undefined && value.length >= MIN_SECRET_LENGTH);
-}
-
-function credentialsIn(uri: string): string[] {
-	try {
-		const { username, password } = new URL(uri);
-		return [decodeURIComponent(username), decodeURIComponent(password)];
-	} catch {
-		return [];
-	}
-}
+/** Every configured secret, which the support assistant must never repeat. */
+export const secretsOf = secretValues;
 
 const ENV_NAME = new RegExp(`\\b(?:${ENV_KEYS.join("|")})\\b`);
 

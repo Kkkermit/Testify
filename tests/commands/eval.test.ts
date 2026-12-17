@@ -58,4 +58,26 @@ describe("/eval", () => {
 			expect.stringContaining("[EVAL]"),
 		);
 	});
+
+	/** The output is posted to the channel it ran in and the eval log, so no key may appear in it, configured or not. */
+	it("shows no secret, whether the environment names it or the bot made it", async () => {
+		const sent: unknown[] = [];
+		const ingestKey = ["ingest", "key", "for", "the", "eval", "test"].join("-");
+		const readKey = ["slk", "read", "b".repeat(43)].join("_");
+		const client = clientWith(sent);
+		Object.assign(client.env, { SHARDLENS_INGEST_KEY: ingestKey, SHARDLENS_AUDIT_KEY: "c".repeat(44) });
+		client.lensTarget = { ...client.lensTarget, readKey };
+		const interaction = createMockInteraction({
+			options: { code: "[client.env.SHARDLENS_INGEST_KEY, client.env.SHARDLENS_AUDIT_KEY, client.lensTarget.readKey]" },
+			overrides: { user: createMockUser({ id: OWNER_ID, username: "owner" }) },
+		});
+
+		await evalCommand.run?.(interaction, client);
+
+		const shown = JSON.stringify([sent, jest.mocked(interaction.editReply).mock.calls]);
+		expect(shown).toContain("[redacted]");
+		expect(shown).not.toContain(ingestKey);
+		expect(shown).not.toContain("c".repeat(44));
+		expect(shown).not.toContain(readKey);
+	});
 });

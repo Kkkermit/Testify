@@ -1,6 +1,12 @@
 import { getServers } from "node:dns";
 import mongoose from "mongoose";
-import { connectDatabase, disconnectDatabase, explainConnectionFailure, pingDatabase } from "@database/connection";
+import {
+	connectDatabase,
+	databaseAddress,
+	disconnectDatabase,
+	explainConnectionFailure,
+	pingDatabase,
+} from "@database/connection";
 
 const SECRET = "sup3rs3cr3tw0rd";
 const URI = `mongodb+srv://user:${SECRET}@cluster0.example.mongodb.net/testify`;
@@ -74,6 +80,28 @@ describe("explainConnectionFailure", () => {
 	});
 });
 
+/** A password somebody forgot to percent-encode, with each character that once cut the address short. */
+const UNESCAPED = ["mongodb+srv://bot:Pa/ss", "mongodb://bot:Pa?ss", "mongodb://bot:Pa@ss"].map(
+	(login) => `${login}${SECRET}@cluster0.example.mongodb.net/testify`,
+);
+
+describe("databaseAddress", () => {
+	it("reads the first host and the database", () => {
+		expect(databaseAddress(URI)).toEqual({ host: "cluster0.example.mongodb.net", database: "testify" });
+		expect(databaseAddress("mongodb://a:27017,b:27017/x?replicaSet=rs")).toEqual({ host: "a:27017", database: "x" });
+		expect(databaseAddress("nonsense")).toBeNull();
+	});
+
+	/** The driver refuses such a string, but the retry warning and the wipe script print its host before it does. */
+	it("never shows any part of a password that was not percent-encoded", () => {
+		for (const uri of UNESCAPED) {
+			const shown = JSON.stringify(databaseAddress(uri));
+			expect(shown).not.toMatch(/Pa|ss|bot/);
+			expect(shown).not.toContain(SECRET);
+		}
+	});
+});
+
 describe("pingDatabase", () => {
 	const connection = mongoose.connection as unknown as { readyState: number; db: unknown };
 	const original = { readyState: connection.readyState, db: connection.db };
@@ -136,5 +164,20 @@ describe("what the connection reports about itself", () => {
 
 		expect(logger.warn).toHaveBeenCalledTimes(1);
 		expect(logger.warn).toHaveBeenCalledWith(expect.stringMatching(/Lost the connection/));
+	});
+
+	/** The warning is written before the driver has said what is wrong, so it must not quote the login it refused. */
+	it("names the host it is retrying without any part of the login", async () => {
+		const logger = { warn: jest.fn(), info: jest.fn(), error: jest.fn(), debug: jest.fn() };
+		jest.spyOn(mongoose, "connect").mockRejectedValue(new Error("Password contains unescaped characters"));
+
+		for (const uri of UNESCAPED) {
+			await expect(connectDatabase({ uri, logger: logger as never, retries: 2, retryDelayMs: 0 })).rejects.toThrow();
+		}
+
+		const warned = JSON.stringify(logger.warn.mock.calls);
+		expect(warned).toContain("cluster0.example.mongodb.net");
+		expect(warned).not.toMatch(/Pa|bot:/);
+		expect(warned).not.toContain(SECRET);
 	});
 });

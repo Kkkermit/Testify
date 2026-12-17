@@ -4,6 +4,7 @@ import { type TestifyClient } from "@core/client";
 import { type Command, type CommandInput } from "@core/command";
 import { runButton, runCommand, toError, UserFacingError } from "@core/errors";
 import { createMockClient, createMockInteraction } from "@tests/helpers/mocks";
+import { FAKE } from "@tests/helpers/support";
 
 describe("runCommand", () => {
 	const command = (run: () => Promise<void>): Command => ({ name: "demo", description: "d", category: "info", run });
@@ -164,6 +165,18 @@ describe("the error channel", () => {
 		const built = (send.mock.calls[0]?.[0] as { embeds: { toJSON(): APIEmbed }[] }).embeds[0]!.toJSON();
 		expect(built.title).toBe("❌ Button failed · shop");
 		expect(JSON.stringify(built.fields)).toContain("shop:buy:1");
+	});
+
+	/** The channel is read in Discord, often by more people than the owners, so a secret in an error stays out of it. */
+	it("posts no secret the error's message or stack carries", async () => {
+		const send = jest.fn((_payload: unknown) => Promise.resolve({}));
+		const leaky = { ...command, run: () => Promise.reject(new Error(`could not reach ${FAKE.mongoUri}`)) };
+
+		await runCommand(createMockInteraction(), leaky, clientWithChannel(send, "123"));
+
+		const built = JSON.stringify((send.mock.calls[0]?.[0] as { embeds: { toJSON(): APIEmbed }[] }).embeds[0]!.toJSON());
+		expect(built).toContain("could not reach");
+		expect(built).not.toContain(FAKE.databasePassword);
 	});
 
 	it("warns rather than throwing when the channel cannot be reached", async () => {

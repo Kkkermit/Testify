@@ -5,6 +5,7 @@ import { type ComponentInteraction } from "@core/button";
 import { type TestifyClient } from "@core/client";
 import { type Command, type CommandInput, chosenSubcommand, dispatch, givenOptions } from "@core/command";
 import { readerLanguage, say } from "@core/language";
+import { scrubSecrets } from "@core/logRing";
 import { triageRow } from "@lib/bot/errorTriage.util";
 import { logAuthor, loggedOptionsText, loggedUser, loggedUserText, placeFields } from "@lib/bot/logFields.util";
 import { measured } from "@lib/bot/shardlens.util";
@@ -197,7 +198,7 @@ function errorLogEmbed(report: FailureReport): EmbedBuilder {
 
 	fields.push({
 		name: "Stack",
-		value: `\`\`\`\n${(error.stack ?? error.message).slice(0, 1_000)}\n\`\`\``,
+		value: `\`\`\`\n${scrubSecrets(error.stack ?? error.message).slice(0, 1_000)}\n\`\`\``,
 		inline: false,
 	});
 
@@ -205,7 +206,7 @@ function errorLogEmbed(report: FailureReport): EmbedBuilder {
 		colour: theme.colours.error,
 		author: logAuthor(user),
 		title: `${theme.emoji.error} ${title}`,
-		description: `**${error.name}:** ${error.message.slice(0, 500)}`,
+		description: `**${error.name}:** ${scrubSecrets(error.message).slice(0, 500)}`,
 		fields,
 		thumbnail: user.avatarUrl,
 		footer: `Reference ${report.reference}`,

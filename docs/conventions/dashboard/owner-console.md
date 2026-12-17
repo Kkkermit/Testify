@@ -223,9 +223,14 @@ run's lines at **every** level, fed by a pino `logMethod` hook rather than a sec
 hook below its own level, so `LOG_LEVEL` still decides what exists at all, and the console says so rather than
 showing an empty list. A dashboard page is a much easier thing to read over someone's shoulder than a terminal, so
 any context key matching `token|secret|password|credential|authorization|cookie|session|uri|url|dsn|key$` is
-replaced before the record is stored, not before it is served. An error keeps its name, message, whole stack, every
-field it carries and its `cause`, except `requestBody`: what a failed request was sending can be words somebody
-wrote. Five things about the history are load-bearing:
+replaced before the record is stored, not before it is served. Values are scrubbed too, the message included, because
+a secret is usually inside an error's text rather than under a telling key: `scrubSecrets` replaces every configured
+secret `main()` hands to `hideInLogs` (`secretValues` in `env.ts`) and anything shaped like a Discord token, a
+`/webhooks/<id>/<token>` path, an `Authorization` value, a login inside a URL or an API key. An error keeps its name,
+message, whole stack, every field it carries and its `cause`, except `requestBody`: what a failed request was sending
+can be words somebody wrote. The same redacted context is what pino prints, so the terminal and a host's log
+collector never see more than the console — pino's own error serializer printed a failed reply's `url`, with the
+interaction's token in it, and its `requestBody`. Five things about the history are load-bearing:
 
 - **Each start is a run, named by a UUID the ring makes.** `LogArchive` in `src/lib/bot/logArchive.util.ts` records
   the run with `beginLogRun`, which deletes every run past `LOG_LIMITS.runsKept` (6) with its lines, so a seventh

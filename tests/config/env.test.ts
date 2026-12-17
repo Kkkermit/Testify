@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { envFile, loadEnv, resetEnv } from "@config/env";
+import { type Env, envFile, loadEnv, resetEnv, secretValues } from "@config/env";
 
 const VALID = {
 	DISCORD_TOKEN: "a-token",
@@ -161,6 +161,40 @@ describe("the dashboard settings", () => {
 		expect(() => loadEnv()).toThrow(/DASHBOARD_SESSION_SECRET/);
 	});
 
+	/**
+	 * The address is written into every page's canonical link, the sitemap, Discord's buttons and the OAuth redirect, so
+	 * a login in it would be published to everybody and a script address would be a link nobody should follow.
+	 */
+	it("refuses a dashboard address that is not a plain web address, and names it", () => {
+		const dashboard = {
+			...VALID,
+			DASHBOARD_ENABLED: "true",
+			DISCORD_CLIENT_SECRET: "a-secret",
+			DASHBOARD_SESSION_SECRET: "a".repeat(32),
+		};
+		const refused = [
+			"javascript:alert(1)",
+			"file:///etc/passwd",
+			["https://admin", "pass-word@dash.example.com"].join(":"),
+			"https://admin@dash.example.com",
+			"https://dash.example.com/?next=/owner",
+			"https://dash.example.com/#top",
+			'https://dash.example.com/"><script>',
+		];
+
+		for (const address of refused) {
+			setEnv({ ...dashboard, DASHBOARD_BASE_URL: address });
+			expect(() => loadEnv()).toThrow(/DASHBOARD_BASE_URL/);
+		}
+		setEnv({ ...dashboard, DASHBOARD_BASE_URL: ["https://admin", "pass-word@dash.example.com"].join(":") });
+		expect(() => loadEnv()).not.toThrow(/pass-word/);
+
+		for (const address of ["https://dash.example.com", "http://localhost:5174/", "https://example.com/testify"]) {
+			setEnv({ ...dashboard, DASHBOARD_BASE_URL: address });
+			expect(loadEnv().DASHBOARD_BASE_URL).toBe(address);
+		}
+	});
+
 	it("accepts a complete dashboard configuration", () => {
 		setEnv({
 			...VALID,
@@ -250,5 +284,44 @@ describe("the dev script", () => {
 
 	it("does not set NODE_ENV=development anywhere in start, which must read .env", () => {
 		expect(scripts.start).not.toMatch(/NODE_ENV=development/);
+	});
+});
+
+describe("secretValues", () => {
+	const password = ["hunter2", "hunter2"].join("");
+	const env = {
+		DISCORD_TOKEN: "discord-token-value",
+		DISCORD_CLIENT_SECRET: "client-secret-value",
+		DASHBOARD_SESSION_SECRET: "s".repeat(40),
+		MONGODB_URI: `mongodb://testify:${password}@localhost/testify`,
+		SUPPORT_AI_API_KEY: "support-key-value",
+		SITE_GITHUB_TOKEN: "github-token-value",
+		SHARDLENS_INGEST_KEY: "ingest-key-value",
+		SHARDLENS_READ_KEY: "read-key-value",
+		SHARDLENS_ACTIVITY_KEY: "activity-key-value",
+		SHARDLENS_AUDIT_KEY: "a".repeat(44),
+		DASHBOARD_BIND: "127.0.0.1",
+	} as Env;
+
+	/** `/eval`, the logs and the support assistant all hide these, so one missing here is shown by all three. */
+	it("holds every secret the bot is configured with, and the database's password on its own", () => {
+		const secrets = secretValues(env);
+
+		for (const key of [
+			"DISCORD_TOKEN",
+			"DISCORD_CLIENT_SECRET",
+			"DASHBOARD_SESSION_SECRET",
+			"MONGODB_URI",
+			"SUPPORT_AI_API_KEY",
+			"SITE_GITHUB_TOKEN",
+			"SHARDLENS_INGEST_KEY",
+			"SHARDLENS_READ_KEY",
+			"SHARDLENS_ACTIVITY_KEY",
+			"SHARDLENS_AUDIT_KEY",
+		] as const) {
+			expect(secrets).toContain(env[key]);
+		}
+		expect(secrets).toContain(password);
+		expect(secrets).not.toContain("127.0.0.1");
 	});
 });
