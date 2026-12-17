@@ -19,7 +19,8 @@ Two separate jobs. Keep them apart.
 
 - **Never log a token, a connection string, or a full env dump.** Redaction in `src/core/logRing.ts` is the net, not
   the rule: every line, on the terminal as in the owner console, goes through `redact` and `scrubSecrets`, and the
-  error channel's post through `scrubSecrets`, so a secret inside an error's text is replaced before anybody reads it.
+  error channel's post and the start-up failure box through `scrubSecrets`, so a secret inside an error's text is
+  replaced before anybody reads it.
 - **Do not put per-frame noise at `warn`.** A broken stream once emitted an error per frame, and matching it at
   `warn` buried the single line naming the cause under hundreds of duplicates. Warn on decisive failures; leave
   the rest at `debug`.
