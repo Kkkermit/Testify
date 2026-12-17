@@ -73,6 +73,14 @@ link to a wiki page, section, repository file, help article, docs page or websit
 page missing from `_Sidebar.md`, and on an invite in the wiki or the README asking for other permissions than
 `INVITE_PERMISSIONS` — the README's once asked for Administrator. Each check was proved to go red.
 
+**A workflow never writes an expression into a script.** `${{ … }}` is pasted into a `run:` or `github-script`
+`script:` before the shell or Node reads it, so a version, branch name or title holding `$(…)` would run with the job's
+token; every value reaches a script through `env:`, as `prepare-release.yml`'s `VERSION` does. Nothing triggers on
+`pull_request_target` or `workflow_run`, which run a fork's changes with the repository's secrets.
+`tests/config/workflows.test.ts` fails on either, and each check was proved to go red. The image is held to the same
+standard by `tests/config/container.test.ts`: no `.env` at any depth reaches the build context, the bot runs as `node`
+with a `HEALTHCHECK`, and no `ARG` or `ENV` is named like a secret, since both are readable in the image's history.
+
 **Suppressions expire, and `tests/config/suppressions.test.ts` is what makes that true rather than a wish** —
 it fails on an active entry with no reason, no fixing version, a lapsed expiry, or one more than a year out.
 `.nsprc` and `.snyk` each require three things: a written reason, the version that

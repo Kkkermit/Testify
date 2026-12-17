@@ -76,7 +76,7 @@ describe("the legal pages", () => {
 	it("says when the text last changed, and sums it up before the detail", () => {
 		renderWithProviders(<LegalPage document={TERMS} />, { path: "/terms" });
 
-		expect(screen.getByText("Last updated 21 Nov 2026")).toBeInTheDocument();
+		expect(screen.getByText("Last updated 17 Dec 2026")).toBeInTheDocument();
 		expect(screen.getByRole("heading", { level: 2, name: "At a glance" })).toBeInTheDocument();
 		expect(screen.getByText(english("legal.termsGlanceCoinsV"))).toBeInTheDocument();
 	});
@@ -217,6 +217,18 @@ describe("the legal pages", () => {
 
 		const modmail = /keepDays: (\d+)/.exec(botSource("shared/src/modmail.ts"))?.[1];
 		expect(text).toContain(`Mod mail conversations: ${String(modmail)} days after they close`);
+
+		const activity = botSource("shared/src/activity.ts");
+		const trail = /ACTIVITY_LIMITS = \{[^}]*?keepDays: (\d+)/s.exec(activity)?.[1];
+		const direct = /DIRECT_MESSAGE_LIMITS = \{[^}]*?keepDays: (\d+)/s.exec(activity)?.[1];
+		expect(text).toContain(`The audit trail: ${String(trail)} days`);
+		expect(text).toContain(`Entries are deleted after ${String(trail)} days`);
+		expect(text).toContain(`Direct messages you send the bot: ${String(direct)} days`);
+		expect(text).toContain(`kept in the bot’s database for ${String(direct)} days`);
+		expect(botSource("src/database/models/activityLog.schema.ts")).toContain("ACTIVITY_LIMITS.keepDays * 24 * 60 * 60");
+		expect(botSource("src/database/models/moderation.schema.ts")).toContain(
+			"DIRECT_MESSAGE_LIMITS.keepDays * 24 * 60 * 60",
+		);
 
 		const invites = /keepDays: (\d+)/.exec(botSource("shared/src/invites.ts"))?.[1];
 		expect(text).toContain(`Invite tracking: ${String(invites)} days after each join`);

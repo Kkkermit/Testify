@@ -12,9 +12,10 @@ export default defineButton({
 	async run(interaction, context) {
 		if (!interaction.isButton()) return;
 
-		const [guildId] = context.args;
-		const state = guildId === undefined ? undefined : activeHeists().get(guildId);
-		if (guildId === undefined || state === undefined) throw new UserFacingError("That heist has already finished.");
+		// The server is the one pressed in; the one in the custom ID only has to agree with it.
+		const guildId = interaction.guildId;
+		const state = guildId === null || context.args[0] !== guildId ? undefined : activeHeists().get(guildId);
+		if (guildId === null || state === undefined) throw new UserFacingError("That heist has already finished.");
 
 		const refused = await checkOpenControl(context.client, { userId: interaction.user.id, guildId }, "heist");
 		if (refused !== null) throw new UserFacingError(refusalText(refused));

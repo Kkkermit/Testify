@@ -3,12 +3,21 @@ import { type TestifyClient } from "@core/client";
 import { type Command } from "@core/command";
 import { type ContextMenu } from "@core/contextMenu";
 import interactionCreate from "@events/command/interactionCreate.event";
+import { recordCommandActivity, recordMenuActivity } from "@lib/bot";
 
 const checkContextMenu = jest.fn<Promise<string | null>, []>(() => Promise.resolve(null));
+const checkCommand = jest.fn<Promise<{ reason: string; failure: string } | null>, []>(() => Promise.resolve(null));
 
 jest.mock("@core/checks", () => ({
 	...jest.requireActual<object>("@core/checks"),
 	checkContextMenu: () => checkContextMenu(),
+	checkCommand: () => checkCommand(),
+}));
+
+jest.mock("@lib/bot", () => ({
+	...jest.requireActual<object>("@lib/bot"),
+	recordCommandActivity: jest.fn(),
+	recordMenuActivity: jest.fn(),
 }));
 
 /** How the autocomplete branch reports a failure, which is the one place a routine refusal looked like a bug. */
@@ -131,6 +140,76 @@ describe("a right-click action", () => {
 		expect(run).not.toHaveBeenCalled();
 		expect(interaction.reply).toHaveBeenCalledWith(expect.objectContaining({ flags: 64 }));
 	});
+
+	it("is recorded for the audit trail with whether it worked", async () => {
+		const interaction = rightClick();
+
+		await interactionCreate.run(client(), interaction as unknown as Interaction);
+
+		expect(recordMenuActivity).toHaveBeenCalledWith(interaction, expect.objectContaining({ ok: true }));
+	});
+});
+
+/** Somebody trying a developer command is the entry the audit trail exists for. */
+describe("a refused slash command", () => {
+	const evalCommand = { name: "eval", description: "Runs code.", category: "owner", ownerOnly: true } as Command;
+
+	it("is recorded for the audit trail with why it was refused, and the refusal is sent", async () => {
+		checkCommand.mockResolvedValueOnce({ reason: "owner_only", failure: "Only the bot's owners can use this." });
+		const interaction = {
+			isAutocomplete: () => false,
+			isChatInputCommand: () => true,
+			commandName: "eval",
+			guildId: "400000000000000004",
+			channelId: "300000000000000003",
+			options: { getSubcommand: () => null },
+			reply: jest.fn(() => Promise.resolve()),
+		};
+		const client = {
+			commands: new Collection([["eval", evalCommand]]),
+			featuresOff: new Set(),
+			logger,
+		} as unknown as TestifyClient;
+
+		await interactionCreate.run(client, interaction as unknown as Interaction);
+
+		expect(interaction.reply).toHaveBeenCalledTimes(1);
+		expect(recordCommandActivity).toHaveBeenCalledWith(interaction, evalCommand, {
+			surface: "slash",
+			outcome: "refused",
+			reason: "owner_only",
+			channelId: "300000000000000003",
+		});
+	});
+});
+
+/** An interaction that expired while the checks ran refuses the answer, and the attempt must not go with it. */
+it("records a refused developer command even when the refusal cannot be sent", async () => {
+	const evalCommand = { name: "eval", description: "Runs code.", category: "owner", ownerOnly: true } as Command;
+	checkCommand.mockResolvedValueOnce({ reason: "owner_only", failure: "Only the bot's owners can use this." });
+	const expired = new DiscordAPIError({ message: "Unknown interaction", code: 10062 }, 10062, 404, "POST", "u", {});
+	const interaction = {
+		isAutocomplete: () => false,
+		isChatInputCommand: () => true,
+		commandName: "eval",
+		guildId: "400000000000000004",
+		channelId: "300000000000000003",
+		options: { getSubcommand: () => null },
+		reply: jest.fn(() => Promise.reject(expired)),
+	};
+	const client = {
+		commands: new Collection([["eval", evalCommand]]),
+		featuresOff: new Set(),
+		logger,
+	} as unknown as TestifyClient;
+
+	await interactionCreate.run(client, interaction as unknown as Interaction)?.catch(() => undefined);
+
+	expect(recordCommandActivity).toHaveBeenCalledWith(
+		interaction,
+		evalCommand,
+		expect.objectContaining({ outcome: "refused", reason: "owner_only" }),
+	);
 });
 
 /** An old message's button, or the menu Discord cached, can still reach a feature switched off since. */

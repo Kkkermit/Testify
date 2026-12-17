@@ -49,3 +49,13 @@ Rules that are easy to break and silent when broken:
 - **A session is stored as a digest of its cookie** (`storedSessionId`, SHA-256 in hex), and `findSession` takes the
   cookie and hashes it. The cookie was once the document's `_id`, so anybody holding a copy of the database could
   sign in as anybody, an owner included; every other session function takes the stored id a found session carries.
+- **A sign-in's callback clears only its own pending flow** (`clearOauthCookie`). Any site can send a browser to a
+  callback that fails, so clearing every auth cookie there signed people out on somebody else's say-so; a callback
+  that succeeds deletes the session the browser held before it, so a copy of the old cookie signs nobody in.
+- **A session names its person by their unique username, never the display name** (`fetchUser`). The name goes into
+  every audit record, case and ban message the dashboard writes, as the commands' `user.username` does, and a display
+  name is free text, so a manager could otherwise sign their changes with another manager's name.
+- **Discord turning the bot away is a 403, not a 500** (`asProblem`). `Missing Access` and `Missing Permissions`
+  from any route become `bot_missing_permission`, logged as a refusal, never with Discord's path or wording: the
+  server's roles are what is wrong, and a 500 told its managers the bot was broken. A route that can check first still
+  does (`requireBotPermission`), so nobody is told something happened halfway.

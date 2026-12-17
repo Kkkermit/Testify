@@ -114,6 +114,7 @@ const ASKS_MORE = new Set([
 	"POST /temp-voice/lobby",
 	"GET /warnings",
 	"POST /warnings",
+	"PUT /warnings/punishments",
 	"PATCH /warnings/:userId/:warnId",
 	"DELETE /warnings/:userId/:warnId",
 	"DELETE /warnings/:userId",

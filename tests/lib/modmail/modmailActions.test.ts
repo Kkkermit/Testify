@@ -245,6 +245,28 @@ describe("relaying", () => {
 	});
 });
 
+describe("a relayed attachment", () => {
+	/** discord.js reads a file it is handed by address whole into memory, and a member can attach ten of 500 MB. */
+	it("sends on a small file and only links a large one, so a direct message cannot exhaust the bot's memory", async () => {
+		const { client, thread } = world();
+		const small = { url: "https://cdn.discordapp.com/attachments/1/2/small.png", name: "small.png", size: 1_024 };
+		const large = { url: "https://cdn.discordapp.com/attachments/1/3/large.zip", name: "large.zip", size: 5e8 };
+		const dm = {
+			...message("Here is the proof."),
+			attachments: new Map([
+				["1", small],
+				["2", large],
+			]),
+		};
+
+		await relayFromMember(client, conversation(), dm as never);
+
+		const [[sent]] = thread.send.mock.calls as unknown as [[{ content: string; files?: { attachment: string }[] }]];
+		expect(sent.files?.map((file) => file.attachment)).toEqual([small.url]);
+		expect(sent.content).toContain(large.url);
+	});
+});
+
 describe("a relay that fails", () => {
 	/** A member whose message silently went nowhere would wait for a reply that cannot come. */
 	it("tells the member it was not passed on, and owes staff nothing", async () => {

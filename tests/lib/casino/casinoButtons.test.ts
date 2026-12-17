@@ -104,6 +104,12 @@ describe("the casino's game buttons", () => {
 		expect(playInstant).not.toHaveBeenCalled();
 	});
 
+	/** The stake leaves the wallet before the call is read, so a call no game has must be refused before any money moves. */
+	it("takes no stake for Play again on a call its game does not have", async () => {
+		await expect(run(pressed(), "again", ["coinflip", "edge", "250"])).rejects.toThrow(/no longer knows/);
+		expect(playInstant).not.toHaveBeenCalled();
+	});
+
 	/** Play again edits the message it sits on, rather than stacking a new game under the old one. */
 	it("replays an instant game for the same stake, on the same message", async () => {
 		const interaction = pressed();

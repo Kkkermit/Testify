@@ -182,14 +182,34 @@ export async function startConversation(
 	return { conversation: { ...claimed, threadId }, told };
 }
 
+/** Discord's smallest upload limit; discord.js reads a file it sends on whole into memory, so past this it is linked. */
+const RELAY_MAX_BYTES = 10 * 1024 * 1024;
+
+/** The files sent on, in order, while they fit `RELAY_MAX_BYTES` between them; the rest are only linked. */
+function splitBySize(attachments: readonly Attachment[]): { sent: Attachment[]; linked: Attachment[] } {
+	const sent: Attachment[] = [];
+	const linked: Attachment[] = [];
+	let total = 0;
+	for (const file of attachments) {
+		if (total + file.size <= RELAY_MAX_BYTES) {
+			sent.push(file);
+			total += file.size;
+		} else {
+			linked.push(file);
+		}
+	}
+	return { sent, linked };
+}
+
 /** A message, split to Discord's length, with what was attached sent on as files and as links if the files are refused. */
 async function relay(
 	target: { send(options: MessageCreateOptions): Promise<unknown> },
 	header: string,
 	message: Pick<Message, "content" | "attachments">,
 ): Promise<void> {
-	const attachments: Attachment[] = [...message.attachments.values()].slice(0, 10);
-	const chunks = messageChunks(message.content === "" ? header : `${header}\n${message.content}`);
+	const { sent: attachments, linked } = splitBySize([...message.attachments.values()].slice(0, 10));
+	const text = message.content === "" ? header : `${header}\n${message.content}`;
+	const chunks = messageChunks(linked.length === 0 ? text : `${text}\n${linked.map((file) => file.url).join("\n")}`);
 	const last = chunks.pop() ?? header;
 
 	for (const chunk of chunks) await target.send({ content: chunk, ...SILENT });

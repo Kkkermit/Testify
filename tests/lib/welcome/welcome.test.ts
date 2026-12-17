@@ -9,6 +9,7 @@ import {
 	type StoredWelcomeSettings,
 	WELCOME_LIMITS,
 } from "@lib/welcome/welcome.util";
+import { greetingFor } from "@lib/welcome/welcomeActions.util";
 import { welcomePanel } from "@lib/welcome/welcomePanel.util";
 import { buttonsOf, duplicateIds, idsOf, textOf } from "@tests/helpers/containers";
 
@@ -51,6 +52,27 @@ describe("fillTemplate", () => {
 	/** A typo should show up as itself rather than silently vanishing. */
 	it("leaves an unknown placeholder alone", () => {
 		expect(fillTemplate("Hi {usrname}", context)).toBe("Hi {usrname}");
+	});
+
+	/** A server's name is whatever its owner typed, placeholders included, and is not a template of its own. */
+	it("fills a name in as it is, never its placeholders too", () => {
+		expect(fillTemplate("Welcome to {server}, {user}", { ...context, serverName: "{count} {user} club" })).toBe(
+			"Welcome to {count} {user} club, <@7>",
+		);
+	});
+});
+
+describe("greetingFor", () => {
+	/** A template within its own limit, with a 100-character server name in each placeholder, outgrows one message. */
+	it("keeps the text to what one message holds", async () => {
+		const member = {
+			id: "100000000000000001",
+			user: { username: "sam" },
+			guild: { name: "n".repeat(100), memberCount: 3 },
+		} as never;
+		const greeting = await greetingFor(member, { message: "{server}".repeat(187), style: "text" }, null);
+
+		expect(greeting.content?.length).toBeLessThanOrEqual(2_000);
 	});
 });
 

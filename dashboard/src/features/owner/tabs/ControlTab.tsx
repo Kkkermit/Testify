@@ -1,12 +1,21 @@
-import { BOT_IDENTITY_LIMITS, MUSIC_SOURCE_CHOICES, type MusicSourceChoice, SHUTDOWN_PHRASE } from "@testify/shared";
+import {
+	ACTIVITY_LIMITS,
+	BOT_IDENTITY_LIMITS,
+	DIRECT_MESSAGE_LIMITS,
+	MUSIC_SOURCE_CHOICES,
+	type MusicSourceChoice,
+	SHUTDOWN_PHRASE,
+} from "@testify/shared";
 import { Pause, Play, Power } from "lucide-react";
 import { useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { ErrorState } from "@/app/ErrorState";
-import { Field, FIELD, Refusal, SavingIndicator, savingStateOf, Warning } from "@/components/form";
+import { Field, FIELD, Refusal, SavingIndicator, savingStateOf, Toggle, Warning } from "@/components/form";
 import { Badge, Button, Card, CARD_HEADING, SegmentedControl, Skeleton } from "@/components/primitives";
 import { useBot } from "@/features/auth/useBot";
+import { SWITCHES } from "@/features/owner/audit.utils";
 import { NO_FIGURE } from "@/features/owner/owner.utils";
+import { useActivitySettings, useSetActivitySettings } from "@/features/owner/useAudit";
 import {
 	useBotControl,
 	useBotIdentity,
@@ -70,6 +79,51 @@ function MusicSourcesCard(): React.JSX.Element {
 	);
 }
 
+/** Its own read, like the music sources, so a failure here leaves pause and shut down working. */
+function AuditSwitchesCard(): React.JSX.Element {
+	const { t } = useTranslation();
+	const settings = useActivitySettings();
+	const change = useSetActivitySettings();
+	const saved = settings.data;
+	// The switch being saved shows where it is going, not where it was.
+	const pending = change.isPending ? change.variables : undefined;
+
+	return (
+		<Card className="flex flex-col gap-4">
+			<div>
+				<h2 className={CARD_HEADING}>{t("owner.audit.switchesTitle")}</h2>
+				<p className="text-muted-foreground text-sm">
+					{t("owner.audit.switchesBody", { days: ACTIVITY_LIMITS.keepDays })}
+				</p>
+			</div>
+
+			{settings.isPending ? (
+				<Skeleton className="h-40 w-full" />
+			) : saved === undefined ? (
+				<ErrorState as="h2" error={settings.error} onRetry={() => void settings.refetch()} />
+			) : (
+				<div className="flex flex-col">
+					{SWITCHES.map((item) => (
+						<Toggle
+							key={item.key}
+							label={t(item.label)}
+							hint={t(item.hint, { days: DIRECT_MESSAGE_LIMITS.keepDays })}
+							checked={pending?.[item.key] ?? saved[item.key]}
+							disabled={change.isPending}
+							onChange={(next) => {
+								change.mutate({ [item.key]: next });
+							}}
+						/>
+					))}
+				</div>
+			)}
+
+			<p className="text-muted-foreground text-sm">{t("owner.audit.alwaysRecorded")}</p>
+			<Refusal error={change.error} fallback="common.didNotWork" />
+		</Card>
+	);
+}
+
 export function ControlTab(): React.JSX.Element {
 	const { t } = useTranslation();
 	const control = useBotControl();
@@ -96,7 +150,7 @@ export function ControlTab(): React.JSX.Element {
 		<div className="flex flex-col gap-4">
 			<Card className="flex flex-col gap-4">
 				<div className="flex flex-wrap items-start justify-between gap-3">
-					<div>
+					<div className="min-w-0">
 						<h2 className={CARD_HEADING}>{t("owner.runningState")}</h2>
 						<p className="text-muted-foreground text-sm">{paused ? t("owner.pausedBody") : t("owner.runningBody")}</p>
 					</div>
@@ -124,6 +178,7 @@ export function ControlTab(): React.JSX.Element {
 
 				<div className="flex flex-wrap items-center gap-3">
 					<Button
+						className="max-w-full wrap-anywhere"
 						disabled={gateway.isPending}
 						onClick={() => {
 							gateway.mutate({ action: paused ? "resume" : "pause" });
@@ -139,6 +194,8 @@ export function ControlTab(): React.JSX.Element {
 			</Card>
 
 			{musicOn === true && <MusicSourcesCard />}
+
+			<AuditSwitchesCard />
 
 			<Card className="flex flex-col gap-4">
 				<div>

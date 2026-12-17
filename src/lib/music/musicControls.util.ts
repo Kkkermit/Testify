@@ -1,4 +1,5 @@
 import { UserFacingError } from "@core/errors";
+import { escapeMarkdown } from "@lib/format/format.util";
 import { type LoopMode } from "@lib/music/music.types";
 import { requireVolumeControl } from "@lib/music/musicActions.util";
 import { currentTrack, shuffleUpcoming } from "@lib/music/musicQueue.util";
@@ -21,7 +22,7 @@ export function skipTrack(session: MusicSession): string {
 	if (track === null) throw new UserFacingError("Nothing is playing.");
 
 	session.skip();
-	return `Skipped **${track.title}**.`;
+	return `Skipped **${escapeMarkdown(track.title)}**.`;
 }
 
 export function stopPlayer(session: MusicSession): string {

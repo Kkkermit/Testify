@@ -17,6 +17,7 @@ import {
 import { button, row } from "@lib/discord/components.util";
 import { embed } from "@lib/discord/embeds.util";
 import { TICKET_ID } from "@lib/tickets/tickets.constants";
+import { ticketTranscript } from "@lib/tickets/transcript.util";
 
 /** A ticket from opening to closing: its channel, its permissions, its record and its transcript. */
 
@@ -180,9 +181,7 @@ async function fileTranscript(
 	const destination = await client.channels.fetch(setup.transcriptChannelId).catch(() => null);
 	if (destination?.isTextBased() !== true || !destination.isSendable()) return;
 
-	// Loaded on first use: the transcript renderer takes half a second to load, and only a closing ticket needs it.
-	const { createTranscript } = await import("discord-html-transcripts");
-	const transcript = await createTranscript(channel, { filename: `ticket-${ticket.ticketId}.html`, poweredBy: false });
+	const transcript = await ticketTranscript(channel, ticket.ticketId);
 
 	await destination.send({
 		embeds: [

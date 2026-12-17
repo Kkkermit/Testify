@@ -1,4 +1,4 @@
-import { Collection } from "discord.js";
+import { Collection, DiscordAPIError } from "discord.js";
 import { Hono } from "hono";
 import { answerLikeTheApp, withSession } from "../helpers/apiHarness";
 import { type ApiBindings } from "@api/context";
@@ -224,14 +224,30 @@ describe("the bot's own profile", () => {
 
 	it("passes a refusal from Discord back rather than swallowing it", async () => {
 		const client = clientFor();
+		const tooFast = "You are changing your username too fast.";
 		(client.user as unknown as { setUsername: jest.Mock }).setUsername = jest.fn(() =>
-			Promise.reject(new Error("You are changing your username too fast.")),
+			Promise.reject(new DiscordAPIError({ message: tooFast, code: 50035 }, 50035, 400, "PATCH", "u", {})),
 		);
 
 		const response = await send("/identity", { method: "PATCH", body: { username: "Nope" }, client });
 
 		expect(response.status).toBe(400);
 		expect(await response.text()).toContain("too fast");
+	});
+
+	/** Only Discord's refusal is meant for the page; a failure of our own carried a path and a host into it. */
+	it("keeps the words of any other failure out of the answer", async () => {
+		const client = clientFor();
+		(client.user as unknown as { setUsername: jest.Mock }).setUsername = jest.fn(() =>
+			Promise.reject(new Error("connect ECONNREFUSED 10.0.0.5:443 at /srv/testify/dist/index.js")),
+		);
+
+		const response = await send("/identity", { method: "PATCH", body: { username: "Nope" }, client });
+		const text = await response.text();
+
+		expect(response.status).toBe(500);
+		expect(text).not.toContain("ECONNREFUSED");
+		expect(text).not.toContain("/srv/testify");
 	});
 });
 

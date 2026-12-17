@@ -113,7 +113,7 @@ export function LandingPage(): React.JSX.Element {
 				</ul>
 			</section>
 
-			<section aria-label={t("landing.openSource")} className="grid gap-4 py-10 lg:grid-cols-2">
+			<section aria-label={t("landing.openSource")} className="grid grid-cols-1 gap-4 py-10 lg:grid-cols-2">
 				<Card className="flex flex-col gap-4">
 					<h2 className={SECTION_TITLE}>{t("landing.selfHost.title")}</h2>
 					<p className="text-muted-foreground text-sm">{t("landing.selfHost.body")}</p>

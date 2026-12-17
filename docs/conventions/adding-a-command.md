@@ -55,7 +55,9 @@ channel and each permission missing (`iNeedIn`). `missingToPost` is the one rule
 `canPostInChannel` and the panels' `pickedChannelId`: View Channel, then Send Messages, or Send Messages in Threads for
 a thread. A panel's channel picker asks the same of the person choosing (`memberMissingToPost`), because the bot then
 posts there for them: a manager could otherwise aim a greeting or a log into a staff channel they cannot write in,
-which the dashboard's `requireReach` already refuses.
+which the dashboard's `requireReach` already refuses. A command's `channel` option asks it too, in
+`textChannelOption`: `/say` and `/announce` had posted in a staff channel for a manager who could not; a channel the
+bot only acts on, such as `/sticky disable`'s, passes `"see"` and asks only that they can read it.
 
 **A reason that reaches Discord's audit log goes through `auditReason`** in `src/lib/moderation/`, which cuts it to
 Discord's 512 characters: past that Discord refuses the kick, ban, timeout or lock itself, and a moderator's name in

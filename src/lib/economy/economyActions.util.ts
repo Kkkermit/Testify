@@ -1,4 +1,5 @@
 import { ECONOMY, ECONOMY_COOLDOWNS } from "@config/constants";
+import { type EconomyAccount } from "@database/models/economy.schema";
 import {
 	adjustWallet,
 	claimDailySlot,
@@ -54,6 +55,32 @@ export async function claimDaily(guildId: string, userId: string, now = Date.now
 
 export function dailyReady(lastDaily: Date | null, now = Date.now()): boolean {
 	return lastDaily === null || now >= lastDaily.getTime() + ECONOMY_COOLDOWNS.daily;
+}
+
+type Closable = Pick<
+	EconomyAccount,
+	"createdAt" | "lastDaily" | "lastWorked" | "lastBegged" | "lastHeist" | "lastRobbed"
+>;
+
+/** A missing or unreadable date counts as long past, as an account from before the field was kept is. */
+function after(date: Date | null | undefined, waitMs: number): number {
+	const time = date === null || date === undefined ? Number.NaN : new Date(date).getTime();
+	return Number.isFinite(time) ? time + waitMs : 0;
+}
+
+/**
+ * When an account may be closed: a day after it opened, and once every cooldown has run, since a new account gets
+ * the starting wallet and forgets every cooldown, so opening and closing could otherwise print money without end.
+ */
+export function closableAt(account: Closable): number {
+	return Math.max(
+		after(account.createdAt, ECONOMY_COOLDOWNS.daily),
+		after(account.lastDaily, ECONOMY_COOLDOWNS.daily),
+		after(account.lastWorked, ECONOMY_COOLDOWNS.work),
+		after(account.lastBegged, ECONOMY_COOLDOWNS.beg),
+		after(account.lastHeist, ECONOMY_COOLDOWNS.heist),
+		after(account.lastRobbed, ECONOMY_COOLDOWNS.rob),
+	);
 }
 
 export const USE_OUTCOMES: Record<string, { verb: string; min: number; max: number }> = {

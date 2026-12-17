@@ -17,7 +17,10 @@ Two separate jobs. Keep them apart.
   [BAN] Failed to DM user. This can happen when their DM's are off, or the user is a bot.
   ```
 
-- **Never log a token, a connection string, or a full env dump.**
+- **Never log a token, a connection string, or a full env dump.** Redaction in `src/core/logRing.ts` is the net, not
+  the rule: every line, on the terminal as in the owner console, goes through `redact` and `scrubSecrets`, and the
+  error channel's post and the start-up failure box through `scrubSecrets`, so a secret inside an error's text is
+  replaced before anybody reads it.
 - **Do not put per-frame noise at `warn`.** A broken stream once emitted an error per frame, and matching it at
   `warn` buried the single line naming the cause under hundreds of duplicates. Warn on decisive failures; leave
   the rest at `debug`.
@@ -59,7 +62,8 @@ neither had ever delivered, and `feedback.test.ts` now pins the channel each one
 `buttons/dmLog.ts` swaps it for the sender's details and back — rebuilt from the stored message by the post's own id
 (`findDirectMessage`), so nothing rides in the custom ID — and sends **Reply** to the sender as the bot. The handler is
 not `ownerOnly`, whose last-argument rule would admit only the sender; it checks `client.isOwner` itself, since a
-reply speaks as the bot.
+reply speaks as the bot. The same messages are kept for the owner console's Audit trail tab for 90 days, with or
+without the channel; [owner-console.md](dashboard/owner-console.md) has the rules.
 `CHANNEL_SLASH_COMMAND_LOG` and `CHANNEL_PREFIX_COMMAND_LOG` log every command run, one per surface.
 `logCommandUse` queues an entry in memory and `flushCommandLog` posts each queue every five seconds, an embed per
 run, within Discord's limits of five messages a flush, ten embeds a message and 6,000 characters across them, and
@@ -80,7 +84,8 @@ always recorded: `reportOwnerAttempt` logs it at `warn` as `[OWNER_COMMAND]` wit
 `CHANNEL_EVAL_LOG`, falling back to `CHANNEL_ERROR_LOG`, at most once a minute per person and command with a count of
 the tries held back. `/eval` checks `client.isOwner` again inside `run`, so nothing that reaches it by another road can
 run code, and every run it does make is logged as `[EVAL]` and posted with its full code — attached as a file when it
-is too long for the embed — the redacted output and the time taken. An owner-only command is registered with
+is too long for the embed — the output, redacted by `scrubSecrets` with every value `secretValues` lists (a name
+pattern once missed all four Shardlens keys), and the time taken. An owner-only command is registered with
 `default_member_permissions` of `0`, so only a server's administrators see it in the slash menu at all, and they are
 refused like anybody else. None of this is a bypassable layer: `DISCORD_OWNER_IDS` is the only thing that opens it.
 

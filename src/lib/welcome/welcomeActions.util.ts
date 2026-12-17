@@ -1,7 +1,9 @@
 import { type AttachmentBuilder, type EmbedBuilder, type GuildMember } from "discord.js";
+import { LIMITS } from "@config/constants";
 import { type WelcomeSettings } from "@database/models/welcome.schema";
 import { renderWelcomeCard } from "@lib/canvas/welcomeCard.util";
 import { embed } from "@lib/discord/embeds.util";
+import { truncate } from "@lib/format/format.util";
 import { type WelcomeConfig } from "@lib/welcome/welcome.types";
 import { fillTemplate } from "@lib/welcome/welcome.util";
 
@@ -29,7 +31,8 @@ export async function greetingFor(
 	// Only the member being greeted is ever pinged, whatever the template says.
 	const allowedMentions = { users: [member.id] };
 
-	if (config.style === "text") return { content: message, allowedMentions };
+	// A name fills each placeholder, so a long template can grow past what one message holds.
+	if (config.style === "text") return { content: truncate(message, LIMITS.messageContent), allowedMentions };
 
 	if (config.style === "embed") {
 		return {
@@ -54,5 +57,5 @@ export async function greetingFor(
 		background: settings?.background?.data ?? null,
 	});
 
-	return { content: message, files: [card], allowedMentions };
+	return { content: truncate(message, LIMITS.messageContent), files: [card], allowedMentions };
 }

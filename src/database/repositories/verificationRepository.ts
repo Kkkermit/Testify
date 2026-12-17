@@ -48,9 +48,14 @@ export async function isVerified(guildId: string, userId: string): Promise<boole
 	return (await VerifyConfig.exists({ guildId, verifiedIds: userId })) !== null;
 }
 
+/** A new code moves `createdAt`, which the sweep counts from; timestamps make it immutable unless told otherwise. */
 export async function issueCode(guildId: string, userId: string): Promise<string> {
 	const code = generateCode();
-	await PendingVerify.findOneAndUpdate({ guildId, userId }, { $set: { code, createdAt: new Date() } }, UPSERT).exec();
+	await PendingVerify.findOneAndUpdate(
+		{ guildId, userId },
+		{ $set: { code, createdAt: new Date() } },
+		{ ...UPSERT, overwriteImmutable: true },
+	).exec();
 	return code;
 }
 

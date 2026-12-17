@@ -126,8 +126,11 @@ guilds.route("/:guildId/access", access);
 guilds.get("/:guildId/overview", async (context) => {
 	const guild = guildOf(context);
 	const areas = areasOf(context);
+	const off = context.get("client").featuresOff;
 	const [features, recent] =
-		areas === null ? await Promise.all([featuresOf(guild), recentAudits(guild.id, 8, audienceOf(context))]) : [[], []];
+		areas === null
+			? await Promise.all([featuresOf(guild, off), recentAudits(guild.id, 8, audienceOf(context))])
+			: [[], []];
 	// Every screen loads the overview first, so this is when somebody given access was last here.
 	if (areas !== null) await markAccessSeen(guild.id, context.get("session")?.userId ?? "");
 
@@ -149,12 +152,14 @@ guilds.get("/:guildId/overview", async (context) => {
 });
 
 guilds.get("/:guildId/inbox", async (context) => {
-	const body: GuildInbox = await readInbox(context.get("client"), guildOf(context));
+	const client = context.get("client");
+	const body: GuildInbox = await readInbox(client, guildOf(context), client.featuresOff);
 	return context.json(body);
 });
 
 guilds.get("/:guildId/week", async (context) => {
-	const body: GuildWeek = await readWeek(context.get("client"), guildOf(context));
+	const client = context.get("client");
+	const body: GuildWeek = await readWeek(client, guildOf(context), new Date(), client.featuresOff);
 	return context.json(body);
 });
 
@@ -164,7 +169,7 @@ guilds.get("/:guildId/role-uses", async (context) => {
 });
 
 guilds.get("/:guildId/places", async (context) => {
-	const body: GuildPlaces = { features: await placesOf(guildOf(context)) };
+	const body: GuildPlaces = { features: await placesOf(guildOf(context), context.get("client").featuresOff) };
 	return context.json(body);
 });
 

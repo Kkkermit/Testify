@@ -68,7 +68,7 @@ export default defineCommand({
 			],
 			async run(interaction) {
 				const guild = inGuild(interaction);
-				const channel = textChannelOption(interaction, "channel");
+				const channel = textChannelOption(interaction, "channel", "see");
 				if (!channel) throw new UserFacingError("I could not find that channel.");
 
 				const removed = await removeSticky(guild.id, channel.id);

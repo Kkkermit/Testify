@@ -9,6 +9,19 @@ const id = z.string().regex(/^\d{17,20}$/, "should be a Discord ID (17-20 digits
 /** `true`/`false` as written in a .env file. `z.coerce.boolean()` reads "false" as true. */
 const flag = z.enum(["true", "false"]).transform((value) => value === "true");
 
+/**
+ * Written into every page's canonical link, the sitemap, Discord's buttons and the OAuth redirect, so it is a web
+ * address with nothing in it a reader should not see: no login, query or fragment, and no character it would escape.
+ */
+const siteAddress = z
+	.url()
+	.regex(/^[^\s"'<>\\`]+$/, "should be a plain web address")
+	.refine((value) => {
+		const url = new URL(value);
+		const web = url.protocol === "https:" || url.protocol === "http:";
+		return web && url.username === "" && url.password === "" && url.search === "" && url.hash === "";
+	}, "should be an http:// or https:// address with no user name, password, query or #");
+
 const fields = z.object({
 	// Required.
 	DISCORD_TOKEN: z.string().min(1, "is required — copy it from the Developer Portal"),
@@ -65,7 +78,7 @@ const fields = z.object({
 	// Dashboard. Off by default, so a bot-only install needs none of these. The website shares its port and address.
 	DASHBOARD_ENABLED: flag.default(false),
 	DISCORD_CLIENT_SECRET: z.string().min(1).optional(),
-	DASHBOARD_BASE_URL: z.url().optional(),
+	DASHBOARD_BASE_URL: siteAddress.optional(),
 	DASHBOARD_SESSION_SECRET: z.string().min(32, "needs at least 32 characters").optional(),
 	DASHBOARD_PORT: z.coerce.number().int().min(1).max(65_535).default(3_000),
 	DASHBOARD_BIND: z.string().min(1).default("127.0.0.1"),
@@ -114,6 +127,37 @@ const schema = fields.superRefine((env, ctx) => {
 });
 
 export type Env = z.infer<typeof schema>;
+
+/** Shorter than this and a value would be found inside ordinary text, so it is not treated as a secret. */
+const MIN_SECRET_LENGTH = 8;
+
+function credentialsIn(uri: string): string[] {
+	try {
+		const { username, password } = new URL(uri);
+		return [decodeURIComponent(username), decodeURIComponent(password)];
+	} catch {
+		return [];
+	}
+}
+
+/** Every configured value that must never be shown, the database's login on its own included. */
+export function secretValues(env: Env): string[] {
+	const values = [
+		env.DISCORD_TOKEN,
+		env.DISCORD_CLIENT_SECRET,
+		env.DASHBOARD_SESSION_SECRET,
+		env.MONGODB_URI,
+		env.SUPPORT_AI_API_KEY,
+		env.SITE_GITHUB_TOKEN,
+		env.SHARDLENS_INGEST_KEY,
+		env.SHARDLENS_READ_KEY,
+		env.SHARDLENS_ACTIVITY_KEY,
+		env.SHARDLENS_AUDIT_KEY,
+		...credentialsIn(env.MONGODB_URI),
+	];
+
+	return values.filter((value): value is string => value !== undefined && value.length >= MIN_SECRET_LENGTH);
+}
 
 /** `KEY=` is an empty string, so a blank value has to mean not set. */
 function withoutBlanks(source: NodeJS.ProcessEnv): Record<string, string> {

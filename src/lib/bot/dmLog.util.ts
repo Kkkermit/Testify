@@ -1,5 +1,6 @@
-import { type BaseMessageOptions, ButtonStyle } from "discord.js";
+import { type BaseMessageOptions, ButtonStyle, DiscordAPIError, RESTJSONErrorCodes } from "discord.js";
 import { customId } from "@core/button";
+import { type TestifyClient } from "@core/client";
 import { logAuthor, type LoggedUser, loggedUserText } from "@lib/bot/logFields.util";
 import { button, row } from "@lib/discord/components.util";
 import { embed } from "@lib/discord/embeds.util";
@@ -81,4 +82,21 @@ export function dmLogMessage(author: LoggedUser, dm: LoggedDirectMessage): BaseM
 		components: dmLogRow(author.id, "message"),
 		allowedMentions: { parse: [] },
 	};
+}
+
+/** Sends as the bot, mentioning nobody; false when the person does not accept direct messages from it, or is gone. */
+export async function replyToDirectMessage(client: TestifyClient, userId: string, text: string): Promise<boolean> {
+	const user = await client.users.fetch(userId).catch((error: unknown) => {
+		if (error instanceof DiscordAPIError && error.code === RESTJSONErrorCodes.UnknownUser) return null;
+		throw error;
+	});
+	if (user === null) return false;
+	try {
+		await user.send({ content: text, allowedMentions: { parse: [] } });
+		return true;
+	} catch (error) {
+		if (error instanceof DiscordAPIError && error.code === RESTJSONErrorCodes.CannotSendMessagesToThisUser)
+			return false;
+		throw error;
+	}
 }

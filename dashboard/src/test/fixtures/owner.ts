@@ -1,8 +1,12 @@
 import {
+	type ActivityPage,
+	type ActivitySettings,
+	type ActivitySummary,
 	type BlacklistRow,
 	type BotControlState,
 	type CommandCatalogue,
 	type CommandRunResult,
+	type DirectMessagePage,
 	type GuildUsageReport,
 	type LogFeed,
 	type LogRuns,
@@ -301,4 +305,91 @@ export const shardlensStatus: ShardlensStatus = {
 	dropped: 0,
 	failedSends: 2,
 	lastProblem: { name: "network", at: "2026-07-31T12:05:00.000Z" },
+};
+
+export const activityPage: ActivityPage = {
+	entries: [
+		{
+			id: "66a1f0c0e4b0a1b2c3d4e5f1",
+			at: "2026-07-31T12:04:00.000Z",
+			kind: "command",
+			developer: true,
+			outcome: "ok",
+			reason: null,
+			actor: { id: "100000000000000001", tag: "jordan" },
+			guild: { id: aGuild.id, name: aGuild.name },
+			channelId: "300000000000000001",
+			surface: "slash",
+			name: "eval",
+			options: [{ name: "code", value: "client.guilds.cache.size" }],
+			summary: null,
+			durationMs: 84,
+		},
+		{
+			id: "66a1f0c0e4b0a1b2c3d4e5f2",
+			at: "2026-07-31T12:03:00.000Z",
+			kind: "command",
+			developer: true,
+			outcome: "refused",
+			reason: "owner_only",
+			actor: { id: "100000000000000007", tag: "mallory" },
+			guild: null,
+			channelId: null,
+			surface: "prefix",
+			name: "eval",
+			options: [],
+			summary: null,
+			durationMs: null,
+		},
+		{
+			id: "66a1f0c0e4b0a1b2c3d4e5f3",
+			at: "2026-07-31T12:02:00.000Z",
+			kind: "dashboard",
+			developer: false,
+			outcome: "ok",
+			reason: null,
+			actor: { id: "100000000000000002", tag: "sam" },
+			guild: { id: aGuild.id, name: aGuild.name },
+			channelId: null,
+			surface: "dashboard",
+			name: "welcome.update",
+			options: [],
+			summary: "Changed the welcome message",
+			durationMs: null,
+		},
+	],
+	next: null,
+	keepDays: 30,
+};
+
+export const activitySummary: ActivitySummary = {
+	since: "2026-07-30T12:05:00.000Z",
+	total: 128,
+	byKind: { command: 90, component: 30, dashboard: 6, console: 2 },
+	failed: 3,
+	refused: 4,
+	developer: 5,
+	directMessages: 7,
+};
+
+export const activitySettings: ActivitySettings = {
+	commands: true,
+	components: true,
+	dashboard: true,
+	directMessages: true,
+};
+
+export const directMessagePage: DirectMessagePage = {
+	messages: [
+		{
+			id: "66a1f0c0e4b0a1b2c3d4e6a1",
+			at: "2026-07-31T11:58:00.000Z",
+			author: { id: "100000000000000003", tag: "riley", avatarUrl: null },
+			content: "Hi, the music stopped in my server. Can you look?",
+			attachmentUrls: ["https://cdn.discordapp.com/attachments/1/2/log.txt"],
+		},
+	],
+	next: null,
+	keepDays: 90,
+	recording: true,
 };

@@ -1,22 +1,14 @@
 import { inspect } from "node:util";
 import { runInNewContext } from "node:vm";
+import { secretValues } from "@config/env";
 import { theme } from "@config/theme";
 import { OWNER_ONLY_REFUSAL } from "@core/checks";
 import { defineCommand } from "@core/command";
 import { toError, UserFacingError } from "@core/errors";
+import { scrubSecrets } from "@core/logRing";
 import { reportEval, reportOwnerAttempt } from "@lib/bot";
 import { embed, reply } from "@lib/discord";
 import { truncate } from "@lib/format";
-
-const SECRET_PATTERN = /(token|secret|password|mongodb(_|-)?uri|api(_|-)?key)/i;
-
-function redact(output: string, secrets: string[]): string {
-	let cleaned = output;
-	for (const secret of secrets) {
-		if (secret.length >= 8) cleaned = cleaned.replaceAll(secret, "[redacted]");
-	}
-	return cleaned;
-}
 
 const evalCommand = defineCommand({
 	name: "eval",
@@ -59,10 +51,7 @@ const evalCommand = defineCommand({
 
 		const elapsedMs = Number(process.hrtime.bigint() - startedAt) / 1_000_000;
 
-		const secrets = Object.entries(client.env)
-			.filter(([key]) => SECRET_PATTERN.test(key))
-			.map(([, value]) => String(value));
-		const shown = redact(output, secrets);
+		const shown = scrubSecrets(output, secretValues(client.env));
 
 		await reportEval(client, interaction, { code, output: shown, failed, elapsedMs });
 

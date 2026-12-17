@@ -45,7 +45,7 @@ export function DrawHistory({
 									})}
 								</p>
 							</div>
-							<p className="text-muted-foreground text-sm">
+							<p className="text-muted-foreground min-w-0 text-sm wrap-anywhere">
 								{draw.winners.length === 0
 									? t("lottery.rolledOver")
 									: draw.winners

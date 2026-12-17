@@ -101,6 +101,11 @@ export function outcomeFor(
 	}
 }
 
+/** Whether a game has this call, asked before a stake is taken for it. */
+export function isInstantCall(game: InstantGame, call: string): boolean {
+	return outcomeFor(game, call, 0, () => 0) !== null;
+}
+
 export function isInstantGame(game: string): game is InstantGame {
 	return game === "slots" || game === "coinflip" || game === "dice";
 }

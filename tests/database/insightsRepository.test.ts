@@ -1,5 +1,13 @@
+import { mongo } from "mongoose";
 import { describeWithMongo } from "../helpers/mongo";
-import { readInsightRows, recentMoves, recordMove, saveActivity } from "@database/repositories/insightsRepository";
+import { ChannelDays, MemberDays, ServerDays } from "@database/models/insights.schema";
+import {
+	readInsightRows,
+	recentMoves,
+	recordMove,
+	saveActivity,
+	UnsavedActivity,
+} from "@database/repositories/insightsRepository";
 
 const GUILD = "111111111111111111";
 const NOW = new Date("2026-09-27T20:00:00.000Z");
@@ -37,5 +45,47 @@ describeWithMongo("insightsRepository", () => {
 
 	it("never reads another server's counts", async () => {
 		expect((await readInsightRows("999999999999999999", "2026-09-21")).days).toEqual([]);
+	});
+});
+
+/** Every row is an `$inc`, so a row written once and sent again counts twice: only what failed may be retried. */
+describe("saving activity counts when part of it fails", () => {
+	const batch = {
+		servers: [{ guildId: GUILD, day: "2026-09-27", messages: 3, hours: { "20": 3 } }],
+		channels: [{ guildId: GUILD, day: "2026-09-27", channelId: "c1", messages: 3 }],
+		members: [
+			{ guildId: GUILD, day: "2026-09-27", userId: "u1", messages: 3 },
+			{ guildId: GUILD, day: "2026-09-27", userId: "u2", messages: 1 },
+		],
+	};
+
+	afterEach(() => jest.restoreAllMocks());
+
+	async function unsavedWhen(members: Promise<never>): Promise<UnsavedActivity> {
+		jest.spyOn(ServerDays, "bulkWrite").mockResolvedValue({} as never);
+		jest.spyOn(ChannelDays, "bulkWrite").mockResolvedValue({} as never);
+		jest.spyOn(MemberDays, "bulkWrite").mockReturnValue(members);
+		const error: unknown = await saveActivity(batch, NOW).then(
+			() => null,
+			(reason: unknown) => reason,
+		);
+		if (!(error instanceof UnsavedActivity)) throw new Error("the failure did not say what was left unsaved");
+		return error;
+	}
+
+	it("hands back only the collection that failed, not the two already written", async () => {
+		const { unsaved } = await unsavedWhen(Promise.reject(new Error("members down")));
+
+		expect(unsaved).toEqual({ servers: [], channels: [], members: batch.members });
+	});
+
+	it("hands back only the rows the database refused in a batch it took in part", async () => {
+		const refused = new mongo.MongoBulkWriteError(
+			{ message: "refused", code: 121, writeErrors: [{ code: 121, index: 1 } as never] },
+			{} as never,
+		);
+		const { unsaved } = await unsavedWhen(Promise.reject(refused));
+
+		expect(unsaved.members).toEqual([batch.members[1]]);
 	});
 });

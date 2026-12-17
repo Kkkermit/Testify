@@ -12,19 +12,23 @@ import {
 	mockCollection,
 } from "@tests/helpers/mocks";
 
+/** `granted` is what the bot holds there; the person announcing can always post there themselves. */
 function announcing(granted: bigint[]): { channel: TextChannel; run: () => Promise<void> } {
 	const guild = createMockGuild();
+	const member = createMockMember({ guild });
 	const channel = createMockChannel({
 		guild,
 		isThread: jest.fn(() => false),
-		permissionsFor: jest.fn(() => new PermissionsBitField(granted)),
+		permissionsFor: jest.fn((who: unknown) =>
+			who === member ? new PermissionsBitField(PermissionsBitField.All) : new PermissionsBitField(granted),
+		),
 		toString: () => `<#${CHANNEL_ID}>`,
 	} as never);
 	const interaction = createMockInteraction({
 		options: { channel, title: "Maintenance", description: "Back at six." },
 		overrides: {
 			guild: { ...guild, channels: { cache: mockCollection([[CHANNEL_ID, channel]]) } },
-			member: createMockMember({ guild }),
+			member,
 		} as never,
 	});
 

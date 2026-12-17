@@ -1,7 +1,9 @@
+import { SECOND_MS } from "@config/constants";
 import { type TestifyClient } from "@core/client";
 import { toError } from "@core/errors";
 import { ErrorThrottle, reportSurvivable } from "@core/resilience";
 import { disconnectDatabase } from "@database/connection";
+import { activityRecorder } from "@lib/bot/activityLog.util";
 import { printReloading } from "@lib/bot/banner.util";
 import { flushCommandLog } from "@lib/bot/commandLog.util";
 import { closeLiveFeed } from "@lib/bot/liveFeed.util";
@@ -11,6 +13,22 @@ import { flushActivity } from "@lib/info/insights.util";
 import { destroyAllSessions } from "@lib/music/musicSession.util";
 
 let stopping = false;
+
+/** Docker kills a container ten seconds after asking it to stop, so one step that hangs must not hold back the rest. */
+export const SHUTDOWN_STEP_MS = 3 * SECOND_MS;
+
+async function withinTime(run: () => unknown, ms: number): Promise<void> {
+	let timer: NodeJS.Timeout | undefined;
+	const late = new Promise<never>((_, reject) => {
+		timer = setTimeout(() => reject(new Error(`It did not finish within ${String(ms)}ms.`)), ms);
+	});
+
+	try {
+		await Promise.race([Promise.resolve().then(run), late]);
+	} finally {
+		clearTimeout(timer);
+	}
+}
 
 /** True from the first signal on, so start-up stops instead of reporting what shutting down undid. */
 export function isShuttingDown(): boolean {
@@ -24,7 +42,7 @@ export async function shutdown(client: TestifyClient, reason: string, code = 0):
 
 	client.logger.info({ reason }, "[SHUTDOWN] Shutting down.");
 
-	// In this order, and each on its own, so one that fails cannot leave the database open or a log unflushed.
+	// In this order, and each on its own, so one that fails or hangs cannot leave the database open or a log unflushed.
 	const steps: [step: string, run: () => unknown][] = [
 		["timers", () => client.timers.stopAll()],
 		["eventLoop", stopEventLoopMonitor],
@@ -34,6 +52,7 @@ export async function shutdown(client: TestifyClient, reason: string, code = 0):
 		// Counted messages live in memory until a flush, so the last minute's are written before the database goes.
 		["insights", () => flushActivity(client.logger)],
 		["commandLog", () => flushCommandLog(client)],
+		["activityLog", () => activityRecorder.close(client.logger)],
 		// Before the archive closes, so anything it says on the way out is kept, and before the client it listens to goes.
 		["shardlens", () => client.shardlens?.shutdown()],
 		["logArchive", () => logArchive.close(client.logger)],
@@ -46,7 +65,7 @@ export async function shutdown(client: TestifyClient, reason: string, code = 0):
 	let failed = false;
 	for (const [step, run] of steps) {
 		try {
-			await run();
+			await withinTime(run, SHUTDOWN_STEP_MS);
 		} catch (error) {
 			failed = true;
 			client.logger.error({ err: toError(error), step }, "[SHUTDOWN_ERROR] Something went wrong while shutting down.");

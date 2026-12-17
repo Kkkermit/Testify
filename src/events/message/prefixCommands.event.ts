@@ -7,7 +7,7 @@ import { readerLanguage, say } from "@core/language";
 import { defineMessageHandler } from "@core/message";
 import { parseMessage, PrefixInteraction } from "@core/prefix";
 import { getPrefixConfig } from "@database/repositories/prefixRepository";
-import { logCommandUse, recordCommandTime, recordPrefixRun, recordRefusal } from "@lib/bot";
+import { logCommandUse, recordCommandActivity, recordCommandTime, recordPrefixRun, recordRefusal } from "@lib/bot";
 import { refusalEmbed, replyTemporarily } from "@lib/discord";
 import { mentionNoticesAfterCommand, NOTICE_COMMAND, noticeHint } from "@lib/notices";
 import { commandIsOff } from "@testify/shared";
@@ -55,6 +55,13 @@ export default defineMessageHandler({
 		const refusal = await checkCommand(interaction, command, client);
 		if (refusal !== null) {
 			recordRefusal(client, command.name, refusal.reason, "prefix", message.guildId);
+			// Before the answer, which a channel the bot cannot write in refuses, so the attempt is kept whatever Discord says.
+			recordCommandActivity(interaction, command, {
+				surface: "prefix",
+				outcome: "refused",
+				reason: refusal.reason,
+				channelId: message.guild === null ? null : message.channelId,
+			});
 			// A message cannot be private, so the refusal clears itself rather than staying in the channel.
 			await replyTemporarily(client, message, refusalEmbed(refusal.failure));
 			return true;
@@ -71,6 +78,12 @@ export default defineMessageHandler({
 			channelId: message.guild === null ? null : message.channelId,
 			prefix,
 			typed: `${parsed.prefix ?? `@${client.user?.username ?? "mention"} `}${parsed.name}`,
+		});
+		recordCommandActivity(interaction, command, {
+			surface: "prefix",
+			outcome: ok ? "ok" : "failed",
+			durationMs,
+			channelId: message.guild === null ? null : message.channelId,
 		});
 		recordPrefixRun(client, message, {
 			command: command.name,

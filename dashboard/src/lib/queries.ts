@@ -122,6 +122,13 @@ export const keys = {
 		blacklist: () => ["owner", "blacklist"] as const,
 		runner: () => ["owner", "runner"] as const,
 		notices: () => ["owner", "notices"] as const,
+		/** Held in memory only, like the runs: a person or server narrowed to never reaches an address. */
+		activityAll: () => ["owner", "activity"] as const,
+		activity: (filters: string, before: string) => ["owner", "activity", filters, before] as const,
+		activitySummary: () => ["owner", "activity-summary"] as const,
+		directMessagesAll: () => ["owner", "direct-messages"] as const,
+		directMessages: (user: string, before: string) => ["owner", "direct-messages", user, before] as const,
+		activitySettings: () => ["owner", "activity-settings"] as const,
 	},
 };
 

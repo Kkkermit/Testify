@@ -62,6 +62,11 @@ Gotchas found the hard way:
   text pings whoever it mentions, and a prefix run posts the panel where everybody can see it, so a reply reading
   `@everyone` would ping them all — and so would the music panel's requester, the levelling panel's reward roles, a
   role menu, an idea or a reminder.
+- **A name, or text another server or service wrote, is shown through `escapeMarkdown`** from `@lib/format`, in a
+  panel and in an embed alike: a server, a nickname, a track or a Minecraft server's message of the day named
+  `[Verify](https://…)` would otherwise draw a link under the bot's name. It escapes every bracket, because discord.js's
+  own link escape marked only the first of two links on a line. Words a member wrote to be read as Markdown, such as
+  an idea or a reason, stay Markdown.
 - **A message pings a role or everyone only when it says so.** `TestifyClient` sets `allowedMentions` to
   `{ parse: ["users"] }`, so a send that names no mentions of its own pings the people it names and nothing else; a
   giveaway's prize once pinged `@everyone` through its win message, which Manage Server alone could not otherwise do.

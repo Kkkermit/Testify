@@ -3,6 +3,7 @@ import { type Context } from "hono";
 import { createMiddleware } from "hono/factory";
 import { type ApiBindings, readerOf } from "@api/context";
 import { badRequest, forbidden, notInGuild } from "@api/errors";
+import { botName } from "@core/brand";
 import { humanisePermission } from "@lib/format";
 import { grantProblem } from "@lib/roles";
 
@@ -26,6 +27,24 @@ export function demandPermission(context: Context<ApiBindings>, ...flags: bigint
 export function requirePermission(...flags: bigint[]): ReturnType<typeof createMiddleware<ApiBindings>> {
 	return createMiddleware<ApiBindings>(async (context, next) => {
 		demandPermission(context, ...flags);
+		await next();
+	});
+}
+
+/**
+ * The permission the matching command declares for the bot itself, asked before the route acts; without it Discord
+ * refuses the call halfway through, after the person on the other end may already have been told.
+ */
+export function requireBotPermission(...flags: bigint[]): ReturnType<typeof createMiddleware<ApiBindings>> {
+	return createMiddleware<ApiBindings>(async (context, next) => {
+		const me = context.get("guild")?.members.me ?? null;
+		if (me?.permissions.has(flags) !== true) {
+			const names = new PermissionsBitField(flags).toArray().map(humanisePermission).join(" and ");
+			throw forbidden(
+				"bot_missing_permission",
+				`${botName()} needs the ${names} permission in this server to do that.`,
+			);
+		}
 		await next();
 	});
 }

@@ -12,8 +12,11 @@ Everything behind it assumes it ran, so six things in it are load-bearing:
    A 403 for a guild the caller cannot manage carries a code and nothing else — no name, no icon.
 4. **Owners skip the member fetch.** They may not be in the guild at all, and `requireOwner` answers **404**
    rather than 403, so a manager never learns the owner console is there.
-5. **`.catch(() => null)` on the fetch.** An unknown member throws, and an unhandled throw would be a 500 that
-   looks like a bug rather than a 403 that looks like a denial.
+5. **`memberOrNull` does the fetch.** An unknown member throws, and an unhandled throw would be a 500 that looks
+   like a bug rather than a 403 that looks like a denial. A member comes from the cache and costs nothing, but somebody
+   who is not one costs a request to Discord every time, so Discord's `Unknown Member` is remembered for `ABSENT_MS`
+   (`absentMembers`, never an outage): a signed-in stranger reloading a server's pages cannot queue requests in front
+   of the bot's own for that server.
 6. **Somebody without Manage Server gets in only by being given screens.** `findAccess` is read on every request, so
    access taken away is gone on the next click, and `accessOpens` in `src/api/middleware/access.ts` admits them only to
    their screens' routes and the reads every screen shares; anything else answers `not_granted`. It is an allowlist,

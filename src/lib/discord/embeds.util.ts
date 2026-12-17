@@ -24,14 +24,14 @@ interface EmbedOptions {
 export function embed(options: EmbedOptions): EmbedBuilder {
 	const builder = new EmbedBuilder().setColor(pickColour(options));
 
-	if (options.title !== undefined) builder.setTitle(truncate(options.title, LIMITS.embedTitle));
-	if (options.description !== undefined) builder.setDescription(truncate(options.description, LIMITS.embedDescription));
+	if (written(options.title)) builder.setTitle(truncate(options.title, LIMITS.embedTitle));
+	if (written(options.description)) builder.setDescription(truncate(options.description, LIMITS.embedDescription));
 	if (options.url !== undefined) builder.setURL(options.url);
 	if (options.fields !== undefined) builder.addFields(...options.fields.map(clampField));
 	if (options.thumbnail !== undefined) builder.setThumbnail(options.thumbnail);
 	if (options.image !== undefined) builder.setImage(options.image);
 
-	if (options.author) {
+	if (options.author && written(options.author.name)) {
 		builder.setAuthor({
 			name: truncate(options.author.name, LIMITS.embedTitle),
 			...(options.author.iconURL !== undefined ? { iconURL: options.author.iconURL } : {}),
@@ -51,6 +51,11 @@ export function embed(options: EmbedOptions): EmbedBuilder {
 	if (options.timestamp !== false) builder.setTimestamp();
 
 	return builder;
+}
+
+/** discord.js throws on an empty title, description or author, and a name or a remote server's text can be empty. */
+function written(text: string | undefined): text is string {
+	return text !== undefined && text.trim() !== "";
 }
 
 function pickColour(options: EmbedOptions): ColorResolvable {

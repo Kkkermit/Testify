@@ -4,6 +4,7 @@ import { type CommandInput } from "@core/command";
 import { UserFacingError, toError } from "@core/errors";
 import { LENS_EVENTS, recordEvent, recordMusicProblem } from "@lib/bot/shardlens.util";
 import { reply } from "@lib/discord/reply.util";
+import { escapeMarkdown } from "@lib/format/format.util";
 import { type MusicBinaries, type ProblemKind, type Query, type Track } from "@lib/music/music.types";
 import { findBinaries } from "@lib/music/musicBinaries.util";
 import { aboutTheTrack } from "@lib/music/musicProblem.util";
@@ -157,7 +158,7 @@ export async function queueRequest(request: TrackRequest): Promise<{ session: Mu
 
 	if (added.start !== null) await session.play(added.start);
 
-	const title = tracks[0]?.title ?? "a track";
+	const title = tracks[0] === undefined ? "a track" : escapeMarkdown(tracks[0].title);
 	const note =
 		tracks.length > 1
 			? `Added **${String(tracks.length)}** tracks.`

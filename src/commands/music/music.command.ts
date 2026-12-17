@@ -2,6 +2,7 @@ import { PermissionFlagsBits } from "discord.js";
 import { asMember, type CommandInput, defineCommand, inGuild } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import { reply, successEmbed } from "@lib/discord";
+import { escapeMarkdown } from "@lib/format";
 import {
 	applyMusicSettings,
 	clearUpcoming,
@@ -173,7 +174,7 @@ export default recordsSettings(
 					if (track === undefined) throw new UserFacingError("There is no track at that position.");
 
 					session.queue = removeAt(session.queue, at);
-					await showPanel(interaction, session, `Removed **${track.title}**.`);
+					await showPanel(interaction, session, `Removed **${escapeMarkdown(track.title)}**.`);
 				},
 			},
 			{
