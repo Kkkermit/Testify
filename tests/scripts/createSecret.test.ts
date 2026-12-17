@@ -1,4 +1,7 @@
-import { generateSecret, withSecret } from "../../scripts/createSecret";
+import { chmodSync, mkdtempSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { generateSecret, withSecret, writeSecretInto } from "../../scripts/createSecret";
 
 describe("generateSecret", () => {
 	/** `env.ts` refuses anything under 32 characters, so a generator that fell short would fail at startup. */
@@ -54,5 +57,27 @@ describe("withSecret", () => {
 		const before = "DASHBOARD_SESSION_TTL_DAYS=7\n";
 
 		expect(withSecret(before, "new")).toBe("DASHBOARD_SESSION_TTL_DAYS=7\nDASHBOARD_SESSION_SECRET=new\n");
+	});
+});
+
+describe("writeSecretInto", () => {
+	/** `cp .env.example .env` makes a file everybody on the machine can read, and this puts the session key in it. */
+	it("leaves the file readable by its owner alone, and says when it replaced a secret", () => {
+		const path = join(mkdtempSync(join(tmpdir(), "testify-secret-")), ".env");
+		writeFileSync(path, "DISCORD_TOKEN=abc\nDASHBOARD_SESSION_SECRET=old\n", { mode: 0o644 });
+		chmodSync(path, 0o644);
+
+		expect(writeSecretInto(path, "new")).toBe(true);
+		expect(readFileSync(path, "utf8")).toBe("DISCORD_TOKEN=abc\nDASHBOARD_SESSION_SECRET=new\n");
+		// Windows keeps no such mode, so there is nothing more to check there.
+		if (process.platform !== "win32") expect(statSync(path).mode & 0o777).toBe(0o600);
+		expect(writeSecretInto(path, "newer")).toBe(true);
+	});
+
+	it("says when there was no secret to replace", () => {
+		const path = join(mkdtempSync(join(tmpdir(), "testify-secret-")), ".env");
+		writeFileSync(path, "DISCORD_TOKEN=abc\n");
+
+		expect(writeSecretInto(path, "new")).toBe(false);
 	});
 });

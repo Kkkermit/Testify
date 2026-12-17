@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { writeSecretFile } from "./setupQuestions";
 import { painter, stepLine } from "@core/terminal";
 
 const paint = painter();
@@ -21,6 +22,13 @@ export function withSecret(contents: string, secret: string): string {
 
 	const separator = contents === "" || contents.endsWith("\n") ? "" : "\n";
 	return `${contents}${separator}${line}\n`;
+}
+
+/** Puts a secret in an existing file, leaving it readable by its owner alone, and says whether one was replaced. */
+export function writeSecretInto(target: string, secret: string): boolean {
+	const before = readFileSync(target, "utf8");
+	writeSecretFile(target, withSecret(before, secret));
+	return new RegExp(`^${KEY}=.+$`, "m").test(before);
 }
 
 function main(): void {
@@ -45,11 +53,10 @@ function main(): void {
 		return;
 	}
 
-	const before = readFileSync(target, "utf8");
-	writeFileSync(target, withSecret(before, secret), "utf8");
+	const replaced = writeSecretInto(target, secret);
 
 	console.log(stepLine("done", "Secret", `a new ${KEY} is in ${filename}`, undefined, paint));
-	if (new RegExp(`^${KEY}=.+$`, "m").test(before)) {
+	if (replaced) {
 		console.log(
 			stepLine("warning", "Signed out", "the old one is gone, so everybody signs in again", undefined, paint),
 		);
