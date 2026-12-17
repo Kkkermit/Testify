@@ -1,7 +1,7 @@
-import { MessageFlags } from "discord.js";
+import { DiscordAPIError, MessageFlags, RESTJSONErrorCodes } from "discord.js";
 import dmLog from "@buttons/dmLog";
 import { parseCustomId } from "@core/button";
-import { attachmentName, DM_LOG_ID, dmLogMessage, dmLogRow } from "@lib/bot/dmLog.util";
+import { attachmentName, DM_LOG_ID, dmLogMessage, dmLogRow, replyToDirectMessage } from "@lib/bot/dmLog.util";
 import { type LoggedUser } from "@lib/bot/logFields.util";
 import { createMockClient, createMockUser } from "@tests/helpers/mocks";
 
@@ -115,5 +115,51 @@ describe("the DM log's buttons", () => {
 
 		const [confirmation] = submitted.reply.mock.calls[0] as unknown as [{ content: string }];
 		expect(confirmation.content.length).toBeLessThanOrEqual(2_000);
+	});
+});
+
+describe("replying to a direct message", () => {
+	const refusal = (code: number) => new DiscordAPIError({ message: "refused", code }, code, 404, "GET", "u", {});
+
+	function clientWith(fetch: () => Promise<unknown>) {
+		return createMockClient({ users: { fetch } } as never);
+	}
+
+	it("sends the reply as the bot, pinging nobody", async () => {
+		const send = jest.fn(() => Promise.resolve());
+
+		expect(
+			await replyToDirectMessage(
+				clientWith(() => Promise.resolve({ send })),
+				AUTHOR,
+				"@everyone hi",
+			),
+		).toBe(true);
+		expect(send).toHaveBeenCalledWith({ content: "@everyone hi", allowedMentions: { parse: [] } });
+	});
+
+	it("says nothing was sent when they do not accept direct messages from the bot", async () => {
+		const send = jest.fn(() => Promise.reject(refusal(RESTJSONErrorCodes.CannotSendMessagesToThisUser)));
+
+		expect(
+			await replyToDirectMessage(
+				clientWith(() => Promise.resolve({ send })),
+				AUTHOR,
+				"hi",
+			),
+		).toBe(false);
+	});
+
+	/** A direct message is kept ninety days, and an account deleted in that time made the console's reply a 500. */
+	it("says nothing was sent when Discord no longer has the account", async () => {
+		const gone = clientWith(() => Promise.reject(refusal(RESTJSONErrorCodes.UnknownUser)));
+
+		expect(await replyToDirectMessage(gone, AUTHOR, "hi")).toBe(false);
+	});
+
+	it("still fails loudly for anything else", async () => {
+		const down = clientWith(() => Promise.reject(new Error("socket hang up")));
+
+		await expect(replyToDirectMessage(down, AUTHOR, "hi")).rejects.toThrow("socket hang up");
 	});
 });

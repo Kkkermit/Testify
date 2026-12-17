@@ -84,9 +84,13 @@ export function dmLogMessage(author: LoggedUser, dm: LoggedDirectMessage): BaseM
 	};
 }
 
-/** Sends as the bot, mentioning nobody; false when the person does not accept direct messages from it. */
+/** Sends as the bot, mentioning nobody; false when the person does not accept direct messages from it, or is gone. */
 export async function replyToDirectMessage(client: TestifyClient, userId: string, text: string): Promise<boolean> {
-	const user = await client.users.fetch(userId);
+	const user = await client.users.fetch(userId).catch((error: unknown) => {
+		if (error instanceof DiscordAPIError && error.code === RESTJSONErrorCodes.UnknownUser) return null;
+		throw error;
+	});
+	if (user === null) return false;
 	try {
 		await user.send({ content: text, allowedMentions: { parse: [] } });
 		return true;

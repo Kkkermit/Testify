@@ -186,6 +186,27 @@ describe("the audit trail's recorder", () => {
 		expect(appendActivity).toHaveBeenCalledWith([expect.objectContaining({ name: "eval" })]);
 	});
 
+	/** A flush had already taken the queue, so an erasure during it found nothing queued and the write stored them. */
+	it("leaves somebody out of a write already under way when they ask to be forgotten", async () => {
+		let answer: (settings: typeof ACTIVITY_DEFAULTS) => void = () => undefined;
+		const recorder = new ActivityRecorder(
+			async () =>
+				new Promise((resolve) => {
+					answer = resolve;
+				}),
+		);
+		recorder.record(entry("100000000000000001"), "commands");
+		recorder.record(entry("100000000000000002"), "commands");
+
+		const flushing = recorder.flush(logger);
+		recorder.forget("100000000000000001");
+		answer({ ...ACTIVITY_DEFAULTS });
+		await flushing;
+
+		const written = jest.mocked(appendActivity).mock.calls[0]?.[0] ?? [];
+		expect(written.map((kept) => kept.actorId)).toEqual(["100000000000000002"]);
+	});
+
 	/** A batch on its way when they are forgotten would land after the erasure had looked, or come back with a retry. */
 	it("lets the erasure wait for a batch already on its way, and holds nothing of theirs back for a retry", async () => {
 		const recorder = new ActivityRecorder(() => Promise.resolve({ ...ACTIVITY_DEFAULTS }));

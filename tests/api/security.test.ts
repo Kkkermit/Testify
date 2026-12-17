@@ -1,3 +1,4 @@
+import { DiscordAPIError, RESTJSONErrorCodes } from "discord.js";
 import { indexable } from "@api/middleware/security";
 import { createApi } from "@api/server";
 import { type Env } from "@config/env";
@@ -179,6 +180,31 @@ describe("the error boundary", () => {
 
 		expect(response.status).toBe(400);
 		expect(body.error.message).toBe("That role sits above mine.");
+	});
+
+	/** A channel the bot was never let into made every route that posted there answer as though the bot were broken. */
+	it("answers Discord turning the bot away as the server's permission to fix, not as a bug", async () => {
+		const client = createMockClient({ isReady: () => true } as never);
+		const logged = jest.spyOn(client.logger, "error");
+		const app = apiFor(envFor(), client);
+		const code = RESTJSONErrorCodes.MissingPermissions;
+		app.get("/api/refused", () => {
+			throw new DiscordAPIError(
+				{ message: "Missing Permissions", code },
+				code,
+				403,
+				"POST",
+				"/channels/1/messages",
+				{},
+			);
+		});
+
+		const response = await app.request("/api/refused");
+		const body = (await response.json()) as { error: { code: string; message: string } };
+
+		expect([response.status, body.error.code]).toEqual([403, "bot_missing_permission"]);
+		expect(body.error.message).not.toContain("/channels/");
+		expect(logged).not.toHaveBeenCalled();
 	});
 
 	it("does not log a refusal as an error", async () => {

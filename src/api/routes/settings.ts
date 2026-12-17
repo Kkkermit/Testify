@@ -1,4 +1,4 @@
-import { type GuildMember, PermissionFlagsBits } from "discord.js";
+import { DiscordAPIError, type GuildMember, PermissionFlagsBits } from "discord.js";
 import { type Context, Hono } from "hono";
 import { auditChange, auditSettings } from "@api/audit";
 import { type ApiBindings, guildIdOf, guildOf } from "@api/context";
@@ -68,7 +68,9 @@ settings.patch("/nickname", requirePermission(PermissionFlagsBits.ManageNickname
 	try {
 		renamed = await me.setNickname(nickname);
 	} catch (error) {
-		throw badRequest(error instanceof Error ? error.message : "Discord refused that nickname.");
+		// Discord's own refusal names what to change; any other failure is a bug, and its words are not for the page.
+		if (error instanceof DiscordAPIError) throw badRequest(error.message);
+		throw error;
 	}
 
 	await auditChange(context, {

@@ -33,6 +33,14 @@ type Switch = keyof ActivitySettings | null;
 interface Queued {
 	entry: ActivityRecord;
 	answersTo: Switch;
+	/** Its place in the order things were recorded, which a clock cannot give two entries in one millisecond. */
+	order: number;
+}
+
+interface Erasure {
+	at: number;
+	/** The last entry recorded before it. */
+	order: number;
 }
 
 export class ActivityRecorder {
@@ -40,8 +48,9 @@ export class ActivityRecorder {
 	private dropped = 0;
 	private failing = false;
 	private readonly writing = new Set<Promise<void>>();
-	/** When each person lately deleted their data. */
-	private readonly erasedAt = new Map<string, number>();
+	private recorded = 0;
+	/** Who lately deleted their data, and when. */
+	private readonly erased = new Map<string, Erasure>();
 
 	constructor(private readonly readSettings: () => Promise<ActivitySettings> = getActivitySettings) {}
 
@@ -52,11 +61,16 @@ export class ActivityRecorder {
 	/** Queues one entry and returns: the switches are read once a flush, so nothing a person does waits on them. */
 	record(entry: ActivityRecord, answersTo: Switch): void {
 		// The press that deleted somebody's data is recorded after the erasure, and would name them again.
-		const erasedAt = this.erasedAt.get(entry.actorId);
-		if (answersTo !== null && erasedAt !== undefined && Date.now() - erasedAt < ACTIVITY_RECORDER.quietAfterErasureMs) {
+		const erasure = this.erased.get(entry.actorId);
+		if (
+			answersTo !== null &&
+			erasure !== undefined &&
+			Date.now() - erasure.at < ACTIVITY_RECORDER.quietAfterErasureMs
+		) {
 			return;
 		}
-		this.waiting.push({ entry, answersTo });
+		this.recorded += 1;
+		this.waiting.push({ entry, answersTo, order: this.recorded });
 		this.bound();
 	}
 
@@ -77,7 +91,10 @@ export class ActivityRecorder {
 	/** Never rejects: a batch the database refused waits for the next flush. */
 	private async write(queued: Queued[], logger: Logger): Promise<void> {
 		const settings = await this.switches(logger);
-		const batch = queued.filter(({ answersTo }) => answersTo === null || settings[answersTo]);
+		// Somebody erased while the switches were read is left out of this write as well as the queue.
+		const batch = queued.filter(
+			(queued) => !this.erasedSince(queued) && (queued.answersTo === null || settings[queued.answersTo]),
+		);
 		if (batch.length === 0) return;
 
 		try {
@@ -88,7 +105,7 @@ export class ActivityRecorder {
 			this.failing = false;
 			this.dropped = 0;
 		} catch (error) {
-			this.waiting = [...batch.filter(({ entry }) => !this.erasedSince(entry)), ...this.waiting];
+			this.waiting = [...batch.filter((queued) => !this.erasedSince(queued)), ...this.waiting];
 			this.bound();
 			if (!this.failing) {
 				logger.warn(
@@ -108,11 +125,11 @@ export class ActivityRecorder {
 	forget(userId: string): void {
 		const now = Date.now();
 		if (this.writing.size === 0) {
-			for (const [person, at] of this.erasedAt) {
-				if (now - at >= ACTIVITY_RECORDER.quietAfterErasureMs) this.erasedAt.delete(person);
+			for (const [person, erasure] of this.erased) {
+				if (now - erasure.at >= ACTIVITY_RECORDER.quietAfterErasureMs) this.erased.delete(person);
 			}
 		}
-		this.erasedAt.set(userId, now);
+		this.erased.set(userId, { at: now, order: this.recorded });
 		this.waiting = this.waiting.filter(({ entry }) => entry.actorId !== userId);
 	}
 
@@ -126,9 +143,9 @@ export class ActivityRecorder {
 		return this.waiting.map(({ entry }) => entry);
 	}
 
-	private erasedSince(entry: ActivityRecord): boolean {
-		const erasedAt = this.erasedAt.get(entry.actorId);
-		return erasedAt !== undefined && entry.at.getTime() <= erasedAt;
+	private erasedSince({ entry, order }: Queued): boolean {
+		const erasure = this.erased.get(entry.actorId);
+		return erasure !== undefined && order <= erasure.order;
 	}
 
 	/** A switch that cannot be read counts as on: an entry kept by mistake expires, one lost is gone. */

@@ -1,4 +1,4 @@
-import { Collection } from "discord.js";
+import { Collection, DiscordAPIError } from "discord.js";
 import { Hono } from "hono";
 import { answerLikeTheApp, withSession } from "../helpers/apiHarness";
 import { type ApiBindings } from "@api/context";
@@ -253,5 +253,19 @@ describe("the bot's nickname in this server", () => {
 		expect(response.status).toBe(400);
 		expect(await response.text()).toContain("Change Nickname");
 		expect(setNickname).not.toHaveBeenCalled();
+	});
+
+	/** Discord's refusal is the useful answer; a failure of our own carried a host and a path into the page. */
+	it("says why Discord refused, and nothing of any other failure", async () => {
+		const refused = new DiscordAPIError({ message: "Invalid nickname", code: 50035 }, 50035, 400, "PATCH", "u", {});
+		setNickname.mockRejectedValueOnce(refused);
+		const told = await send("PATCH", "/nickname", { nickname: "Helper" });
+
+		setNickname.mockRejectedValueOnce(new Error("connect ECONNREFUSED 10.0.0.5:443"));
+		const hidden = await send("PATCH", "/nickname", { nickname: "Helper" });
+
+		expect([told.status, await told.text()]).toEqual([400, expect.stringContaining("Invalid nickname")]);
+		expect(hidden.status).toBe(500);
+		expect(await hidden.text()).not.toContain("ECONNREFUSED");
 	});
 });
