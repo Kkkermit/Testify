@@ -25,6 +25,16 @@ you run. The source code browser and the repository's numbers come from GitHub w
 kept for an hour. The traffic chart needs a token with **Administration: read** on the repository. GitHub only keeps 14
 days of traffic, so the bot saves each day it reads, for up to a year.
 
+### Being found
+
+Each public page is sent as readable HTML before the app loads, so search engines and AI tools that don't run
+JavaScript can read it. With `DASHBOARD_BASE_URL` set to the site's public address, the bot also serves a sitemap at
+`/sitemap.xml`, names it in `robots.txt`, and gives each page a canonical address. [`/llms.txt`](https://llmstxt.org)
+lists the docs for AI tools, and each docs page is also available as Markdown at `/docs/<page>.md`.
+
+To get the site into search results sooner, add it to [Google Search Console](https://search.google.com/search-console)
+and [Bing Webmaster Tools](https://www.bing.com/webmasters), and submit `https://<your-address>/sitemap.xml` in each.
+
 ## The dashboard
 
 The dashboard has a screen for almost everything the bot does. It follows your device's light or dark setting, offers

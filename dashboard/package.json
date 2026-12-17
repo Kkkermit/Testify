@@ -6,7 +6,7 @@
 	"license": "MIT",
 	"type": "module",
 	"scripts": {
-		"build": "vite build",
+		"build": "vite build && tsx scripts/prerender.ts",
 		"dev": "vite",
 		"typecheck": "tsc --noEmit --incremental --tsBuildInfoFile ../node_modules/.cache/tsc/dashboard.tsbuildinfo"
 	},

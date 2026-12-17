@@ -1,4 +1,5 @@
-import { headingName } from "@/features/docs/markdown.utils";
+import { headingName, sectionsOf } from "@/features/docs/markdown.utils";
+import { type MarkdownSource } from "@/features/docs/markdownDoc.utils";
 import { type TranslationKey } from "@/i18n";
 
 export const DOC_FILES = [
@@ -352,3 +353,21 @@ export const PAGES_BY_SECTION: Readonly<Record<string, string>> = Object.fromEnt
 			: [],
 	),
 );
+
+/** A page's Markdown, one source per file it names: the website reads each through LOADERS, the build the same way. */
+export async function sourcesOf(
+	page: MarkdownPage,
+	load: (file: DocFile) => Promise<string> = (file) => LOADERS[file](),
+): Promise<MarkdownSource[]> {
+	return Promise.all(
+		page.sources.map(async (source) => {
+			const markdown = await load(source.file);
+			const sections = source.sections;
+			// A file shown alone takes the page's title; beside others, its own title says where it starts.
+			if (sections === undefined) return { file: source.file, markdown, dropTitle: page.sources.length === 1 };
+
+			const found = sectionsOf(markdown, sections).filter((section): section is string => section !== null);
+			return { file: source.file, markdown: found.join("\n\n"), dropTitle: sections.length === 1 };
+		}),
+	);
+}

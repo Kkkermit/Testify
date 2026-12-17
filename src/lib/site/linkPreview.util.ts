@@ -93,3 +93,46 @@ export async function readLinkPreview(client: TestifyClient, env: Env, path: str
 		url: pageUrl(env, path),
 	};
 }
+
+/** A public page as the build wrote it: `{bot}` in the title is the running bot's name. */
+export interface PrerenderedPage {
+	title: string;
+	description: string | null;
+	html: string;
+}
+
+/** The page's own title in place of the bot's name alone, so a search result says which page it is. */
+export function withTitle(index: string, title: string): string {
+	return index.replace(/<title>[^<]*<\/title>/, () => `<title>${escapeHtml(title)}</title>`);
+}
+
+/** The one address a search engine should credit, so the same page reached another way is not a duplicate. */
+export function withCanonical(index: string, url: string): string {
+	if (!index.includes("</head>")) return index;
+	return index.replace("</head>", () => `\t<link rel="canonical" href="${escapeHtml(url)}" />\n\t</head>`);
+}
+
+/** The page's text inside the app's root, for a reader that runs no script; React replaces it when it mounts. */
+export function withContent(index: string, html: string): string {
+	return index.replace(/<div id="?root"?><\/div>/, () => `<div id="root">${html}</div>`);
+}
+
+/** What the landing page is, in the vocabulary search engines read; `<` is escaped so no name can close the tag. */
+export function withStructuredData(index: string, preview: LinkPreview, repository: string): string {
+	if (!index.includes("</head>")) return index;
+	const data = {
+		"@context": "https://schema.org",
+		"@type": "SoftwareApplication",
+		name: preview.name,
+		description: preview.description,
+		applicationCategory: "CommunicationApplication",
+		operatingSystem: "Windows, macOS, Linux",
+		license: "https://opensource.org/licenses/MIT",
+		offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+		...(preview.url === null ? {} : { url: preview.url }),
+		...(preview.imageUrl === null ? {} : { image: preview.imageUrl }),
+		sameAs: [repository],
+	};
+	const json = JSON.stringify(data).replace(/</g, "\\u003c");
+	return index.replace("</head>", () => `\t<script type="application/ld+json">${json}</script>\n\t</head>`);
+}

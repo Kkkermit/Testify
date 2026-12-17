@@ -2987,7 +2987,7 @@
 		"turnItOn": "How to turn it on"
 	},
 	"landing": {
-		"pageTitle": "Home",
+		"pageTitle": "Free, open-source Discord bot",
 		"eyebrow": "Open-source Discord bot",
 		"title": "Run your server from the message box.",
 		"lede": "{{bot}} brings moderation, levels, music, tickets and a casino to Discord. Type a command, or set the same things up here in your browser.",

@@ -59,6 +59,21 @@ docs page, `/source-code`, `/terms` and `/privacy` (`indexable`), and `robots.tx
 GitHub's to be found by, not this copy's. `serveDashboard` answers a path with a file extension under
 `/source-code/` with the page rather than a 404, because `src/core/loader.ts` is a route there, not an asset.
 
+**Every public page is also plain HTML, for a reader that runs no script.** Most AI crawlers and some search engines
+never run the app, so they used to see an empty `<div id="root">`. Three things about it are load-bearing:
+
+- **It is written at build time, from the website's own code.** `npm run build` runs `dashboard/scripts/prerender.ts`
+  after `vite build`. It loads `features/docs/prerender.ts` through Vite, so the page list, `sourcesOf`, the heading
+  ids and `destinationOf` are the ones the website uses; it writes `dist/prerender/pages.json`, `llms.txt`,
+  `llms-full.txt` and `docs/<page>.md`. A raw HTML tag in a file is dropped, as the website drops it, and
+  `verify:bundle` fails a build without these files.
+- **`serveDashboard` puts a page's HTML inside `#root`**, which React replaces when it mounts, with the page's own
+  title in the format `usePageTitle` gives it, its summary as the description, and a canonical link. The landing page
+  also carries `SoftwareApplication` structured data, with `<` escaped so no bot name can end the block. The build's
+  `pages.json` itself answers 404.
+- **Only a public address is ever published.** The canonical link, `/sitemap.xml` and the `Sitemap:` line added to
+  `robots.txt` all need `DASHBOARD_BASE_URL`; without it there is no sitemap, rather than one full of `localhost`.
+
 **The language is chosen on the site and kept through sign-in.** `LanguageSelect` sits in the site's header and on
 `/sign-in`, and writes the same `testify:locale` the Appearance screen does, so somebody who picks German on the
 landing page signs in to a dashboard already in German. Everything the site draws is translated; the docs' bodies

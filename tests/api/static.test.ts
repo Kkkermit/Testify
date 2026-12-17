@@ -4,6 +4,7 @@ import { join, sep } from "node:path";
 import { Hono } from "hono";
 import { type ApiBindings } from "@api/context";
 import { dashboardBuilt, dashboardRoot, resolveAsset, serveDashboard } from "@api/static";
+import { type LinkPreview } from "@lib/site/linkPreview.util";
 
 let root: string;
 
@@ -197,5 +198,85 @@ describe("serveDashboard", () => {
 		serveDashboard(app, root);
 
 		expect((await app.request("/guilds")).status).toBe(404);
+	});
+});
+
+describe("the pre-rendered pages", () => {
+	const SHELL = '<!doctype html><head><title>Dashboard</title></head><body><div id="root"></div></body>';
+	const PAGES = {
+		"/": { title: "{bot}: a free Discord bot", description: null, html: "<main><p>Home text</p></main>" },
+		"/docs/setup": { title: "Setup · {bot} docs", description: "Every step.", html: "<main><h1>Setup</h1></main>" },
+	};
+	const card = (name = "Helper"): Promise<LinkPreview> =>
+		Promise.resolve({ name, description: "Hi.", imageUrl: null, wide: false, url: "https://bot.example/" });
+
+	function appWith(publicUrl: string | null, name?: string): Hono<ApiBindings> {
+		writeFileSync(join(root, "index.html"), SHELL);
+		mkdirSync(join(root, "prerender"));
+		writeFileSync(join(root, "prerender", "pages.json"), JSON.stringify(PAGES));
+		mkdirSync(join(root, "docs"));
+		writeFileSync(join(root, "docs", "setup.md"), "# Setup\n");
+		const app = new Hono<ApiBindings>();
+		serveDashboard(app, root, () => card(name), publicUrl);
+		return app;
+	}
+
+	/** Most AI crawlers run no script, so without this every docs page reached them as an empty `<div id="root">`. */
+	it("serves a docs page's text, its own title and description, and the one address to credit", async () => {
+		const page = await (await appWith("https://bot.example").request("/docs/setup/")).text();
+
+		expect(page).toContain('<div id="root"><main><h1>Setup</h1></main></div>');
+		expect(page).toContain("<title>Setup · Helper docs</title>");
+		expect(page).toContain('<meta name="description" content="Every step." />');
+		expect(page).toContain('<link rel="canonical" href="https://bot.example/docs/setup" />');
+	});
+
+	it("leaves a page the build did not write as the app alone, and names no canonical address without a public one", async () => {
+		const app = appWith(null);
+		const guilds = await (await app.request("/guilds")).text();
+		const docs = await (await app.request("/docs/setup")).text();
+
+		expect(guilds).toContain('<div id="root"></div>');
+		expect(guilds).toContain("<title>Helper</title>");
+		expect(docs).not.toContain("canonical");
+	});
+
+	/** The bot's name is whatever its owner typed, so it must not be able to close the data block and start a script. */
+	it("describes the landing page as software, with no way for a name to break out of the data", async () => {
+		const page = await (await appWith("https://bot.example", "</script><script>alert(1)</script>").request("/")).text();
+		const data = /<script type="application\/ld\+json">(.*?)<\/script>/.exec(page)?.[1] ?? "";
+
+		expect(page.match(/<script/g)).toHaveLength(1);
+		expect(JSON.parse(data)).toMatchObject({
+			"@type": "SoftwareApplication",
+			name: "</script><script>alert(1)</script>",
+		});
+	});
+
+	it("lists every pre-rendered page in a sitemap, and points robots.txt at it, only with a public address", async () => {
+		const app = appWith("https://bot.example/");
+		const sitemap = await app.request("/sitemap.xml");
+		const robots = await (await app.request("/robots.txt")).text();
+
+		expect(sitemap.headers.get("content-type")).toContain("xml");
+		expect(await sitemap.text()).toContain(
+			"<loc>https://bot.example/</loc></url>\n\t<url><loc>https://bot.example/docs/setup</loc>",
+		);
+		expect(robots).toContain("Sitemap: https://bot.example/sitemap.xml");
+
+		rmSync(join(root, "prerender"), { recursive: true });
+		rmSync(join(root, "docs"), { recursive: true });
+		const local = appWith(null);
+		expect((await local.request("/sitemap.xml")).status).toBe(404);
+		expect(await (await local.request("/robots.txt")).text()).not.toContain("Sitemap");
+	});
+
+	it("serves a docs page's Markdown as text, and keeps the build's own record to itself", async () => {
+		const app = appWith("https://bot.example");
+		const markdown = await app.request("/docs/setup.md");
+
+		expect(markdown.headers.get("content-type")).toContain("text/markdown");
+		expect(await markdown.text()).toBe("# Setup\n");
+		expect((await app.request("/prerender/pages.json")).status).toBe(404);
 	});
 });
