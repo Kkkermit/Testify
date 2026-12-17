@@ -158,6 +158,56 @@ describe("the audit trail's recorder", () => {
 
 		expect(recorder.pending().map((kept) => kept.actorId)).toEqual(["100000000000000002"]);
 	});
+
+	/** The form that deletes somebody's data is recorded once its handler returns, which is after the erasure. */
+	it("records nothing more of somebody who just deleted their data, the press that deleted it included", async () => {
+		const recorder = new ActivityRecorder(() => Promise.resolve({ ...ACTIVITY_DEFAULTS }));
+
+		recorder.forget("100000000000000001");
+		recorder.record({ ...entry("100000000000000001"), kind: "component", name: "deletemydata · erase" }, "components");
+		recorder.record(entry("100000000000000002"), "commands");
+		await recorder.flush(logger);
+
+		expect(
+			jest
+				.mocked(appendActivity)
+				.mock.calls.flat(2)
+				.map((kept) => kept.actorId),
+		).toEqual(["100000000000000002"]);
+	});
+
+	it("still records an owner-only command tried straight after, which is recorded whatever anything says", async () => {
+		const recorder = new ActivityRecorder(() => Promise.resolve({ ...ACTIVITY_DEFAULTS }));
+
+		recorder.forget("100000000000000001");
+		recorder.record({ ...entry("100000000000000001"), developer: true, name: "eval" }, null);
+		await recorder.flush(logger);
+
+		expect(appendActivity).toHaveBeenCalledWith([expect.objectContaining({ name: "eval" })]);
+	});
+
+	/** A batch on its way when they are forgotten would land after the erasure had looked, or come back with a retry. */
+	it("lets the erasure wait for a batch already on its way, and holds nothing of theirs back for a retry", async () => {
+		const recorder = new ActivityRecorder(() => Promise.resolve({ ...ACTIVITY_DEFAULTS }));
+		let refuse: (error: Error) => void = () => undefined;
+		jest.mocked(appendActivity).mockReturnValueOnce(new Promise((_, reject) => (refuse = reject)));
+		recorder.record(entry("100000000000000001"), "commands");
+		recorder.record(entry("100000000000000002"), "commands");
+
+		const flushing = recorder.flush(logger);
+		await Promise.resolve();
+		recorder.forget("100000000000000001");
+		let settled = false;
+		const waited = recorder.settled().then(() => (settled = true));
+		await new Promise((resolve) => setImmediate(resolve));
+		expect(settled).toBe(false);
+
+		refuse(new Error("down"));
+		await Promise.all([flushing, waited]);
+
+		expect(settled).toBe(true);
+		expect(recorder.pending().map((kept) => kept.actorId)).toEqual(["100000000000000002"]);
+	});
 });
 
 describe("what the audit trail records", () => {

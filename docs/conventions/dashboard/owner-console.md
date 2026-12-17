@@ -287,7 +287,11 @@ but only the bot's owners read it, on the Audit trail tab. It is not the per-ser
   console goes through `replyToDirectMessage`, answers 409 `dms_closed` when the person takes no direct messages
   from the bot, and is audited as who was answered, never the words.
 - **Delete my data reaches both.** `eraseAccount` deletes the person's `activitylog` rows and the entries still
-  queued (`activityRecorder.forget`), and their direct messages with the rest of `dmlogs`. The privacy notice says
+  queued (`activityRecorder.forget`), and their direct messages with the rest of `dmlogs`. It waits for a batch
+  already on its way (`activityRecorder.settled`) before it deletes, and a refused batch is not held for them, so
+  neither can land after the erasure. For `ACTIVITY_RECORDER.quietAfterErasureMs` afterwards nothing of theirs but an
+  owner-only command is recorded: the form that erased them is recorded once its handler returns, and a record of
+  who erased themselves is the one that must not be left. The privacy notice says
   all of this (`legal.auditTrailP1`, `legal.messagesP3`, `legal.retentionL6`, `legal.retentionL25`), and
   `LegalPage.test.tsx` pins both numbers to `ACTIVITY_LIMITS` and `DIRECT_MESSAGE_LIMITS`.
 

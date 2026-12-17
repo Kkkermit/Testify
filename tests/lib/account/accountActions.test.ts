@@ -114,6 +114,27 @@ describe("eraseAccount", () => {
 		expect(activityRecorder.pending().map((entry) => entry.actorId)).toEqual(["100000000000000002"]);
 	});
 
+	/** A batch already on its way would otherwise land after the erasure had looked, and keep them for 30 days. */
+	it("erases only once the audit trail's batch on its way has landed", async () => {
+		let land: () => void = () => undefined;
+		const settled = jest
+			.spyOn(activityRecorder, "settled")
+			.mockReturnValueOnce(new Promise<void>((resolve) => (land = resolve)));
+		jest.mocked(eraseUserData).mockClear();
+
+		const erasing = eraseAccount(
+			clientWith(() => Promise.resolve(null)),
+			PERSON,
+		);
+		await Promise.resolve();
+		expect(jest.mocked(eraseUserData)).not.toHaveBeenCalled();
+
+		land();
+		await erasing;
+		expect(jest.mocked(eraseUserData)).toHaveBeenCalledWith(PERSON);
+		settled.mockRestore();
+	});
+
 	/** The owner console keeps six runs of logs, and a line naming them is about them like any other record. */
 	it("forgets the log lines that mention them, in memory and in every stored run", async () => {
 		logRing.clear();
