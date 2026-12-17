@@ -1,9 +1,11 @@
 import { type Guild, type GuildMember, type MessageCreateOptions, type PartialGuildMember } from "discord.js";
+import { LIMITS } from "@config/constants";
 import { type TestifyClient } from "@core/client";
 import { toError, UserFacingError } from "@core/errors";
 import { getGoodbyeSettings, saveGoodbyeSettings } from "@database/repositories/goodbyeRepository";
 import { canPostIn } from "@lib/discord/channels.util";
 import { embed } from "@lib/discord/embeds.util";
+import { truncate } from "@lib/format/format.util";
 import { DEFAULT_GOODBYE_MESSAGE, fillTemplate, type GoodbyePatch, type GoodbyeSettings } from "@testify/shared";
 
 /** Saying goodbye when somebody leaves: the settings, and the one message the event, the preview and the dashboard share. */
@@ -63,7 +65,7 @@ export function farewellFor(
 	});
 	const allowedMentions = { parse: [] };
 
-	if (settings.style === "text") return { content: message, allowedMentions };
+	if (settings.style === "text") return { content: truncate(message, LIMITS.messageContent), allowedMentions };
 
 	return {
 		embeds: [

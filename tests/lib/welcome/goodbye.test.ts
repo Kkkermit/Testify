@@ -48,6 +48,14 @@ describe("farewellFor", () => {
 		});
 	});
 
+	/** Each placeholder takes a name of up to 100 characters, so a template inside its own limit can still outgrow a message. */
+	it("keeps the text to what one message holds", () => {
+		const named = { ...member, guild: { ...guild, name: "n".repeat(100) } } as never;
+		const message = farewellFor(named, stored({ message: "{server}".repeat(187) }));
+
+		expect(message.content?.length).toBeLessThanOrEqual(2_000);
+	});
+
 	it("sends an embed with no content when that is the style", () => {
 		const message = farewellFor(member, stored({ style: "embed" }));
 
