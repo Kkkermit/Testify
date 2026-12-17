@@ -1,4 +1,4 @@
-import { ChannelType, PermissionFlagsBits } from "discord.js";
+import { ChannelType, embedLength, PermissionFlagsBits } from "discord.js";
 import { LIMITS } from "@config/constants";
 import { type CommandInput, type CommandOption, defineCommand, inTextChannel } from "@core/command";
 import { UserFacingError } from "@core/errors";
@@ -84,6 +84,14 @@ export default defineCommand({
 					...(thumbnail === null ? {} : { thumbnail }),
 					...(footer === null ? {} : { footer }),
 				});
+
+				// Every part fits its own cap and still the whole can pass Discord's, which refuses the post outright.
+				const length = embedLength(built.toJSON());
+				if (length > LIMITS.embedTotal) {
+					throw new UserFacingError(
+						`That embed is ${String(length)} characters, and Discord takes ${String(LIMITS.embedTotal)} at most. Shorten the description or a field.`,
+					);
+				}
 
 				await channel.send({ embeds: [built] });
 				await reply(interaction, { embeds: [successEmbed(`Embed posted in ${channel.toString()}.`)] });
