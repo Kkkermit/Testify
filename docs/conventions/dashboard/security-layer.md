@@ -38,9 +38,13 @@ Rules that are easy to break and silent when broken:
   the page echoes the prefixed CSRF cookie before a plain one.
 - **A request is answered only under a name the bot can vouch for** (`servesHost`): `DASHBOARD_BASE_URL`'s, an
   address, a one-word name such as a Docker service, or a private suffix like `.local`. A site that points its own
-  domain at the bot's address reaches it through a visitor's browser under that domain, which is DNS rebinding, so
-  any other public name answers 421 `unknown_host`, the first few named once in the log. `/api/health` is exempt,
-  because a host's own check asks by whatever name reaches the port, and with no base URL nothing is refused.
+  domain at the bot's address reaches it through a visitor's browser under that domain, which is DNS rebinding, so any
+  other public name answers 421 `unknown_host`, the first 20 named once in the log. `/api/health` is exempt, because a
+  host's own check asks by whatever name reaches the port, and with no base URL nothing is refused. A browser asking
+  for a page gets `wrongAddressPage`, which names the configured address and never the requested one, so the refusal
+  cannot be made to say anything. Those 20 names are kept in memory with their counts (`addressWatch.util.ts`) for the
+  Runtime tab: they are names the operator's own visitors typed, and a host that moved to a custom domain without
+  changing `DASHBOARD_BASE_URL` sees it there instead of in a support ticket.
 - **`DASHBOARD_BIND` defaults to `127.0.0.1` and `DASHBOARD_TRUST_PROXY` to false.** Binding everywhere puts an
   admin panel on the internet; trusting `x-forwarded-for` with no proxy in front lets anyone forge their
   rate-limit bucket.

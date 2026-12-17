@@ -15,4 +15,5 @@ load-bearing:
   stored, and the privacy notice says so (`legal.messagesP6`).
 - **The message is built by `inviterGreeting`, a pure function**: `/help` and the server's prefix, the dashboard's
   setup checklist when the dashboard is on and every feature's setup command when it is not, `/prefix`, and the
-  project's links from `projectLinkButtons`.
+  project's links from `projectLinkButtons`. A copy with a `hostingPartner` adds its **Run your own copy** button and
+  the affiliate note (`partner` in `GreetingFacts`); a copy without one shows neither.

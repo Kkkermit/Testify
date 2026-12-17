@@ -2327,7 +2327,17 @@
 			"week": "Settimana",
 			"weekly": "Persone per settimana",
 			"weeklyHint": "Tutti quelli che hanno usato il bot, contati una volta a settimana.",
-			"worstMinute": "Minuto peggiore"
+			"worstMinute": "Minuto peggiore",
+			"partner": "Link al partner di hosting",
+			"partnerSummary": "{{number, number}} clic sui link al partner di hosting, in base a dove sono stati seguiti. Chi ha fatto clic non viene registrato.",
+			"noPartnerClicks": "In questo periodo nessuno ha seguito un link al partner di hosting.",
+			"partnerFromHome": "Pagina iniziale",
+			"partnerFromSidebar": "Barra laterale della dashboard",
+			"partnerFromInfo": "/bot info",
+			"partnerFromHelp": "/help",
+			"partnerFromGreeting": "Messaggio a chi aggiunge il bot",
+			"partnerFromMention": "Risposta a una menzione",
+			"partnerFromOther": "Altrove"
 		},
 		"live": {
 			"title": "In questo momento",
@@ -2573,7 +2583,24 @@
 			"recordDirectMessages": "Messaggi diretti",
 			"recordDirectMessagesHint": "Ciò che le persone inviano al bot in un messaggio diretto, conservato per {{days}} giorni. Le conversazioni modmail non vengono mai conservate.",
 			"alwaysRecorded": "I comandi solo per i proprietari, ogni tentativo di eseguirne uno e tutto ciò che si fa in questa console vengono sempre registrati."
-		}
+		},
+		"hostChecks": "Controlli dell’hosting",
+		"hostChecksHint": "Due cose che un nuovo hosting sbaglia spesso: l’indirizzo a cui torna l’accesso e i caratteri delle schede.",
+		"dashboardAddress": "Indirizzo della dashboard",
+		"addressNotSet": "Non impostato",
+		"addressLocal": "Solo questa macchina apre questo indirizzo, ma il sito ascolta anche le altre. Chi accede da un’altra macchina viene rimandato qui e non riesce: imposta DASHBOARD_BASE_URL sull’indirizzo aperto lì.",
+		"addressHttp": "È http semplice su un indirizzo pubblico. Se il sito è servito in https, come fa quasi ogni hosting, l’accesso fallisce: usa https://.",
+		"cardFontsEmoji": "Emoji sulle schede",
+		"cardFontsCjk": "Cinese, giapponese e coreano sulle schede",
+		"fontSystem": "I caratteri di questo hosting",
+		"fontBundled": "I caratteri del bot",
+		"fontMissing": "Mancano",
+		"fontMissingHint": "Le schede disegnano quadratini dove dovrebbero esserci questi caratteri. Esegui npm run fonts:fallback, oppure installa i caratteri che installa il Dockerfile.",
+		"elsewhereTitle": "Richiesto ad altri indirizzi",
+		"elsewhereHint": "Il sito li ha rifiutati perché non sono DASHBOARD_BASE_URL. Se le persone raggiungono la dashboard da uno di questi, imposta DASHBOARD_BASE_URL su di esso, aggiungilo con /api/auth/callback in fondo come reindirizzamento nel Discord Developer Portal e riavvia il bot.",
+		"elsewhereRow_one": "{{count, number}} richiesta, l’ultima {{time}}",
+		"elsewhereRow_many": "{{count, number}} richieste, l’ultima {{time}}",
+		"elsewhereRow_other": "{{count, number}} richieste, l’ultima {{time}}"
 	},
 	"legal": {
 		"backToDashboard": "Torna alla dashboard",
@@ -2652,7 +2679,7 @@
 		"outsideL2": "Traduzioni, Wikipedia e ricerche di server Minecraft inviano il testo, la ricerca o l’indirizzo che hai scritto a Google Traduttore, Wikipedia o mcsrvstat.us.",
 		"outsideL3": "Le domande di aiuto vanno ad Anthropic quando l’operatore ha attivato la ricerca con IA, come descritto sotto.",
 		"outsideL4": "I comandi che recuperano barzellette, consigli, foto di animali, meme o Pokémon inviano solo la richiesta stessa, e nulla su di te.",
-		"outsideL5": "Le statistiche vanno a Shardlens solo se l’operatore l’ha configurato, e solo a un collettore che gestisce lui stesso, che può girare dentro il bot e conservarle nel database del bot stesso. Per ogni comando, pulsante e modulo che usi invia quale era, i nomi delle opzioni compilate e, per una con un elenco fisso, la scelta fatta, ma mai ciò che hai scritto, il server, la tua lingua di Discord, se gestisci il server, come è finito e quanto ha impiegato. Per un comando con prefisso invia il comando e la parte scelta, i nomi delle opzioni indicate e, per una con un elenco fisso, la scelta fatta, ma mai ciò che hai scritto, il server e la sua lingua, il tipo di canale, se gestisci il server, come è finito e quanto ha impiegato. Il tuo ID utente viene sostituito nel bot da un hash la cui chiave cambia regolarmente, a meno che l’operatore non abbia messo il suo collettore in modalità audit: in quel caso il tuo ID utente, il tuo nome utente e la tua immagine del profilo vengono inviati con ogni comando, pulsante e modulo, compresi i comandi con prefisso, e il collettore li conserva cifrati. Chi ha eseguito cosa lo vedono allora solo le persone che possono accedere al collettore e, se l’operatore ha dato al bot una chiave di attività, i proprietari del bot nella sua console del proprietario; il collettore registra ognuna di queste consultazioni. Conta anche ciò che il bot fa senza nominare nessuno: un comando rifiutato prima di essere eseguito e perché, un brano riprodotto, abbandonato o rifiutato e da quale servizio, se una domanda all’assistenza ha avuto risposta, come è stato scelto il suo articolo e quale fosse, ma mai la domanda, le risposte, i passaggi di livello, i post e i promemoria che il bot invia da solo, i link che elimina, i nuovi account che trattiene e le modifiche nella dashboard per schermata e per come sono state fatte. Ognuno porta il server in cui è avvenuto e mai chi. Dalla dashboard invia quale schermata è stata aperta, e il server quando l’ha aperta uno dei suoi gestori, mai chi. I server in cui si trova il bot vengono inviati con nome, icona e numero di membri, tenuto aggiornato mentre il bot è attivo, insieme allo stato di connessione del bot. Il testo dei messaggi non viene mai inviato.",
+		"outsideL5": "Le statistiche vanno a Shardlens solo se l’operatore l’ha configurato, e solo a un collettore che gestisce lui stesso, che può girare dentro il bot e conservarle nel database del bot stesso. Per ogni comando, pulsante e modulo che usi invia quale era, i nomi delle opzioni compilate e, per una con un elenco fisso, la scelta fatta, ma mai ciò che hai scritto, il server, la tua lingua di Discord, se gestisci il server, come è finito e quanto ha impiegato. Per un comando con prefisso invia il comando e la parte scelta, i nomi delle opzioni indicate e, per una con un elenco fisso, la scelta fatta, ma mai ciò che hai scritto, il server e la sua lingua, il tipo di canale, se gestisci il server, come è finito e quanto ha impiegato. Il tuo ID utente viene sostituito nel bot da un hash la cui chiave cambia regolarmente, a meno che l’operatore non abbia messo il suo collettore in modalità audit: in quel caso il tuo ID utente, il tuo nome utente e la tua immagine del profilo vengono inviati con ogni comando, pulsante e modulo, compresi i comandi con prefisso, e il collettore li conserva cifrati. Chi ha eseguito cosa lo vedono allora solo le persone che possono accedere al collettore e, se l’operatore ha dato al bot una chiave di attività, i proprietari del bot nella sua console del proprietario; il collettore registra ognuna di queste consultazioni. Conta anche ciò che il bot fa senza nominare nessuno: un comando rifiutato prima di essere eseguito e perché, un brano riprodotto, abbandonato o rifiutato e da quale servizio, se una domanda all’assistenza ha avuto risposta, come è stato scelto il suo articolo e quale fosse, ma mai la domanda, le risposte, i passaggi di livello, i post e i promemoria che il bot invia da solo, i link che elimina, i nuovi account che trattiene e le modifiche nella dashboard per schermata e per come sono state fatte. Ognuno porta il server in cui è avvenuto e mai chi. Dalla dashboard invia quale schermata è stata aperta, e il server quando l’ha aperta uno dei suoi gestori, mai chi. Quando qualcuno segue il link a un partner di hosting, conta dove era mostrato il link, mai chi l’ha seguito. I server in cui si trova il bot vengono inviati con nome, icona e numero di membri, tenuto aggiornato mentre il bot è attivo, insieme allo stato di connessione del bot. Il testo dei messaggi non viene mai inviato.",
 		"outsideP2": "Ognuno di questi servizi tratta ciò che riceve secondo la propria informativa sulla privacy.",
 		"dashboard": "Accesso e dashboard",
 		"dashboardP1": "L’accesso passa per la pagina di autorizzazione di Discord stesso. La dashboard chiede due permessi: identify, per il tuo ID, il nome utente e l’avatar, e guilds, per l’elenco dei server in cui sei e mostrare quelli che gestisci. Non vede mai la tua password né la tua email, e non può leggere i tuoi messaggi, pubblicare a tuo nome o entrare nei server per te.",

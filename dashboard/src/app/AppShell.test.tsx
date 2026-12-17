@@ -33,7 +33,8 @@ describe("the app shell", () => {
 		renderWithProviders(<AppShell />, { path: "/guilds" });
 
 		const [badge] = await screen.findAllByRole("link", { name: "Partnered with Blip Host" });
-		expect(badge).toHaveAttribute("href", hostingPartner.url);
+		// Through the site's counted redirect, which names the sidebar and leads on to the host.
+		expect(badge).toHaveAttribute("href", "/go/partner?from=sidebar");
 		expect(badge).toHaveAttribute("rel", "sponsored noreferrer");
 		expect(screen.getAllByText("Affiliate link to a paid service").length).toBeGreaterThan(0);
 	});

@@ -90,7 +90,7 @@ export const instanceFileSchema = z.strictObject({
 		})
 		.nullable()
 		.describe(
-			"A paid host the home page and the dashboard's sidebar link to, labelled as an affiliate link. null shows nothing.",
+			"A paid host the website, the dashboard's sidebar and the bot's info replies link to, labelled as an affiliate link. null shows nothing.",
 		)
 		.optional(),
 });

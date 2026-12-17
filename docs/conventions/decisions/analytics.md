@@ -75,8 +75,10 @@ collections beside the bot's. These things about it are load-bearing:
   Discord counts a refused slash command as answered), a track played, given up on or refused (`music_played`,
   `music_skipped`, `music_refused`, with the service and its `MusicReason`), a help desk answer and how it was chosen
   (`support_answered` with its article, `support_refused`, never the question), a dashboard change by screen and way
-  (`dashboard_change`, written beside the audit record in `api/audit.ts`), and the eight `AUTOMATIC_ACTIONS`, each
-  counted only once it has happened. One name per thing is what keeps its total in the collector's long rollups; a
+  (`dashboard_change`, written beside the audit record in `api/audit.ts`), a click on the hosting partner link by
+  where it was shown (`partner_click`, from `/go/partner`, with no server and no person, and only for `GET`, so a
+  link preview's `HEAD` is not a click), and the eight `AUTOMATIC_ACTIONS`, each counted only once it has
+  happened. One name per thing is what keeps its total in the collector's long rollups; a
   breakdown by property reads raw events. A track counts as played on its first open only: a retry or a volume change
   re-opens it with `resumed`, and `openSession` listens once, as a session opens. `refreshGuildCounts` keeps member
   counts current at one server every two seconds of the bot's REST budget.

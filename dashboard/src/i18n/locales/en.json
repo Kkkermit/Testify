@@ -2262,7 +2262,17 @@
 			"week": "Week",
 			"weekly": "People each week",
 			"weeklyHint": "Everybody who used the bot, counted once a week.",
-			"worstMinute": "Worst minute"
+			"worstMinute": "Worst minute",
+			"partner": "Hosting partner link",
+			"partnerSummary": "{{number, number}} clicks on links to the hosting partner, by where they were followed from. Nobody who clicked is recorded.",
+			"noPartnerClicks": "Nobody followed a link to the hosting partner in this window.",
+			"partnerFromHome": "Home page",
+			"partnerFromSidebar": "Dashboard sidebar",
+			"partnerFromInfo": "/bot info",
+			"partnerFromHelp": "/help",
+			"partnerFromGreeting": "Message to whoever adds the bot",
+			"partnerFromMention": "Reply to a mention",
+			"partnerFromOther": "Somewhere else"
 		},
 		"live": {
 			"title": "Right now",
@@ -2501,7 +2511,23 @@
 			"recordDirectMessages": "Direct messages",
 			"recordDirectMessagesHint": "What people send the bot in a direct message, kept for {{days}} days. Mod mail conversations are never kept.",
 			"alwaysRecorded": "Owner-only commands, every attempt to run one, and everything done in this console are always recorded."
-		}
+		},
+		"hostChecks": "Hosting checks",
+		"hostChecksHint": "Two things a new host often gets wrong: the address sign-in comes back to, and fonts for the cards.",
+		"dashboardAddress": "Dashboard address",
+		"addressNotSet": "Not set",
+		"addressLocal": "Only this machine opens this address, but the website listens for others too. Anyone signing in from another machine is sent back here and fails: set DASHBOARD_BASE_URL to the address they open.",
+		"addressHttp": "This is plain http on a public address. If the site is served over https, as nearly every host does, sign-in fails: use https:// instead.",
+		"cardFontsEmoji": "Emoji on cards",
+		"cardFontsCjk": "Chinese, Japanese and Korean on cards",
+		"fontSystem": "This host’s fonts",
+		"fontBundled": "The bot’s own fonts",
+		"fontMissing": "Missing",
+		"fontMissingHint": "Cards draw boxes where these characters should be. Run npm run fonts:fallback, or install the fonts the Dockerfile installs.",
+		"elsewhereTitle": "Asked for at other addresses",
+		"elsewhereHint": "The website refused these, because they are not DASHBOARD_BASE_URL. If people reach the dashboard at one, set DASHBOARD_BASE_URL to it, add it with /api/auth/callback on the end as a redirect in the Discord Developer Portal, and restart the bot.",
+		"elsewhereRow_one": "{{count, number}} request, last {{time}}",
+		"elsewhereRow_other": "{{count, number}} requests, last {{time}}"
 	},
 	"legal": {
 		"backToDashboard": "Back to the dashboard",
@@ -2580,7 +2606,7 @@
 		"outsideL2": "Translation, Wikipedia and Minecraft server lookups send the text, search or address you typed to Google Translate, Wikipedia or mcsrvstat.us.",
 		"outsideL3": "Help questions go to Anthropic when the operator has turned on AI matching, as described below.",
 		"outsideL4": "Commands that fetch jokes, advice, animal pictures, memes or Pokémon send only the request itself, and nothing about you.",
-		"outsideL5": "Analytics go to Shardlens only if the operator has set it up, and only to a collector they run themselves, which can run inside the bot and keep them in the bot’s own database. For each command, button and form you use it sends which one, the names of the options you filled in and, for one with a fixed list, the choice you picked, but never what you typed, the server, your Discord language, whether you manage the server, how it ended and how long it took. For a prefix command it sends the command and the part of it you chose, the names of the options you gave it and, for one with a fixed list, the choice you picked, but never what you typed, the server and its language, the kind of channel, whether you manage the server, how it ended and how long it took. Your user id is replaced inside the bot by a hash whose key changes regularly, unless the operator has put their collector in audit mode: then your user id, username and profile picture are sent with each command, button and form, prefix commands included, and the collector keeps them encrypted. Who ran what can then be seen only by the people who can sign in to the collector, and by the bot’s owners in its owner console if the operator has given the bot an activity key; the collector records every such look. It also counts what the bot does with nobody named: a command refused before it ran and why, a song played, given up on or refused and by which service, whether a help desk question was answered, how its article was chosen and which article it was but never the question, the replies, level-ups, posts and reminders the bot sends on its own, the links it deletes, the new accounts it holds back, and dashboard changes by the screen and the way they were made. Each of those carries the server it happened in and never who. From the dashboard it sends which screen was opened, and the server when one of its own managers opened it, never who. The servers the bot is in are sent with their name, icon and member count, kept current while the bot runs, along with the bot’s own connection health. No message text is ever sent.",
+		"outsideL5": "Analytics go to Shardlens only if the operator has set it up, and only to a collector they run themselves, which can run inside the bot and keep them in the bot’s own database. For each command, button and form you use it sends which one, the names of the options you filled in and, for one with a fixed list, the choice you picked, but never what you typed, the server, your Discord language, whether you manage the server, how it ended and how long it took. For a prefix command it sends the command and the part of it you chose, the names of the options you gave it and, for one with a fixed list, the choice you picked, but never what you typed, the server and its language, the kind of channel, whether you manage the server, how it ended and how long it took. Your user id is replaced inside the bot by a hash whose key changes regularly, unless the operator has put their collector in audit mode: then your user id, username and profile picture are sent with each command, button and form, prefix commands included, and the collector keeps them encrypted. Who ran what can then be seen only by the people who can sign in to the collector, and by the bot’s owners in its owner console if the operator has given the bot an activity key; the collector records every such look. It also counts what the bot does with nobody named: a command refused before it ran and why, a song played, given up on or refused and by which service, whether a help desk question was answered, how its article was chosen and which article it was but never the question, the replies, level-ups, posts and reminders the bot sends on its own, the links it deletes, the new accounts it holds back, and dashboard changes by the screen and the way they were made. Each of those carries the server it happened in and never who. From the dashboard it sends which screen was opened, and the server when one of its own managers opened it, never who. When someone follows the link to a hosting partner, it counts where the link was shown, never who followed it. The servers the bot is in are sent with their name, icon and member count, kept current while the bot runs, along with the bot’s own connection health. No message text is ever sent.",
 		"outsideP2": "Each of these services handles what it receives under its own privacy policy.",
 		"dashboard": "Signing in and the dashboard",
 		"dashboardP1": "Signing in goes through Discord’s own authorisation page. The dashboard asks for two scopes: identify, for your user id, username and avatar, and guilds, for the list of servers you are in so it can show the ones you manage. It never sees your password or email, and cannot read your messages, post as you or join servers for you.",

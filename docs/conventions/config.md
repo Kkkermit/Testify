@@ -86,6 +86,13 @@ prefix, whether the bot greets whoever adds it and the paid host the home page l
   `dashboard/src/assets/partners/` shows its badge, picked in `partnerArt.ts` by the host the link leads to, so one
   host's badge never appears beside another's name. The files are served by the site itself, so the
   Content-Security-Policy stays as it is.
+- **The bot offers the same link, labelled the same way, and only where someone would want their own copy**:
+  `/bot info`, `/help`'s first page, the inviter's greeting and the reply to a mention, each with a **Run your own
+  copy** button and the affiliate note under it (`partnerLink`, `partnerButton`, `partnerNote` in
+  `projectLinks.util.ts`). With the website or dashboard on and a base URL, every placement links to
+  `/go/partner?from=<placement>`, which counts the click by placement alone (`partner_click`) and redirects only to
+  `hostingPartner.url`, so the address can never be turned into an open redirect. Without a website the button links
+  to the partner directly and nothing is counted.
 
 **A server's prefix is stored only when it is not the default.** `prefix.schema.ts` has no default, and `setPrefix`
 unsets the field when it is given the default, so changing `defaultPrefix` reaches every server that never chose one.

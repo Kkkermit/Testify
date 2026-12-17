@@ -4,7 +4,7 @@ import { instanceConfig } from "@config/instance";
 import { botName } from "@core/brand";
 import { type TestifyClient } from "@core/client";
 import { defineCommand, type CommandInput } from "@core/command";
-import { projectLinkButtons } from "@lib/bot";
+import { partnerButton, partnerLink, partnerNote, projectLinkButtons } from "@lib/bot";
 import { embed, reply, row } from "@lib/discord";
 import { discordTime, formatBytes, formatUptime } from "@lib/format";
 import { reachFields } from "@lib/info";
@@ -55,17 +55,22 @@ async function showSpecs(interaction: CommandInput, client: TestifyClient): Prom
 }
 
 async function showInfo(interaction: CommandInput, client: TestifyClient): Promise<void> {
+	const partner = partnerLink(client.env, "info");
+
 	await reply(interaction, {
 		embeds: [
 			embed({
 				category: "info",
 				title: `About ${botName()}`,
-				description: "An open source, multipurpose Discord bot written in TypeScript.",
+				description: [
+					"An open source, multipurpose Discord bot written in TypeScript.",
+					...(partner === null ? [] : ["", partnerNote(partner)]),
+				].join("\n"),
 				fields: [...reachFields(client), { name: "Developer", value: instanceConfig().developer, inline: true }],
 				thumbnail: client.user?.displayAvatarURL(),
 			}),
 		],
-		components: [row(...projectLinkButtons())],
+		components: [row(...projectLinkButtons(), ...(partner === null ? [] : [partnerButton(partner)]))],
 	});
 }
 

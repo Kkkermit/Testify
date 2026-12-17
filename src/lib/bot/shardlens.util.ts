@@ -14,6 +14,7 @@ import {
 	type AutomaticAction,
 	type ChangeWay,
 	type MusicReason,
+	type PartnerPlacement,
 	type RefusalReason,
 	type ShardlensFlush,
 	type ShardlensState,
@@ -34,6 +35,7 @@ export const LENS_EVENTS = {
 	supportRefused: "support_refused",
 	commandRefused: "command_refused",
 	dashboardChange: "dashboard_change",
+	partnerClick: "partner_click",
 } as const;
 
 type Surface = "discord" | "dashboard";
@@ -47,6 +49,8 @@ interface LensEventProps {
 	[LENS_EVENTS.supportRefused]: { surface: Surface; by: SupportWay };
 	[LENS_EVENTS.commandRefused]: { command: string; reason: RefusalReason; surface: "slash" | "prefix" };
 	[LENS_EVENTS.dashboardChange]: { screen: string; how: ChangeWay };
+	/** Where a link to the hosting partner was followed from; never who followed it. */
+	[LENS_EVENTS.partnerClick]: { from: PartnerPlacement | "other" };
 }
 
 const context = (guildId: string | null | undefined): { guildId: string } | undefined =>

@@ -2262,7 +2262,17 @@
 			"week": "Woche",
 			"weekly": "Personen je Woche",
 			"weeklyHint": "Alle, die den Bot nutzten, einmal pro Woche gezählt.",
-			"worstMinute": "Schlimmste Minute"
+			"worstMinute": "Schlimmste Minute",
+			"partner": "Link zum Hosting-Partner",
+			"partnerSummary": "{{number, number}} Klicks auf Links zum Hosting-Partner, danach, wo sie angeklickt wurden. Wer geklickt hat, wird nicht gespeichert.",
+			"noPartnerClicks": "In diesem Zeitraum hat niemand einen Link zum Hosting-Partner geöffnet.",
+			"partnerFromHome": "Startseite",
+			"partnerFromSidebar": "Dashboard-Seitenleiste",
+			"partnerFromInfo": "/bot info",
+			"partnerFromHelp": "/help",
+			"partnerFromGreeting": "Nachricht an die Person, die den Bot hinzufügt",
+			"partnerFromMention": "Antwort auf eine Erwähnung",
+			"partnerFromOther": "Woanders"
 		},
 		"live": {
 			"title": "Gerade jetzt",
@@ -2501,7 +2511,23 @@
 			"recordDirectMessages": "Direktnachrichten",
 			"recordDirectMessagesHint": "Was Leute dem Bot per Direktnachricht schicken, {{days}} Tage lang aufbewahrt. Modmail-Gespräche werden nie gespeichert.",
 			"alwaysRecorded": "Befehle nur für Besitzer, jeder Versuch, einen auszuführen, und alles, was in dieser Konsole getan wird, werden immer aufgezeichnet."
-		}
+		},
+		"hostChecks": "Hosting-Prüfungen",
+		"hostChecksHint": "Zwei Dinge, die bei einem neuen Host oft falsch sind: die Adresse, zu der die Anmeldung zurückkehrt, und Schriften für die Karten.",
+		"dashboardAddress": "Dashboard-Adresse",
+		"addressNotSet": "Nicht gesetzt",
+		"addressLocal": "Nur dieser Rechner öffnet diese Adresse, aber die Website wartet auch auf andere. Wer sich von einem anderen Rechner anmeldet, wird hierher zurückgeschickt und scheitert: Setze DASHBOARD_BASE_URL auf die Adresse, die dort geöffnet wird.",
+		"addressHttp": "Das ist reines http auf einer öffentlichen Adresse. Wird die Seite über https ausgeliefert, wie bei fast jedem Host, schlägt die Anmeldung fehl: Nutze stattdessen https://.",
+		"cardFontsEmoji": "Emojis auf Karten",
+		"cardFontsCjk": "Chinesisch, Japanisch und Koreanisch auf Karten",
+		"fontSystem": "Schriften dieses Hosts",
+		"fontBundled": "Die eigenen Schriften des Bots",
+		"fontMissing": "Fehlen",
+		"fontMissingHint": "Karten zeichnen Kästchen, wo diese Zeichen stehen sollten. Führe npm run fonts:fallback aus oder installiere die Schriften, die das Dockerfile installiert.",
+		"elsewhereTitle": "Unter anderen Adressen aufgerufen",
+		"elsewhereHint": "Die Website hat diese abgelehnt, weil sie nicht DASHBOARD_BASE_URL sind. Erreichen Leute das Dashboard unter einer davon, setze DASHBOARD_BASE_URL darauf, trage sie mit /api/auth/callback am Ende als Weiterleitung im Discord Developer Portal ein und starte den Bot neu.",
+		"elsewhereRow_one": "{{count, number}} Anfrage, zuletzt {{time}}",
+		"elsewhereRow_other": "{{count, number}} Anfragen, zuletzt {{time}}"
 	},
 	"legal": {
 		"backToDashboard": "Zurück zum Dashboard",
@@ -2580,7 +2606,7 @@
 		"outsideL2": "Übersetzung, Wikipedia und Minecraft-Server-Abfragen senden den Text, die Suche oder die Adresse, die du eingegeben hast, an Google Translate, Wikipedia oder mcsrvstat.us.",
 		"outsideL3": "Hilfefragen gehen an Anthropic, wenn die Betreiberin die KI-Zuordnung eingeschaltet hat, wie unten beschrieben.",
 		"outsideL4": "Befehle, die Witze, Ratschläge, Tierbilder, Memes oder Pokémon abrufen, senden nur die Anfrage selbst und nichts über dich.",
-		"outsideL5": "Analysen gehen nur an Shardlens, wenn der Betreiber es eingerichtet hat, und nur an einen Collector, den er selbst betreibt; der kann im Bot selbst laufen und sie in dessen eigener Datenbank speichern. Für jeden Befehl, jede Schaltfläche und jedes Formular, das du nutzt, wird gesendet, welches es war, die Namen der ausgefüllten Optionen und bei einer mit fester Auswahl die gewählte, aber nie, was du eingegeben hast, der Server, deine Discord-Sprache, ob du den Server verwaltest, wie es endete und wie lange es dauerte. Für einen Präfix-Befehl werden der Befehl und der gewählte Teil davon gesendet, die Namen der angegebenen Optionen und bei einer mit fester Auswahl die gewählte, aber nie, was du eingegeben hast, der Server und seine Sprache, die Art des Kanals, ob du den Server verwaltest, wie er endete und wie lange er dauerte. Deine Benutzer-ID wird im Bot durch einen Hash ersetzt, dessen Schlüssel regelmäßig wechselt, außer der Betreiber hat seinen Collector in den Audit-Modus gesetzt: Dann werden deine Benutzer-ID, dein Benutzername und dein Profilbild mit jedem Befehl, jeder Schaltfläche und jedem Formular gesendet, Präfix-Befehle eingeschlossen, und der Collector bewahrt sie verschlüsselt auf. Wer was ausgeführt hat, sehen dann nur, wer sich beim Collector anmelden kann, und die Inhaber des Bots in seiner Inhaber-Konsole, wenn der Betreiber dem Bot einen Aktivitätsschlüssel gegeben hat; der Collector protokolliert jeden solchen Blick. Außerdem wird gezählt, was der Bot tut, ohne dass jemand genannt wird: ein Befehl, der vor der Ausführung abgelehnt wurde, und warum, ein Titel, der gespielt, aufgegeben oder abgelehnt wurde, und bei welchem Dienst, ob eine Frage an die Hilfe beantwortet wurde, wie ihr Artikel gewählt wurde und welcher es war, aber nie die Frage, die Antworten, Levelaufstiege, Beiträge und Erinnerungen, die der Bot von selbst sendet, die Links, die er löscht, die neuen Konten, die er zurückhält, und Änderungen im Dashboard nach Bildschirm und Art der Änderung. Jedes davon trägt den Server, auf dem es geschah, aber nie, wer. Aus dem Dashboard wird gesendet, welcher Bildschirm geöffnet wurde, und der Server, wenn einer seiner eigenen Manager ihn geöffnet hat, aber nie, wer. Die Server, in denen der Bot ist, werden mit Name, Symbol und Mitgliederzahl gesendet, die laufend aktuell gehalten wird, dazu der Verbindungszustand des Bots. Nachrichtentext wird nie gesendet.",
+		"outsideL5": "Analysen gehen nur an Shardlens, wenn der Betreiber es eingerichtet hat, und nur an einen Collector, den er selbst betreibt; der kann im Bot selbst laufen und sie in dessen eigener Datenbank speichern. Für jeden Befehl, jede Schaltfläche und jedes Formular, das du nutzt, wird gesendet, welches es war, die Namen der ausgefüllten Optionen und bei einer mit fester Auswahl die gewählte, aber nie, was du eingegeben hast, der Server, deine Discord-Sprache, ob du den Server verwaltest, wie es endete und wie lange es dauerte. Für einen Präfix-Befehl werden der Befehl und der gewählte Teil davon gesendet, die Namen der angegebenen Optionen und bei einer mit fester Auswahl die gewählte, aber nie, was du eingegeben hast, der Server und seine Sprache, die Art des Kanals, ob du den Server verwaltest, wie er endete und wie lange er dauerte. Deine Benutzer-ID wird im Bot durch einen Hash ersetzt, dessen Schlüssel regelmäßig wechselt, außer der Betreiber hat seinen Collector in den Audit-Modus gesetzt: Dann werden deine Benutzer-ID, dein Benutzername und dein Profilbild mit jedem Befehl, jeder Schaltfläche und jedem Formular gesendet, Präfix-Befehle eingeschlossen, und der Collector bewahrt sie verschlüsselt auf. Wer was ausgeführt hat, sehen dann nur, wer sich beim Collector anmelden kann, und die Inhaber des Bots in seiner Inhaber-Konsole, wenn der Betreiber dem Bot einen Aktivitätsschlüssel gegeben hat; der Collector protokolliert jeden solchen Blick. Außerdem wird gezählt, was der Bot tut, ohne dass jemand genannt wird: ein Befehl, der vor der Ausführung abgelehnt wurde, und warum, ein Titel, der gespielt, aufgegeben oder abgelehnt wurde, und bei welchem Dienst, ob eine Frage an die Hilfe beantwortet wurde, wie ihr Artikel gewählt wurde und welcher es war, aber nie die Frage, die Antworten, Levelaufstiege, Beiträge und Erinnerungen, die der Bot von selbst sendet, die Links, die er löscht, die neuen Konten, die er zurückhält, und Änderungen im Dashboard nach Bildschirm und Art der Änderung. Jedes davon trägt den Server, auf dem es geschah, aber nie, wer. Aus dem Dashboard wird gesendet, welcher Bildschirm geöffnet wurde, und der Server, wenn einer seiner eigenen Manager ihn geöffnet hat, aber nie, wer. Folgt jemand dem Link zu einem Hosting-Partner, wird gezählt, wo der Link angezeigt wurde, aber nie, wer ihm gefolgt ist. Die Server, in denen der Bot ist, werden mit Name, Symbol und Mitgliederzahl gesendet, die laufend aktuell gehalten wird, dazu der Verbindungszustand des Bots. Nachrichtentext wird nie gesendet.",
 		"outsideP2": "Jeder dieser Dienste behandelt, was er erhält, nach seiner eigenen Datenschutzerklärung.",
 		"dashboard": "Anmeldung und das Dashboard",
 		"dashboardP1": "Die Anmeldung läuft über Discords eigene Autorisierungsseite. Das Dashboard fragt nach zwei Berechtigungen: identify, für deine Benutzer-ID, deinen Benutzernamen und dein Avatar, und guilds, für die Liste deiner Server, damit es die zeigen kann, die du verwaltest. Es sieht nie dein Passwort oder deine E-Mail und kann weder deine Nachrichten lesen noch in deinem Namen posten oder Servern beitreten.",

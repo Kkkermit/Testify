@@ -11,6 +11,8 @@ import { handleProcessSignals, isShuttingDown } from "@core/shutdown";
 import { connectDatabase } from "@database/connection";
 import {
 	activityRecorder,
+	addressProblems,
+	addressProblemText,
 	BootReport,
 	botVersion,
 	describeDatabase,
@@ -24,6 +26,7 @@ import {
 	startShardlens,
 	websiteLine,
 } from "@lib/bot";
+import { cardFontStatus, missingFontsNote } from "@lib/canvas";
 import { BOT_FEATURE_KEYS, BOT_FEATURES, switchedOff } from "@testify/shared";
 
 async function main(): Promise<void> {
@@ -81,6 +84,9 @@ async function main(): Promise<void> {
 			`${String(counts.commands)} commands · ${String(counts.menus)} right-click · ${String(counts.buttons)} buttons · ${String(counts.events)} events`,
 	);
 
+	const fonts = missingFontsNote(cardFontStatus());
+	if (fonts !== null) report.note("warning", "Card fonts", fonts);
+
 	await report.step(
 		"Commands",
 		() => publishCommands(client),
@@ -88,6 +94,7 @@ async function main(): Promise<void> {
 	);
 
 	const website = env.DASHBOARD_ENABLED || env.SITE_ENABLED;
+	for (const problem of addressProblems(env)) report.note("warning", "Dashboard", addressProblemText(problem, env));
 	if (!website) {
 		report.note("skipped", "Website", "off — set SITE_ENABLED=true to serve the landing page and docs");
 	} else if (env.NODE_ENV !== "development" && !dashboardBuilt()) {

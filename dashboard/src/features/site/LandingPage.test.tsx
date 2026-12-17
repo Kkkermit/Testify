@@ -85,7 +85,7 @@ describe("the landing page", () => {
 		renderWithProviders(<LandingPage />);
 
 		const link = await screen.findByRole("link", { name: "Have Example Host run it for you" });
-		expect(link).toHaveAttribute("href", hostingPartner.url);
+		expect(link).toHaveAttribute("href", "/go/partner?from=home");
 		expect(link).toHaveAttribute("rel", "sponsored noreferrer");
 		expect(screen.getByText(/affiliate link to a paid service/i)).toBeVisible();
 	});
@@ -97,7 +97,7 @@ describe("the landing page", () => {
 
 		const band = await screen.findByRole("region", { name: /rather not run it yourself/i });
 		const link = within(band).getByRole("link", { name: "Partnered with Blip Host" });
-		expect(link).toHaveAttribute("href", hostingPartner.url);
+		expect(link).toHaveAttribute("href", "/go/partner?from=home");
 		expect(link).toHaveAttribute("rel", "sponsored noreferrer");
 		expect(link.querySelectorAll("img")).toHaveLength(2);
 		expect(band.querySelectorAll("img")).toHaveLength(3);

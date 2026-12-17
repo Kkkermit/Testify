@@ -107,6 +107,14 @@ export const activity: BotActivityReport = {
 		screens: [{ key: "/guilds/:guildId/welcome", count: 4 }],
 		ways: [{ key: "put_back", count: 1 }],
 	},
+	partner: {
+		total: 9,
+		places: [
+			{ key: "home", count: 5 },
+			{ key: "info", count: 3 },
+			{ key: "sidebar", count: 1 },
+		],
+	},
 	events: [
 		{ name: "level_up", count: 31, people: 0, lastAt: "2026-08-07T10:00:00.000Z" },
 		{ name: "dashboard_screen", count: 12, people: 0, lastAt: "2026-08-07T11:00:00.000Z" },

@@ -2327,7 +2327,17 @@
 			"week": "Semaine",
 			"weekly": "Personnes par semaine",
 			"weeklyHint": "Tous ceux qui ont utilisé le bot, comptés une fois par semaine.",
-			"worstMinute": "Pire minute"
+			"worstMinute": "Pire minute",
+			"partner": "Lien vers l’hébergeur partenaire",
+			"partnerSummary": "{{number, number}} clics sur des liens vers l’hébergeur partenaire, selon d’où ils ont été suivis. Personne n’est enregistré.",
+			"noPartnerClicks": "Personne n’a suivi de lien vers l’hébergeur partenaire sur cette période.",
+			"partnerFromHome": "Page d’accueil",
+			"partnerFromSidebar": "Barre latérale du tableau de bord",
+			"partnerFromInfo": "/bot info",
+			"partnerFromHelp": "/help",
+			"partnerFromGreeting": "Message à qui ajoute le bot",
+			"partnerFromMention": "Réponse à une mention",
+			"partnerFromOther": "Ailleurs"
 		},
 		"live": {
 			"title": "En ce moment",
@@ -2573,7 +2583,24 @@
 			"recordDirectMessages": "Messages privés",
 			"recordDirectMessagesHint": "Ce que les gens envoient au bot en message privé, conservé {{days}} jours. Les conversations modmail ne sont jamais conservées.",
 			"alwaysRecorded": "Les commandes réservées aux propriétaires, chaque tentative d’en lancer une et tout ce qui est fait dans cette console sont toujours enregistrés."
-		}
+		},
+		"hostChecks": "Vérifications de l’hébergement",
+		"hostChecksHint": "Deux choses qu’un nouvel hébergement règle souvent mal : l’adresse où revient la connexion, et les polices des cartes.",
+		"dashboardAddress": "Adresse du tableau de bord",
+		"addressNotSet": "Non définie",
+		"addressLocal": "Seule cette machine ouvre cette adresse, mais le site écoute aussi les autres. Quiconque se connecte depuis une autre machine est renvoyé ici et échoue : mettez dans DASHBOARD_BASE_URL l’adresse ouverte là-bas.",
+		"addressHttp": "C’est du http simple sur une adresse publique. Si le site est servi en https, comme chez presque tous les hébergeurs, la connexion échoue : utilisez https://.",
+		"cardFontsEmoji": "Emojis sur les cartes",
+		"cardFontsCjk": "Chinois, japonais et coréen sur les cartes",
+		"fontSystem": "Les polices de cet hébergement",
+		"fontBundled": "Les polices du bot",
+		"fontMissing": "Manquantes",
+		"fontMissingHint": "Les cartes dessinent des carrés là où ces caractères devraient être. Lancez npm run fonts:fallback, ou installez les polices que le Dockerfile installe.",
+		"elsewhereTitle": "Demandé à d’autres adresses",
+		"elsewhereHint": "Le site les a refusées, car ce ne sont pas DASHBOARD_BASE_URL. Si les gens atteignent le tableau de bord par l’une d’elles, mettez-la dans DASHBOARD_BASE_URL, ajoutez-la avec /api/auth/callback à la fin comme redirection dans le Discord Developer Portal, puis redémarrez le bot.",
+		"elsewhereRow_one": "{{count, number}} requête, la dernière {{time}}",
+		"elsewhereRow_many": "{{count, number}} requêtes, la dernière {{time}}",
+		"elsewhereRow_other": "{{count, number}} requêtes, la dernière {{time}}"
 	},
 	"legal": {
 		"backToDashboard": "Retour au tableau de bord",
@@ -2652,7 +2679,7 @@
 		"outsideL2": "Les traductions, Wikipédia et les recherches de serveurs Minecraft envoient le texte, la recherche ou l’adresse que vous avez tapés à Google Traduction, Wikipédia ou mcsrvstat.us.",
 		"outsideL3": "Les questions d’aide vont à Anthropic quand l’exploitant a activé la recherche par IA, comme décrit plus bas.",
 		"outsideL4": "Les commandes qui récupèrent des blagues, des conseils, des photos d’animaux, des mèmes ou des Pokémon n’envoient que la requête elle-même, et rien vous concernant.",
-		"outsideL5": "Les statistiques ne vont à Shardlens que si l’opérateur l’a mis en place, et seulement vers un collecteur qu’il gère lui-même, qui peut tourner dans le bot et les conserver dans la propre base de données du bot. Pour chaque commande, bouton et formulaire que vous utilisez, il envoie lequel c’était, le nom des options remplies et, pour une option à liste fixe, le choix retenu, mais jamais ce que vous avez tapé, le serveur, votre langue Discord, si vous gérez le serveur, comment cela s’est terminé et combien de temps cela a pris. Pour une commande à préfixe, il envoie la commande et la partie choisie, le nom des options données et, pour une option à liste fixe, le choix retenu, mais jamais ce que vous avez tapé, le serveur et sa langue, le type de salon, si vous gérez le serveur, comment elle s’est terminée et combien de temps elle a pris. Votre identifiant est remplacé dans le bot par un hachage dont la clé change régulièrement, sauf si l’opérateur a mis son collecteur en mode audit : votre identifiant, votre nom d’utilisateur et votre photo de profil sont alors envoyés avec chaque commande, bouton et formulaire, commandes à préfixe comprises, et le collecteur les conserve chiffrés. Qui a exécuté quoi n’est alors visible que par les personnes qui peuvent se connecter au collecteur et, si l’opérateur a donné une clé d’activité au bot, par les propriétaires du bot dans sa console propriétaire ; le collecteur inscrit chacune de ces consultations. Il compte aussi ce que fait le bot sans nommer personne : une commande refusée avant de s’exécuter et pourquoi, un titre lu, abandonné ou refusé et par quel service, si une question à l’aide a reçu une réponse, comment son article a été choisi et lequel c’était, mais jamais la question, les réponses, passages de niveau, publications et rappels que le bot envoie de lui-même, les liens qu’il supprime, les nouveaux comptes qu’il retient et les modifications du tableau de bord par écran et par manière de les faire. Chacun porte le serveur où il a eu lieu, jamais qui. Depuis le tableau de bord, il envoie quel écran a été ouvert, et le serveur quand l’un de ses propres gestionnaires l’a ouvert, jamais qui. Les serveurs où se trouve le bot sont envoyés avec leur nom, leur icône et leur nombre de membres, tenu à jour tant que le bot tourne, ainsi que l’état de connexion du bot. Aucun texte de message n’est jamais envoyé.",
+		"outsideL5": "Les statistiques ne vont à Shardlens que si l’opérateur l’a mis en place, et seulement vers un collecteur qu’il gère lui-même, qui peut tourner dans le bot et les conserver dans la propre base de données du bot. Pour chaque commande, bouton et formulaire que vous utilisez, il envoie lequel c’était, le nom des options remplies et, pour une option à liste fixe, le choix retenu, mais jamais ce que vous avez tapé, le serveur, votre langue Discord, si vous gérez le serveur, comment cela s’est terminé et combien de temps cela a pris. Pour une commande à préfixe, il envoie la commande et la partie choisie, le nom des options données et, pour une option à liste fixe, le choix retenu, mais jamais ce que vous avez tapé, le serveur et sa langue, le type de salon, si vous gérez le serveur, comment elle s’est terminée et combien de temps elle a pris. Votre identifiant est remplacé dans le bot par un hachage dont la clé change régulièrement, sauf si l’opérateur a mis son collecteur en mode audit : votre identifiant, votre nom d’utilisateur et votre photo de profil sont alors envoyés avec chaque commande, bouton et formulaire, commandes à préfixe comprises, et le collecteur les conserve chiffrés. Qui a exécuté quoi n’est alors visible que par les personnes qui peuvent se connecter au collecteur et, si l’opérateur a donné une clé d’activité au bot, par les propriétaires du bot dans sa console propriétaire ; le collecteur inscrit chacune de ces consultations. Il compte aussi ce que fait le bot sans nommer personne : une commande refusée avant de s’exécuter et pourquoi, un titre lu, abandonné ou refusé et par quel service, si une question à l’aide a reçu une réponse, comment son article a été choisi et lequel c’était, mais jamais la question, les réponses, passages de niveau, publications et rappels que le bot envoie de lui-même, les liens qu’il supprime, les nouveaux comptes qu’il retient et les modifications du tableau de bord par écran et par manière de les faire. Chacun porte le serveur où il a eu lieu, jamais qui. Depuis le tableau de bord, il envoie quel écran a été ouvert, et le serveur quand l’un de ses propres gestionnaires l’a ouvert, jamais qui. Quand quelqu’un suit le lien vers un hébergeur partenaire, il compte où le lien était affiché, jamais qui l’a suivi. Les serveurs où se trouve le bot sont envoyés avec leur nom, leur icône et leur nombre de membres, tenu à jour tant que le bot tourne, ainsi que l’état de connexion du bot. Aucun texte de message n’est jamais envoyé.",
 		"outsideP2": "Chacun de ces services traite ce qu’il reçoit selon sa propre politique de confidentialité.",
 		"dashboard": "Connexion et tableau de bord",
 		"dashboardP1": "La connexion passe par la page d’autorisation de Discord lui-même. Le tableau de bord demande deux autorisations : identify, pour votre identifiant, votre nom d’utilisateur et votre avatar, et guilds, pour la liste de vos serveurs afin d’afficher ceux que vous gérez. Il ne voit jamais votre mot de passe ni votre e-mail, et ne peut ni lire vos messages, ni publier en votre nom, ni rejoindre des serveurs à votre place.",
