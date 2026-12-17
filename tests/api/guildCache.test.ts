@@ -58,10 +58,7 @@ describe("somebody Discord says is not in a server", () => {
 	/** An outage is not an answer about the member, so a manager is not locked out for it. */
 	it("is asked about again after anything but Discord saying they are not there", async () => {
 		const member = { id: STRANGER };
-		const fetch = jest
-			.fn()
-			.mockRejectedValueOnce(new Error("socket hang up"))
-			.mockResolvedValueOnce(member);
+		const fetch = jest.fn().mockRejectedValueOnce(new Error("socket hang up")).mockResolvedValueOnce(member);
 		const guild = guildWhere(fetch);
 
 		expect(await memberOrNull(guild, STRANGER)).toBeNull();
