@@ -151,16 +151,16 @@ async function authed<T>(path: string, accessToken: string): Promise<T> {
 interface DiscordUser {
 	id: string;
 	username: string;
-	global_name: string | null;
 	avatar: string | null;
 }
 
 export async function fetchUser(accessToken: string): Promise<DashboardUser & { avatar: string | null }> {
 	const user = await authed<DiscordUser>("/users/@me", accessToken);
 
+	// The handle, which is unique: a display name is free text, so anybody can wear another manager's in an audit trail.
 	return {
 		id: user.id,
-		username: user.global_name ?? user.username,
+		username: user.username,
 		avatar: user.avatar,
 		avatarUrl: avatarUrl(user.id, user.avatar),
 	};

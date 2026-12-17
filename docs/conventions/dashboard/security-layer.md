@@ -52,3 +52,6 @@ Rules that are easy to break and silent when broken:
 - **A sign-in's callback clears only its own pending flow** (`clearOauthCookie`). Any site can send a browser to a
   callback that fails, so clearing every auth cookie there signed people out on somebody else's say-so; a callback
   that succeeds deletes the session the browser held before it, so a copy of the old cookie signs nobody in.
+- **A session names its person by their unique username, never the display name** (`fetchUser`). The name goes into
+  every audit record, case and ban message the dashboard writes, as the commands' `user.username` does, and a display
+  name is free text, so a manager could otherwise sign their changes with another manager's name.
