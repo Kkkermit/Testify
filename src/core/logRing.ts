@@ -40,7 +40,7 @@ const REDACTED = "[redacted]";
 const SECRET_TEXT: [RegExp, string][] = [
 	[/(?<![\w-])[\w-]{23,28}\.[\w-]{6,7}\.[\w-]{27,}/g, REDACTED],
 	[/\/(webhooks|interactions)\/(\d{17,20})\/[\w.-]{20,}/g, `/$1/$2/${REDACTED}`],
-	[/\b(Bot|Bearer|Basic)\s+[\w.~+/-]{8,}=*/g, `$1 ${REDACTED}`],
+	[/\b(Bot|Bearer|Basic)\s+[\w.~+/-]{20,}=*/g, `$1 ${REDACTED}`],
 	[/\b([a-z][a-z\d+.-]*:\/\/)[^\s/@:]+:[^\s/@]+@/gi, `$1${REDACTED}@`],
 	[/\b(?:sk-(?:ant-)?[\w-]{16,}|gh[opsu]_\w{20,}|github_pat_\w{20,}|slk_[a-z]+_[\w-]{20,})/g, REDACTED],
 ];

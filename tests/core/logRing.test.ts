@@ -90,6 +90,13 @@ describe("redact", () => {
 		expect(cleaned).toContain("Unknown Message");
 	});
 
+	/** A line about the bot is not a credential, so ordinary words after "Bot" survive. */
+	it("leaves ordinary text alone", () => {
+		const text = "[PERMISSIONS] Bot permissions are missing in 900000000000000001; Bearer of bad news.";
+
+		expect(redact({ note: text })).toEqual({ note: text });
+	});
+
 	/** A client secret or a session secret has no shape a pattern knows, so start-up names them. */
 	it("removes the configured secrets themselves, wherever they appear", () => {
 		const secret = ["client", "secret", "value", "123"].join("-");
