@@ -44,8 +44,8 @@ asks the questions it holds).
 
 `.env` holds secrets and switches. Everything else that differs between copies and that a reader sees — the
 repository the Source code buttons open, the support server, who `/bot info` names, who runs the copy, the default
-prefix and whether the bot greets whoever adds it — is `testify.config.json`, read by `src/config/instance.ts`.
-[`docs/customising.md`](../customising.md) is the reader's guide to it. Six things about it are load-bearing:
+prefix, whether the bot greets whoever adds it and the paid host the home page links to — is `testify.config.json`, read by `src/config/instance.ts`.
+[`docs/customising.md`](../customising.md) is the reader's guide to it. Seven things about it are load-bearing:
 
 - **Every key is optional and the defaults are the original's** (`INSTANCE_DEFAULTS`), so a copy with no file behaves
   as it always did. It sits beside `.env`, one file for `npm run dev` and `npm start` alike, and it is gitignored like
@@ -72,6 +72,10 @@ prefix and whether the bot greets whoever adds it — is `testify.config.json`, 
 - **The operator is shown, never assumed.** With `operator` set, the privacy notice and the terms open with a card
   naming them; `contactHref` in `@testify/shared` turns the contact into a link only for an email address or an
   `https` page, which is also all the schema accepts.
+- **A paid host is linked only when a copy names one, and always labelled.** The website ships in every copy, so
+  `hostingPartner` defaults to `null` and the home page shows nothing without it; a referral link is never written in
+  `dashboard/` or the README's Markdown. When it is set, the link carries `rel="sponsored noreferrer"` and the
+  affiliate note sits beside it, and it is a text link, so the Content-Security-Policy stays as it is.
 
 **A server's prefix is stored only when it is not the default.** `prefix.schema.ts` has no default, and `setPrefix`
 unsets the field when it is given the default, so changing `defaultPrefix` reaches every server that never chose one.

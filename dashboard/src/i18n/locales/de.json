@@ -3015,7 +3015,9 @@
 			"requirements": "Prüfen, was du brauchst",
 			"setup": "Die Discord-Anwendung anlegen",
 			"start": "Starten",
-			"host": "Mit Docker dauerhaft betreiben"
+			"host": "Mit Docker dauerhaft betreiben",
+			"partner": "Von {{name}} betreiben lassen",
+			"partnerNote": "Affiliate-Link zu einem kostenpflichtigen Dienst. Wer diese Website betreibt, erhält einen Anteil, wenn du darüber kaufst."
 		},
 		"source": {
 			"title": "Den Code lesen",

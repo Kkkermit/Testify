@@ -3015,7 +3015,9 @@
 			"requirements": "Kijk wat je nodig hebt",
 			"setup": "Maak de Discord-applicatie",
 			"start": "Start hem",
-			"host": "Houd hem draaiende met Docker"
+			"host": "Houd hem draaiende met Docker",
+			"partner": "Laat {{name}} het voor je draaien",
+			"partnerNote": "Affiliatelink naar een betaalde dienst. Wie deze site beheert, krijgt een deel als je via deze link koopt."
 		},
 		"source": {
 			"title": "Lees de code",

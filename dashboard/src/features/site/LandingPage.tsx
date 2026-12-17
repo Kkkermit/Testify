@@ -37,6 +37,7 @@ export function LandingPage(): React.JSX.Element {
 	usePageTitle(t("landing.pageTitle"));
 	const site = useSite();
 	const bot = useBot();
+	const partner = site.data?.hostingPartner ?? null;
 	const featuresOff = useFeaturesOff();
 	const palette = useMemo(() => paletteFrom(withoutSwitchedOff(commandList, featuresOff)), [featuresOff]);
 	const features = FEATURES.filter((card) => card.feature === undefined || !featuresOff.has(card.feature));
@@ -132,6 +133,18 @@ export function LandingPage(): React.JSX.Element {
 							</li>
 						))}
 					</ol>
+					{partner !== null && (
+						<div className="border-border mt-auto flex flex-col gap-1 border-t pt-4 text-sm">
+							<a
+								href={partner.url}
+								rel="sponsored noreferrer"
+								className={cn(INLINE_TARGET, "hover:text-accent font-medium underline")}
+							>
+								{t("landing.selfHost.partner", { name: partner.name })}
+							</a>
+							<p className="text-muted-foreground text-xs">{t("landing.selfHost.partnerNote")}</p>
+						</div>
+					)}
 				</Card>
 
 				<Card className="flex flex-col gap-4">

@@ -23,6 +23,12 @@ export interface InstanceOperator {
 	contact: string;
 }
 
+/** A paid host this copy's home page links to, from its `testify.config.json`; the page labels it an affiliate link. */
+export interface HostingPartner {
+	name: string;
+	url: string;
+}
+
 export interface SiteInfo {
 	dashboard: boolean;
 	repository: string;
@@ -32,6 +38,7 @@ export interface SiteInfo {
 	/** The prefix a server starts with, which a host may change from the built-in `t?`. */
 	defaultPrefix: string;
 	operator: InstanceOperator | null;
+	hostingPartner: HostingPartner | null;
 }
 
 interface LatestRelease {

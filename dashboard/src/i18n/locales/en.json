@@ -3015,7 +3015,9 @@
 			"requirements": "Check what you need",
 			"setup": "Create the Discord application",
 			"start": "Start it",
-			"host": "Keep it running with Docker"
+			"host": "Keep it running with Docker",
+			"partner": "Have {{name}} run it for you",
+			"partnerNote": "Affiliate link to a paid service. Whoever runs this site earns a share if you buy through it."
 		},
 		"source": {
 			"title": "Read the code",

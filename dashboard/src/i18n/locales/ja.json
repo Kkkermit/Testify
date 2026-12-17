@@ -2935,7 +2935,9 @@
 			"requirements": "必要なものを確認",
 			"setup": "Discord アプリケーションを作る",
 			"start": "起動する",
-			"host": "Docker で動かし続ける"
+			"host": "Docker で動かし続ける",
+			"partner": "{{name}} に運用を任せる",
+			"partnerNote": "有料サービスへのアフィリエイトリンクです。ここから購入すると、このサイトの運営者に報酬が入ります。"
 		},
 		"source": {
 			"title": "コードを読む",

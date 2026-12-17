@@ -3095,7 +3095,9 @@
 			"requirements": "Controlla cosa ti serve",
 			"setup": "Crea l’applicazione Discord",
 			"start": "Avvialo",
-			"host": "Tienilo acceso con Docker"
+			"host": "Tienilo acceso con Docker",
+			"partner": "Fallo gestire da {{name}}",
+			"partnerNote": "Link di affiliazione a un servizio a pagamento. Chi gestisce questo sito riceve una quota se acquisti da qui."
 		},
 		"source": {
 			"title": "Leggi il codice",

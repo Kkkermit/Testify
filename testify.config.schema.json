@@ -38,6 +38,26 @@
 		"greetInviter": {
 			"type": "boolean",
 			"description": "Sends whoever adds the bot to a server a direct message on how to get started."
+		},
+		"hostingPartner": {
+			"anyOf": [
+				{
+					"type": "object",
+					"properties": {
+						"name": { "description": "The host's name.", "type": "string" },
+						"url": {
+							"type": "string",
+							"maxLength": 200,
+							"pattern": "^https:\\/\\/[^\\s<>\"]+$",
+							"description": "Where the link leads, such as a referral link."
+						}
+					},
+					"required": ["name", "url"],
+					"additionalProperties": false
+				},
+				{ "type": "null" }
+			],
+			"description": "A paid host the website's home page links to, labelled as an affiliate link. null shows nothing."
 		}
 	},
 	"additionalProperties": false

@@ -3095,7 +3095,9 @@
 			"requirements": "Vérifier ce qu’il vous faut",
 			"setup": "Créer l’application Discord",
 			"start": "Le démarrer",
-			"host": "Le garder en marche avec Docker"
+			"host": "Le garder en marche avec Docker",
+			"partner": "Laisser {{name}} l’héberger pour vous",
+			"partnerNote": "Lien affilié vers un service payant. La personne qui gère ce site touche une part si vous achetez en passant par ce lien."
 		},
 		"source": {
 			"title": "Lire le code",

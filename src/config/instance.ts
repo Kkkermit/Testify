@@ -5,6 +5,7 @@ import { type Env } from "@config/env";
 import {
 	contactHref,
 	DEFAULT_PREFIX,
+	type HostingPartner,
 	type InstanceOperator,
 	plainLine,
 	prefixText,
@@ -20,6 +21,7 @@ export interface InstanceConfig {
 	operator: InstanceOperator | null;
 	defaultPrefix: string;
 	greetInviter: boolean;
+	hostingPartner: HostingPartner | null;
 }
 
 export const INSTANCE_DEFAULTS: Readonly<InstanceConfig> = Object.freeze({
@@ -29,6 +31,7 @@ export const INSTANCE_DEFAULTS: Readonly<InstanceConfig> = Object.freeze({
 	operator: null,
 	defaultPrefix: DEFAULT_PREFIX,
 	greetInviter: true,
+	hostingPartner: null,
 });
 
 const httpsLink = z
@@ -79,6 +82,14 @@ export const instanceFileSchema = z.strictObject({
 	greetInviter: z
 		.boolean()
 		.describe("Sends whoever adds the bot to a server a direct message on how to get started.")
+		.optional(),
+	hostingPartner: z
+		.strictObject({
+			name: plainLine(1, 64).describe("The host's name."),
+			url: httpsLink.describe("Where the link leads, such as a referral link."),
+		})
+		.nullable()
+		.describe("A paid host the website's home page links to, labelled as an affiliate link. null shows nothing.")
 		.optional(),
 });
 
