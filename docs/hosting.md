@@ -162,10 +162,11 @@ The layout of the final image matters: the API resolves the SPA at `../../dashbo
 **It has to be a host that runs a container or a long-lived process.** A Discord bot holds a gateway WebSocket
 open for its whole life, and a voice connection on top of that — so anything serverless is structurally out:
 
-| Host                                    | Works | Why                                                         |
-| --------------------------------------- | :---: | ----------------------------------------------------------- |
-| Railway, Fly.io, Render, a VPS, Docker  |  ✅   | Long-running container; the Dockerfile brings both binaries |
-| **Vercel, Netlify, Cloudflare Workers** |  ❌   | Serverless. No persistent socket, and no voice at all       |
+| Host                                    | Works | Why                                                                                                      |
+| --------------------------------------- | :---: | -------------------------------------------------------------------------------------------------------- |
+| Railway, Fly.io, Render, a VPS, Docker  |  ✅   | Long-running container; the Dockerfile brings both binaries                                              |
+| Blip Host                               |  ✅   | Paid, and sets it up for you. Builds from source, with music off by default; see [Blip Host](#blip-host) |
+| **Vercel, Netlify, Cloudflare Workers** |  ❌   | Serverless. No persistent socket, and no voice at all                                                    |
 
 On **Railway** and anything else that builds from a `Dockerfile`, point it at this repository and there is
 nothing else to do — FFmpeg and yt-dlp are in the image, so `MUSIC_YTDLP_PATH` and `MUSIC_FFMPEG_PATH` stay
@@ -196,6 +197,42 @@ Without either, the bot runs with the built-in settings, exactly as a copy with 
 MongoDB, so a push upgrades both at once and there is no volume to attach. The database must be MongoDB 7.0 or newer,
 which Atlas is. [The analytics guide](analytics.md#-on-railway) has the rest, and a collector of your own beside the
 bot.
+
+### Blip Host
+
+[Blip Host](https://bliphost.com/catalog/testify) is a paid hosting service for Discord bots, and Testify is one of the
+bots it can set up for you. You give it your bot's token, and it builds Testify, gives it a MongoDB database and a web
+address for the dashboard, and keeps it running. It is a separate service from Testify, run by an independent developer
+in the United States, and it opened in December 2026.
+
+What you get:
+
+- Testify set up from its catalogue, or your own bot from GitHub
+- A managed MongoDB database, backed up daily, with each backup kept for 7 days
+- An `https://<name>.bliphost.app` address for the dashboard, or your own domain on its larger plan
+- Updates from this repository applied for you by default, with a backup taken first, and a way back to any of the
+  last 10 builds
+- A refund within 7 days if it isn't for you
+
+What to check before you pay:
+
+- **It can read your bot's traffic.** Everything your bot sends to and receives from Discord goes through Blip Host's
+  proxy, which decrypts it. That includes the bot's token, the messages it sees and the dashboard's sign-in.
+  [Its terms](https://bliphost.com/legal/terms) say so, and say the content is not logged or sold, but this is how every
+  bot there runs, not an exception.
+- **Music is off there by default.**
+- **It builds from source, not from the `Dockerfile`.** The emoji and Chinese, Japanese and Korean fonts that the image
+  adds may be missing, so those characters can show as boxes on rank and welcome cards.
+- **Memory.** Testify uses about 240 MB just after it starts, before anyone uses it, so pick a plan with room above
+  that.
+- **A custom domain needs two changes:** the new address as a redirect in the Developer Portal, and
+  `DASHBOARD_BASE_URL` set to it. Without the second, dashboard sign-in fails.
+- **Its servers are in the United States.**
+- **Who to ask:** Blip Host for billing and hosting, and [GitHub issues](https://github.com/Kkkermit/Testify/issues)
+  for a bug in Testify itself.
+
+The Blip Host buttons in the README and on testify.lol are affiliate links: Testify's author earns a share of your first
+payment if you buy through one. The links on this page carry no referral code.
 
 ---
 
