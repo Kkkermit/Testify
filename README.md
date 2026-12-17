@@ -39,15 +39,24 @@ dashboard.</h3>
 
 ## What is Testify?
 
-Testify is one Discord bot that does the jobs most servers add several bots for: moderation, an economy and casino,
-levelling, music, tickets, giveaways, games and community tools. Server admins set it up with commands in Discord, or
-on a web dashboard.
+Testify is a free, open-source Discord bot that does the jobs most servers add several bots for: moderation, an economy
+and casino, levelling, music, tickets, giveaways, games and community tools. Server admins set it up with commands in
+Discord, or on a web dashboard.
 
 Every command works two ways: as a slash command, such as `/ban`, and as a message with a prefix, such as `t?ban`.
 Both run the same code.
 
-You can add the copy of Testify that is already running, or run your own. The code is free to use, change and share
-under the [MIT licence](LICENSE).
+You can add the copy of Testify that is already running, or host your own. Every feature is free, with no premium tier,
+and the code is yours to use, change and share under the [MIT licence](LICENSE). Comparing it with MEE6, Dyno or
+Carl-bot? [The FAQ sets out the differences](docs/faq.md#how-is-testify-different-from-mee6-dyno-or-carl-bot).
+
+At a glance:
+
+- Over 90 commands, with more than 150 subcommands
+- Written in TypeScript, on [discord.js](https://discord.js.org) v14 and Node.js 24
+- Data kept in MongoDB, where a free MongoDB Atlas database is enough
+- A web dashboard built with React, in eight languages
+- Runs with npm on Windows, macOS and Linux, or from a Docker image for amd64 and arm64
 
 ## Features
 
