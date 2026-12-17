@@ -71,6 +71,39 @@ describe("the landing page", () => {
 		expect(screen.queryByRole("link", { name: /open your servers/i })).toBeNull();
 	});
 
+	/** The page ships in every copy, so a link that pays one host's owner must never appear on another's. */
+	it("links to no paid host unless this copy names one", async () => {
+		renderWithProviders(<LandingPage />);
+
+		expect(await screen.findByRole("link", { name: /open your servers/i })).toBeInTheDocument();
+		expect(screen.queryByText(/affiliate link/i)).toBeNull();
+	});
+
+	it("links to the paid host this copy names, and says beside it that the link is an affiliate one", async () => {
+		const hostingPartner = { name: "Example Host", url: "https://host.example/r/abc" };
+		server.use(http.get("/api/site", () => HttpResponse.json({ ...siteInfo, hostingPartner })));
+		renderWithProviders(<LandingPage />);
+
+		const link = await screen.findByRole("link", { name: "Have Example Host run it for you" });
+		expect(link).toHaveAttribute("href", hostingPartner.url);
+		expect(link).toHaveAttribute("rel", "sponsored noreferrer");
+		expect(screen.getByText(/affiliate link to a paid service/i)).toBeVisible();
+	});
+
+	it("shows the host's own badge and artwork when this site carries them, still labelled an affiliate link", async () => {
+		const hostingPartner = { name: "Blip Host", url: "https://bliphost.com/r/abc" };
+		server.use(http.get("/api/site", () => HttpResponse.json({ ...siteInfo, hostingPartner })));
+		renderWithProviders(<LandingPage />);
+
+		const band = await screen.findByRole("region", { name: /rather not run it yourself/i });
+		const link = within(band).getByRole("link", { name: "Partnered with Blip Host" });
+		expect(link).toHaveAttribute("href", hostingPartner.url);
+		expect(link).toHaveAttribute("rel", "sponsored noreferrer");
+		expect(link.querySelectorAll("img")).toHaveLength(2);
+		expect(band.querySelectorAll("img")).toHaveLength(3);
+		expect(within(band).getByText(/affiliate link to a paid service/i)).toBeVisible();
+	});
+
 	it("says in words what the moving message box types, and how to type it with the prefix", async () => {
 		renderWithProviders(<LandingPage />);
 

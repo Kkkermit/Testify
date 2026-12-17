@@ -3064,7 +3064,15 @@
 		"offTitle": "El panel está desactivado",
 		"offBody": "Esta copia de {{bot}} muestra su documentación y su código fuente, pero nadie puede iniciar sesión. Quien la gestiona puede activar el panel.",
 		"backHome": "Volver al inicio",
-		"turnItOn": "Cómo activarlo"
+		"turnItOn": "Cómo activarlo",
+		"partner": {
+			"title": "¿Prefieres no ejecutarlo tú?",
+			"body": "{{name}} es un servicio de pago que puede ejecutar una copia por ti, así que no necesitas un servidor propio.",
+			"link": "Deja que {{name}} lo ejecute por ti",
+			"badge": "En colaboración con {{name}}",
+			"note": "Enlace de afiliado a un servicio de pago. Quien gestiona este sitio recibe una parte si compras a través de él.",
+			"noteShort": "Enlace de afiliado a un servicio de pago"
+		}
 	},
 	"landing": {
 		"pageTitle": "Bot de Discord gratuito y de código abierto",

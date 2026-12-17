@@ -34,14 +34,15 @@ npm run setup                                          # answer "Make it your ow
 cp testify.config.example.json testify.config.json     # or copy the example and edit it
 ```
 
-| Key             | What it does                                                                            | When you leave it out         |
-| --------------- | --------------------------------------------------------------------------------------- | ----------------------------- |
-| `repository`    | Your fork on GitHub. The website's source browser shows it; Source code buttons open it | The original repository       |
-| `supportServer` | Where Support buttons lead. `null` hides them, so nobody is sent to somebody else's     | The original's support server |
-| `developer`     | Who `/bot info` names as the developer                                                  | The original author           |
-| `operator`      | Who runs this copy and how to reach them, shown on the privacy notice and the terms     | Nobody is named               |
-| `defaultPrefix` | The prefix a server starts with until it picks its own                                  | `t?`                          |
-| `greetInviter`  | Whether whoever adds the bot to a server gets a getting-started message                 | `true`                        |
+| Key              | What it does                                                                            | When you leave it out         |
+| ---------------- | --------------------------------------------------------------------------------------- | ----------------------------- |
+| `repository`     | Your fork on GitHub. The website's source browser shows it; Source code buttons open it | The original repository       |
+| `supportServer`  | Where Support buttons lead. `null` hides them, so nobody is sent to somebody else's     | The original's support server |
+| `developer`      | Who `/bot info` names as the developer                                                  | The original author           |
+| `operator`       | Who runs this copy and how to reach them, shown on the privacy notice and the terms     | Nobody is named               |
+| `defaultPrefix`  | The prefix a server starts with until it picks its own                                  | `t?`                          |
+| `greetInviter`   | Whether whoever adds the bot to a server gets a getting-started message                 | `true`                        |
+| `hostingPartner` | A paid host the home page and the sidebar link to, labelled as an affiliate link        | Nothing is shown              |
 
 A filled-in one looks like this:
 

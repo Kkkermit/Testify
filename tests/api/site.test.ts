@@ -72,11 +72,12 @@ describe("GET /api/site", () => {
 	/** The privacy notice tells people to ask the operator, so it has to be able to say who that is. */
 	it("names who runs this copy and its default prefix, from the config file", async () => {
 		const operator = { name: "Sam's Servers", contact: "privacy@example.com" };
-		useInstance({ ...INSTANCE_DEFAULTS, operator, defaultPrefix: "!" });
+		const hostingPartner = { name: "Example Host", url: "https://host.example/r/abc" };
+		useInstance({ ...INSTANCE_DEFAULTS, operator, hostingPartner, defaultPrefix: "!" });
 
 		const info = (await (await api(false).request("/api/site")).json()) as SiteInfo;
 
-		expect(info).toMatchObject({ operator, defaultPrefix: "!" });
+		expect(info).toMatchObject({ operator, hostingPartner, defaultPrefix: "!" });
 	});
 });
 

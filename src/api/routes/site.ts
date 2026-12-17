@@ -58,6 +58,7 @@ export function siteRoutes(github: GitHubReader): Hono<ApiBindings> {
 				repository: instanceConfig().repository,
 				defaultPrefix: instanceConfig().defaultPrefix,
 				operator: instanceConfig().operator,
+				hostingPartner: instanceConfig().hostingPartner,
 				version: botVersion(),
 				featuresOff: BOT_FEATURE_KEYS.filter((key) => context.get("client").featuresOff.has(key)),
 			};
