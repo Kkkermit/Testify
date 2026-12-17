@@ -1,4 +1,5 @@
 import { model, Schema } from "mongoose";
+import { DIRECT_MESSAGE_LIMITS } from "@testify/shared";
 
 export interface BlacklistEntry {
 	userId: string;
@@ -146,9 +147,14 @@ softbanSchema.index({ isActive: 1, expiresAt: 1 });
 
 export const Softban = model<SoftbanEntry>("SoftbanEntry", softbanSchema);
 
-interface DmLogEntry {
+export interface DmLogEntry {
+	/** The direct message's own id; on an older record, the id of its post in the DM log channel. */
 	messageId: string;
+	/** Its post in the DM log channel, when one was made. */
+	postId: string | null;
 	authorId: string;
+	/** Null on an older record. */
+	authorTag: string | null;
 	content: string;
 	hasAttachments: boolean;
 	attachmentUrls: string[];
@@ -159,7 +165,9 @@ interface DmLogEntry {
 const dmLogSchema = new Schema<DmLogEntry>(
 	{
 		messageId: { type: String, required: true, unique: true },
+		postId: { type: String, default: null },
 		authorId: { type: String, required: true },
+		authorTag: { type: String, default: null },
 		content: { type: String, required: true, default: "" },
 		hasAttachments: { type: Boolean, required: true, default: false },
 		attachmentUrls: { type: [String], required: true, default: [] },
@@ -168,5 +176,7 @@ const dmLogSchema = new Schema<DmLogEntry>(
 );
 
 dmLogSchema.index({ authorId: 1, createdAt: -1 });
+dmLogSchema.index({ postId: 1 });
+dmLogSchema.index({ createdAt: 1 }, { expireAfterSeconds: DIRECT_MESSAGE_LIMITS.keepDays * 24 * 60 * 60 });
 
 export const DmLog = model<DmLogEntry>("DmLogger", dmLogSchema);

@@ -2,7 +2,7 @@ import { type Context } from "hono";
 import { type ApiBindings } from "@api/context";
 import { toError } from "@core/errors";
 import { recordAudit } from "@database/repositories/dashboardAuditRepository";
-import { LENS_EVENTS, recordEvent } from "@lib/bot";
+import { LENS_EVENTS, recordDashboardActivity, recordEvent } from "@lib/bot";
 import {
 	CHANGE_WAY_HEADER,
 	type ChangeWay,
@@ -47,11 +47,12 @@ async function write(
 	const session = context.get("session");
 	if (session === undefined) return;
 
+	const guildId = context.get("guild")?.id ?? null;
 	try {
 		await recordAudit({
 			actorId: session.userId,
 			actorTag: session.username,
-			guildId: context.get("guild")?.id ?? null,
+			guildId,
 			action: entry.action,
 			summary: entry.summary,
 			...(entry.before === undefined ? {} : { before: entry.before }),
@@ -60,6 +61,13 @@ async function write(
 	} catch (error) {
 		context.get("client").logger.error({ err: toError(error) }, "[API] Could not write a dashboard audit record");
 	}
+	recordDashboardActivity({
+		actorId: session.userId,
+		actorTag: session.username,
+		guildId,
+		action: entry.action,
+		summary: entry.summary,
+	});
 
 	countChange(context, entry.action);
 }

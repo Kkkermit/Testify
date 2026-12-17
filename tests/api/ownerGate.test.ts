@@ -60,6 +60,15 @@ describe("the owner console's routes", () => {
 				{ method: "DELETE", path: "/api/owner/notices/ping" },
 			]),
 		);
+		// The audit trail shows what everybody did and the direct messages they sent, and a reply speaks as the bot.
+		expect(routes).toEqual(
+			expect.arrayContaining([
+				{ method: "GET", path: "/api/owner/audit/activity" },
+				{ method: "GET", path: "/api/owner/audit/direct-messages" },
+				{ method: "POST", path: "/api/owner/audit/direct-messages/ping/reply" },
+				{ method: "PATCH", path: "/api/owner/audit/settings" },
+			]),
+		);
 	});
 
 	/** Each route that answered anything else, by method and path, so one run names every hole. */

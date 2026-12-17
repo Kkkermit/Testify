@@ -10,8 +10,8 @@ server from `offerPanel`; each gets a public thread in that channel. Five things
 - **Nothing anybody wrote is stored.** `modmailthreads` holds the server, the member, the thread, whether a reply is
   owed and when it opened and closed; the words live in the thread and the direct messages. A closed conversation
   expires after `MODMAIL_LIMITS.keepDays` (90). The privacy notice says so (`legal.messagesP4`, `legal.retentionL19`),
-  and a direct message in an open conversation is not posted to the operator's DM log — `directMessageLog` asks
-  `openConversationOf` first.
+  and a direct message in an open conversation is neither posted to the operator's DM log nor kept for the owner
+  console — `directMessageLog` asks `openConversationOf` first.
 - **Both handlers run after the prefix commands** (`modmailDirect` at 11, `modmailReplies` at 15), so a command typed
   in a direct message or in the thread runs rather than being sent on. A staff message starting with
   `MODMAIL_NOTE_PREFIX` (`//`) stays in the thread. A thread that is gone or locked ends its conversation on the next

@@ -17,12 +17,17 @@ const TABS: { tab: string; endpoint: string; query?: string }[] = [
 	{ tab: "logs", endpoint: "/api/analytics/logs" },
 	{ tab: "logs", endpoint: "/api/analytics/logs/runs" },
 	{ tab: "run", endpoint: "/api/owner/runner" },
+	{ tab: "audit", endpoint: "/api/owner/audit/activity" },
+	// The last day's figures read on their own, above the trail.
+	{ tab: "audit", endpoint: "/api/owner/audit/summary" },
 	{ tab: "blacklist", endpoint: "/api/owner/blacklist" },
 	{ tab: "notifications", endpoint: "/api/owner/notices" },
 	{ tab: "runtime", endpoint: "/api/analytics/runtime" },
 	// The analytics card reads on its own, beside the runtime facts.
 	{ tab: "runtime", endpoint: "/api/control/shardlens" },
 	{ tab: "control", endpoint: "/api/control" },
+	// The audit switches read on their own, so a failure there leaves the rest of the tab working.
+	{ tab: "control", endpoint: "/api/owner/audit/settings" },
 ];
 
 describe("an owner tab whose read fails", () => {

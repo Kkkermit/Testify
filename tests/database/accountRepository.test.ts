@@ -77,6 +77,7 @@ const NOT_A_PERSON = new Set([
 	"messageId",
 	"petId",
 	"pingRoleId",
+	"postId",
 	"roleId",
 	"roleIds",
 	"threadId",

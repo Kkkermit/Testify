@@ -6,6 +6,7 @@ import { CommandsPage } from "@/features/commands/CommandsPage";
 import { runFrom } from "@/features/owner/logs.utils";
 import { OWNER_TABS, ownerTabFrom } from "@/features/owner/owner.types";
 import { levelFrom, windowFrom } from "@/features/owner/owner.utils";
+import { AuditTab } from "@/features/owner/tabs/AuditTab";
 import { BlacklistTab } from "@/features/owner/tabs/BlacklistTab";
 import { ControlTab } from "@/features/owner/tabs/ControlTab";
 import { LogsTab } from "@/features/owner/tabs/LogsTab";
@@ -79,6 +80,7 @@ export function OwnerPage(): React.JSX.Element {
 					/>
 				)}
 				{tab === "commands" && <CommandsPage scope="global" />}
+				{tab === "audit" && <AuditTab />}
 				{tab === "run" && <RunnerTab />}
 				{tab === "blacklist" && <BlacklistTab />}
 				{tab === "notifications" && <NotificationsTab />}

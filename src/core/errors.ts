@@ -94,11 +94,13 @@ export async function runButton(
 	handler: () => Promise<void>,
 	client: TestifyClient,
 	label: string,
-): Promise<void> {
+): Promise<boolean> {
 	try {
 		await measured(client, interaction, handler);
+		return true;
 	} catch (error) {
 		await reportFailure(interaction, error, client, label, null);
+		return false;
 	}
 }
 

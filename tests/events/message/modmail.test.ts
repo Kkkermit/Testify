@@ -1,5 +1,5 @@
 import { openConversationOf, type StoredConversation } from "@database/repositories/modmailRepository";
-import { logDirectMessage } from "@database/repositories/profileRepository";
+import { recordDirectMessage } from "@database/repositories/profileRepository";
 import directMessageLog from "@events/message/directMessageLog.event";
 import modmailDirect from "@events/message/modmailDirect.event";
 import { offerModmail, relayFromMember } from "@lib/modmail";
@@ -8,7 +8,15 @@ import { createMockClient, createMockMessage } from "@tests/helpers/mocks";
 jest.mock("@database/repositories/modmailRepository", () => ({
 	openConversationOf: jest.fn(() => Promise.resolve(null)),
 }));
-jest.mock("@database/repositories/profileRepository", () => ({ logDirectMessage: jest.fn(() => Promise.resolve()) }));
+jest.mock("@database/repositories/profileRepository", () => ({
+	recordDirectMessage: jest.fn(() => Promise.resolve()),
+	attachDirectMessagePost: jest.fn(() => Promise.resolve()),
+}));
+jest.mock("@database/repositories/botSettingsRepository", () => ({
+	getActivitySettings: jest.fn(() =>
+		Promise.resolve({ commands: true, components: true, dashboard: true, directMessages: true }),
+	),
+}));
 jest.mock("@lib/modmail", () => ({
 	offerModmail: jest.fn(() => Promise.resolve(false)),
 	relayFromMember: jest.fn(() => Promise.resolve()),
@@ -28,7 +36,7 @@ describe("mod mail in direct messages", () => {
 
 		await directMessageLog.run(directMessage(), client);
 
-		expect(logDirectMessage).not.toHaveBeenCalled();
+		expect(recordDirectMessage).not.toHaveBeenCalled();
 	});
 
 	it("relays a message to the open conversation and stops there, or offers the servers when none is open", async () => {
