@@ -1,6 +1,6 @@
 import { type APIEmbedField, type EmbedBuilder, type GuildMember, type User } from "discord.js";
 import { embed } from "@lib/discord/embeds.util";
-import { discordTime } from "@lib/format/format.util";
+import { discordTime, escapeMarkdown } from "@lib/format/format.util";
 
 /** Discord caps a field at 1,024 characters, which twenty role mentions stay well inside. */
 const ROLES_SHOWN = 20;
@@ -32,7 +32,7 @@ function when(at: Date): string {
 
 export function userInfoEmbed(user: User, member: GuildMember | null): EmbedBuilder {
 	const fields: APIEmbedField[] = [
-		{ name: "Username", value: user.username, inline: true },
+		{ name: "Username", value: escapeMarkdown(user.username), inline: true },
 		{ name: "ID", value: `\`${user.id}\``, inline: true },
 		{ name: "Bot", value: user.bot ? "Yes" : "No", inline: true },
 		{ name: "Account created", value: when(user.createdAt), inline: true },
@@ -48,7 +48,8 @@ export function userInfoEmbed(user: User, member: GuildMember | null): EmbedBuil
 
 		fields.push(
 			{ name: "Joined server", value: member.joinedAt ? when(member.joinedAt) : "Unknown", inline: true },
-			{ name: "Nickname", value: member.nickname ?? "None", inline: true },
+			// A nickname is whatever its member typed, a link included, and this card is the bot vouching for it.
+			{ name: "Nickname", value: member.nickname === null ? "None" : escapeMarkdown(member.nickname), inline: true },
 			{
 				name: "Highest role",
 				value: highest.id === member.guild.id ? "None" : highest.toString(),
