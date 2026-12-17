@@ -96,4 +96,21 @@ describe("the member count route", () => {
 
 		expect(counted).toHaveBeenCalledTimes(1);
 	});
+
+	/** Each fetch is a gateway send on a shard other servers share, so a burst of requests must wait on the one. */
+	it("fetches once for a burst of requests that arrive before the first is answered", async () => {
+		let answer: (value: typeof counts) => void = () => undefined;
+		counted.mockReturnValue(
+			new Promise((resolve) => {
+				answer = resolve;
+			}),
+		);
+
+		const burst = Array.from({ length: 5 }, async () => send("GET", `/guilds/${GUILD}/member-count`));
+		answer(counts);
+		const answers = await Promise.all(burst);
+
+		expect(counted).toHaveBeenCalledTimes(1);
+		expect(answers.map((response) => response.status)).toEqual([200, 200, 200, 200, 200]);
+	});
 });
