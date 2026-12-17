@@ -80,13 +80,28 @@ export function explainConnectionFailure(error: unknown, uri: string): string {
 	return `Could not connect to MongoDB: ${text}`;
 }
 
+/**
+ * The first host and the database, never the login: everything up to the last `@` goes, because a password somebody
+ * forgot to percent-encode can hold a `/`, `?` or `@` of its own, and cutting at the first one printed part of it.
+ */
+export function databaseAddress(uri: string): { host: string; database: string } | null {
+	const scheme = /^mongodb(?:\+srv)?:\/\//.exec(uri);
+	if (scheme === null) return null;
+
+	const afterLogin = uri.slice(scheme[0].length).split("@").at(-1) ?? "";
+	const match = /^([^/?]+)(?:\/([^?]*))?/.exec(afterLogin);
+	if (match === null) return null;
+
+	return { host: (match[1] ?? "").split(",")[0] ?? "", database: match[2] ?? "" };
+}
+
 /** The host alone, since a connection string can carry a password and this is printed. */
 function hostOf(uri: string): string {
-	return /^mongodb(?:\+srv)?:\/\/(?:[^@/]*@)?([^/?,]+)/.exec(uri)?.[1] ?? "the configured address";
+	return databaseAddress(uri)?.host ?? "the configured address";
 }
 
 function srvHostOf(uri: string): string {
-	const host = /^mongodb\+srv:\/\/(?:[^@]*@)?([^/?]+)/.exec(uri)?.[1];
+	const host = uri.startsWith("mongodb+srv://") ? databaseAddress(uri)?.host : undefined;
 	return host === undefined ? "your-cluster-host" : `_mongodb._tcp.${host}`;
 }
 

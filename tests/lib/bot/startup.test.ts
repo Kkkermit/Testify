@@ -11,6 +11,13 @@ describe("describeDatabase", () => {
 		expect(shown).toBe("cluster0.example.mongodb.net · testify");
 		expect(shown).not.toContain("hunter2");
 	});
+
+	/** The wipe script prints it before the driver refuses a password with a `/` that was never percent-encoded. */
+	it("shows nothing of a password that was not percent-encoded", () => {
+		expect(describeDatabase("mongodb+srv://admin:hun/ter2@cluster0.example.mongodb.net/testify")).toBe(
+			"cluster0.example.mongodb.net · testify",
+		);
+	});
 });
 
 describe("BootReport", () => {

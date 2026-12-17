@@ -1,4 +1,5 @@
 import { type Paint, painter, stepLine, type StepState } from "@core/terminal";
+import { databaseAddress } from "@database/connection";
 
 /** What a person watching the terminal sees while the bot starts: one line per step, as each finishes. */
 
@@ -80,12 +81,10 @@ function modeLabel(mode: string, paint: Paint): string {
 
 /** Host and database only, never the credentials a connection string can carry. */
 export function describeDatabase(uri: string): string {
-	const match = /^mongodb(?:\+srv)?:\/\/(?:[^@/]*@)?([^/?]+)(?:\/([^?]*))?/.exec(uri);
-	if (match === null) return "connected";
+	const address = databaseAddress(uri);
+	if (address === null) return "connected";
 
-	const [, hosts = "", database = ""] = match;
-	const host = hosts.split(",")[0] ?? hosts;
-	return database === "" ? host : `${host} · ${database}`;
+	return address.database === "" ? address.host : `${address.host} · ${address.database}`;
 }
 
 /** The oldest Node this is tested on; `package.json` says the same in `engines`, and a test keeps the two equal. */
