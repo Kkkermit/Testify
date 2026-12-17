@@ -16,4 +16,4 @@ are load-bearing:
   form, since a role can change while the form is open.
 
 `checkOpenControl` in `checks.ts` is the gate every control anybody may press passes; the role menu's button, the
-idea board's and `checkMusicControl` and `checkCasinoPlay` all start with it.
+idea board's, the ticket panel's Create ticket and `checkMusicControl` and `checkCasinoPlay` all start with it.
