@@ -101,11 +101,17 @@ export async function rememberRoundMessage(roundId: string, messageId: string): 
 	await attachRoundMessage(roundId, messageId);
 }
 
-/** The round, or a refusal that says why this player cannot bet on it. */
-async function openTable(roundId: string, userId: string, now: number): Promise<RoundRecord> {
+/** The round if it is in the player's own server; its id comes from a custom ID, which the presser could have forged. */
+async function findOwnRound(roundId: string, seat: Player): Promise<RoundRecord | null> {
 	const round = await findRound(roundId);
+	return round?.guildId === seat.guildId ? round : null;
+}
+
+/** The round, or a refusal that says why this player cannot bet on it. */
+async function openTable(roundId: string, seat: Player, now: number): Promise<RoundRecord> {
+	const round = await findOwnRound(roundId, seat);
 	if (round?.status !== "betting") throw closed();
-	if (round.private === true && round.hostId !== userId) {
+	if (round.private === true && round.hostId !== seat.userId) {
 		const host = round.hostName ? `${escapeMarkdown(round.hostName)}'s` : "somebody else's";
 		throw new UserFacingError(`That is ${host} private table. Open your own with \`/casino roulette\`.`);
 	}
@@ -121,7 +127,7 @@ export async function placeBets(
 	bets: readonly RouletteBet[],
 	now = Date.now(),
 ): Promise<RoundRecord> {
-	const round = await openTable(roundId, seat.userId, now);
+	const round = await openTable(roundId, seat, now);
 	const placed = round.players[seat.userId]?.bets.length ?? 0;
 	const room = ROULETTE_ROUND.maxBets - placed;
 
@@ -167,7 +173,7 @@ export async function changeChip(
 	amount: string,
 	now = Date.now(),
 ): Promise<{ chip: number; wallet: number }> {
-	await openTable(roundId, seat.userId, now);
+	await openTable(roundId, seat, now);
 	const { wallet } = await requireAccount(seat.guildId, seat.userId);
 	const chip = resolveAmount(amount, wallet);
 
@@ -186,9 +192,9 @@ export async function changeChip(
 
 /** Takes this player's chips off an open table and hands them back. */
 export async function clearMyBets(seat: Seat, roundId: string): Promise<{ round: RoundRecord; refunded: number }> {
-	const before = await clearBets(roundId, seat.userId);
+	const before = await clearBets(seat.guildId, roundId, seat.userId);
 	if (before === null) {
-		const round = await findRound(roundId);
+		const round = await findOwnRound(roundId, seat);
 		if (round?.status !== "betting") throw closed();
 		throw new UserFacingError("You have no chips on this round.");
 	}
@@ -196,7 +202,7 @@ export async function clearMyBets(seat: Seat, roundId: string): Promise<{ round:
 	const refunded = (before.players[seat.userId]?.bets ?? []).reduce((sum, placed) => sum + placed.amount, 0);
 	await payOut(seat, refunded);
 
-	const round = await findRound(roundId);
+	const round = await findOwnRound(roundId, seat);
 	if (round === null) throw closed();
 	return { round, refunded };
 }
@@ -251,7 +257,7 @@ export async function spinRound(client: TestifyClient, roundId: string, roll?: R
 
 /** The host of a private table spins as soon as they are ready, rather than waiting out the countdown. */
 export async function spinNow(client: TestifyClient, seat: Seat, roundId: string, roll?: Roll): Promise<RoundView> {
-	const round = await findRound(roundId);
+	const round = await findOwnRound(roundId, seat);
 	if (round?.status !== "betting") throw closed();
 	if (round.private !== true) throw new UserFacingError("Only a private table can be spun early.");
 	if (round.hostId !== seat.userId) throw new UserFacingError("Only whoever opened this table can spin it.");

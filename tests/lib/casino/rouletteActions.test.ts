@@ -224,6 +224,38 @@ describe("the chip and clearing", () => {
 	});
 });
 
+/** A round is found by its id alone, and the id arrives in a custom ID, which is the presser's to forge. */
+describe("a round in another server", () => {
+	const elsewhere = () =>
+		record({
+			guildId: "999999999999999999",
+			private: true,
+			players: { [ALICE.userId]: { name: "alice", joinedAt: 1, bets: [{ spot: "red", amount: 100 }] } },
+		});
+
+	it("takes no bet, chip or spin from a player in this one", async () => {
+		repository.findRound.mockResolvedValue(elsewhere());
+
+		await expect(placeBets(client(), ALICE, ROUND, [{ kind: "odd" }], NOW)).rejects.toThrow();
+		await expect(changeChip(ALICE, ROUND, "100", NOW)).rejects.toThrow();
+		await expect(spinNow(client(), ALICE, ROUND)).rejects.toThrow();
+
+		expect(takeStake).not.toHaveBeenCalled();
+		expect(repository.addBets).not.toHaveBeenCalled();
+		expect(repository.setSeatChip).not.toHaveBeenCalled();
+		expect(repository.claimRound).not.toHaveBeenCalled();
+	});
+
+	it("clears chips only off a round in the player's own server", async () => {
+		repository.clearBets.mockResolvedValue(null);
+		repository.findRound.mockResolvedValue(elsewhere());
+
+		await expect(clearMyBets(ALICE, ROUND)).rejects.toThrow();
+		expect(repository.clearBets).toHaveBeenCalledWith(ALICE.guildId, ROUND, ALICE.userId);
+		expect(payOut).not.toHaveBeenCalled();
+	});
+});
+
 describe("the spin", () => {
 	const bets = {
 		[ALICE.userId]: {
