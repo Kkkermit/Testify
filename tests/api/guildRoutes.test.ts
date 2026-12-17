@@ -386,7 +386,7 @@ describe("the channel map", () => {
 describe("a feature the host switched off", () => {
 	const off = new Set<BotFeature>(["levelling", "tickets", "ideas", "giveaways", "lottery", "birthdays"]);
 
-	async function read<T>(path: string, featuresOff?: Set<BotFeature>): Promise<T> {
+	async function read<T>(path: string, featuresOff = new Set<BotFeature>()): Promise<T> {
 		const response = await appFor({ featuresOff }).request(`/guilds/${GUILD}/${path}`);
 		expect(response.status).toBe(200);
 		return (await response.json()) as T;
