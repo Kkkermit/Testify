@@ -68,9 +68,13 @@ extractors, and a site extractor that hands a link on to the generic one by name
 `YoutubeDL.py`'s `extract_info` and `add_default_info_extractors`, not assumed. A link whose host is an address
 literal, a bare name or `.local`/`.internal`/`localhost`, with or without the root's trailing dot, reads as search
 text before anything runs (the dot is stripped before the sources check too), and a link to a
-plain file on some other site no longer plays, which is the price. The artwork and avatars the cards draw go through
-`fetchPicture`: `https` only, no redirect, five seconds and 8 MB at most, counted as the body arrives rather than taken
-from its declared length. **Nothing is decoded until its header says it is small enough** (`safeToDecode`, through
+plain file on some other site no longer plays, which is the price. The artwork and avatars the cards draw, and the
+address `/add emoji` is given, go through `fetchPicture`: `https` only, no redirect, five seconds and 8 MB at most,
+counted as the body arrives rather than taken from its declared length. **It connects only to a public address**
+(`getPublicHttps` in `src/lib/infra/publicFetch.util.ts`): an address written as digits is judged before connecting,
+and a name through the lookup the socket itself uses, so it cannot pass a check and then resolve into the host's own
+network, the cloud metadata service included. Node's `BlockList` judges an IPv4 address as IPv4-mapped IPv6, so a
+`::ffff:0:0/96` rule there would refuse every IPv4 address; the IPv4 rules already cover mapped ones. **Nothing is decoded until its header says it is small enough** (`safeToDecode`, through
 `image-size`): a PNG, JPEG, WebP or GIF no more than `MAX_PICTURE_SIDE` (4,096) pixels a side. A few kilobytes of PNG
 can claim 50,000 pixels a side, which decodes to gigabytes and ends the process where no handler can catch it, so a
 welcome background is refused on upload and checked again before every card.

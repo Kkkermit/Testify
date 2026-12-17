@@ -1,5 +1,8 @@
 import { createCanvas } from "@napi-rs/canvas";
 import { fetchPicture, loadAvatar, MAX_PICTURE_SIDE, safeToDecode } from "@lib/canvas/canvas.util";
+import { getPublicHttps } from "@lib/infra/publicFetch.util";
+
+jest.mock("@lib/infra/publicFetch.util", () => ({ getPublicHttps: jest.fn() }));
 
 const PICTURE = createCanvas(4, 4).toBuffer("image/png");
 
@@ -17,10 +20,10 @@ function pngClaiming(side: number): Buffer {
 }
 
 describe("fetchPicture", () => {
-	let fetched: jest.SpiedFunction<typeof fetch>;
+	const fetched = jest.mocked(getPublicHttps);
 
 	beforeEach(() => {
-		fetched = jest.spyOn(globalThis, "fetch");
+		fetched.mockReset();
 	});
 
 	/** An artwork address is whatever the site yt-dlp read says it is, so it may point into the host's own network. */
@@ -32,12 +35,20 @@ describe("fetchPicture", () => {
 
 	/** A redirect could lead anywhere, and a body has to be held whole before it can be drawn. */
 	it("refuses a redirect, and a body larger than any picture", async () => {
+		fetched.mockResolvedValueOnce(new Response(null, { status: 302, headers: { location: "https://10.0.0.1/" } }));
 		fetched.mockResolvedValueOnce(new Response("x", { headers: { "content-length": String(64 * 1024 * 1024) } }));
 		fetched.mockResolvedValueOnce(new Response(new Uint8Array(8 * 1024 * 1024 + 1)));
 
+		expect(await fetchPicture("https://cdn.example/moved.png")).toBeNull();
 		expect(await fetchPicture("https://cdn.example/a.png")).toBeNull();
 		expect(await fetchPicture("https://cdn.example/b.png")).toBeNull();
-		expect(fetched).toHaveBeenCalledWith("https://cdn.example/a.png", expect.objectContaining({ redirect: "error" }));
+	});
+
+	/** The guarded client refuses an address that is not public; a picture is then simply not drawn. */
+	it("draws nothing when the address is refused for being private", async () => {
+		fetched.mockRejectedValueOnce(new Error("That address is not on the public internet."));
+
+		expect(await fetchPicture("https://intranet.example/a.png")).toBeNull();
 	});
 
 	it("hands back an ordinary picture's bytes", async () => {

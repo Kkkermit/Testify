@@ -1,7 +1,15 @@
 import { createCanvas } from "@napi-rs/canvas";
 import add from "@commands/moderation/add.command";
 import { UserFacingError } from "@core/errors";
+import { getPublicHttps } from "@lib/infra/publicFetch.util";
+import type * as PublicFetch from "@lib/infra/publicFetch.util";
 import { createMockClient, createMockGuild, createMockInteraction } from "@tests/helpers/mocks";
+
+// The real guard, so an address off the public internet is refused as it would be; a test can stand in for the network.
+jest.mock("@lib/infra/publicFetch.util", () => {
+	const actual = jest.requireActual<typeof PublicFetch>("@lib/infra/publicFetch.util");
+	return { ...actual, getPublicHttps: jest.fn(actual.getPublicHttps) };
+});
 
 /** `/add` downloads what it is pointed at, and a body handed to discord.js by address is read whole into memory. */
 
@@ -44,7 +52,7 @@ afterEach(() => {
 
 describe("/add emoji", () => {
 	it("refuses an address whose body runs past what a picture may be, without handing it to Discord", async () => {
-		jest.spyOn(globalThis, "fetch").mockResolvedValue(endless());
+		jest.mocked(getPublicHttps).mockResolvedValueOnce(endless());
 		const { interaction, emojis } = inServer({ emoji: "https://example.invalid/huge.png", name: "huge" });
 
 		await expect(subcommand("emoji").run(interaction, createMockClient())).rejects.toBeInstanceOf(UserFacingError);
@@ -53,13 +61,21 @@ describe("/add emoji", () => {
 
 	it("uploads the picture's own bytes, never the address for discord.js to fetch", async () => {
 		const png = createCanvas(32, 32).toBuffer("image/png");
-		jest.spyOn(globalThis, "fetch").mockResolvedValue(new Response(png, { status: 200 }));
+		jest.mocked(getPublicHttps).mockResolvedValueOnce(new Response(png, { status: 200 }));
 		const { interaction, emojis } = inServer({ emoji: "https://example.invalid/small.png", name: "small" });
 
 		await subcommand("emoji").run(interaction, createMockClient());
 
 		const [[upload]] = emojis.create.mock.calls as unknown as [[{ attachment: unknown }]];
 		expect(Buffer.isBuffer(upload.attachment)).toBe(true);
+	});
+
+	/** Anybody can be the admin of a server of their own, so the address is somebody else's choice of where the bot goes. */
+	it("never reaches into the host's own network, such as the cloud metadata service", async () => {
+		const { interaction, emojis } = inServer({ emoji: "https://169.254.169.254/latest/meta-data/", name: "meta" });
+
+		await expect(subcommand("emoji").run(interaction, createMockClient())).rejects.toBeInstanceOf(UserFacingError);
+		expect(emojis.create).not.toHaveBeenCalled();
 	});
 });
 
