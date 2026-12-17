@@ -157,12 +157,24 @@ function main(): void {
 		process.exit(1);
 	}
 
+	// Crawlers that run no script read these; a build that skipped them would serve every public page empty.
+	const prerendered = ["prerender/pages.json", "llms.txt", "llms-full.txt", "docs/setup.md"].filter(
+		(file) => !existsSync(join(DIST, file)),
+	);
+
+	if (prerendered.length > 0) {
+		console.error(`The build has no ${prerendered.join(", ")}.`);
+		console.error("Check that dashboard's build runs scripts/prerender.ts after vite build.");
+		process.exit(1);
+	}
+
 	console.log(`One copy of React in the bundle: ${versions[0] ?? "none found"}`);
 	console.log("`light-dark()` reaches the browser intact.");
 	console.log(`All ${String(publicFiles.length)} files from dashboard/public are in the build.`);
 	console.log("The owner console is its own chunk, loaded only on demand.");
 	console.log("No source maps: the browser gets only the minified bundle.");
 	console.log("Zod is told not to probe for eval, so the CSP raises nothing on load.");
+	console.log("The public pages, llms.txt and the docs' Markdown are pre-rendered for crawlers.");
 }
 
 if (require.main === module) main();

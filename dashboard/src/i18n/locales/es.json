@@ -3067,7 +3067,7 @@
 		"turnItOn": "Cómo activarlo"
 	},
 	"landing": {
-		"pageTitle": "Inicio",
+		"pageTitle": "Bot de Discord gratuito y de código abierto",
 		"eyebrow": "Bot de Discord de código abierto",
 		"title": "Gestiona tu servidor desde el cuadro de mensajes.",
 		"lede": "{{bot}} lleva moderación, niveles, música, tickets y un casino a Discord. Escribe un comando o configura lo mismo aquí, en tu navegador.",

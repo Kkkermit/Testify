@@ -3,11 +3,9 @@ import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Badge, Skeleton } from "@/components/primitives";
 import { LOADERS } from "@/features/docs/docs.pages";
-import { variablesIn } from "@/features/docs/markdown.utils";
+import { REQUIRED_VARIABLES, variablesIn } from "@/features/docs/markdown.utils";
 import { SiteError } from "@/features/site/components/SiteError";
 import { keys } from "@/lib/queries";
-
-export const REQUIRED_VARIABLES = ["DISCORD_TOKEN", "DISCORD_CLIENT_ID", "DISCORD_OWNER_IDS", "MONGODB_URI"] as const;
 
 const required = new Set<string>(REQUIRED_VARIABLES);
 

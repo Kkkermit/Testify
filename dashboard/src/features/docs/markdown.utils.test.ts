@@ -1,6 +1,5 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { REQUIRED_VARIABLES } from "@/features/docs/components/ConfigurationTable";
 import { PAGES_BY_FILE, PAGES_BY_SECTION } from "@/features/docs/docs.pages";
 import {
 	alertOf,
@@ -8,6 +7,7 @@ import {
 	destinationOf,
 	headingSlug,
 	normalisePath,
+	REQUIRED_VARIABLES,
 	sectionsOf,
 	Slugger,
 	variablesIn,

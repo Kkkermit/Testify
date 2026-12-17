@@ -1,0 +1,223 @@
+import { DEFAULT_BOT_NAME } from "@testify/shared";
+import { Marked, type Tokens } from "marked";
+import {
+	DOC_PAGES,
+	type DocPage,
+	LOADERS,
+	PAGES_BY_FILE,
+	PAGES_BY_SECTION,
+	sourcesOf,
+} from "@/features/docs/docs.pages";
+import {
+	alertOf,
+	decodeEntities,
+	destinationOf,
+	REQUIRED_VARIABLES,
+	sectionsOf,
+	variablesIn,
+} from "@/features/docs/markdown.utils";
+import { headingLevel, type MarkdownSource, prepareDoc } from "@/features/docs/markdownDoc.utils";
+import en from "@/i18n/locales/en.json";
+import { titleOf } from "@/lib/title";
+
+/** A public page as a crawler reads it before any script runs; `{bot}` in the title is the running bot's name. */
+export interface PrerenderedPage {
+	title: string;
+	description: string | null;
+	html: string;
+}
+
+export interface PrerenderedSite {
+	pages: Record<string, PrerenderedPage>;
+	/** Each docs page as Markdown, by slug, for `/docs/<slug>.md`. */
+	markdown: Record<string, string>;
+	llms: string;
+	llmsFull: string;
+}
+
+/** Where the server writes the running bot's name, which the build cannot know. */
+const BOT = "{bot}";
+
+const ESCAPES: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+
+function escapeHtml(text: string): string {
+	return text.replace(/[&<>"']/g, (character) => ESCAPES[character] ?? character);
+}
+
+/** The English for a key the pages name, such as `docs.pages.setup`, with `{{bot}}` written as the project's name. */
+function english(key: string): string {
+	const value = key
+		.split(".")
+		.reduce<unknown>((node, part) => (node as Record<string, unknown> | undefined)?.[part], en);
+	if (typeof value !== "string") throw new Error(`No English for ${key}.`);
+	return value.replaceAll("{{bot}}", DEFAULT_BOT_NAME);
+}
+
+const ALERT_WORDS: Record<string, string> = {
+	note: "Note",
+	tip: "Tip",
+	important: "Important",
+	warning: "Warning",
+	caution: "Caution",
+};
+
+/** The page's Markdown as HTML with the website's own heading ids and link rules; raw HTML in a file is dropped. */
+export function renderSources(sources: readonly MarkdownSource[], repository: string): string {
+	const doc = prepareDoc(sources);
+	const anchors = new Set(doc.headings.map((heading) => heading.id));
+
+	return doc.blocks
+		.map((block) => {
+			const context = {
+				file: block.file,
+				anchors,
+				pagesByFile: PAGES_BY_FILE,
+				pagesBySection: PAGES_BY_SECTION,
+				repository,
+			};
+			const marked = new Marked({
+				gfm: true,
+				renderer: {
+					heading(token) {
+						const level = headingLevel(token.depth);
+						const id = doc.ids.get(token);
+						const attribute = id === undefined ? "" : ` id="${escapeHtml(id)}"`;
+						return `<h${String(level)}${attribute}>${this.parser.parseInline(token.tokens)}</h${String(level)}>\n`;
+					},
+					html: () => "",
+					image: (token: Tokens.Image) => escapeHtml(decodeEntities(token.text)),
+					link(token) {
+						const text = this.parser.parseInline(token.tokens);
+						const to = destinationOf(token.href, context);
+						if (to.kind === "none") return text;
+						const href = to.kind === "route" ? to.to : to.kind === "anchor" ? `#${to.id}` : to.href;
+						const rel = to.kind === "external" ? ' rel="noreferrer"' : "";
+						return `<a href="${escapeHtml(href)}"${rel}>${text}</a>`;
+					},
+					blockquote(token) {
+						const alert = alertOf(token.text);
+						if (alert === null) return `<blockquote>${this.parser.parse(token.tokens)}</blockquote>\n`;
+						const body = this.parser.parse(new Marked({ gfm: true }).lexer(alert.body));
+						return `<aside><p><strong>${ALERT_WORDS[alert.kind] ?? ""}</strong></p>${body}</aside>\n`;
+					},
+				},
+			});
+			return marked.parser(block.tokens);
+		})
+		.join("\n");
+}
+
+/** The configuration page is a table read from `.env.example`, so a crawler gets the same table. */
+function configurationHtml(template: string): string {
+	const required = new Set<string>(REQUIRED_VARIABLES);
+	const rows = variablesIn(template).map(
+		(variable) =>
+			`<tr><td><code>${escapeHtml(variable.name)}</code></td><td>${required.has(variable.name) ? "Required" : "Optional"}</td><td>${escapeHtml(variable.description)}</td></tr>`,
+	);
+	return `<table><thead><tr><th>Variable</th><th></th><th>What it does</th></tr></thead><tbody>${rows.join("")}</tbody></table>`;
+}
+
+function pageLinks(): string {
+	const items = DOC_PAGES.map(
+		(page) =>
+			`<li><a href="/docs/${page.slug}">${escapeHtml(english(page.titleKey))}</a>: ${escapeHtml(english(page.summaryKey))}</li>`,
+	);
+	return `<nav aria-label="Docs"><h2>Docs</h2><ul>${items.join("")}</ul></nav>`;
+}
+
+function article(title: string, lead: string | null, body: string): string {
+	const intro = lead === null ? "" : `<p>${escapeHtml(lead)}</p>`;
+	return `<main><article><h1>${escapeHtml(title)}</h1>${intro}${body}</article>${pageLinks()}</main>`;
+}
+
+/** Each page's sources joined as one Markdown file, its title first, for a reader that wants the text rather than a page. */
+function pageMarkdown(page: DocPage, sources: readonly MarkdownSource[], template: string): string {
+	const head = `# ${english(page.titleKey)}\n\n${english(page.summaryKey)}\n`;
+	if (page.kind === "configuration") {
+		const rows = variablesIn(template).map(
+			(variable) => `| \`${variable.name}\` | ${variable.description.replaceAll("|", "\\|")} |`,
+		);
+		return `${head}\n| Variable | What it does |\n| --- | --- |\n${rows.join("\n")}\n`;
+	}
+	return [head, ...sources.map((source) => source.markdown.trim())].join("\n\n") + "\n";
+}
+
+/** Every public page the docs make, rendered once at build time from the files the website itself reads. */
+export async function prerenderSite(repository: string): Promise<PrerenderedSite> {
+	// The landing page and the index first, so a sitemap read top-down starts where a visitor would.
+	const pages: Record<string, PrerenderedPage> = {
+		"/": { title: "", description: null, html: "" },
+		"/docs": { title: "", description: null, html: "" },
+	};
+	const markdown: Record<string, string> = {};
+	const template = await LOADERS[".env.example"]();
+	const readme = await LOADERS["README.md"]();
+
+	for (const page of DOC_PAGES) {
+		const sources = page.kind === "markdown" ? await sourcesOf(page) : [];
+		const body =
+			page.kind === "markdown"
+				? renderSources(sources, repository)
+				: page.kind === "configuration"
+					? configurationHtml(template)
+					: "";
+		pages[`/docs/${page.slug}`] = {
+			title: titleOf(english(page.titleKey), english("docs.title"), BOT),
+			description: english(page.summaryKey),
+			html: article(english(page.titleKey), english(page.summaryKey), body),
+		};
+		markdown[page.slug] = pageMarkdown(page, sources, template);
+	}
+
+	pages["/docs"] = {
+		title: titleOf(english("docs.title"), BOT),
+		description: english("docs.subtitle"),
+		html: article(english("docs.title"), english("docs.subtitle"), ""),
+	};
+
+	const [about = "", features = ""] = sectionsOf(readme, [`What is ${DEFAULT_BOT_NAME}?`, "Features"]).map(
+		(section) => section ?? "",
+	);
+	pages["/"] = {
+		// The same title the landing page gives itself once its script runs, so the two never disagree.
+		title: titleOf(english("landing.pageTitle"), BOT),
+		description: null,
+		html: article(
+			DEFAULT_BOT_NAME,
+			english("landing.pageTitle"),
+			renderSources([{ file: "README.md", markdown: `${about}\n\n${features}` }], repository),
+		),
+	};
+
+	// A relative link in the README points into the repository, which is not where llms.txt is read from.
+	const summary = about
+		.replace(/^#+ .*\n/, "")
+		.trim()
+		.replace(
+			/\]\((?![a-z][a-z0-9+.-]*:|\/|#)([^)\s]+)\)/gi,
+			(_link, path: string) => `](${repository}/blob/HEAD/${path})`,
+		);
+	const list = DOC_PAGES.map(
+		(page) => `- [${english(page.titleKey)}](/docs/${page.slug}.md): ${english(page.summaryKey)}`,
+	);
+	const llms = [
+		`# ${DEFAULT_BOT_NAME}`,
+		"",
+		`> ${summary.split("\n\n")[0]?.replaceAll("\n", " ") ?? ""}`,
+		"",
+		summary.split("\n\n").slice(1).join("\n\n"),
+		"",
+		"## Docs",
+		"",
+		...list,
+		"",
+		"## Optional",
+		"",
+		`- [Source code](${repository}): the repository, under the MIT licence`,
+		"- [Every page in one file](/llms-full.txt)",
+		"",
+	].join("\n");
+	const llmsFull = DOC_PAGES.map((page) => markdown[page.slug] ?? "").join("\n\n---\n\n");
+
+	return { pages, markdown, llms, llmsFull };
+}
