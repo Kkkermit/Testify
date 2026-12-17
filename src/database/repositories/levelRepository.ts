@@ -72,8 +72,12 @@ export async function awardXp(
 	return { record: updated, levelledUp: false, previousLevel: before.level };
 }
 
+/** The curve inverted, then nudged past any rounding, since `/give xp` can add 2^53 at a time. */
 export function levelFromXp(xp: number): number {
-	let level = 0;
+	if (!Number.isFinite(xp) || xp < LEVELLING.xpForLevel(1)) return 0;
+
+	let level = Math.floor(Math.sqrt(xp / LEVELLING.xpForLevel(1)));
+	while (level > 0 && LEVELLING.xpForLevel(level) > xp) level -= 1;
 	while (LEVELLING.xpForLevel(level + 1) <= xp) level += 1;
 	return level;
 }
