@@ -33,6 +33,37 @@ const SECRET_KEY = /token|secret|password|passwd|credential|authorization|cookie
 
 const REDACTED = "[redacted]";
 
+/**
+ * Secrets that sit inside a value rather than under a telling key: an error quoting a connection string, a URL with an
+ * interaction's token in its path, an `Authorization` value or an API key.
+ */
+const SECRET_TEXT: [RegExp, string][] = [
+	[/(?<![\w-])[\w-]{23,28}\.[\w-]{6,7}\.[\w-]{27,}/g, REDACTED],
+	[/\/(webhooks|interactions)\/(\d{17,20})\/[\w.-]{20,}/g, `/$1/$2/${REDACTED}`],
+	[/\b(Bot|Bearer|Basic)\s+[\w.~+/-]{8,}=*/g, `$1 ${REDACTED}`],
+	[/\b([a-z][a-z\d+.-]*:\/\/)[^\s/@:]+:[^\s/@]+@/gi, `$1${REDACTED}@`],
+	[/\b(?:sk-(?:ant-)?[\w-]{16,}|gh[opsu]_\w{20,}|github_pat_\w{20,}|slk_[a-z]+_[\w-]{20,})/g, REDACTED],
+];
+
+/** The configured secrets themselves, longest first so a connection string goes before the password inside it. */
+let hidden: readonly string[] = [];
+
+/** Start-up hands over every configured secret, so a value no pattern recognises is still never kept or printed. */
+export function hideInLogs(values: readonly string[]): void {
+	hidden = [...new Set(values)].sort((a, b) => b.length - a.length);
+}
+
+/** `known` adds values to the ones start-up handed over, for a caller holding secrets of its own. */
+export function scrubSecrets(text: string, known: readonly string[] = []): string {
+	let cleaned = text;
+	const secrets = known.length === 0 ? hidden : [...known, ...hidden].sort((a, b) => b.length - a.length);
+	for (const secret of secrets) {
+		if (secret !== "") cleaned = cleaned.replaceAll(secret, REDACTED);
+	}
+	for (const [pattern, replacement] of SECRET_TEXT) cleaned = cleaned.replace(pattern, replacement);
+	return cleaned;
+}
+
 /** Deep enough for a Discord error's field-by-field reasons; cycles are real, so the walk stops here. */
 const MAX_DEPTH = 8;
 const MAX_KEYS = 50;
@@ -42,7 +73,8 @@ const MAX_TEXT = 8_000;
 const LEFT_OUT_OF_ERRORS = new Set(["requestBody"]);
 
 function clipped(text: string): string {
-	return text.length > MAX_TEXT ? `${text.slice(0, MAX_TEXT)}…` : text;
+	const cleaned = scrubSecrets(text);
+	return cleaned.length > MAX_TEXT ? `${cleaned.slice(0, MAX_TEXT)}…` : cleaned;
 }
 
 function entriesOf(value: object, depth: number, skip: (key: string) => boolean): [string, unknown][] {
@@ -94,7 +126,12 @@ export class LogRing {
 
 	push(input: LogInput): void {
 		this.seq += 1;
-		const record = { ...input, seq: this.seq, context: redact(input.context) as Record<string, unknown> };
+		const record = {
+			...input,
+			seq: this.seq,
+			message: scrubSecrets(input.message),
+			context: redact(input.context) as Record<string, unknown>,
+		};
 
 		this.records.push(record);
 		this.unsent.push(record);

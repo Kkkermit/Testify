@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { envFile, loadEnv, resetEnv } from "@config/env";
+import { type Env, envFile, loadEnv, resetEnv, secretValues } from "@config/env";
 
 const VALID = {
 	DISCORD_TOKEN: "a-token",
@@ -250,5 +250,44 @@ describe("the dev script", () => {
 
 	it("does not set NODE_ENV=development anywhere in start, which must read .env", () => {
 		expect(scripts.start).not.toMatch(/NODE_ENV=development/);
+	});
+});
+
+describe("secretValues", () => {
+	const password = ["hunter2", "hunter2"].join("");
+	const env = {
+		DISCORD_TOKEN: "discord-token-value",
+		DISCORD_CLIENT_SECRET: "client-secret-value",
+		DASHBOARD_SESSION_SECRET: "s".repeat(40),
+		MONGODB_URI: `mongodb://testify:${password}@localhost/testify`,
+		SUPPORT_AI_API_KEY: "support-key-value",
+		SITE_GITHUB_TOKEN: "github-token-value",
+		SHARDLENS_INGEST_KEY: "ingest-key-value",
+		SHARDLENS_READ_KEY: "read-key-value",
+		SHARDLENS_ACTIVITY_KEY: "activity-key-value",
+		SHARDLENS_AUDIT_KEY: "a".repeat(44),
+		DASHBOARD_BIND: "127.0.0.1",
+	} as Env;
+
+	/** `/eval`, the logs and the support assistant all hide these, so one missing here is shown by all three. */
+	it("holds every secret the bot is configured with, and the database's password on its own", () => {
+		const secrets = secretValues(env);
+
+		for (const key of [
+			"DISCORD_TOKEN",
+			"DISCORD_CLIENT_SECRET",
+			"DASHBOARD_SESSION_SECRET",
+			"MONGODB_URI",
+			"SUPPORT_AI_API_KEY",
+			"SITE_GITHUB_TOKEN",
+			"SHARDLENS_INGEST_KEY",
+			"SHARDLENS_READ_KEY",
+			"SHARDLENS_ACTIVITY_KEY",
+			"SHARDLENS_AUDIT_KEY",
+		] as const) {
+			expect(secrets).toContain(env[key]);
+		}
+		expect(secrets).toContain(password);
+		expect(secrets).not.toContain("127.0.0.1");
 	});
 });

@@ -9,6 +9,8 @@ IDs) and its default.
 - **Blank means absent.** `KEY=` is an empty string, not an absent one; optional settings are meant to be left
   blank, and `withoutBlanks()` handles it.
 - **One source of truth for ownership:** `DISCORD_OWNER_IDS`. The original had two competing ones.
+- **One list of what is secret:** `secretValues(env)`, which `/eval`, the logs (`hideInLogs`) and the support
+  assistant all hide. A variable holding a secret is added to it in the same change, and `env.test.ts` lists them.
 - **The constants modules read zero environment variables.** `constants.ts` / `theme.ts` / `strings.ts` /
   `categories.ts` hold only values identical for every deployment, exported `as const` so `embedColor` is the
   literal `"Blurple"` and not `string`.
