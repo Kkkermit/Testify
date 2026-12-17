@@ -1,3 +1,4 @@
+import { PermissionFlagsBits, PermissionsBitField } from "discord.js";
 import {
 	type CommandInput,
 	asMember,
@@ -16,6 +17,7 @@ import {
 	createMockChannel,
 	createMockGuild,
 	createMockInteraction,
+	createMockMember,
 	mockCollection,
 } from "@tests/helpers/mocks";
 
@@ -90,6 +92,34 @@ describe("the option resolvers", () => {
 
 		it("refuses a channel that is not in the cache", () => {
 			expect(() => textChannelOption(interactionWith({ id: "gone", name: "gone" }, []), "c")).toThrow(UserFacingError);
+		});
+
+		/** `/say` or `/announce` pointed at a staff channel would have the bot post where its invoker could not. */
+		describe("reaching no further than the person who named it", () => {
+			function namedBy(allowed: bigint[]): CommandInput {
+				const channel = createMockChannel({
+					id: CHANNEL_ID,
+					permissionsFor: jest.fn(() => new PermissionsBitField(allowed)),
+				});
+				const interaction = interactionWith({ id: CHANNEL_ID, name: "staff" }, [[CHANNEL_ID, channel]]);
+				(interaction as { member: unknown }).member = createMockMember({ guild: interaction.guild } as never);
+				return interaction;
+			}
+
+			it("refuses a channel they cannot post in themselves", () => {
+				expect(() => textChannelOption(namedBy([PermissionFlagsBits.ViewChannel]), "c")).toThrow(/cannot post in/);
+				expect(() => textChannelOption(namedBy([]), "c")).toThrow(UserFacingError);
+			});
+
+			it("takes one they can post in", () => {
+				const both = [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages];
+				expect(textChannelOption(namedBy(both), "c")?.id).toBe(CHANNEL_ID);
+			});
+
+			it("only asks to see it when nothing is posted there", () => {
+				expect(textChannelOption(namedBy([PermissionFlagsBits.ViewChannel]), "c", "see")?.id).toBe(CHANNEL_ID);
+				expect(() => textChannelOption(namedBy([]), "c", "see")).toThrow(/cannot see that channel/);
+			});
 		});
 	});
 
