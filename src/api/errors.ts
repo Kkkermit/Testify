@@ -1,3 +1,4 @@
+import { DiscordAPIError, RESTJSONErrorCodes } from "discord.js";
 import { type ContentfulStatusCode } from "hono/utils/http-status";
 import { botName } from "@core/brand";
 import { UserFacingError } from "@core/errors";
@@ -91,6 +92,12 @@ export const tooManyRequests = (retryAfterSeconds: number): ApiProblem =>
 		{ "Retry-After": String(retryAfterSeconds) },
 	);
 
+/** Discord turning the bot away in a server is the server's to fix, not a bug, whatever route ran into it. */
+const REFUSED_THE_BOT = new Set<number | string>([
+	RESTJSONErrorCodes.MissingAccess,
+	RESTJSONErrorCodes.MissingPermissions,
+]);
+
 /**
  * A refusal keeps its status and wording, a `UserFacingError` is a 400, and anything else is a bug the caller learns
  * nothing about.
@@ -98,6 +105,12 @@ export const tooManyRequests = (retryAfterSeconds: number): ApiProblem =>
 export function asProblem(error: unknown): ApiProblem {
 	if (error instanceof ApiProblem) return error;
 	if (error instanceof UserFacingError) return badRequest(error.message);
+	if (error instanceof DiscordAPIError && REFUSED_THE_BOT.has(error.code)) {
+		return forbidden(
+			"bot_missing_permission",
+			`Discord refused, because ${botName()} is missing a permission or cannot see the channel for that in this server.`,
+		);
+	}
 
 	return new ApiProblem(500, "internal", "Something went wrong on our side.");
 }

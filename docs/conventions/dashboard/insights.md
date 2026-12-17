@@ -8,7 +8,9 @@ wrote. Four things about it are load-bearing:
   touched, and the privacy notice says so.
 - **Counting is in memory; writing is once a minute.** `ActivityCounter` folds messages into per-day rows and
   `flushActivity` writes them as three `bulkWrite`s of upserted `$inc`s, so a busy server costs no write per message.
-  A failed flush is `restore`d and tried again, and `shutdown()` flushes before the database closes.
+  A failed flush is `restore`d and tried again, but only the rows that did not land (`UnsavedActivity`): an `$inc`
+  sent twice counts twice, so the collections that were written are never sent again. `shutdown()` flushes before
+  the database closes.
 - **Hours are a map, not an array.** An upsert's `$inc` cannot address an index in an array that does not exist
   yet, so `ServerDay.hours` is keyed `"0"` to `"23"` and `hoursOf` reads it back, ignoring any key that is not an hour.
 - **Everything expires after `INSIGHTS_LIMITS.retentionDays`** through a TTL index, which is why the page offers 7

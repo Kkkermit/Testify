@@ -69,6 +69,8 @@ export const LIMITS = {
 	embedDescription: 4_096,
 	embedFieldValue: 1_024,
 	embedTitle: 256,
+	/** Title, description, fields, author and footer together. */
+	embedTotal: 6_000,
 	bulkDeleteMax: 100,
 	bulkDeleteMin: 1,
 	externalApiTimeoutMs: 10 * SECOND_MS,

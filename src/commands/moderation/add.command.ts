@@ -1,9 +1,13 @@
 import { PermissionFlagsBits } from "discord.js";
 import { defineCommand, inGuild } from "@core/command";
 import { UserFacingError } from "@core/errors";
+import { fetchPicture } from "@lib/canvas";
 import { embed, reply } from "@lib/discord";
 
 const CUSTOM_EMOJI = /^<(a)?:\w+:(\d{15,})>$/;
+
+/** Discord's own limit on a sticker's file, asked before the upload is downloaded so a huge one never reaches memory. */
+const STICKER_MAX_BYTES = 512 * 1024;
 
 export default defineCommand({
 	name: "add",
@@ -37,8 +41,14 @@ export default defineCommand({
 					);
 				}
 
+				// Fetched here, within a size and a time, since discord.js reads whatever an address sends into memory.
+				const image = await fetchPicture(url);
+				if (image === null) {
+					throw new UserFacingError("I could not fetch a PNG, JPG, WebP or GIF of a sensible size from that address.");
+				}
+
 				const created = await guild.emojis.create({
-					attachment: url,
+					attachment: image,
 					name,
 					reason: `Added by ${interaction.user.username}`,
 				});
@@ -65,11 +75,14 @@ export default defineCommand({
 			],
 			async run(interaction) {
 				const guild = inGuild(interaction);
-				const url = interaction.options.getAttachment("sticker")?.url;
-				if (url === undefined) throw new UserFacingError("Attach an image to use as the sticker.");
+				const file = interaction.options.getAttachment("sticker");
+				if (file === null) throw new UserFacingError("Attach an image to use as the sticker.");
+				if (file.size > STICKER_MAX_BYTES) {
+					throw new UserFacingError("A sticker can be 512 KB at most. Upload a smaller file.");
+				}
 
 				const created = await guild.stickers.create({
-					file: url,
+					file: file.url,
 					name: interaction.options.getString("name", true),
 					tags: interaction.options.getString("tags") ?? "⭐",
 					reason: `Added by ${interaction.user.username}`,

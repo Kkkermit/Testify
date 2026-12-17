@@ -1,4 +1,4 @@
-import { Collection, type Guild, type GuildMember } from "discord.js";
+import { Collection, type Guild, type GuildMember, PermissionFlagsBits } from "discord.js";
 import { Hono } from "hono";
 import { answerLikeTheApp, withSession } from "../helpers/apiHarness";
 import { type ApiBindings } from "@api/context";
@@ -50,6 +50,8 @@ const savedLadder = jest.mocked(saveWarnLadder);
 
 interface Scene {
 	actorPosition?: number;
+	/** Permissions the moderator does not hold; they hold every other. */
+	actorLacks?: bigint[];
 	targetMissing?: boolean;
 	targetIsBot?: boolean;
 }
@@ -57,7 +59,7 @@ interface Scene {
 const timeout = jest.fn((_ms: number, _reason: string) => Promise.resolve());
 
 function app(options: Scene = {}): Hono<ApiBindings> {
-	const { actorPosition = 10, targetMissing = false, targetIsBot = false } = options;
+	const { actorPosition = 10, targetMissing = false, targetIsBot = false, actorLacks = [] } = options;
 
 	const member = (id: string, position: number, name: string, bot = false): GuildMember =>
 		({
@@ -65,7 +67,9 @@ function app(options: Scene = {}): Hono<ApiBindings> {
 			displayName: name,
 			user: { id, username: name, bot, send: () => Promise.resolve() },
 			roles: { highest: { position }, cache: new Collection() },
-			permissions: { has: () => true },
+			permissions: {
+				has: (flags: bigint | bigint[]) => id !== ACTOR || [flags].flat().every((flag) => !actorLacks.includes(flag)),
+			},
 			moderatable: true,
 			kickable: true,
 			bannable: true,
@@ -254,5 +258,18 @@ describe("the punishments", () => {
 	it("refuses a timeout length nobody offered", async () => {
 		expect((await send("PUT", "/punishments", { steps: [{ action: "timeout", minutes: 7 }] })).status).toBe(400);
 		expect(savedLadder).not.toHaveBeenCalled();
+	});
+
+	/** A step can ban, so Manage Server alone could have set up a ban for every moderator's next warning. */
+	it("asks Moderate Members to change them, as /warn punishments does, and still shows them without it", async () => {
+		const scene = { actorLacks: [PermissionFlagsBits.ModerateMembers] };
+		const refused = await send("PUT", "/punishments", { steps: [{ action: "ban" }] }, scene);
+
+		expect([refused.status, ((await refused.json()) as { error: { code: string } }).error.code]).toEqual([
+			403,
+			"missing_permission",
+		]);
+		expect(savedLadder).not.toHaveBeenCalled();
+		expect((await send("GET", "/punishments", undefined, scene)).status).toBe(200);
 	});
 });

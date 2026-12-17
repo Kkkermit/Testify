@@ -1,6 +1,7 @@
 import { PermissionFlagsBits } from "discord.js";
 import { type Context, Hono } from "hono";
 import { type ApiBindings } from "@api/context";
+import { memberOrNull } from "@api/guildCache";
 import { requireAuth } from "@api/middleware/session";
 import { parseBody } from "@api/validate";
 import { recordScreenView } from "@lib/bot";
@@ -25,6 +26,6 @@ async function managesGuild(context: Context<ApiBindings>, guildId: string): Pro
 	const guild = context.get("client").guilds.cache.get(guildId);
 	if (userId === undefined || guild === undefined) return false;
 
-	const member = await guild.members.fetch(userId).catch(() => null);
+	const member = await memberOrNull(guild, userId);
 	return member?.permissions.has(PermissionFlagsBits.ManageGuild) ?? false;
 }

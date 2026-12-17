@@ -13,6 +13,7 @@ import {
 	MessageFlags,
 	MessageFlagsBitField,
 	type MessageFlagsResolvable,
+	PermissionFlagsBits,
 	type PermissionResolvable,
 	PermissionsBitField,
 	type Role,
@@ -33,6 +34,7 @@ import {
 import { type Category } from "@config/categories";
 import { type TestifyClient } from "@core/client";
 import { UserFacingError } from "@core/errors";
+import { memberMissingToPost } from "@lib/discord/channels.util";
 
 export interface CommandInput {
 	/** The interaction's id, or the id of the message that ran a prefix command. */
@@ -535,13 +537,36 @@ export function inTextChannel(interaction: CommandInput): GuildTextBasedChannel 
 	return channel;
 }
 
-/** A `channel` option comes back as a partial API object. */
-export function textChannelOption(interaction: CommandInput, name: string): GuildTextBasedChannel | null {
+/**
+ * A `channel` option comes back as a partial API object. The bot acts there for whoever named it, so it reaches no
+ * further than they could themselves: post there, or for `see`, only read it, as the dashboard's `requireReach` asks.
+ */
+export function textChannelOption(
+	interaction: CommandInput,
+	name: string,
+	reach: "post" | "see" = "post",
+): GuildTextBasedChannel | null {
 	const picked = interaction.options.getChannel(name);
 	if (!picked) return null;
 
 	const channel = interaction.guild?.channels.cache.get(picked.id);
 	if (!channel?.isTextBased()) throw new UserFacingError(`${picked.name} is not a channel I can send messages in.`);
+
+	// Null only for the owner's runner on the website, which reaches every server the bot is in anyway.
+	const member = interaction.member;
+	if (member !== null && "guild" in member) {
+		const missing =
+			reach === "post"
+				? memberMissingToPost(channel, member)
+				: channel.permissionsFor(member).missing(PermissionFlagsBits.ViewChannel);
+		if (missing.length > 0) {
+			throw new UserFacingError(
+				reach === "post"
+					? `You cannot post in ${channel.toString()} yourself, so I will not post there for you.`
+					: "You cannot see that channel yourself, so you cannot point me at it.",
+			);
+		}
+	}
 
 	return channel;
 }

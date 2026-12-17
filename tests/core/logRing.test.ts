@@ -1,5 +1,19 @@
 import { createLogger } from "@core/logger";
-import { LogRing, redact } from "@core/logRing";
+import { hideInLogs, LogRing, redact } from "@core/logRing";
+import { FAKE } from "@tests/helpers/support";
+
+const INTERACTION_TOKEN = ["aW50ZXJhY3Rpb24", "x".repeat(60)].join("");
+
+/** What discord.js throws when a reply fails: the URL carries the interaction's token, the body what was being sent. */
+function failedReply(): Error {
+	return Object.assign(new Error("Unknown Message"), {
+		code: 10008,
+		method: "PATCH",
+		url: `https://discord.com/api/v10/webhooks/100000000000000001/${INTERACTION_TOKEN}/messages/@original`,
+		path: `/webhooks/100000000000000001/${INTERACTION_TOKEN}/messages/@original`,
+		requestBody: { json: { content: "somebody's own words" } },
+	});
+}
 
 function record(level: "info" | "warn" | "error" = "info", message = "hello", context = {}) {
 	return { at: Date.now(), level, message, context } as const;
@@ -58,6 +72,40 @@ describe("redact", () => {
 		const error = Object.assign(new Error("Missing Access"), { requestBody: { json: { content: "my reminder" } } });
 
 		expect(JSON.stringify(redact({ err: error }))).not.toContain("my reminder");
+	});
+
+	/** A key's name says nothing when the secret is inside an error's text, which is where a driver or a URL puts it. */
+	it("removes a secret written inside a value, a message or a stack", () => {
+		const error = new Error(`could not reach ${FAKE.mongoUri}`, { cause: new Error(`Bot ${FAKE.discordToken}`) });
+
+		const cleaned = JSON.stringify(
+			redact({ err: error, note: `sent with ${FAKE.anthropicKey} and ${FAKE.shardlensKey}`, reply: failedReply() }),
+		);
+
+		expect(cleaned).toContain("[redacted]");
+		for (const secret of [FAKE.databasePassword, FAKE.discordToken, FAKE.anthropicKey, FAKE.shardlensKey]) {
+			expect(cleaned).not.toContain(secret);
+		}
+		expect(cleaned).not.toContain(INTERACTION_TOKEN);
+		expect(cleaned).toContain("Unknown Message");
+	});
+
+	/** A line about the bot is not a credential, so ordinary words after "Bot" survive. */
+	it("leaves ordinary text alone", () => {
+		const text = "[PERMISSIONS] Bot permissions are missing in 900000000000000001; Bearer of bad news.";
+
+		expect(redact({ note: text })).toEqual({ note: text });
+	});
+
+	/** A client secret or a session secret has no shape a pattern knows, so start-up names them. */
+	it("removes the configured secrets themselves, wherever they appear", () => {
+		const secret = ["client", "secret", "value", "123"].join("-");
+		hideInLogs([secret]);
+		try {
+			expect(JSON.stringify(redact({ said: `the secret is ${secret}` }))).not.toContain(secret);
+		} finally {
+			hideInLogs([]);
+		}
 	});
 
 	/** `JSON.stringify` throws on a bigint, which would lose the line and every one written with it. */
@@ -119,6 +167,14 @@ describe("the log ring", () => {
 
 		expect(ring.recent().lines.map((line) => line.message)).toEqual(["[READY] Online"]);
 		expect(ring.takeUnsent().map((line) => line.message)).toEqual(["[READY] Online"]);
+	});
+
+	/** The message is shown on the console and written to the database just as the context is. */
+	it("keeps no secret written into the message itself", () => {
+		const ring = new LogRing(10);
+		ring.push(record("error", `[DATABASE] Could not reach ${FAKE.mongoUri}`));
+
+		expect(ring.recent().lines[0]?.message).not.toContain(FAKE.databasePassword);
 	});
 
 	it("counts the errors and warnings it holds", () => {
@@ -196,5 +252,21 @@ describe("the logger's ring hook", () => {
 		logger.warn("kept");
 
 		expect(ring.recent().lines.map((line) => line.message)).toEqual(["kept"]);
+	});
+
+	/** The terminal and a host's log collector read the same lines, so they get the same redaction the ring does. */
+	it("prints no token, request body or secret to the log output", () => {
+		const printed: string[] = [];
+		const logger = createLogger("info", false, new LogRing(10), { write: (line: string) => void printed.push(line) });
+
+		logger.error({ err: failedReply(), uri: FAKE.mongoUri }, `[COMMAND_ERROR] Bot ${FAKE.discordToken} failed.`);
+		logger.warn(new Error(`could not reach ${FAKE.mongoUri}`));
+
+		const output = printed.join("\n");
+		expect(output).toContain("Unknown Message");
+		expect(output).toContain("[COMMAND_ERROR]");
+		for (const secret of [INTERACTION_TOKEN, "somebody's own words", FAKE.databasePassword, FAKE.discordToken]) {
+			expect(output).not.toContain(secret);
+		}
 	});
 });

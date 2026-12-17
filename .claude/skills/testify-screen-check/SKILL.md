@@ -11,7 +11,11 @@ jsdom computes no layout, so overflow, `sr-only` versus `hidden`, target sizes a
 ```bash
 node .claude/skills/testify-screen-check/scripts/sweep.mjs /guilds/:guildId/levelling /status
 node .claude/skills/testify-screen-check/scripts/sweep.mjs --all --widths 390 --dark --axe --shots <dir>
+node .claude/skills/testify-screen-check/scripts/sweep.mjs --all --widths 320 --longest
 ```
+
+`--longest` answers every `GET /api` with each server, channel and role name at Discord's 100 characters and each
+person's at 32, in the widest letter with no spaces, which is what finds a flex item that widens the page to fit a name.
 
 It starts `dashboard:fixtures` itself (Vite answering `/api` from `showcase.ts` and the test handlers, signed in as an
 owner), fills `:guildId`, `:userId` and the other parameters with fixture ids, emulates reduced motion, and prints only

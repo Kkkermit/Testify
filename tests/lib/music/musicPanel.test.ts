@@ -143,6 +143,26 @@ describe("trackLine", () => {
 	});
 });
 
+/** Anybody can upload a track, so its title and artist would otherwise draw a link or a heading under the bot's name. */
+describe("a track's own words", () => {
+	const unescapedBracket = /(?:^|[^\\])(?:\\\\)*\[/;
+	const hostile = track("[Free Nitro](https://phish.example)", {
+		url: "https://youtu.be/abc",
+		author: "# [Claim](https://phish.example)",
+	});
+
+	it("are text in a queue row", () => {
+		expect(trackLine(hostile)).not.toMatch(unescapedBracket);
+	});
+
+	it("are text in the now-playing line, which still links to the track", () => {
+		const shown = textOf(musicPanel({ ...state(), queue: { tracks: [hostile], index: 0, loop: "off" } }, OWNER));
+
+		expect(shown).toContain("**[\\[Free Nitro\\](https://phish.example)](https://youtu.be/abc)**");
+		expect(shown).toContain("-# \\# \\[Claim](https://phish.example)");
+	});
+});
+
 describe("musicBar", () => {
 	it("keeps the same width whatever it shows, so the line cannot twitch as it moves, and never runs past its end", () => {
 		const widths = [0, 25, 50, 99, 100].map((played) => [...musicBar(played, 100, 12)].length);

@@ -10,6 +10,7 @@ import {
 	recordMove,
 	saveActivity,
 	since,
+	UnsavedActivity,
 } from "@database/repositories/insightsRepository";
 import { readerSees } from "@lib/discord/channels.util";
 import { activity } from "@lib/info/activity.util";
@@ -33,7 +34,7 @@ export async function flushActivity(logger: Pick<Logger, "debug" | "warn">): Pro
 	try {
 		await saveActivity(batch);
 	} catch (error) {
-		activity.restore(batch);
+		activity.restore(error instanceof UnsavedActivity ? error.unsaved : batch);
 		logger.warn({ err: toError(error) }, "[INSIGHTS] Could not save activity counts. They will be retried.");
 	}
 }

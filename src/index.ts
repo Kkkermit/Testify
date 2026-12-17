@@ -1,11 +1,12 @@
 import { startApi } from "@api/server";
 import { dashboardBuilt } from "@api/static";
-import { envFile, loadEnv } from "@config/env";
+import { envFile, loadEnv, secretValues } from "@config/env";
 import { instanceFile, loadInstance } from "@config/instance";
 import { botName } from "@core/brand";
 import { TestifyClient } from "@core/client";
 import { loadEverything, publishCommands, publishScope } from "@core/loader";
 import { createLogger } from "@core/logger";
+import { hideInLogs } from "@core/logRing";
 import { handleProcessSignals, isShuttingDown } from "@core/shutdown";
 import { connectDatabase } from "@database/connection";
 import {
@@ -27,6 +28,7 @@ import { BOT_FEATURE_KEYS, BOT_FEATURES, switchedOff } from "@testify/shared";
 
 async function main(): Promise<void> {
 	const env = loadEnv();
+	hideInLogs(secretValues(env));
 	const instance = instanceFile(env);
 	loadInstance(env);
 	// A development bot always prints readable lines, even through `npm run dev:all`'s pipe.

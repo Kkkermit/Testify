@@ -91,6 +91,8 @@ interface Scene {
 	manageable?: boolean;
 	/** What the person reading holds; left out, they hold everything. */
 	actorHolds?: bigint[];
+	/** What the bot does not hold; it holds everything else. */
+	botLacks?: bigint[];
 }
 
 function app(options: Scene = {}): Hono<ApiBindings> {
@@ -103,6 +105,7 @@ function app(options: Scene = {}): Hono<ApiBindings> {
 		timedOutUntil = null,
 		manageable = true,
 		actorHolds,
+		botLacks = [],
 	} = options;
 
 	const member = (id: string, position: number, name: string): GuildMember =>
@@ -134,6 +137,9 @@ function app(options: Scene = {}): Hono<ApiBindings> {
 	} as unknown as Guild;
 
 	const me = member(BOT, botPosition, "Testify");
+	(me as unknown as { permissions: unknown }).permissions = {
+		has: (flags: bigint | bigint[]) => [flags].flat().every((flag) => !botLacks.includes(flag)),
+	};
 	const target = member(TARGET, targetPosition, "kate");
 	const actor = member(ACTOR, actorPosition, "someone");
 	if (actorHolds !== undefined) {
@@ -368,6 +374,22 @@ describe("POST /members/:userId/ban", () => {
 	it("keeps message deletion within Discord's seven days", async () => {
 		expect((await request("POST", "/ban", { reason: "Raiding", confirm: "kate", deleteDays: 8 })).status).toBe(400);
 	});
+
+	/** Somebody who left has no member to say the bot cannot ban, so Discord's refusal came back as a 500. */
+	it("names the permission the bot is missing before banning somebody who left", async () => {
+		const response = await request(
+			"POST",
+			"/ban",
+			{ reason: "Raiding", confirm: "kate" },
+			{ targetMissing: true, botLacks: [PermissionFlagsBits.BanMembers] },
+		);
+
+		expect([response.status, ((await response.json()) as { error: { code: string } }).error.code]).toEqual([
+			403,
+			"bot_missing_permission",
+		]);
+		expect(banned).not.toHaveBeenCalled();
+	});
 });
 
 describe("GET /members/search", () => {
@@ -543,6 +565,22 @@ describe("renaming a member", () => {
 	it("refuses a name past Discord's 32 characters, and a member the bot cannot rename", async () => {
 		expect((await request("PATCH", "/nickname", { nickname: "x".repeat(33) })).status).toBe(400);
 		expect((await request("PATCH", "/nickname", { nickname: "Kate" }, { manageable: false })).status).toBe(403);
+		expect(renamed).not.toHaveBeenCalled();
+	});
+
+	/** Sitting above somebody is not Manage Nicknames, and Discord's refusal of the rename came back as a 500. */
+	it("names the permission the bot is missing before it tries", async () => {
+		const response = await request(
+			"PATCH",
+			"/nickname",
+			{ nickname: "Kate" },
+			{ botLacks: [PermissionFlagsBits.ManageNicknames] },
+		);
+
+		expect(response.status).toBe(403);
+		expect(await response.json()).toEqual({
+			error: { code: "bot_missing_permission", message: expect.stringMatching(/manage nicknames/i) },
+		});
 		expect(renamed).not.toHaveBeenCalled();
 	});
 });

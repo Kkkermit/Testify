@@ -244,6 +244,29 @@ describe("GET /auth/callback", () => {
 	it("refuses a callback missing its code", async () => {
 		expect((await callback("?state=abc")).status).toBe(400);
 	});
+
+	/** Any site can send a browser to a failing callback, and doing so signed the person out of the dashboard. */
+	it("leaves the session this browser holds alone when a callback fails", async () => {
+		const cookie = "__Host-dash_session=kept; __Host-dash_csrf=kept";
+		const denied = await callback("?error=access_denied", cookie);
+		const forged = await callback("?code=abc&state=whatever", cookie);
+
+		for (const response of [denied, forged]) {
+			expect(response.headers.get("set-cookie")).toContain("__Host-dash_oauth=;");
+			expect(response.headers.get("set-cookie")).not.toContain("dash_session");
+			expect(response.headers.get("set-cookie")).not.toContain("dash_csrf");
+		}
+	});
+
+	it("ends the session this browser held when it signs in again", async () => {
+		const instance = app(envFor(), { _id: "the-old-one", userId: OWNER });
+		const { state, cookie } = await beginLogin(instance);
+
+		const response = await instance.request(`/auth/callback?code=abc&state=${state}`, { headers: { cookie } });
+
+		expect(response.headers.get("set-cookie")).toContain("__Host-dash_session=new-session-id");
+		expect(sessionDeleted).toHaveBeenCalledWith("the-old-one");
+	});
 });
 
 describe("POST /auth/logout", () => {

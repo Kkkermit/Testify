@@ -55,14 +55,15 @@ export default defineMessageHandler({
 		const refusal = await checkCommand(interaction, command, client);
 		if (refusal !== null) {
 			recordRefusal(client, command.name, refusal.reason, "prefix", message.guildId);
-			// A message cannot be private, so the refusal clears itself rather than staying in the channel.
-			await replyTemporarily(client, message, refusalEmbed(refusal.failure));
+			// Before the answer, which a channel the bot cannot write in refuses, so the attempt is kept whatever Discord says.
 			recordCommandActivity(interaction, command, {
 				surface: "prefix",
 				outcome: "refused",
 				reason: refusal.reason,
 				channelId: message.guild === null ? null : message.channelId,
 			});
+			// A message cannot be private, so the refusal clears itself rather than staying in the channel.
+			await replyTemporarily(client, message, refusalEmbed(refusal.failure));
 			return true;
 		}
 

@@ -39,7 +39,7 @@ export function DirectMessages(): React.JSX.Element {
 			{from !== null && (
 				<ul className="flex flex-wrap gap-2" aria-label={t("owner.audit.narrowedBy")}>
 					<li className="border-border rounded-chip flex items-center gap-1 border py-0.5 pr-1 pl-2 text-sm">
-						<span>{t("owner.audit.onlyFrom", { name: from.name })}</span>
+						<span className="min-w-0 wrap-anywhere">{t("owner.audit.onlyFrom", { name: from.name })}</span>
 						<Button
 							variant="ghost"
 							className="size-7 p-0"

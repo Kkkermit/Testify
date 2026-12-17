@@ -9,8 +9,9 @@ shardlens-data
 
 # The image is configured through the environment and reads no .env at all. The one template kept is what the
 # website's configuration page is drawn from, and it reaches only the build stage.
-.env
-.env.*
+# At any depth, since the build copies whole folders and Vite reads a dashboard/.env into the page it builds.
+**/.env
+**/.env.*
 !.env.example
 
 .git

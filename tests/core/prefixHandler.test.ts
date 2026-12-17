@@ -4,6 +4,7 @@ import { type TestifyClient } from "@core/client";
 import { defineCommand } from "@core/command";
 import { createLogger } from "@core/logger";
 import { runMessageHandlers } from "@core/message";
+import { activityRecorder } from "@lib/bot/activityLog.util";
 
 const prefixConfig = { prefix: "t?", isEnabled: true };
 
@@ -164,6 +165,24 @@ describe("the prefix handler", () => {
 			"command_refused",
 			{ command: "ping", reason: "cooldown", surface: "prefix" },
 			{ guildId: "444" },
+		);
+	});
+
+	/** Somebody trying a developer command where the bot cannot write must still be in the owner's audit trail. */
+	it("records a refused owner-only command even when the refusal cannot be posted", async () => {
+		const client = Object.assign(fakeClient(), { env: {}, timers: { after: jest.fn() } });
+		client.commands.set(
+			"eval",
+			defineCommand({ name: "eval", description: "Runs.", category: "owner", ownerOnly: true, run: jest.fn() }),
+		);
+		jest.mocked(checkCommand).mockResolvedValueOnce({ failure: "Owners only.", reason: "owner_only" });
+		const message = fakeMessage("t?eval");
+		jest.mocked(message.reply).mockRejectedValue(new Error("Missing Permissions"));
+
+		await runMessageHandlers(message, client);
+
+		expect(activityRecorder.pending()).toContainEqual(
+			expect.objectContaining({ name: "eval", developer: true, outcome: "refused", reason: "owner_only" }),
 		);
 	});
 

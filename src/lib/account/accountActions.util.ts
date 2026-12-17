@@ -17,6 +17,7 @@ export async function eraseAccount(client: TestifyClient, userId: string): Promi
 	forgetNoticeHint(userId);
 	logRing.forget(userId);
 	forgetInGiveaways(userId, DELETED_USER_ID);
+	await activityRecorder.settled();
 	const [posts] = await Promise.all([
 		eraseUserData(userId),
 		forgetInLogs(userId),

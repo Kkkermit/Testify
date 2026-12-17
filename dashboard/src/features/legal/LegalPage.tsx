@@ -46,7 +46,10 @@ export function LegalPage({ document }: { document: LegalDocument }): React.JSX.
 							<li key={section.heading} className="break-inside-avoid">
 								<a
 									href={`#${sectionId(section)}`}
-									className={cn(INLINE_TARGET, "text-muted-foreground hover:text-foreground gap-2 text-sm")}
+									className={cn(
+										INLINE_TARGET,
+										"text-muted-foreground hover:text-foreground gap-2 text-sm wrap-anywhere",
+									)}
 								>
 									<span className="tabular-nums">{index + 1}.</span>
 									{t(section.heading)}

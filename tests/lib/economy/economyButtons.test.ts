@@ -153,6 +153,18 @@ describe("the heist", () => {
 		expect(interaction.update).not.toHaveBeenCalled();
 	});
 
+	/** The server in the custom ID is the presser's to forge; a crew is only ever joined from the server it forms in. */
+	it("joins nobody to a heist in a server other than the one pressed in", async () => {
+		formingHeist();
+		const interaction = pressed({ guildId: "900000000000000009", user: { id: "500000000000000009" } });
+
+		await expect(
+			heist.run(interaction as never, { client: createMockClient(), action: "join", args: [GUILD] }),
+		).rejects.toBeInstanceOf(UserFacingError);
+		expect(activeHeists().get(GUILD)?.participants.has("500000000000000009")).toBe(false);
+		expect(repository.findAccount).not.toHaveBeenCalled();
+	});
+
 	/** Joining is a way in to the economy, so it is refused wherever `/heist` itself would be. */
 	it("asks the gates every control anybody may press asks", async () => {
 		formingHeist();

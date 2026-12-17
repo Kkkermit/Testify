@@ -9,6 +9,14 @@ five tabs past the edge, and landing on `?tab=control` showed the strip at its s
 active tab into view with `inline: "nearest"`, which cannot move the page itself. Both are verified in a real
 browser at 390px: landing on Control leaves the strip at `scrollLeft: 510` with the left end faded.
 
+**A name from Discord wraps inside its box, never widens the page.** A server, channel or role may be named with 100
+characters and a person with 32, none of them spaces, and a flex or grid item is never narrower than its longest word
+unless told so: the body's `overflow-wrap: break-word` wraps a paragraph, not a flex item. So the element holding a name
+in a flex row takes `min-w-0 wrap-anywhere`, and its flex parent `min-w-0` when that is itself an item; `Badge`,
+`SectionHeading`, `Toggle`, `Warning` and `SegmentedControl` already do. Measured at 320px, nineteen screens scrolled
+sideways with such names, among them the owner console's filter chips. `sweep.mjs --longest` answers every read with
+names at those limits and is what finds them; jsdom computes no layout, so no unit test can.
+
 **The drawer scrolls itself and holds the page still.** It is `overflow-y-auto` with `overscroll-contain`, and
 `MobileNav` sets `overflow: hidden` on the body while it is open: without both, a phone shorter than the drawer
 scrolled the page behind it, and Sign out was out of reach. The account block is pinned to the foot only on the

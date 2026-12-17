@@ -116,6 +116,30 @@ describe("the audit trail's recorder", () => {
 		expect(recorder.pending()[0]?.name).not.toBe("ping");
 	});
 
+	/** Anybody can press buttons faster than an owner reads, so the bound must not be a way to bury an attempt at `/eval`. */
+	it("drops what a switch governs before an owner-only command when the bound is passed", () => {
+		const recorder = new ActivityRecorder(() => Promise.resolve({ ...ACTIVITY_DEFAULTS }));
+		recorder.record({ ...entry(), developer: true, name: "eval" }, null);
+
+		for (let index = 0; index < ACTIVITY_RECORDER.maxWaiting + 5; index += 1) {
+			recorder.record({ ...entry(), name: String(index) }, "components");
+		}
+
+		expect(recorder.pending()).toHaveLength(ACTIVITY_RECORDER.maxWaiting);
+		expect(recorder.pending()[0]).toMatchObject({ name: "eval", developer: true });
+	});
+
+	it("still holds to the bound when everything waiting is kept whatever the switches say", () => {
+		const recorder = new ActivityRecorder(() => Promise.resolve({ ...ACTIVITY_DEFAULTS }));
+
+		for (let index = 0; index < ACTIVITY_RECORDER.maxWaiting + 5; index += 1) {
+			recorder.record({ ...entry(), developer: true, name: String(index) }, null);
+		}
+
+		expect(recorder.pending()).toHaveLength(ACTIVITY_RECORDER.maxWaiting);
+		expect(recorder.pending()[0]?.name).toBe("5");
+	});
+
 	it("records with the defaults when the switches cannot be read", async () => {
 		const recorder = new ActivityRecorder(() => Promise.reject(new Error("no database")));
 
@@ -132,6 +156,77 @@ describe("the audit trail's recorder", () => {
 
 		recorder.forget("100000000000000001");
 
+		expect(recorder.pending().map((kept) => kept.actorId)).toEqual(["100000000000000002"]);
+	});
+
+	/** The form that deletes somebody's data is recorded once its handler returns, which is after the erasure. */
+	it("records nothing more of somebody who just deleted their data, the press that deleted it included", async () => {
+		const recorder = new ActivityRecorder(() => Promise.resolve({ ...ACTIVITY_DEFAULTS }));
+
+		recorder.forget("100000000000000001");
+		recorder.record({ ...entry("100000000000000001"), kind: "component", name: "deletemydata · erase" }, "components");
+		recorder.record(entry("100000000000000002"), "commands");
+		await recorder.flush(logger);
+
+		expect(
+			jest
+				.mocked(appendActivity)
+				.mock.calls.flat(2)
+				.map((kept) => kept.actorId),
+		).toEqual(["100000000000000002"]);
+	});
+
+	it("still records an owner-only command tried straight after, which is recorded whatever anything says", async () => {
+		const recorder = new ActivityRecorder(() => Promise.resolve({ ...ACTIVITY_DEFAULTS }));
+
+		recorder.forget("100000000000000001");
+		recorder.record({ ...entry("100000000000000001"), developer: true, name: "eval" }, null);
+		await recorder.flush(logger);
+
+		expect(appendActivity).toHaveBeenCalledWith([expect.objectContaining({ name: "eval" })]);
+	});
+
+	/** A flush had already taken the queue, so an erasure during it found nothing queued and the write stored them. */
+	it("leaves somebody out of a write already under way when they ask to be forgotten", async () => {
+		let answer: (settings: typeof ACTIVITY_DEFAULTS) => void = () => undefined;
+		const recorder = new ActivityRecorder(
+			async () =>
+				new Promise((resolve) => {
+					answer = resolve;
+				}),
+		);
+		recorder.record(entry("100000000000000001"), "commands");
+		recorder.record(entry("100000000000000002"), "commands");
+
+		const flushing = recorder.flush(logger);
+		recorder.forget("100000000000000001");
+		answer({ ...ACTIVITY_DEFAULTS });
+		await flushing;
+
+		const written = jest.mocked(appendActivity).mock.calls[0]?.[0] ?? [];
+		expect(written.map((kept) => kept.actorId)).toEqual(["100000000000000002"]);
+	});
+
+	/** A batch on its way when they are forgotten would land after the erasure had looked, or come back with a retry. */
+	it("lets the erasure wait for a batch already on its way, and holds nothing of theirs back for a retry", async () => {
+		const recorder = new ActivityRecorder(() => Promise.resolve({ ...ACTIVITY_DEFAULTS }));
+		let refuse: (error: Error) => void = () => undefined;
+		jest.mocked(appendActivity).mockReturnValueOnce(new Promise((_, reject) => (refuse = reject)));
+		recorder.record(entry("100000000000000001"), "commands");
+		recorder.record(entry("100000000000000002"), "commands");
+
+		const flushing = recorder.flush(logger);
+		await Promise.resolve();
+		recorder.forget("100000000000000001");
+		let settled = false;
+		const waited = recorder.settled().then(() => (settled = true));
+		await new Promise((resolve) => setImmediate(resolve));
+		expect(settled).toBe(false);
+
+		refuse(new Error("down"));
+		await Promise.all([flushing, waited]);
+
+		expect(settled).toBe(true);
 		expect(recorder.pending().map((kept) => kept.actorId)).toEqual(["100000000000000002"]);
 	});
 });

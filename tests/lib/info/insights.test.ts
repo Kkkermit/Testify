@@ -1,6 +1,12 @@
 import { ChannelType, Collection, type Guild, type GuildMember, GuildVerificationLevel } from "discord.js";
 import { type ServerDay } from "@database/models/insights.schema";
-import { readInsightRows, recentMoves, recordMove, saveActivity } from "@database/repositories/insightsRepository";
+import {
+	readInsightRows,
+	recentMoves,
+	recordMove,
+	saveActivity,
+	UnsavedActivity,
+} from "@database/repositories/insightsRepository";
 import { activity } from "@lib/info/activity.util";
 import { countMove, fillDays, flushActivity, readInsights } from "@lib/info/insights.util";
 import { averagePerDay, busiestHour } from "@testify/shared";
@@ -54,6 +60,21 @@ describe("flushActivity", () => {
 
 		expect(logger.warn).toHaveBeenCalled();
 		expect(activity.drain().servers[0]?.messages).toBe(1);
+	});
+
+	/** The rows that were written must not be sent again, or the next flush counts them twice. */
+	it("keeps only the counts that could not be written", async () => {
+		activity.count({ guildId: "g", channelId: "c", userId: "u" }, NOW);
+		const member = { guildId: "g", day: "2026-09-27", userId: "u", messages: 1 };
+		jest
+			.mocked(saveActivity)
+			.mockRejectedValueOnce(
+				new UnsavedActivity({ servers: [], channels: [], members: [member] }, { cause: new Error("down") }),
+			);
+
+		await flushActivity(logger);
+
+		expect(activity.drain()).toEqual({ servers: [], channels: [], members: [member] });
 	});
 });
 

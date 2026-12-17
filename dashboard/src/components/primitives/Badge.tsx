@@ -14,7 +14,7 @@ export function Badge({ tone = "muted", children }: { tone?: BadgeTone; children
 	return (
 		<span
 			className={cn(
-				"rounded-chip inline-block max-w-full shrink-0 border px-1.5 py-px text-xs font-medium",
+				"rounded-chip inline-block max-w-full shrink-0 border px-1.5 py-px text-xs font-medium wrap-anywhere",
 				TONES[tone],
 			)}
 		>

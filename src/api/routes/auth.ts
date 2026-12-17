@@ -3,6 +3,7 @@ import { z } from "zod";
 import { type ApiBindings, sessionOf } from "@api/context";
 import {
 	clearAuthCookies,
+	clearOauthCookie,
 	OAUTH_COOKIE,
 	readCookie,
 	setCsrfCookie,
@@ -100,8 +101,8 @@ auth.get("/callback", async (context) => {
 	const query = parseQuery(context, callbackQuery);
 	const pending = readPending(context);
 
-	// One state, one use — cleared whether this succeeds or not.
-	clearAuthCookies(context, env);
+	// One state, one use — cleared whether this succeeds or not. Only that, since anybody can link to a failing callback.
+	clearOauthCookie(context, env);
 
 	if (query.error !== undefined) return context.redirect("/sign-in?denied=1", 302);
 	if (query.code === undefined || query.state === undefined) throw badRequest("That sign-in link is incomplete.");
@@ -113,6 +114,10 @@ auth.get("/callback", async (context) => {
 
 	const tokens = await exchangeCode(oauth, query.code, pending.verifier);
 	const user = await fetchUser(tokens.accessToken);
+
+	// A new sign-in replaces the one this browser held, so a copy of the old cookie signs nobody in any more.
+	const previous = context.get("session");
+	if (previous !== undefined) await deleteSession(previous._id);
 
 	const issued = await createSession(
 		oauth.box,

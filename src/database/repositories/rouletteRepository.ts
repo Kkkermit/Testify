@@ -110,11 +110,11 @@ export async function setSeatChip(
 }
 
 /** Takes a player's chips off an open table; the round as it was before tells the caller what to hand back. */
-export async function clearBets(roundId: string, userId: string): Promise<RoundRecord | null> {
+export async function clearBets(guildId: string, roundId: string, userId: string): Promise<RoundRecord | null> {
 	if (!isValidObjectId(roundId)) return null;
 
 	const round = await RouletteRound.findOneAndUpdate(
-		{ _id: roundId, status: "betting", [`players.${userId}.bets.0`]: { $exists: true } },
+		{ _id: roundId, guildId, status: "betting", [`players.${userId}.bets.0`]: { $exists: true } },
 		{ $set: { [`players.${userId}.bets`]: [] } },
 		{ returnDocument: "before" },
 	)

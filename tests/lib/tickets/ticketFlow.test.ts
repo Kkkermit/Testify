@@ -1,5 +1,5 @@
 import { createTranscript } from "discord-html-transcripts";
-import { type Guild, type TextChannel, type User } from "discord.js";
+import { type AttachmentBuilder, type Guild, type TextChannel, type User } from "discord.js";
 import { strings } from "@config/strings";
 import { type TicketRecord, type TicketSetupRecord } from "@database/models/tickets.schema";
 import {
@@ -14,7 +14,10 @@ import {
 import { claimTicketFor, closeTicket, lockTicket, openTicket, toggleTicketMember } from "@lib/tickets/ticketFlow.util";
 import { createMockClient } from "@tests/helpers/mocks";
 
-jest.mock("discord-html-transcripts", () => ({ createTranscript: jest.fn(() => Promise.resolve("transcript")) }));
+jest.mock("discord-html-transcripts", () => ({
+	ExportReturnType: { String: "string" },
+	createTranscript: jest.fn(() => Promise.resolve('<a href="javascript:alert(1)">logs</a>')),
+}));
 jest.mock("@database/repositories/ticketRepository", () => ({
 	addTicketMember: jest.fn(() => Promise.resolve()),
 	claimTicket: jest.fn(() => Promise.resolve(true)),
@@ -211,7 +214,9 @@ describe("closeTicket", () => {
 		);
 
 		expect(createTranscript).toHaveBeenCalled();
-		expect(send).toHaveBeenCalledWith(expect.objectContaining({ files: ["transcript"] }));
+		const [file] = (send.mock.calls[0] as unknown as [{ files: AttachmentBuilder[] }])[0].files;
+		expect(file?.name).toBe("ticket-0007.html");
+		expect((file?.attachment as Buffer).toString()).toBe('<a href="#">logs</a>');
 		expect(deleteTicket).toHaveBeenCalledWith(CHANNEL);
 	});
 });

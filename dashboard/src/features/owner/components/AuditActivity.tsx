@@ -249,7 +249,7 @@ function Chip({ label, onClear }: { label: string; onClear: () => void }): React
 
 	return (
 		<li className="border-border rounded-chip flex items-center gap-1 border py-0.5 pr-1 pl-2 text-sm">
-			<span className="font-mono">{label}</span>
+			<span className="min-w-0 font-mono wrap-anywhere">{label}</span>
 			<Button
 				variant="ghost"
 				className="size-7 p-0"

@@ -129,10 +129,11 @@ describeWithMongo("rouletteRepository", () => {
 			Date.now(),
 		);
 
-		const before = await clearBets(id, ALICE.userId);
+		expect(await clearBets("999999999999999999", id, ALICE.userId)).toBeNull();
+		const before = await clearBets(GUILD, id, ALICE.userId);
 		expect(before?.players[ALICE.userId]?.bets).toHaveLength(2);
 		expect((await findRound(id))?.players[ALICE.userId]?.bets).toEqual([]);
-		expect(await clearBets(id, ALICE.userId)).toBeNull();
+		expect(await clearBets(GUILD, id, ALICE.userId)).toBeNull();
 	});
 
 	it("keeps each player's own chip", async () => {

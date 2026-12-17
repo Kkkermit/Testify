@@ -6,10 +6,12 @@ The dashboard once let a Manage Server manager kick, ban, warn and hand out role
 and was doing it for them. `src/api/middleware/reach.ts` holds the rule, and five things about it are load-bearing:
 
 - **An action asks what its command asks.** `requirePermission` sits on the route: Kick Members for a kick, Ban
-  Members for a ban or a lifted softban, Moderate Members for warnings, Manage Roles for roles on join, level
-  rewards and the verified role, Manage Nicknames for the bot's nickname, and Administrator for setting a balance or
-  a level, which is what `/give` asks — a level hands out its role rewards. A new write that does more than change
-  the bot's own settings takes the permission its command already declares.
+  Members for a ban or a lifted softban, Moderate Members for warnings and the punishments they escalate to, Manage
+  Roles for roles on join, level rewards and the verified role, Manage Nicknames for the bot's nickname, and
+  Administrator for setting a balance or a level, which is what `/give` asks — a level hands out its role rewards. A
+  new write that does more than change the bot's own settings takes the permission its command already declares.
+  Where the command declares `botPermissions` and nothing else checks them first, `requireBotPermission` asks the
+  bot's own, so a rename or a ban of somebody who left is refused by name rather than failing halfway at Discord.
 - **So does a read of anything Discord itself would hide.** `/case list` and `/warn list` ask Moderate Members, so
   `GET /cases` and `GET /warnings` do; a member's page leaves out their warnings without it and their softban
   without Ban Members (`holdsPermission`), and the dashboard's own records of warnings, timeouts, kicks and bans

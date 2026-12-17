@@ -1,6 +1,6 @@
 import { type ContextMenuCommandInteraction } from "discord.js";
 import { type Logger } from "pino";
-import { SECOND_MS } from "@config/constants";
+import { MINUTE_MS, SECOND_MS } from "@config/constants";
 import { type ComponentInteraction } from "@core/button";
 import { type TestifyClient } from "@core/client";
 import { chosenSubcommand, type Command, type CommandInput, givenOptions } from "@core/command";
@@ -23,6 +23,8 @@ export const ACTIVITY_RECORDER = {
 	flushMs: 5 * SECOND_MS,
 	/** Entries held while the database is away before the oldest go. */
 	maxWaiting: 5_000,
+	/** How long after somebody deletes their data nothing of theirs but an owner-only command is recorded. */
+	quietAfterErasureMs: MINUTE_MS,
 } as const;
 
 /** Which switch an entry answers to; null is recorded whatever the switches say. */
@@ -31,12 +33,24 @@ type Switch = keyof ActivitySettings | null;
 interface Queued {
 	entry: ActivityRecord;
 	answersTo: Switch;
+	/** Its place in the order things were recorded, which a clock cannot give two entries in one millisecond. */
+	order: number;
+}
+
+interface Erasure {
+	at: number;
+	/** The last entry recorded before it. */
+	order: number;
 }
 
 export class ActivityRecorder {
 	private waiting: Queued[] = [];
 	private dropped = 0;
 	private failing = false;
+	private readonly writing = new Set<Promise<void>>();
+	private recorded = 0;
+	/** Who lately deleted their data, and when. */
+	private readonly erased = new Map<string, Erasure>();
 
 	constructor(private readonly readSettings: () => Promise<ActivitySettings> = getActivitySettings) {}
 
@@ -46,7 +60,17 @@ export class ActivityRecorder {
 
 	/** Queues one entry and returns: the switches are read once a flush, so nothing a person does waits on them. */
 	record(entry: ActivityRecord, answersTo: Switch): void {
-		this.waiting.push({ entry, answersTo });
+		// The press that deleted somebody's data is recorded after the erasure, and would name them again.
+		const erasure = this.erased.get(entry.actorId);
+		if (
+			answersTo !== null &&
+			erasure !== undefined &&
+			Date.now() - erasure.at < ACTIVITY_RECORDER.quietAfterErasureMs
+		) {
+			return;
+		}
+		this.recorded += 1;
+		this.waiting.push({ entry, answersTo, order: this.recorded });
 		this.bound();
 	}
 
@@ -55,8 +79,22 @@ export class ActivityRecorder {
 
 		const queued = this.waiting;
 		this.waiting = [];
+		const writing = this.write(queued, logger);
+		this.writing.add(writing);
+		try {
+			await writing;
+		} finally {
+			this.writing.delete(writing);
+		}
+	}
+
+	/** Never rejects: a batch the database refused waits for the next flush. */
+	private async write(queued: Queued[], logger: Logger): Promise<void> {
 		const settings = await this.switches(logger);
-		const batch = queued.filter(({ answersTo }) => answersTo === null || settings[answersTo]);
+		// Somebody erased while the switches were read is left out of this write as well as the queue.
+		const batch = queued.filter(
+			(queued) => !this.erasedSince(queued) && (queued.answersTo === null || settings[queued.answersTo]),
+		);
 		if (batch.length === 0) return;
 
 		try {
@@ -67,7 +105,7 @@ export class ActivityRecorder {
 			this.failing = false;
 			this.dropped = 0;
 		} catch (error) {
-			this.waiting = [...batch, ...this.waiting];
+			this.waiting = [...batch.filter((queued) => !this.erasedSince(queued)), ...this.waiting];
 			this.bound();
 			if (!this.failing) {
 				logger.warn(
@@ -83,14 +121,31 @@ export class ActivityRecorder {
 		await this.flush(logger);
 	}
 
-	/** Delete my data reaches what has not been written yet too. */
+	/** Delete my data reaches what has not been written yet too; `settled` then says when nothing of theirs is on its way. */
 	forget(userId: string): void {
+		const now = Date.now();
+		if (this.writing.size === 0) {
+			for (const [person, erasure] of this.erased) {
+				if (now - erasure.at >= ACTIVITY_RECORDER.quietAfterErasureMs) this.erased.delete(person);
+			}
+		}
+		this.erased.set(userId, { at: now, order: this.recorded });
 		this.waiting = this.waiting.filter(({ entry }) => entry.actorId !== userId);
+	}
+
+	/** Once every batch already on its way has landed or been refused, so an erasure after it finds what it wrote. */
+	async settled(): Promise<void> {
+		await Promise.all(this.writing);
 	}
 
 	/** For the tests. */
 	pending(): readonly ActivityRecord[] {
 		return this.waiting.map(({ entry }) => entry);
+	}
+
+	private erasedSince({ entry, order }: Queued): boolean {
+		const erasure = this.erased.get(entry.actorId);
+		return erasure !== undefined && order <= erasure.order;
 	}
 
 	/** A switch that cannot be read counts as on: an entry kept by mistake expires, one lost is gone. */
@@ -103,12 +158,23 @@ export class ActivityRecorder {
 		}
 	}
 
-	/** Past the bound the oldest go, and how many is said when writing works again. */
+	/**
+	 * Past the bound the oldest go, and how many is said when writing works again. What a switch governs goes before
+	 * what is kept whatever the switches say, so a flood of clicks cannot push an attempt at `/eval` out.
+	 */
 	private bound(): void {
-		const over = this.waiting.length - ACTIVITY_RECORDER.maxWaiting;
+		let over = this.waiting.length - ACTIVITY_RECORDER.maxWaiting;
 		if (over <= 0) return;
-		this.waiting.splice(0, over);
-		this.dropped += over;
+
+		const kept: Queued[] = [];
+		for (const queued of this.waiting) {
+			if (over > 0 && queued.answersTo !== null) over -= 1;
+			else kept.push(queued);
+		}
+		if (over > 0) kept.splice(0, over);
+
+		this.dropped += this.waiting.length - kept.length;
+		this.waiting = kept;
 	}
 }
 

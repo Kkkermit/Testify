@@ -8,7 +8,8 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const USAGE = `Usage: node .claude/skills/testify-screen-check/scripts/sweep.mjs [routes…] [--all] [--widths 320,390,1440]
-                                                    [--dark] [--contrast] [--axe] [--shots <dir>] [--url <running>]
+                                                    [--dark] [--contrast] [--axe] [--longest] [--shots <dir>]
+                                                    [--url <running>]
 
   sweep.mjs /guilds/:guildId/levelling /status    routes as declared or as visited; :params become fixture ids
   sweep.mjs --all --widths 390                    every route in dashboard/src/routes.tsx
@@ -16,6 +17,7 @@ const USAGE = `Usage: node .claude/skills/testify-screen-check/scripts/sweep.mjs
 
   --dark       also in the dark theme          --axe      axe-core, contrast included, at 390 and 1440
   --contrast   once more at 1440 under prefers-contrast: more
+  --longest    every server, channel, role and person's name in the answers at Discord's longest, with no spaces
   --shots      a full-page PNG per route, width and theme, in that folder
   --url        use a dashboard already running instead of starting dashboard:fixtures
 
@@ -119,6 +121,38 @@ async function startFixtures() {
 		);
 	});
 	return { url, stop };
+}
+
+// ── Hostile names ───────────────────────────────────────────────────────────────────────────────────────────────────
+
+const SNOWFLAKE = /^\d{17,20}$/;
+// Discord's longest of each, in its widest letter with nowhere to break: a server, channel or role name, then a person's.
+const LONGEST_NAME = "W".repeat(100);
+const LONGEST_PERSON = "w".repeat(32);
+const PERSON_KEYS = new Set(["username", "tag", "displayName", "globalName", "nickname", "authorTag", "userTag"]);
+
+/** An answer with every name in it at Discord's limit; a `name` beside a picture is a person's or the bot's. */
+function longest(value) {
+	if (Array.isArray(value)) return value.map(longest);
+	if (value === null || typeof value !== "object") return value;
+	const named = typeof value.id === "string" && SNOWFLAKE.test(value.id);
+	const person = "avatarUrl" in value || "bannerUrl" in value;
+	return Object.fromEntries(
+		Object.entries(value).map(([key, inner]) => {
+			if (typeof inner !== "string") return [key, longest(inner)];
+			if (key === "name" && named) return [key, person ? LONGEST_PERSON : LONGEST_NAME];
+			if (/(?:guild|server|channel|role)Name$/.test(key)) return [key, LONGEST_NAME];
+			if (PERSON_KEYS.has(key) && !SNOWFLAKE.test(inner)) return [key, LONGEST_PERSON];
+			return [key, inner];
+		}),
+	);
+}
+
+async function answerWithLongestNames(route) {
+	if (route.request().method() !== "GET") return route.continue();
+	const response = await route.fetch();
+	if (!(response.headers()["content-type"] ?? "").includes("json")) return route.fulfill({ response });
+	return route.fulfill({ response, json: longest(await response.json()) });
 }
 
 // ── Measuring one page ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -232,6 +266,7 @@ const all = takeFlag("--all");
 const themes = takeFlag("--dark") ? ["light", "dark"] : ["light"];
 const withAxe = takeFlag("--axe");
 const withContrast = takeFlag("--contrast");
+const withLongest = takeFlag("--longest");
 
 const routes = routesToVisit(args, all);
 if (routes.length === 0) {
@@ -259,6 +294,7 @@ for (const { scheme, width, more } of passes) {
 		reducedMotion: "reduce",
 		...(more ? { contrast: "more" } : {}),
 	});
+	if (withLongest) await context.route(`${fixtures.url}/api/**`, answerWithLongestNames);
 	const page = await context.newPage();
 	const errors = [];
 	page.on("pageerror", (error) => errors.push(error.message));

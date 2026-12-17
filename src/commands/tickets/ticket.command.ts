@@ -4,10 +4,10 @@ import { UserFacingError } from "@core/errors";
 import { readerLanguage } from "@core/language";
 import { deleteTicketSetup, getTicketSetup, saveTicketSetup } from "@database/repositories/ticketRepository";
 import { embed, reply, requirePostable, successEmbed } from "@lib/discord";
-import { normaliseTicketSetup, publishTicketPanel, staffRoleProblem } from "@lib/tickets";
+import { normaliseTicketSetup, publishTicketPanel, staffRoleProblem, TICKET_COMMAND } from "@lib/tickets";
 
 export default defineCommand({
-	name: "ticket",
+	name: TICKET_COMMAND,
 	description: "Sets up the ticket panel members use to contact your staff.",
 	category: "tickets",
 	private: true,

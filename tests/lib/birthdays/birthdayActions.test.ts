@@ -59,6 +59,18 @@ describe("birthdayPost", () => {
 	});
 });
 
+it("keeps a birthday post to what one message holds, however long the server's name", () => {
+	const post = birthdayPost(
+		{ id: "1", username: "sam" },
+		{ name: "n".repeat(100), memberCount: 3 },
+		{
+			message: "{server}".repeat(62),
+		},
+	);
+
+	expect(post.content?.length).toBeLessThanOrEqual(2_000);
+});
+
 describe("postBirthday", () => {
 	const settings = { enabled: true, channelId: CHANNEL, message: "Happy birthday, {user}!" };
 	const stored = { guildId: GUILD, userId: "1", username: "sam", day: 25, month: 10 };

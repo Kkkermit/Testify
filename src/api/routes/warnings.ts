@@ -60,7 +60,8 @@ warnings.get("/", requirePermission(PermissionFlagsBits.ModerateMembers), async 
 
 warnings.get("/punishments", async (context) => context.json(await readWarnLadder(guildOf(context).id)));
 
-warnings.put("/punishments", async (context) => {
+// A step can time out, kick or ban, so choosing them asks what `/warn punishments` asks on top of Manage Server.
+warnings.put("/punishments", requirePermission(PermissionFlagsBits.ModerateMembers), async (context) => {
 	const guild = guildOf(context);
 	const { steps, expireAfterDays } = await parseBody(context, warnLadderPut);
 

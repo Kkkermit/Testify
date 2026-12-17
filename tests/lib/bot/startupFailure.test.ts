@@ -1,7 +1,9 @@
 import { DiscordAPIError, HTTPError } from "discord.js";
 import { EnvError } from "@config/env";
+import { SetupError } from "@core/errors";
 import { painter, visibleWidth } from "@core/terminal";
 import { explainStartupFailure, FATAL_CLOSE_CODES, startupFailureLines } from "@lib/bot/startupFailure.util";
+import { FAKE } from "@tests/helpers/support";
 
 const plain = painter(false);
 
@@ -76,6 +78,20 @@ describe("every explanation", () => {
 			for (const line of startupFailureLines(explainStartupFailure(error, plain), plain)) {
 				expect(visibleWidth(line)).toBeLessThan(80);
 			}
+		}
+	});
+	/** Whatever start-up prints stays in a host's logs, and a driver's message or a stack can quote a secret. */
+	it("prints no secret a message or a stack quotes", () => {
+		const failures = [
+			new SetupError(`Could not connect to MongoDB: Invalid URL: ${FAKE.mongoUri}`),
+			new TypeError(`Bot ${FAKE.discordToken} was refused`),
+		];
+
+		for (const error of failures) {
+			const printed = startupFailureLines(explainStartupFailure(error, plain), plain).join("\n");
+			expect(printed).toContain("[redacted]");
+			expect(printed).not.toContain(FAKE.databasePassword);
+			expect(printed).not.toContain(FAKE.discordToken);
 		}
 	});
 });

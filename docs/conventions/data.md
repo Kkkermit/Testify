@@ -13,7 +13,9 @@ Rules:
    **A cooldown or a one-of slot is claimed in the update that checks it**: `claimCooldown` for `/beg`, `/work` and
    `/rob`, `fillSlot` and `emptySlot` for a house or a pet, `addBusiness`, `updatePet` (which writes only while it is
    the same pet), and a `$ne` guard on the push behind `addInventoryItem` and the lottery's `addEntry`, so two presses
-   at once can neither pay twice nor charge twice.
+   at once can neither pay twice nor charge twice. A new account gets the starting wallet and no cooldowns, so
+   `/economy delete` closes one only a day after it opened and once every cooldown has run (`closableAt`); closing
+   and opening again while paying an alt once printed money and dailies without end.
 2. **Debit before you deliver.** Every purchase branch takes payment first and only writes the goods on success,
    so a failed payment can never hand out the item.
 3. **`getOrCreate*` never returns null.** Use it when absence should mean "start them off"; use `find*` when

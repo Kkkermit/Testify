@@ -52,6 +52,12 @@ describe("userInfoEmbed", () => {
 	const fieldsOf = (member: GuildMember): Record<string, string> =>
 		Object.fromEntries((userInfoEmbed(user(), member).toJSON().fields ?? []).map((f) => [f.name, f.value]));
 
+	it("shows a nickname as text, never as the link it spells", () => {
+		const fields = fieldsOf(memberWith([], { nickname: "[Free Nitro](https://phish.example)" }));
+
+		expect(fields.Nickname).toBe("\\[Free Nitro](https://phish.example)");
+	});
+
 	/** The @everyone role is told by the server's own id, so a role somebody named "@everyone" still counts. */
 	it("leaves out the @everyone role by its id, and copes with a join date Discord did not return", () => {
 		const named = Object.assign(createMockRole({ id: "2", name: "@everyone", position: 3 }), {

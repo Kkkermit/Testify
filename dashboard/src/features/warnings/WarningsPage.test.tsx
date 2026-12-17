@@ -4,6 +4,7 @@ import { http, HttpResponse } from "msw";
 import { WarningsPage } from "@/features/warnings/WarningsPage";
 import { expectNoViolations } from "@/test/axe";
 import { guildWarnings } from "@/test/fixtures/moderation";
+import { overview } from "@/test/fixtures/server";
 import { renderWithProviders } from "@/test/renderWithProviders";
 import { server } from "@/test/setup";
 
@@ -141,6 +142,22 @@ describe("the warnings page", () => {
 		await userEvent.click(await screen.findByRole("button", { name: /Remove the last step/ }));
 
 		expect(await screen.findByText(/cannot manage that server/)).toBeInTheDocument();
+	});
+
+	/** The API refuses a change to the steps without Moderate Members, so the page offers none and says why. */
+	it("shows a manager without Moderate Members what each warning does, and no way to change it", async () => {
+		server.use(
+			http.get(`/api/guilds/${GUILD}/overview`, () =>
+				HttpResponse.json({ ...overview, yourPermissions: ["ManageGuild"] }),
+			),
+		);
+		renderPage();
+
+		expect(
+			await screen.findAllByText("You need the Timeout Members permission in this server to use this."),
+		).toHaveLength(3);
+		expect(screen.getByRole("heading", { name: "Punishments" })).toBeInTheDocument();
+		expect(screen.queryByLabelText("Warning 1")).not.toBeInTheDocument();
 	});
 
 	it("has no obvious accessibility problems", async () => {

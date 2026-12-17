@@ -2,6 +2,7 @@ import { type Client, DiscordAPIError, Events, HTTPError } from "discord.js";
 import { EnvError, type EnvFile } from "@config/env";
 import { InstanceError } from "@config/instance";
 import { SetupError } from "@core/errors";
+import { scrubSecrets } from "@core/logRing";
 import { badge, box, colourEnabled, type Paint, painter, type Tone } from "@core/terminal";
 
 /** What a person sees when the bot cannot start: a titled box saying what to change, never a stack for set-up. */
@@ -238,8 +239,14 @@ export function startupFailureLines(failure: StartupFailure, paint: Paint = pain
 		"",
 		`  ${badge(label, failure.tone, paint)} ${paint.bold(failure.title)}`,
 		"",
-		...box("", failure.lines, failure.tone, paint).map((line) => `  ${line}`),
-		...(failure.stack === undefined ? [] : ["", paint.dim(failure.stack)]),
+		// A driver's message can quote the connection string, and a host keeps whatever start-up printed.
+		...box(
+			"",
+			failure.lines.map((line) => scrubSecrets(line)),
+			failure.tone,
+			paint,
+		).map((line) => `  ${line}`),
+		...(failure.stack === undefined ? [] : ["", paint.dim(scrubSecrets(failure.stack))]),
 		"",
 	];
 }

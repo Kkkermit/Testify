@@ -25,7 +25,12 @@ export function WarningsPage(): React.JSX.Element {
 		<>
 			<PageHeader server={overview.data} title={t("warnings.title")} subtitle={t("warnings.subtitle")} />
 			{punishments.data !== undefined && <Summary>{warningsSummary(punishments.data, t)}</Summary>}
-			<PunishmentsCard guildId={guildId} />
+			{/* A step can time out, kick or ban, so changing them asks what `/warn punishments` asks; the summary still reads them. */}
+			{blocked ? (
+				<NeedsPermissionPanel title={t("warnings.punishmentsTitle")} permission="ModerateMembers" />
+			) : (
+				<PunishmentsCard guildId={guildId} />
+			)}
 			{blocked ? (
 				<>
 					<NeedsPermissionPanel title={t("warnings.warnTitle")} permission="ModerateMembers" />

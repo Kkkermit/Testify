@@ -223,9 +223,14 @@ run's lines at **every** level, fed by a pino `logMethod` hook rather than a sec
 hook below its own level, so `LOG_LEVEL` still decides what exists at all, and the console says so rather than
 showing an empty list. A dashboard page is a much easier thing to read over someone's shoulder than a terminal, so
 any context key matching `token|secret|password|credential|authorization|cookie|session|uri|url|dsn|key$` is
-replaced before the record is stored, not before it is served. An error keeps its name, message, whole stack, every
-field it carries and its `cause`, except `requestBody`: what a failed request was sending can be words somebody
-wrote. Five things about the history are load-bearing:
+replaced before the record is stored, not before it is served. Values are scrubbed too, the message included, because
+a secret is usually inside an error's text rather than under a telling key: `scrubSecrets` replaces every configured
+secret `main()` hands to `hideInLogs` (`secretValues` in `env.ts`) and anything shaped like a Discord token, a
+`/webhooks/<id>/<token>` path, an `Authorization` value, a login inside a URL or an API key. An error keeps its name,
+message, whole stack, every field it carries and its `cause`, except `requestBody`: what a failed request was sending
+can be words somebody wrote. The same redacted context is what pino prints, so the terminal and a host's log
+collector never see more than the console — pino's own error serializer printed a failed reply's `url`, with the
+interaction's token in it, and its `requestBody`. Five things about the history are load-bearing:
 
 - **Each start is a run, named by a UUID the ring makes.** `LogArchive` in `src/lib/bot/logArchive.util.ts` records
   the run with `beginLogRun`, which deletes every run past `LOG_LIMITS.runsKept` (6) with its lines, so a seventh
@@ -262,7 +267,11 @@ but only the bot's owners read it, on the Audit trail tab. It is not the per-ser
   memory, synchronously, and writes the queue every five seconds through `client.timers`, and once more at shutdown.
   The switches are read once a flush, not once an entry: reading them per entry once made a dashboard save wait on
   the database. A write the database refuses goes back to the front of the queue, which drops its oldest past
-  `ACTIVITY_RECORDER.maxWaiting`; the warning is said once per outage and the recovery once.
+  `ACTIVITY_RECORDER.maxWaiting`, those a switch governs first, so a flood of clicks cannot push out an attempt at
+  an owner-only command; the warning is said once per outage and the recovery once. A refused command is queued
+  before the refusal is sent, since an expired interaction or a channel the bot cannot write in refuses the answer.
+  The driver gives each entry its `_id` as it sends it, so `appendActivity` counts a duplicate key as written: a
+  batch that landed in part would otherwise be refused on every retry and never leave the queue.
 - **Four switches, and three things no switch turns off.** Commands, buttons and forms, dashboard changes and direct
   messages are switched on the Control tab and kept in the global `botsettings` row, read through
   `getActivitySettings`, which fills a missing switch from `ACTIVITY_DEFAULTS` in that one place. An owner-only
@@ -283,9 +292,13 @@ but only the bot's owners read it, on the Audit trail tab. It is not the per-ser
   `DIRECT_MESSAGE_LIMITS.keepDays`. A new row's `messageId` is the message's own ID and `postId` the log channel post;
   a row from before this kept the post's ID in `messageId`, so `findDirectMessage` looks for either. A reply from the
   console goes through `replyToDirectMessage`, answers 409 `dms_closed` when the person takes no direct messages
-  from the bot, and is audited as who was answered, never the words.
+  from the bot or Discord no longer has the account, and is audited as who was answered, never the words.
 - **Delete my data reaches both.** `eraseAccount` deletes the person's `activitylog` rows and the entries still
-  queued (`activityRecorder.forget`), and their direct messages with the rest of `dmlogs`. The privacy notice says
+  queued (`activityRecorder.forget`), and their direct messages with the rest of `dmlogs`. A write already under way
+  leaves them out, it is waited for (`activityRecorder.settled`) before the deletion, and a refused batch is not held
+  for them, so nothing of theirs can land after the erasure. For `ACTIVITY_RECORDER.quietAfterErasureMs` afterwards
+  nothing of theirs but an owner-only command is recorded: the form that erased them is recorded once its handler
+  returns, and a record of who erased themselves is the one that must not be left. The privacy notice says
   all of this (`legal.auditTrailP1`, `legal.messagesP3`, `legal.retentionL6`, `legal.retentionL25`), and
   `LegalPage.test.tsx` pins both numbers to `ACTIVITY_LIMITS` and `DIRECT_MESSAGE_LIMITS`.
 

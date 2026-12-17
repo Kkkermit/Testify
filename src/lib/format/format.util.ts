@@ -114,9 +114,12 @@ export function truncate(text: string, max: number): string {
 	return `${text.slice(0, Math.max(0, max - 1))}…`;
 }
 
-/** discord.js leaves links, headings and lists alone by default, and a name can be any of them. */
+/**
+ * discord.js leaves headings and lists alone by default, and a name can be either. Its own link escape marks only the
+ * first of two links on a line, so every bracket is escaped here instead: no link can start at an escaped one.
+ */
 export function escapeMarkdown(text: string): string {
-	return djsEscapeMarkdown(text, { heading: true, bulletedList: true, numberedList: true, maskedLink: true });
+	return djsEscapeMarkdown(text, { heading: true, bulletedList: true, numberedList: true }).replaceAll("[", "\\[");
 }
 
 export function capitalise(text: string): string {
