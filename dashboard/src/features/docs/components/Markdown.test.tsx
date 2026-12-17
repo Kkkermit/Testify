@@ -1,6 +1,6 @@
 import { screen } from "@testing-library/react";
 import { Markdown } from "@/features/docs/components/Markdown";
-import { PAGES_BY_FILE, PAGES_BY_SECTION } from "@/features/docs/docs.pages";
+import { LOADERS, PAGES_BY_FILE, PAGES_BY_SECTION } from "@/features/docs/docs.pages";
 import { prepareDoc } from "@/features/docs/markdownDoc.utils";
 import { expectNoViolations } from "@/test/axe";
 import { renderWithProviders } from "@/test/renderWithProviders";
@@ -24,6 +24,15 @@ describe("Markdown", () => {
 
 		await screen.findByText(/safe & sound/);
 		expect(page.querySelector("script, img, [onclick], [onerror]")).toBeNull();
+	});
+
+	/** /source-code draws the whole README on every copy, so a link that pays its author has to stay in raw HTML. */
+	it("shows the README's affiliate link and its label on GitHub only, never on a copy's site", async () => {
+		const page = show(await LOADERS["README.md"]());
+
+		await screen.findByRole("heading", { name: "Documentation" });
+		expect(page.querySelector('a[href*="/r/"]')).toBeNull();
+		expect(page.textContent).not.toMatch(/affiliate link/i);
 	});
 
 	/** Safari moves no focus into a scroller, so a wide code sample or table could not be scrolled from a keyboard. */

@@ -49,4 +49,13 @@ describe("prerenderSite", () => {
 		expect(Object.keys(site.markdown)).toEqual(DOC_PAGES.map((page) => page.slug));
 		expect(site.llmsFull).toContain("DISCORD_TOKEN");
 	});
+
+	/** Every copy serves these, so a referral link in the README must reach none of them. */
+	it("carries no affiliate link from the README into any page, Markdown file or llms.txt", async () => {
+		const site = await prerenderSite(REPOSITORY);
+		const everything = JSON.stringify(site);
+
+		expect(everything).not.toMatch(/https:\/\/[^\s"')]+\/r\/\w+/);
+		expect(everything).not.toMatch(/affiliate link/i);
+	});
 });

@@ -28,6 +28,7 @@ dashboard.</h3>
 <p align="center">
   <a href="#add-testify-to-your-server">Add it to your server</a> ·
   <a href="#quick-start">Run your own copy</a> ·
+  <a href="#one-click-hosting">Have it hosted for you</a> ·
   <a href="docs/features.md">Features</a> ·
   <a href="docs/README.md">Docs</a> ·
   <a href="docs/new-here.md">New here?</a>
@@ -109,6 +110,20 @@ Never share your `.env` files: they hold your bot's token and your database pass
 **Doing this for the first time?** [Setting up Testify](docs/setup.md) explains every step, from creating the bot in
 Discord to running it for your servers. To run it in Docker instead, see
 [Running it in Docker](docs/setup.md#running-it-in-docker).
+
+## One-click hosting
+
+No server of your own? Blip Host is a paid hosting service, separate from Testify, that can run a copy for you. You
+bring your bot's token, and it sets up the database and the dashboard's address.
+
+<p>
+  <a href="https://bliphost.com/r/ya5n8emp"><img alt="Deploy on Blip Host" src="https://bliphost.com/img/badges/deploy-for-the-badge.svg" height="28"></a>
+  <br><sub><b>Affiliate link:</b> the author earns a share of your first payment if you buy through it.</sub>
+</p>
+
+Two things to know first. Everything your bot sends to and receives from Discord passes through Blip Host's proxy,
+which can read it, as [its terms](https://bliphost.com/legal/terms) explain. Music is switched off there by default.
+For billing or hosting problems, contact Blip Host.
 
 ## Documentation
 
