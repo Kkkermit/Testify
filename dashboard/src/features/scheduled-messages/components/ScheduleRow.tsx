@@ -66,7 +66,9 @@ export function ScheduleRow({
 	return (
 		<li className={cardClass("compact", "flex flex-col gap-3")}>
 			<div className="flex flex-wrap items-center justify-between gap-2">
-				<h3 className="text-sm font-medium">{t("scheduled.rowTitle", { channel, when: dateAndTime(entry.nextAt) })}</h3>
+				<h3 className="min-w-0 text-sm font-medium wrap-anywhere">
+					{t("scheduled.rowTitle", { channel, when: dateAndTime(entry.nextAt) })}
+				</h3>
 				<span className="text-muted-foreground text-xs">{t(REPEAT_LABELS[entry.repeat])}</span>
 			</div>
 

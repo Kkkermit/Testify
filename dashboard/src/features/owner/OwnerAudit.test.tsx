@@ -97,6 +97,24 @@ describe("the audit trail tab", () => {
 		});
 	});
 
+	/** jsdom measures nothing, so this pins the classes; `sweep.mjs --longest` is what measures the page. */
+	it("wraps a server named at Discord's limit inside its chip rather than widening the page", async () => {
+		const user = userEvent.setup();
+		const name = "W".repeat(100);
+		const [first] = activityPage.entries;
+		server.use(
+			http.get("/api/owner/audit/activity", () =>
+				HttpResponse.json({ ...activityPage, entries: [{ ...first!, guild: { id: first!.guild!.id, name } }] }),
+			),
+		);
+		renderTab();
+
+		await user.click(await screen.findByRole("button", { name: `Only what happened in ${name}` }));
+
+		const chip = within(screen.getByRole("list", { name: "Narrowed to" })).getByText(`Only ${name}`);
+		expect(chip).toHaveClass("min-w-0", "wrap-anywhere");
+	});
+
 	it("asks for owner-only commands alone when that switch is on", async () => {
 		const user = userEvent.setup();
 		const reads = watchReads();
@@ -160,6 +178,39 @@ describe("the direct messages view", () => {
 		expect(await screen.findByText(directMessagePage.messages[0]!.content)).toBeInTheDocument();
 		expect(screen.getByText(/open mod mail conversation is never kept here/)).toBeInTheDocument();
 		expect(screen.getByRole("link", { name: "Attachment 1" })).toHaveAttribute("rel", "noreferrer noopener");
+	});
+
+	/** The addresses are whatever the sender's message carried, so only the web becomes a link. */
+	it("links no attachment whose address could run script or leave the web", async () => {
+		const user = userEvent.setup();
+		const [first] = directMessagePage.messages;
+		const hostile = [
+			"javascript:alert(1)",
+			"JAVASCRIPT:alert(1)",
+			" https://example.com/padded",
+			"data:text/html,<script>alert(1)</script>",
+			"//example.com/protocol-relative",
+			"http://example.com/plain",
+		];
+		server.use(
+			http.get("/api/owner/audit/direct-messages", () =>
+				HttpResponse.json({
+					...directMessagePage,
+					messages: [{ ...first!, attachmentUrls: [...hostile, "https://cdn.discordapp.com/attachments/1/2/a.png"] }],
+				}),
+			),
+		);
+		renderTab();
+		await openMessages(user);
+
+		expect(await screen.findByRole("link", { name: "Attachment 7" })).toHaveAttribute(
+			"href",
+			"https://cdn.discordapp.com/attachments/1/2/a.png",
+		);
+		for (const number of [1, 2, 3, 4, 5, 6]) {
+			expect(screen.queryByRole("link", { name: `Attachment ${String(number)}` })).not.toBeInTheDocument();
+			expect(screen.getByText(`Attachment ${String(number)}`)).toBeInTheDocument();
+		}
 	});
 
 	it("sends a reply as typed and clears the box", async () => {

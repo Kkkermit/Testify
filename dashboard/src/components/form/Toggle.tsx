@@ -42,7 +42,7 @@ export function Toggle({
 			{/* Nudged down so it sits on the label's first line rather than the top of a two-line block. */}
 			<SwitchTrack on={checked} className={cn("mt-0.5", row && "order-2")} />
 
-			<span className={hideLabel ? "sr-only" : row ? "order-1" : undefined}>
+			<span className={hideLabel ? "sr-only" : row ? "order-1 min-w-0" : "min-w-0"}>
 				<span className={row ? `block ${ROW_LABEL}` : "block text-sm font-medium"}>{label}</span>
 				{hint !== undefined && <span className="text-muted-foreground block text-xs">{hint}</span>}
 			</span>
