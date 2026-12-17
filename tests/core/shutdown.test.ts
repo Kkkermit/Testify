@@ -5,6 +5,7 @@ import { createMockClient } from "@tests/helpers/mocks";
 /** `shutdown()` keeps a module-level flag, so every test needs a fresh module registry. */
 function loadShutdown(): {
 	shutdown: (client: TestifyClient, reason: string, code?: number) => Promise<void>;
+	SHUTDOWN_STEP_MS: number;
 	handleProcessSignals: (client: TestifyClient) => void;
 	disconnectDatabase: jest.Mock;
 	printReloading: jest.Mock;
@@ -41,7 +42,9 @@ beforeEach(() => {
 	exitSpy = jest.spyOn(process, "exit").mockImplementation((() => undefined) as never);
 });
 
-afterEach(() => {
+afterEach(async () => {
+	// A signal starts a shutdown nobody awaits, so it has to reach `process.exit` while the spy still stands in for it.
+	await new Promise((resolve) => setImmediate(resolve));
 	exitSpy.mockRestore();
 });
 
@@ -118,6 +121,33 @@ describe("shutdown", () => {
 			expect.any(String),
 		);
 		expect(exitSpy).toHaveBeenCalledWith(1);
+	});
+
+	/**
+	 * `server.close()` waits for every open request, so one slow client held the dashboard step until Docker's kill ten
+	 * seconds later, and the database was never closed nor the command log and audit trail written.
+	 */
+	it("carries on past a step that never finishes, and exits with an error", async () => {
+		jest.useFakeTimers();
+		try {
+			const { shutdown, disconnectDatabase, SHUTDOWN_STEP_MS } = loadShutdown();
+			const client = clientFor();
+			client.api = { close: jest.fn(() => new Promise<void>(() => undefined)) };
+
+			const stopped = shutdown(client, "SIGTERM");
+			await jest.advanceTimersByTimeAsync(SHUTDOWN_STEP_MS);
+			await stopped;
+
+			expect(disconnectDatabase).toHaveBeenCalled();
+			expect(client.destroy).toHaveBeenCalled();
+			expect(client.logger.error).toHaveBeenCalledWith(
+				expect.objectContaining({ step: "dashboard" }),
+				expect.any(String),
+			);
+			expect(exitSpy).toHaveBeenCalledWith(1);
+		} finally {
+			jest.useRealTimers();
+		}
 	});
 
 	/** Two signals in quick succession must not race two teardowns. */
