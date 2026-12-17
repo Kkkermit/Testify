@@ -283,7 +283,7 @@ but only the bot's owners read it, on the Audit trail tab. It is not the per-ser
   `DIRECT_MESSAGE_LIMITS.keepDays`. A new row's `messageId` is the message's own ID and `postId` the log channel post;
   a row from before this kept the post's ID in `messageId`, so `findDirectMessage` looks for either. A reply from the
   console goes through `replyToDirectMessage`, answers 409 `dms_closed` when the person takes no direct messages
-  from the bot, and is audited as who was answered, never the words.
+  from the bot or Discord no longer has the account, and is audited as who was answered, never the words.
 - **Delete my data reaches both.** `eraseAccount` deletes the person's `activitylog` rows and the entries still
   queued (`activityRecorder.forget`), and their direct messages with the rest of `dmlogs`. The privacy notice says
   all of this (`legal.auditTrailP1`, `legal.messagesP3`, `legal.retentionL6`, `legal.retentionL25`), and
