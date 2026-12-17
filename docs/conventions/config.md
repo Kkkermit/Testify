@@ -52,7 +52,9 @@ prefix, whether the bot greets whoever adds it and the paid host the home page l
   `.env`; a fork that deploys from git adds it with `git add -f`.
 - **It is read once, in `main()` straight after `loadEnv`, and fails start-up with a list**, unknown keys included
   (`z.strictObject`), so a misspelt setting never silently does nothing. `explainStartupFailure` turns an
-  `InstanceError` into the same kind of box as a bad `.env`. Everything else reads `instanceConfig()`, which is the
+  `InstanceError` into the same kind of box as a bad `.env`. `TESTIFY_CONFIG_JSON` holds the same JSON for a host with
+  nowhere to put a file, such as Railway; when it is set no file is read, and it goes through the same schema and the
+  same box, which names the variable. Everything else reads `instanceConfig()`, which is the
   defaults until then — what the tests and the scripts see. **Never read it at import time:** `index.ts` imports
   every module before `main()` runs, so a module-level constant built from it holds the defaults for ever. `FACTS`'s
   `prefix.default` is a getter for exactly that reason.

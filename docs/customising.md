@@ -67,8 +67,9 @@ A few things worth knowing:
   split in two.
 - **In Docker it sits beside `.env` too.** `docker-compose.yml` mounts the folder it runs from, read-only, so the bot
   finds the file there, and a missing one simply means the defaults. See [Docker](hosting.md).
-- **On Railway, commit it, or put it on a volume.** A host that builds from your repository finds nothing that git
-  does not have. [Your settings on Railway](hosting.md#your-settings-on-railway) has both ways.
+- **Or put it in a variable.** A host with nowhere to put a file, such as Railway, takes the same JSON in
+  `TESTIFY_CONFIG_JSON`. When that is set, no file is read. [Your settings on Railway](hosting.md#your-settings-on-railway)
+  shows how.
 - **It is ignored by git, like `.env`.** `git add -f testify.config.json` commits it anyway, and git keeps tracking it
   from then on.
 

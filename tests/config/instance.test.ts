@@ -112,6 +112,20 @@ describe("the instance config file", () => {
 		]).toEqual([resolve("testify.config.json"), resolve("/srv/t.json")]);
 	});
 
+	/** A host like Railway has nowhere to put a file, so the settings can be a variable's text instead, under the same rules. */
+	it("reads TESTIFY_CONFIG_JSON instead of any file, and refuses in it what it refuses in a file", () => {
+		const hostingPartner = { name: "Example Host", url: "https://host.example/r/abc" };
+		const given = (text: string): InstanceFile =>
+			instanceFile({ TESTIFY_CONFIG: "/srv/t.json", TESTIFY_CONFIG_JSON: text });
+
+		expect(given("{}")).toMatchObject({ name: "TESTIFY_CONFIG_JSON", exists: true });
+		expect(readInstance(given(JSON.stringify({ hostingPartner }))).hostingPartner).toEqual(hostingPartner);
+		expect(problemsIn(given("{ oops"))).toEqual([expect.stringMatching(/^TESTIFY_CONFIG_JSON is not valid JSON/)]);
+		expect(problemsIn(given(JSON.stringify({ hostingPartnr: hostingPartner })))).toEqual([
+			"hostingPartnr is not a setting this bot has",
+		]);
+	});
+
 	it("ships an example that changes nothing when copied as it is", () => {
 		const example = { name: "example", path: join(ROOT, "testify.config.example.json"), exists: true };
 
