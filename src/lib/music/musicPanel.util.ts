@@ -11,7 +11,7 @@ import {
 	withoutPings,
 } from "@lib/discord/containers.util";
 import { type ContainerMessage, type ContainerPart } from "@lib/discord/discord.types";
-import { formatClock, formatDuration, truncate } from "@lib/format/format.util";
+import { escapeMarkdown, formatClock, formatDuration, truncate } from "@lib/format/format.util";
 import {
 	MAX_VOLUME,
 	MIN_VOLUME,
@@ -58,25 +58,29 @@ export interface PanelState {
 	card?: string | undefined;
 }
 
-/** Discord's link syntax breaks on a bracket in the label and on whitespace in the address. */
+/**
+ * Whoever uploaded a track chose its title and artist, so they are text and never Markdown. Discord's link syntax also
+ * breaks on a bracket in the label and on whitespace in the address.
+ */
 export function link(label: string, url: string): string {
-	if (/[\s<>()]/.test(url)) return label;
+	const shown = escapeMarkdown(label);
+	if (/[\s<>()]/.test(url)) return shown;
 
-	return `[${label.replace(/([[\]])/g, "\\$1")}](${url})`;
+	return `[${shown.replaceAll("]", "\\]")}](${url})`;
 }
 
 export function trackLine(track: Track): string {
 	const length = track.durationMs === null ? "live" : formatClock(track.durationMs);
-	const author = track.author === null ? "" : ` — ${truncate(track.author, 30)}`;
+	const author = track.author === null ? "" : ` — ${escapeMarkdown(truncate(track.author, 30))}`;
 
-	return `**${truncate(track.title, TITLE_MAX)}**${author} \`${length}\``;
+	return `**${escapeMarkdown(truncate(track.title, TITLE_MAX))}**${author} \`${length}\``;
 }
 
 /** The current track's own line, which links out because the panel is the only place the address is shown. */
 function headlineFor(track: Track): string {
-	const author = track.author === null ? "" : `\n-# ${truncate(track.author, 60)}`;
+	const author = track.author === null ? "" : `\n-# ${escapeMarkdown(truncate(track.author, 60))}`;
 
-	return `${SOURCE_EMOJI[track.source]} ${link(`**${truncate(track.title, TITLE_MAX)}**`, track.url)}${author}`;
+	return `${SOURCE_EMOJI[track.source]} **${link(truncate(track.title, TITLE_MAX), track.url)}**${author}`;
 }
 
 /** The bar in box characters inside a code span, so every cell is the same width as the head moves. */
