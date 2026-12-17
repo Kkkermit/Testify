@@ -96,6 +96,8 @@ const fields = z.object({
 	SHARDLENS_AUDIT_KEY: z.string().optional(),
 	// Where `testify.config.json` is, when it is not beside `.env`. Only docker-compose.yml sets it.
 	TESTIFY_CONFIG: z.string().min(1).optional(),
+	// The same settings as the file, as its JSON text, for a host with nowhere to put a file. Read instead of any file.
+	TESTIFY_CONFIG_JSON: z.string().min(1).optional(),
 });
 
 /** Every variable name, so the support assistant can refuse to repeat one. */

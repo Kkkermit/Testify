@@ -99,10 +99,19 @@ export interface InstanceFile {
 	name: string;
 	path: string;
 	exists: boolean;
+	/** The settings themselves, when they came from `TESTIFY_CONFIG_JSON` rather than a file at `path`. */
+	text?: string;
 }
 
-/** Beside `.env`, for `npm run dev` and `npm start` alike; `TESTIFY_CONFIG` names another place, as Docker does. */
-export function instanceFile(env: Pick<Env, "TESTIFY_CONFIG">): InstanceFile {
+/**
+ * Beside `.env`, for `npm run dev` and `npm start` alike; `TESTIFY_CONFIG` names another place, as Docker does.
+ * `TESTIFY_CONFIG_JSON` holds the settings themselves and wins over any file, for a host with nowhere to put one.
+ */
+export function instanceFile(env: Pick<Env, "TESTIFY_CONFIG" | "TESTIFY_CONFIG_JSON">): InstanceFile {
+	if (env.TESTIFY_CONFIG_JSON !== undefined) {
+		return { name: "TESTIFY_CONFIG_JSON", path: "", exists: true, text: env.TESTIFY_CONFIG_JSON };
+	}
+
 	const given = env.TESTIFY_CONFIG ?? "testify.config.json";
 	const path = resolve(process.cwd(), given);
 
@@ -121,7 +130,7 @@ export class InstanceError extends Error {
 
 	constructor(file: InstanceFile, problems: InstanceProblem[]) {
 		const lines = problems.map((problem) => `  ${problem.key} ${problem.message}`).join("\n");
-		super(`Your ${file.name} file needs attention:\n\n${lines}`);
+		super(`Your ${file.name} needs attention:\n\n${lines}`);
 		this.name = "InstanceError";
 		this.file = file;
 		this.problems = problems;
@@ -144,7 +153,7 @@ export function readInstance(file: InstanceFile): InstanceConfig {
 
 	let raw: unknown;
 	try {
-		raw = JSON.parse(readFileSync(file.path, "utf8"));
+		raw = JSON.parse(file.text ?? readFileSync(file.path, "utf8"));
 	} catch (error) {
 		const reason = error instanceof Error ? error.message : String(error);
 		throw new InstanceError(file, [{ key: file.name, message: `is not valid JSON: ${reason}` }]);
@@ -161,7 +170,7 @@ export function readInstance(file: InstanceFile): InstanceConfig {
 
 let loaded: InstanceConfig | null = null;
 
-export function loadInstance(env: Pick<Env, "TESTIFY_CONFIG">): InstanceConfig {
+export function loadInstance(env: Pick<Env, "TESTIFY_CONFIG" | "TESTIFY_CONFIG_JSON">): InstanceConfig {
 	loaded = readInstance(instanceFile(env));
 	return loaded;
 }
