@@ -27,6 +27,8 @@ services:
       - .:/app/instance:ro
     environment:
       TESTIFY_CONFIG: /app/instance/testify.config.json
+      # The file's settings as JSON text instead; when set, the file above is not read.
+      TESTIFY_CONFIG_JSON: ${TESTIFY_CONFIG_JSON:-}
       # `mongo` is this compose network's hostname for the database below.
       MONGODB_URI: ${MONGODB_URI:-mongodb://mongo:27017/testify}
       DISCORD_TOKEN: ${DISCORD_TOKEN:?set DISCORD_TOKEN in .env}

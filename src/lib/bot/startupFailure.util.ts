@@ -90,7 +90,7 @@ function instanceFailure(error: InstanceError, paint: Paint): StartupFailure {
 	const count = error.problems.length === 1 ? "one change" : "a few changes";
 
 	return {
-		title: "The config file needs attention",
+		title: "The config needs attention",
 		tone: "warning",
 		lines: [
 			`${paint.bold(error.file.name)} needs ${count}:`,
@@ -99,7 +99,7 @@ function instanceFailure(error: InstanceError, paint: Paint): StartupFailure {
 				(problem) => `  ${paint.yellow("•")} ${paint.bold(problem.key.padEnd(width))}  ${problem.message}`,
 			),
 			"",
-			`${paint.cyan("➜")} Fix it, or delete it to use the built-in settings.`,
+			`${paint.cyan("➜")} Fix it, or remove it to use the built-in settings.`,
 			`  ${paint.bold("docs/customising.md")} explains every setting.`,
 		],
 	};
