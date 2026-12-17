@@ -6,7 +6,7 @@ import { getRaidSettings, type RaidSettingsOnDisk, saveRaidSettings } from "@dat
 import { recordAction } from "@lib/bot/shardlens.util";
 import { canPostIn } from "@lib/discord/channels.util";
 import { embed } from "@lib/discord/embeds.util";
-import { discordTime, formatDurationLong } from "@lib/format/format.util";
+import { discordTime, escapeMarkdown, formatDurationLong } from "@lib/format/format.util";
 import { holdUntil, joinWatch, type JoinWatch, type Spike, type WatchedJoin } from "@lib/raid/raid.util";
 import { pingProblem } from "@lib/roles/roleReach.util";
 import {
@@ -103,7 +103,7 @@ export function ageWords(minutes: number): string {
 /** The note a held member is sent, since a timeout on its own does not say why. */
 function heldNotice(guildName: string, minAccountAgeMinutes: number, until: number): string {
 	return [
-		`**${guildName}** holds back accounts newer than ${ageWords(minAccountAgeMinutes)}, so you can read there but not talk until ${discordTime(until)} (${discordTime(until, "R")}).`,
+		`**${escapeMarkdown(guildName)}** holds back accounts newer than ${ageWords(minAccountAgeMinutes)}, so you can read there but not talk until ${discordTime(until)} (${discordTime(until, "R")}).`,
 		"It lifts on its own, and nothing else is needed. A moderator can lift it sooner.",
 	].join("\n");
 }

@@ -197,6 +197,16 @@ describe("holdNewAccount", () => {
 		});
 		expect(refused.send).not.toHaveBeenCalled();
 	});
+
+	/** Every account that joins is sent this, so a server named with a link would hand the link to each one. */
+	it("names the server in its note as text, never as a link", async () => {
+		const guild = { ...guildWith(), name: "[a](b) [Verify your account](https://phish.example)" };
+		const young = memberOf(guild);
+
+		await holdNewAccount(young as unknown as GuildMember, ON, NOW);
+
+		expect(young.send).toHaveBeenCalledWith(expect.stringContaining("\\[Verify your account]"));
+	});
 });
 
 describe("spikePost", () => {

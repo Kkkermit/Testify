@@ -15,6 +15,7 @@ import { toError } from "@core/errors";
 import { type Logger } from "@core/logger";
 import { fetchArtwork, MUSIC_CARD_NAME, renderMusicCard } from "@lib/canvas/musicCard.util";
 import { type ContainerMessageWithFiles } from "@lib/discord/discord.types";
+import { escapeMarkdown } from "@lib/format/format.util";
 import {
 	DEFAULT_VOLUME,
 	EMPTY_QUEUE,
@@ -296,7 +297,7 @@ export class MusicSession {
 		}
 
 		if (failure !== null) {
-			this.#notify(`Skipped **${track.title}** — ${failure.text}`);
+			this.#notify(`Skipped **${escapeMarkdown(track.title)}** — ${failure.text}`);
 			this.#emit({ kind: "failed", track, reason: failure.text, problem: failure.problem });
 			await this.#advancePast();
 			return;
@@ -344,7 +345,7 @@ export class MusicSession {
 		// Given up on: the panel is the only place anybody in the channel would find out why.
 		if (brokeEarly && track !== null) {
 			this.#warnGaveUp(track, problem);
-			this.#notify(`Skipped **${track.title}** — ${problem?.advice ?? "the stream kept breaking."}`);
+			this.#notify(`Skipped **${escapeMarkdown(track.title)}** — ${problem?.advice ?? "the stream kept breaking."}`);
 			this.#emit({
 				kind: "failed",
 				track,

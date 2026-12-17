@@ -19,6 +19,15 @@ describe("embed", () => {
 		expect(built.data.description?.length).toBeLessThanOrEqual(4_096);
 	});
 
+	/** Text from a name or another server can be empty, and discord.js throws on an empty title rather than leaving it out. */
+	it("leaves out an empty title, description or author instead of throwing", () => {
+		const built = embed({ title: "", description: " ", author: { name: "" } });
+
+		expect(built.data.title).toBeUndefined();
+		expect(built.data.description).toBeUndefined();
+		expect(built.data.author).toBeUndefined();
+	});
+
 	it("can turn the timestamp off", () => {
 		expect(embed({ timestamp: false }).data.timestamp).toBeUndefined();
 		expect(embed({}).data.timestamp).toBeDefined();

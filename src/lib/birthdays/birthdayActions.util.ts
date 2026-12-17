@@ -1,4 +1,5 @@
 import { DiscordAPIError, type Guild, type MessageCreateOptions, RESTJSONErrorCodes, type User } from "discord.js";
+import { LIMITS } from "@config/constants";
 import { type TestifyClient } from "@core/client";
 import { UserFacingError } from "@core/errors";
 import {
@@ -13,6 +14,7 @@ import {
 } from "@database/repositories/birthdayRepository";
 import { daysUntil } from "@lib/birthdays/birthdays.util";
 import { canPostIn } from "@lib/discord/channels.util";
+import { truncate } from "@lib/format/format.util";
 import {
 	BIRTHDAY_LIMITS,
 	type BirthdayOverview,
@@ -119,12 +121,15 @@ export function birthdayPost(
 	settings: Pick<StoredBirthdaySettings, "message">,
 ): MessageCreateOptions {
 	return {
-		content: fillTemplate(settings.message, {
-			mention: `<@${member.id}>`,
-			username: member.username,
-			serverName: guild.name,
-			memberCount: guild.memberCount,
-		}),
+		content: truncate(
+			fillTemplate(settings.message, {
+				mention: `<@${member.id}>`,
+				username: member.username,
+				serverName: guild.name,
+				memberCount: guild.memberCount,
+			}),
+			LIMITS.messageContent,
+		),
 		allowedMentions: { users: [member.id] },
 	};
 }

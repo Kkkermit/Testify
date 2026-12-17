@@ -2,7 +2,7 @@ import { z } from "zod";
 import { defineCommand } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import { embed, reply } from "@lib/discord";
-import { formatNumber, truncate } from "@lib/format";
+import { escapeMarkdown, formatNumber, truncate } from "@lib/format";
 import { fetchJson } from "@lib/infra";
 
 const statusSchema = z.object({
@@ -45,14 +45,18 @@ export default defineCommand({
 		const base = edition === "bedrock" ? "https://api.mcsrvstat.us/bedrock/3" : "https://api.mcsrvstat.us/3";
 
 		const status = await fetchJson("mcsrvstat", `${base}/${encodeURIComponent(address)}`, statusSchema);
-		if (!status.online) throw new UserFacingError(`**${address}** appears to be offline or does not exist.`);
+		if (!status.online) {
+			throw new UserFacingError(`**${escapeMarkdown(address)}** appears to be offline or does not exist.`);
+		}
+		// Whoever runs the server writes these, so a link in them is shown as text rather than under the bot's name.
+		const motd = escapeMarkdown(status.motd?.clean.join("\n").trim() ?? "");
 
 		await reply(interaction, {
 			embeds: [
 				embed({
 					category: "community",
 					title: status.hostname ?? address,
-					description: truncate(status.motd?.clean.join("\n") ?? "No message of the day.", 500),
+					description: truncate(motd === "" ? "No message of the day." : motd, 500),
 					fields: [
 						{ name: "Status", value: "\u{1f7e2} Online", inline: true },
 						{
@@ -60,9 +64,13 @@ export default defineCommand({
 							value: `${formatNumber(status.players?.online ?? 0)} / ${formatNumber(status.players?.max ?? 0)}`,
 							inline: true,
 						},
-						{ name: "Version", value: status.version ?? "Unknown", inline: true },
-						{ name: "Address", value: `${status.ip ?? address}:${status.port ?? 25_565}`, inline: true },
-						{ name: "Software", value: status.software ?? "Unknown", inline: true },
+						{ name: "Version", value: escapeMarkdown(status.version ?? "") || "Unknown", inline: true },
+						{
+							name: "Address",
+							value: `${escapeMarkdown(status.ip ?? address)}:${status.port ?? 25_565}`,
+							inline: true,
+						},
+						{ name: "Software", value: escapeMarkdown(status.software ?? "") || "Unknown", inline: true },
 					],
 					footer: `${edition} edition`,
 				}),
