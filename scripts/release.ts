@@ -189,7 +189,7 @@ export function bumpBody(input: { version: string; previous: string }): string {
 		"",
 		"## How to verify",
 		"",
-		`- \`git grep -n "${previous.replaceAll(".", "\\.")}"\` outside Markdown finds nothing.`,
+		"- On this branch, `git diff --stat origin/develop...HEAD` lists the five files and eight changed lines.",
 		"- CI, started on this branch by the Prepare release workflow, finishes green.",
 		"",
 		"## Checklist",
