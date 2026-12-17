@@ -10,6 +10,7 @@ import {
 	CASINO_ID,
 	cashOutHiLo,
 	hiloMessage,
+	isInstantCall,
 	isInstantGame,
 	openRound,
 	outcomeFor,
@@ -57,6 +58,7 @@ async function playAgain(
 	}
 
 	if (isInstantGame(game)) {
+		if (!isInstantCall(game, call)) throw stale();
 		await interaction.deferUpdate();
 		await playInstant(interaction, client, player, stake, (bet) => {
 			const outcome = outcomeFor(game, call, bet);
