@@ -8,9 +8,12 @@ import { findAccess, markAccessSeen } from "@database/repositories/dashboardAcce
 import { auditPage, auditsSince, countAudits, recentAudits } from "@database/repositories/dashboardAuditRepository";
 import { getWelcome } from "@database/repositories/welcomeRepository";
 import {
+	type BotFeature,
 	type ChannelSummary,
+	type GuildInbox,
 	type GuildOverview,
 	type GuildPlaces,
+	type GuildWeek,
 	READER_PERMISSIONS,
 	type RoleSummary,
 	type ServerChangesPage,
@@ -144,6 +147,8 @@ interface Options {
 	readerHolds?: bigint[];
 	/** Channels the manager cannot see. */
 	hiddenFromReader?: Set<string>;
+	/** What the host switched off with `DISABLED_FEATURES`. */
+	featuresOff?: Set<BotFeature>;
 }
 
 function fakeGuild(options: Options = {}) {
@@ -253,7 +258,11 @@ function fakeGuild(options: Options = {}) {
 
 function appFor(options: Options = {}, guild = fakeGuild(options)): Hono<ApiBindings> {
 	const cache = new Collection<string, unknown>([[GUILD, guild]]);
-	const client = { guilds: { cache }, isOwner: (id: string) => id === OWNER } as unknown as TestifyClient;
+	const client = {
+		guilds: { cache },
+		isOwner: (id: string) => id === OWNER,
+		featuresOff: options.featuresOff ?? new Set(),
+	} as unknown as TestifyClient;
 
 	const app = new Hono<ApiBindings>();
 	withSession(app, client, { userId: options.readerHolds === undefined ? OWNER : MANAGER });
@@ -370,6 +379,35 @@ describe("the channel map", () => {
 		expect(features.find((feature) => feature.key === "goodbye")).toEqual(
 			expect.objectContaining({ enabled: false, reach: "channel", places: [] }),
 		);
+	});
+});
+
+/** The helpers were told what is off, and the routes never passed it on, so an off feature still filled these pages. */
+describe("a feature the host switched off", () => {
+	const off = new Set<BotFeature>(["levelling", "tickets", "ideas", "giveaways", "lottery", "birthdays"]);
+
+	async function read<T>(path: string, featuresOff?: Set<BotFeature>): Promise<T> {
+		const response = await appFor({ featuresOff }).request(`/guilds/${GUILD}/${path}`);
+		expect(response.status).toBe(200);
+		return (await response.json()) as T;
+	}
+
+	it("is left out of the overview and the channel map", async () => {
+		const overview = await read<GuildOverview>("overview", off);
+		const places = await read<GuildPlaces>("places", off);
+		const everything = await read<GuildOverview>("overview");
+
+		expect(everything.features.map((feature) => feature.key)).toContain("levelling");
+		expect(overview.features.map((feature) => feature.key)).not.toContain("levelling");
+		expect(places.features.map((feature) => feature.key)).not.toContain("levelling");
+	});
+
+	it("is not read for the inbox or the week ahead", async () => {
+		const inbox = await read<GuildInbox>("inbox", off);
+		const week = await read<GuildWeek>("week", off);
+
+		expect([inbox.tickets.total, inbox.ideas.total]).toEqual([0, 0]);
+		expect(week.events).toEqual([]);
 	});
 });
 
