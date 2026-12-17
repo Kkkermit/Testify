@@ -57,6 +57,11 @@ export function setOauthCookie(context: Context, env: Env, value: string): void 
 	});
 }
 
+/** Only the in-flight flow, so a link to a callback that fails cannot sign the browser out of its session. */
+export function clearOauthCookie(context: Context, env: Env): void {
+	deleteCookie(context, cookieName(env, OAUTH_COOKIE), { path: "/", secure: secureFor(env), sameSite: "Lax" });
+}
+
 export function clearAuthCookies(context: Context, env: Env): void {
 	for (const cookie of [SESSION_COOKIE, CSRF_COOKIE, OAUTH_COOKIE] as const) {
 		deleteCookie(context, cookieName(env, cookie), { path: "/", secure: secureFor(env), sameSite: "Lax" });
