@@ -1,3 +1,4 @@
+import { PermissionFlagsBits } from "discord.js";
 import { defineButton } from "@core/button";
 import { UserFacingError } from "@core/errors";
 import { readerLanguage } from "@core/language";
@@ -29,6 +30,10 @@ export default defineButton({
 	async run(interaction, context) {
 		if (interaction.guild === null) return;
 		if (!interaction.isMessageComponent()) return;
+
+		if (interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild) !== true) {
+			throw new UserFacingError("You need the Manage Server permission to change audit logging.");
+		}
 
 		const guild = interaction.guild;
 		const userId = interaction.user.id;

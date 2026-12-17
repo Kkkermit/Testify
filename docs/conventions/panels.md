@@ -45,6 +45,11 @@ Set `ownerOnly: true` on the handler and **put the invoking user's ID last** in 
 router compares the last argument, and refuses everybody a custom ID with nothing after its action. This is a convention the router depends on; test it
 (`expect(parseCustomId(id).args.at(-1)).toBe(OWNER)`).
 
+`ownerOnly` says who opened the panel, not what they may still do. A panel outlives the permission it was opened
+with, so a settings panel asks its command's permission again on every press (`interaction.memberPermissions`), as
+every one in `src/buttons/` does; the audit logging panel once did not, and a demoted moderator could switch the log
+off.
+
 ## Re-read before you write
 
 Every handler branch that changes data must re-read the record rather than trusting what the message was
