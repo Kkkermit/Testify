@@ -252,9 +252,9 @@ export async function botActivityReport(
 	const values = async (name: string, prop: string): Promise<Tally[]> => valuesOf(await ask(eventProps(name, prop)));
 
 	const [
-		[played, skipped, refused, answered, unanswered, refusals, changes],
+		[played, skipped, refused, answered, unanswered, refusals, changes, partnerClicks],
 		automatic,
-		[sources, skipCauses, refuseCauses, answeredBy, refusedBy, articles, reasons, commands, screens, ways],
+		[sources, skipCauses, refuseCauses, answeredBy, refusedBy, articles, reasons, commands, screens, ways, places],
 		meta,
 		events,
 	] = await Promise.all([
@@ -267,6 +267,7 @@ export async function botActivityReport(
 				LENS_EVENTS.supportRefused,
 				LENS_EVENTS.commandRefused,
 				LENS_EVENTS.dashboardChange,
+				LENS_EVENTS.partnerClick,
 			].map(total),
 		),
 		Promise.all(AUTOMATIC_ACTIONS.map(async (action) => ({ action, count: await total(action) }))),
@@ -281,6 +282,7 @@ export async function botActivityReport(
 			values(LENS_EVENTS.commandRefused, "command"),
 			values(LENS_EVENTS.dashboardChange, "screen"),
 			values(LENS_EVENTS.dashboardChange, "how"),
+			values(LENS_EVENTS.partnerClick, "from"),
 		]),
 		reader.meta(),
 		ask({ kind: "events" }),
@@ -301,6 +303,7 @@ export async function botActivityReport(
 		refusals: { total: refusals ?? 0, reasons, commands },
 		automatic,
 		changes: { total: changes ?? 0, screens, ways },
+		partner: { total: partnerClicks ?? 0, places },
 		events: events.rows.map((row) => ({ name: row.name, count: row.count, people: row.users, lastAt: row.lastSeen })),
 	};
 }

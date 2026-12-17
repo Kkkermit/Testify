@@ -58,6 +58,7 @@
 		"docs:commands": "tsx scripts/generateCommandDocs.ts",
 		"i18n:commands": "tsx scripts/commandStrings.ts",
 		"docs:images": "tsx scripts/renderDocImages.ts",
+		"fonts:fallback": "tsx scripts/fallbackFonts.ts",
 		"format": "prettier --write .",
 		"format:check": "prettier --check .",
 		"lint": "tsx scripts/lintRunner.ts",

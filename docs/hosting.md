@@ -115,9 +115,12 @@ caller sent. With two proxies in a row, have the inner one pass on the outer one
 every visitor is counted as the outer proxy.
 
 **The bot answers only to the public name in `DASHBOARD_BASE_URL`**, beside addresses, one-word names like a Docker
-service's and `.local` or `.internal` ones. Anything else gets `421`, and the log names it once. A proxy that passes on
-the visitor's `Host`, or rewrites it to the bot's own address, needs nothing; if the dashboard answers 421 at a second
-domain, make that one `DASHBOARD_BASE_URL`.
+service's and `.local` or `.internal` ones. Anything else gets `421`, and the log names it once. A proxy that passes
+on the visitor's `Host`, or rewrites it to the bot's own address, needs nothing; if the dashboard answers 421 at a
+second domain, make that one `DASHBOARD_BASE_URL`. A browser that reaches it under another name gets a page saying so,
+and the owner console's Runtime tab lists the first 20 names it was refused under. Start-up warns when
+`DASHBOARD_BASE_URL` is a local address while the dashboard listens on the network, or plain `http` on a public name,
+since sign-in then breaks for everybody else.
 
 ---
 
@@ -222,8 +225,8 @@ What to check before you pay:
   [Its terms](https://bliphost.com/legal/terms) say so, and say the content is not logged or sold, but this is how every
   bot there runs, not an exception.
 - **Music is off there by default.**
-- **It builds from source, not from the `Dockerfile`.** The emoji and Chinese, Japanese and Korean fonts that the image
-  adds may be missing, so those characters can show as boxes on rank and welcome cards.
+- **It builds from source, not from the `Dockerfile`,** so the host has no emoji or Chinese, Japanese and Korean fonts
+  of its own. The bot brings its own for those, so rank and welcome cards draw them rather than boxes.
 - **Memory.** Testify uses about 240 MB just after it starts, before anyone uses it, so pick a plan with room above
   that.
 - **A custom domain needs two changes:** the new address as a redirect in the Developer Portal, and

@@ -1,6 +1,7 @@
-import { readdirSync } from "node:fs";
-import { GlobalFonts, type SKRSContext2D } from "@napi-rs/canvas";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { createCanvas, GlobalFonts, type SKRSContext2D } from "@napi-rs/canvas";
 import { assetPath } from "@core/paths";
+import { type CardFontSource } from "@testify/shared";
 
 /** Text on a card, in bundled fonts, falling back character by character to whatever the host has installed. */
 
@@ -66,6 +67,117 @@ const SYSTEM_FONTS = [
 
 let registered = false;
 let installed: { emoji: string[]; other: string[] } | null = null;
+
+/**
+ * Emoji and Chinese, Japanese and Korean for a host with none installed, which is any that builds from source rather
+ * than from the `Dockerfile`. They come after the system's own, and each is loaded only when a card draws a character
+ * it holds, so a host that has the fonts never loads them. `npm run fonts:fallback` writes the folder.
+ */
+interface FallbackFont {
+	family: string;
+	path: string;
+	registered: boolean;
+}
+
+type Ranges = [start: number, end: number][];
+
+interface Fallback {
+	emoji: FallbackFont | null;
+	/** In the order they are tried, each with the sorted ranges of the characters it draws; no two share one. */
+	languages: { font: FallbackFont; ranges: Ranges }[];
+}
+
+interface FallbackManifest {
+	emoji: { family: string; file: string };
+	languages: { family: string; file: string; ranges: string }[];
+}
+
+let fallback: Fallback | null = null;
+
+function parseRanges(ranges: string): Ranges {
+	return ranges
+		.split(",")
+		.flatMap((part): Ranges => {
+			const [from = "", to] = part.split("-");
+			const start = Number.parseInt(from, 16);
+			const end = to === undefined ? start : Number.parseInt(to, 16);
+			return Number.isNaN(start) || Number.isNaN(end) ? [] : [[start, end]];
+		})
+		.sort((a, b) => a[0] - b[0]);
+}
+
+export function readFallback(directory = assetPath("fonts", "fallback")): Fallback {
+	const font = (family: string, file: string): FallbackFont | null => {
+		const path = `${directory}/${file}`;
+		return existsSync(path) ? { family, path, registered: false } : null;
+	};
+
+	try {
+		const manifest = JSON.parse(readFileSync(`${directory}/manifest.json`, "utf8")) as FallbackManifest;
+		return {
+			emoji: font(manifest.emoji.family, manifest.emoji.file),
+			languages: manifest.languages.flatMap((entry) => {
+				const found = font(entry.family, entry.file);
+				return found === null ? [] : [{ font: found, ranges: parseRanges(entry.ranges) }];
+			}),
+		};
+	} catch {
+		return { emoji: null, languages: [] };
+	}
+}
+
+function fallbackFonts(): Fallback {
+	fallback ??= readFallback();
+	return fallback;
+}
+
+function holds(ranges: Ranges, code: number): boolean {
+	let low = 0;
+	let high = ranges.length - 1;
+	while (low <= high) {
+		const middle = (low + high) >> 1;
+		const [start, end] = ranges[middle]!;
+		if (code < start) high = middle - 1;
+		else if (code > end) low = middle + 1;
+		else return true;
+	}
+	return false;
+}
+
+function loaded(font: FallbackFont): string {
+	if (!font.registered) {
+		GlobalFonts.registerFromPath(font.path, font.family);
+		font.registered = true;
+	}
+	return font.family;
+}
+
+/**
+ * The bundled families that can draw a cluster, in the order to try them. A font is loaded only when it is reached, so
+ * a card that draws only Japanese never loads the Korean or Chinese font.
+ */
+export function* fallbackFamilies(cluster: string, fonts: Fallback = fallbackFonts()): Generator<string> {
+	if (EMOJI.test(cluster)) {
+		if (fonts.emoji !== null) yield loaded(fonts.emoji);
+		return;
+	}
+
+	const offered = new Set<FallbackFont>();
+	for (const point of cluster) {
+		if (shapes(point)) continue;
+		const code = point.codePointAt(0) ?? 0;
+		for (const { font, ranges } of fonts.languages) {
+			if (offered.has(font) || !holds(ranges, code)) continue;
+			offered.add(font);
+			yield loaded(font);
+		}
+	}
+}
+
+function firstDrawn(families: Iterable<string>, drawn: (family: string) => boolean): string | undefined {
+	for (const family of families) if (drawn(family)) return family;
+	return undefined;
+}
 
 /** Registers the bundled fonts once; a missing folder leaves the system fonts to do the work. */
 function registerCardFonts(directory = assetPath("fonts")): void {
@@ -166,17 +278,20 @@ export function textRuns(
 	family: Family,
 	covers: (family: string, cluster: string) => boolean,
 	system: { emoji: string[]; other: string[] },
+	bundled: (cluster: string) => Iterable<string> = () => [],
 ): Run[] {
 	const runs: Run[] = [];
 
 	for (const cluster of clusters(text)) {
-		const chain = EMOJI.test(cluster)
-			? [...system.emoji, ...BUNDLED[family], ...system.other]
-			: [...BUNDLED[family], ...system.other, ...system.emoji];
-		const chosen = chain.find((candidate) => covers(candidate, cluster)) ?? family;
-		const last = runs.at(-1);
+		const emoji = EMOJI.test(cluster);
+		const first = emoji ? system.emoji : [...BUNDLED[family], ...system.other];
+		const last = emoji ? [...BUNDLED[family], ...system.other] : system.emoji;
+		const drawn = (candidate: string): boolean => covers(candidate, cluster);
+		// The bundled fallback is asked only where the system's fonts leave a gap, so a host with them never loads it.
+		const chosen = first.find(drawn) ?? firstDrawn(bundled(cluster), drawn) ?? last.find(drawn) ?? family;
+		const previous = runs.at(-1);
 
-		if (last?.family === chosen) last.text += cluster;
+		if (previous?.family === chosen) previous.text += cluster;
 		else runs.push({ text: cluster, family: chosen });
 	}
 
@@ -191,6 +306,7 @@ function layout(ctx: SKRSContext2D, text: string, style: TextStyle, size: number
 		style.family ?? SANS,
 		(family, cluster) => fontCovers(ctx, family, cluster),
 		systemFonts(),
+		(cluster) => fallbackFamilies(cluster),
 	);
 
 	return runs.map((run) => {
@@ -297,4 +413,46 @@ export function drawText(ctx: SKRSContext2D, text: string, x: number, y: number,
 
 	ctx.restore();
 	return width;
+}
+
+/** Characters only a Chinese, a Japanese and a Korean font draw, so finding all three means all three are there. */
+const CJK_PROBES = ["们", "日本", "한"];
+
+export interface CardFonts {
+	emoji: CardFontSource;
+	cjk: CardFontSource;
+}
+
+/** Where each kind of character comes from, given what the host's own fonts draw and what the bot carries. */
+export function fontSources(installed: { emoji: boolean; cjk: boolean }, fonts: Fallback): CardFonts {
+	return {
+		emoji: installed.emoji ? "system" : fonts.emoji === null ? "missing" : "bundled",
+		cjk: installed.cjk ? "system" : fonts.languages.length === 0 ? "missing" : "bundled",
+	};
+}
+
+let status: CardFonts | null = null;
+
+/** Where the cards' emoji and Chinese, Japanese and Korean come from on this host, for the start-up report and console. */
+export function cardFontStatus(): CardFonts {
+	// The host's fonts do not change while the bot runs, so this is worked out once.
+	if (status !== null) return status;
+
+	registerCardFonts();
+	const ctx = createCanvas(1, 1).getContext("2d");
+	const { emoji, other } = systemFonts();
+	const systemDraws = (probe: string): boolean => [...other, ...emoji].some((family) => fontCovers(ctx, family, probe));
+
+	status = fontSources({ emoji: emoji.length > 0, cjk: CJK_PROBES.every(systemDraws) }, fallbackFonts());
+	return status;
+}
+
+/** The start-up report's warning when cards would draw boxes; null when every kind of character has a font. */
+export function missingFontsNote(fonts: CardFonts): string | null {
+	const missing = [
+		...(fonts.emoji === "missing" ? ["emoji"] : []),
+		...(fonts.cjk === "missing" ? ["Chinese, Japanese or Korean"] : []),
+	];
+	if (missing.length === 0) return null;
+	return `cards draw boxes for ${missing.join(" and ")} — run npm run fonts:fallback, or install the fonts the Dockerfile does`;
 }

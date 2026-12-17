@@ -1,8 +1,16 @@
 import { Collection } from "discord.js";
+import { INSTANCE_DEFAULTS, useInstance } from "@config/instance";
 import { parseCustomId } from "@core/button";
 import { type TestifyClient } from "@core/client";
 import { defineCommand } from "@core/command";
-import { categoryControls, categoryPage, commandPage, helpHome, resolveCategory } from "@lib/info/helpPages.util";
+import {
+	categoryControls,
+	categoryPage,
+	commandPage,
+	helpHome,
+	helpLinks,
+	resolveCategory,
+} from "@lib/info/helpPages.util";
 import { createMockClient } from "@tests/helpers/mocks";
 
 function clientWith(count: number, category: "fun" | "owner" = "fun"): TestifyClient {
@@ -44,6 +52,33 @@ describe("the page controls", () => {
 describe("what the pages say", () => {
 	it("shows the prefix on the front page", () => {
 		expect(JSON.stringify(helpHome(clientWith(3), "slash", "!"))).toContain("!");
+	});
+});
+
+describe("the front page's hosting partner", () => {
+	afterEach(() => {
+		useInstance(INSTANCE_DEFAULTS);
+	});
+
+	const labels = (client: TestifyClient) =>
+		helpLinks(client)
+			.toJSON()
+			.components.map((part) => (part as { label: string }).label);
+
+	it("shows neither the button nor the note on a copy that names no host", () => {
+		const client = clientWith(1);
+
+		expect(labels(client)).not.toContain("Run your own copy");
+		expect(helpHome(client, "slash", "!").toJSON().description).not.toContain("affiliate link");
+	});
+
+	/** The button is never offered without the note saying what it is. */
+	it("shows the button and the affiliate note together on a copy that names one", () => {
+		useInstance({ ...INSTANCE_DEFAULTS, hostingPartner: { name: "Blip Host", url: "https://bliphost.com/r/abc" } });
+		const client = clientWith(1);
+
+		expect(labels(client)).toContain("Run your own copy");
+		expect(helpHome(client, "slash", "!").toJSON().description).toContain("affiliate link to Blip Host");
 	});
 });
 

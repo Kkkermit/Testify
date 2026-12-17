@@ -302,6 +302,16 @@ but only the bot's owners read it, on the Audit trail tab. It is not the per-ser
   all of this (`legal.auditTrailP1`, `legal.messagesP3`, `legal.retentionL6`, `legal.retentionL25`), and
   `LegalPage.test.tsx` pins both numbers to `ACTIVITY_LIMITS` and `DIRECT_MESSAGE_LIMITS`.
 
+**The runtime tab checks what a host gets wrong without knowing it.** `HostChecksCard` shows `DASHBOARD_BASE_URL`,
+any problem `addressProblems` finds in it (a local address while the dashboard listens on the network, or plain
+`http` on a public name), the names requests were refused under, and whether cards can draw emoji and Chinese,
+Japanese or Korean (`cardFontStatus`: the host's own fonts, the bundled fallback, or neither). Start-up reports the
+same problems as warnings, so a host that never opens the console still sees them.
+
+**Bot activity shows the hosting partner link's clicks by placement** when a partner is set or a click was counted:
+the home page, the sidebar, `/bot info`, `/help`, the greeting and the mention reply, read from `partner_click`'s
+`from` property. They are the copy's own numbers, whatever the partner's reporting says.
+
 **Testify never phones home.** The runtime tab reports the version it is running and links the releases page; it
 does not check for a newer one. A self-hosted bot that contacts a server on a timer is not something to ship by
 default, and the tab says so in as many words.

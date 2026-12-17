@@ -11,6 +11,7 @@ import {
 	CHANGE_WAY_LABELS,
 	labelOf,
 	MUSIC_REASON_LABELS,
+	PARTNER_PLACE_LABELS,
 	REFUSAL_LABELS,
 	sourceName,
 	SUPPORT_WAY_LABELS,
@@ -19,6 +20,7 @@ import {
 } from "@/features/owner/usage/usage.utils";
 import { codeLabel } from "@/features/owner/usage/usageBars";
 import { useBotActivity } from "@/features/owner/useOwner";
+import { useSite } from "@/features/site/useSite";
 import { since } from "@/lib/datetime";
 
 function deskBars(answered: Tally[], refused: Tally[], t: TFunction): Bars {
@@ -39,6 +41,7 @@ function deskBars(answered: Tally[], refused: Tally[], t: TFunction): Bars {
 export function ActivityView({ days }: { days: number }): React.JSX.Element {
 	const { t } = useTranslation();
 	const activity = useBotActivity(days);
+	const partner = useSite().data?.hostingPartner ?? null;
 
 	return (
 		<AnalyticsState query={activity}>
@@ -144,7 +147,21 @@ export function ActivityView({ days }: { days: number }): React.JSX.Element {
 							/>
 						</Panel>
 
-						{/* The ninth panel, so it spans the row rather than leaving half of one empty. */}
+						{(partner !== null || report.partner.total > 0) && (
+							<Panel
+								wide
+								title={t("owner.usageSections.partner")}
+								hint={t("owner.usageSections.partnerSummary", { number: report.partner.total })}
+							>
+								<UsageBars
+									tint="bg-hue-pink/20"
+									empty={t("owner.usageSections.noPartnerClicks")}
+									rows={tallyBars(report.partner.places, (key) => labelOf(PARTNER_PLACE_LABELS, key, t))}
+								/>
+							</Panel>
+						)}
+
+						{/* Wide after the eight paired panels, like the partner one, so neither leaves half a row empty. */}
 						<Panel wide title={t("owner.usageSections.automatic")} hint={t("owner.usageSections.automaticHint")}>
 							<UsageBars
 								tint="bg-hue-violet/20"

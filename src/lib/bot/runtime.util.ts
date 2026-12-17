@@ -4,6 +4,9 @@ import { version as discordVersion } from "discord.js";
 import { instanceConfig } from "@config/instance";
 import { type TestifyClient } from "@core/client";
 import { repoRoot } from "@core/paths";
+import { otherAddresses } from "@lib/bot/addressWatch.util";
+import { addressProblems } from "@lib/bot/dashboard.util";
+import { cardFontStatus } from "@lib/canvas/text.util";
 import { type RuntimeInfo } from "@testify/shared";
 
 /** What the bot is running as, for the owner console's runtime card. */
@@ -56,5 +59,11 @@ export function runtimeInfo(client: TestifyClient, now = Date.now()): RuntimeInf
 		shards: client.ws.shards.size,
 		cachedUsers: client.users.cache.size,
 		cachedChannels: client.channels.cache.size,
+		cardFonts: cardFontStatus(),
+		dashboardAddress: {
+			configured: client.env.DASHBOARD_BASE_URL ?? null,
+			problems: addressProblems(client.env),
+			elsewhere: otherAddresses(),
+		},
 	};
 }
