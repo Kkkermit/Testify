@@ -37,6 +37,10 @@ export class ActivityRecorder {
 	private waiting: Queued[] = [];
 	private dropped = 0;
 	private failing = false;
+	/** The flush between taking the queue and writing it, which Delete my data has to wait out. */
+	private writing: Promise<void> | null = null;
+	/** People erased while a flush was under way, whom it leaves out of what it writes. */
+	private readonly forgotten = new Set<string>();
 
 	constructor(private readonly readSettings: () => Promise<ActivitySettings> = getActivitySettings) {}
 
@@ -55,8 +59,20 @@ export class ActivityRecorder {
 
 		const queued = this.waiting;
 		this.waiting = [];
+		const run = this.write(queued, logger);
+		this.writing = run;
+		try {
+			await run;
+		} finally {
+			if (this.writing === run) this.writing = null;
+		}
+	}
+
+	private async write(queued: Queued[], logger: Logger): Promise<void> {
 		const settings = await this.switches(logger);
-		const batch = queued.filter(({ answersTo }) => answersTo === null || settings[answersTo]);
+		const batch = queued.filter(
+			({ entry, answersTo }) => !this.forgotten.has(entry.actorId) && (answersTo === null || settings[answersTo]),
+		);
 		if (batch.length === 0) return;
 
 		try {
@@ -83,9 +99,23 @@ export class ActivityRecorder {
 		await this.flush(logger);
 	}
 
-	/** Delete my data reaches what has not been written yet too. */
-	forget(userId: string): void {
-		this.waiting = this.waiting.filter(({ entry }) => entry.actorId !== userId);
+	/**
+	 * Delete my data reaches what has not been written yet too, and a write already under way: that one leaves them out,
+	 * or has finished before this returns, so the erasure that follows deletes what it wrote.
+	 */
+	async forget(userId: string): Promise<void> {
+		const drop = (): void => {
+			this.waiting = this.waiting.filter(({ entry }) => entry.actorId !== userId);
+		};
+		drop();
+		this.forgotten.add(userId);
+		try {
+			await Promise.allSettled([this.writing]);
+		} finally {
+			this.forgotten.delete(userId);
+			// A write that failed puts its batch back.
+			drop();
+		}
 	}
 
 	/** For the tests. */

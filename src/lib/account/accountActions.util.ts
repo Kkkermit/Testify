@@ -13,7 +13,7 @@ import { DELETED_USER_ID } from "@testify/shared";
 /** Deletes everything the bot keeps about one person, at their own request; nothing can bring it back. */
 export async function eraseAccount(client: TestifyClient, userId: string): Promise<void> {
 	activity.forget(userId);
-	activityRecorder.forget(userId);
+	await activityRecorder.forget(userId);
 	forgetNoticeHint(userId);
 	logRing.forget(userId);
 	forgetInGiveaways(userId, DELETED_USER_ID);

@@ -56,10 +56,10 @@ const askLike: Command = {
 };
 
 describe("the audit trail's recorder", () => {
-	beforeEach(() => {
+	beforeEach(async () => {
 		jest.mocked(appendActivity).mockReset().mockResolvedValue();
 		jest.mocked(getActivitySettings).mockResolvedValue({ ...ACTIVITY_DEFAULTS });
-		activityRecorder.forget("100000000000000001");
+		await activityRecorder.forget("100000000000000001");
 	});
 
 	/** One write a flush, never one per action, so a busy bot is not a write per click. */
@@ -125,14 +125,64 @@ describe("the audit trail's recorder", () => {
 		expect(jest.mocked(appendActivity).mock.calls[0]?.[0]).toHaveLength(1);
 	});
 
-	it("forgets what one person did that has not been written yet", () => {
+	it("forgets what one person did that has not been written yet", async () => {
 		const recorder = new ActivityRecorder(() => Promise.resolve({ ...ACTIVITY_DEFAULTS }));
 		recorder.record(entry("100000000000000001"), "commands");
 		recorder.record(entry("100000000000000002"), "commands");
 
-		recorder.forget("100000000000000001");
+		await recorder.forget("100000000000000001");
 
 		expect(recorder.pending().map((kept) => kept.actorId)).toEqual(["100000000000000002"]);
+	});
+
+	/** A flush had already taken the queue, so an erasure during it found nothing queued and the write stored them. */
+	it("leaves somebody out of a write already under way when they ask to be forgotten", async () => {
+		let answer: (settings: typeof ACTIVITY_DEFAULTS) => void = () => undefined;
+		const recorder = new ActivityRecorder(
+			async () =>
+				new Promise((resolve) => {
+					answer = resolve;
+				}),
+		);
+		recorder.record(entry("100000000000000001"), "commands");
+		recorder.record(entry("100000000000000002"), "commands");
+
+		const flushing = recorder.flush(logger);
+		const forgetting = recorder.forget("100000000000000001");
+		answer({ ...ACTIVITY_DEFAULTS });
+		await Promise.all([flushing, forgetting]);
+
+		const written = jest.mocked(appendActivity).mock.calls[0]?.[0] ?? [];
+		expect(written.map((kept) => kept.actorId)).toEqual(["100000000000000002"]);
+	});
+
+	/** The erasure that follows deletes what is stored, so a write it cannot stop has to land before it. */
+	it("does not let the erasure go ahead until a write already under way has landed", async () => {
+		let landed: () => void = () => undefined;
+		jest.mocked(appendActivity).mockReturnValueOnce(
+			new Promise<void>((resolve) => {
+				landed = resolve;
+			}),
+		);
+		const recorder = new ActivityRecorder(() => Promise.resolve({ ...ACTIVITY_DEFAULTS }));
+		recorder.record(entry("100000000000000001"), "commands");
+
+		const settle = async (): Promise<void> =>
+			new Promise((resolve) => {
+				setImmediate(resolve);
+			});
+		const flushing = recorder.flush(logger);
+		await settle();
+		let forgotten = false;
+		const forgetting = recorder.forget("100000000000000001").then(() => {
+			forgotten = true;
+		});
+		await settle();
+
+		expect(forgotten).toBe(false);
+		landed();
+		await Promise.all([flushing, forgetting]);
+		expect(forgotten).toBe(true);
 	});
 });
 
