@@ -205,7 +205,7 @@ function CaseRow({ guildId, modCase }: { guildId: string; modCase: ModCase }): R
 				<Badge>{t(ACTION_LABELS[modCase.action])}</Badge>
 				<Link
 					to={`/guilds/${guildId}/members/${modCase.userId}`}
-					className="hover:text-accent text-sm font-medium transition-colors duration-150"
+					className="hover:text-accent min-w-0 text-sm font-medium wrap-anywhere transition-colors duration-150"
 				>
 					{modCase.username}
 				</Link>

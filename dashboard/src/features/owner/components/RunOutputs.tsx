@@ -62,7 +62,7 @@ export function RunOutputs({ result }: { result: CommandRunResult }): React.JSX.
 						{output.description !== null && <p className="mt-1 text-sm whitespace-pre-wrap">{output.description}</p>}
 
 						{output.fields.length > 0 && (
-							<dl className="mt-3 grid gap-3 sm:grid-cols-2">
+							<dl className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
 								{output.fields.map((field) => (
 									<div key={field.name} className={field.inline ? "" : "sm:col-span-2"}>
 										<dt className="text-xs font-medium">{field.name}</dt>

@@ -190,8 +190,8 @@ function RestrictedRow({ channel, onChoose }: { channel: ToolChannel; onChoose: 
 
 	return (
 		<li className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-			<div className="flex flex-wrap items-center gap-2">
-				<span className="text-sm font-medium">#{channel.name}</span>
+			<div className="flex min-w-0 flex-wrap items-center gap-2">
+				<span className="min-w-0 text-sm font-medium wrap-anywhere">#{channel.name}</span>
 				{channel.locked && <Badge tone="warning">{t("channelTools.lockedBadge")}</Badge>}
 				{channel.slowmodeSeconds > 0 && (
 					<Badge>{t("channelTools.slowBadge", { length: slowmodeText(channel.slowmodeSeconds) })}</Badge>

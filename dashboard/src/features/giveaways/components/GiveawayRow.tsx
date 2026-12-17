@@ -49,9 +49,9 @@ export function GiveawayRow({
 					<dd className="text-foreground">{dateAndTime(row.endAt)}</dd>
 				</div>
 				{row.ended && (
-					<div className="flex gap-2">
+					<div className="flex min-w-0 gap-2">
 						<dt>{t("giveaways.winners")}</dt>
-						<dd className="text-foreground">
+						<dd className="text-foreground min-w-0 wrap-anywhere">
 							{row.winners.length === 0
 								? t("giveaways.nobodyEntered")
 								: row.winners.map((winner) => winner.tag ?? winner.id).join(t("common.listSeparator"))}

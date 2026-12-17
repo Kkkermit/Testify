@@ -150,7 +150,7 @@ export function ControlTab(): React.JSX.Element {
 		<div className="flex flex-col gap-4">
 			<Card className="flex flex-col gap-4">
 				<div className="flex flex-wrap items-start justify-between gap-3">
-					<div>
+					<div className="min-w-0">
 						<h2 className={CARD_HEADING}>{t("owner.runningState")}</h2>
 						<p className="text-muted-foreground text-sm">{paused ? t("owner.pausedBody") : t("owner.runningBody")}</p>
 					</div>
@@ -178,6 +178,7 @@ export function ControlTab(): React.JSX.Element {
 
 				<div className="flex flex-wrap items-center gap-3">
 					<Button
+						className="max-w-full wrap-anywhere"
 						disabled={gateway.isPending}
 						onClick={() => {
 							gateway.mutate({ action: paused ? "resume" : "pause" });

@@ -77,7 +77,7 @@ function TicketRow({
 			<div className="flex flex-wrap items-center justify-between gap-3">
 				<div className="flex min-w-0 flex-col gap-1">
 					<div className="flex flex-wrap items-center gap-2">
-						<span className="text-sm font-medium">#{name}</span>
+						<span className="min-w-0 text-sm font-medium wrap-anywhere">#{name}</span>
 						{ticket.isLocked && <Badge tone="warning">{t("tickets.lockedBadge")}</Badge>}
 						{ticket.claimedByName === null ? (
 							<Badge>{t("tickets.unclaimed")}</Badge>

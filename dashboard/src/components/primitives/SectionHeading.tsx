@@ -15,7 +15,10 @@ export function SectionHeading({
 	className?: string;
 }): React.JSX.Element {
 	return (
-		<Tag id={id} className={cn("text-foreground flex items-baseline gap-2 text-sm font-semibold", className)}>
+		<Tag
+			id={id}
+			className={cn("text-foreground flex min-w-0 items-baseline gap-2 text-sm font-semibold wrap-anywhere", className)}
+		>
 			{children}
 			{count !== undefined && <span className="text-muted-foreground font-normal tabular-nums">{count}</span>}
 		</Tag>

@@ -77,7 +77,9 @@ function AppealLists({ appeals }: { appeals: OwnAppeals }): React.JSX.Element {
 						{appeals.appeals.map((appeal) => (
 							<li key={appeal.id} className={cardClass("compact", "flex flex-col gap-2")}>
 								<div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
-									<h3 className="text-sm font-semibold">{appeal.guildName ?? t("appeals.ownServerGone")}</h3>
+									<h3 className="min-w-0 text-sm font-semibold wrap-anywhere">
+										{appeal.guildName ?? t("appeals.ownServerGone")}
+									</h3>
 									<Badge tone={APPEAL_STATUS_TONE[appeal.status]}>{t(APPEAL_STATUS_LABEL[appeal.status])}</Badge>
 								</div>
 								<p className="text-muted-foreground text-xs">
