@@ -185,8 +185,8 @@ describe("the direct messages view", () => {
 		const user = userEvent.setup();
 		const [first] = directMessagePage.messages;
 		const hostile = [
-			"javascript:alert(1)",
-			"JAVASCRIPT:alert(1)",
+			"JaVaScRiPt:alert(1)",
+			"java\tscript:alert(1)",
 			" https://example.com/padded",
 			"data:text/html,<script>alert(1)</script>",
 			"//example.com/protocol-relative",
