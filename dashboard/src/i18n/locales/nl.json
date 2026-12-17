@@ -2984,7 +2984,15 @@
 		"offTitle": "Het dashboard staat uit",
 		"offBody": "Deze kopie van {{bot}} levert de documentatie en broncode, maar niemand kan erop inloggen. De eigenaar kan het dashboard aanzetten.",
 		"backHome": "Terug naar de startpagina",
-		"turnItOn": "Hoe je het aanzet"
+		"turnItOn": "Hoe je het aanzet",
+		"partner": {
+			"title": "Liever niet zelf draaien?",
+			"body": "{{name}} is een betaalde dienst die een kopie voor je kan draaien, zodat je geen eigen server nodig hebt.",
+			"link": "Laat {{name}} het voor je draaien",
+			"badge": "In samenwerking met {{name}}",
+			"note": "Affiliatelink naar een betaalde dienst. Wie deze site beheert, krijgt een deel als je via deze link koopt.",
+			"noteShort": "Affiliatelink naar een betaalde dienst"
+		}
 	},
 	"landing": {
 		"pageTitle": "Gratis opensource-Discordbot",
@@ -3015,9 +3023,7 @@
 			"requirements": "Kijk wat je nodig hebt",
 			"setup": "Maak de Discord-applicatie",
 			"start": "Start hem",
-			"host": "Houd hem draaiende met Docker",
-			"partner": "Laat {{name}} het voor je draaien",
-			"partnerNote": "Affiliatelink naar een betaalde dienst. Wie deze site beheert, krijgt een deel als je via deze link koopt."
+			"host": "Houd hem draaiende met Docker"
 		},
 		"source": {
 			"title": "Lees de code",

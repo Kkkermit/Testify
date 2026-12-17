@@ -2984,7 +2984,15 @@
 		"offTitle": "Das Dashboard ist aus",
 		"offBody": "Diese Kopie von {{bot}} zeigt ihre Doku und ihren Quellcode, aber niemand kann sich anmelden. Ihr Betreiber kann das Dashboard einschalten.",
 		"backHome": "Zurück zur Startseite",
-		"turnItOn": "So schaltest du es ein"
+		"turnItOn": "So schaltest du es ein",
+		"partner": {
+			"title": "Lieber nicht selbst betreiben?",
+			"body": "{{name}} ist ein kostenpflichtiger Dienst, der eine Kopie für dich betreibt, sodass du keinen eigenen Server brauchst.",
+			"link": "Von {{name}} betreiben lassen",
+			"badge": "In Partnerschaft mit {{name}}",
+			"note": "Affiliate-Link zu einem kostenpflichtigen Dienst. Wer diese Website betreibt, erhält einen Anteil, wenn du darüber kaufst.",
+			"noteShort": "Affiliate-Link zu einem kostenpflichtigen Dienst"
+		}
 	},
 	"landing": {
 		"pageTitle": "Kostenloser Open-Source-Discord-Bot",
@@ -3015,9 +3023,7 @@
 			"requirements": "Prüfen, was du brauchst",
 			"setup": "Die Discord-Anwendung anlegen",
 			"start": "Starten",
-			"host": "Mit Docker dauerhaft betreiben",
-			"partner": "Von {{name}} betreiben lassen",
-			"partnerNote": "Affiliate-Link zu einem kostenpflichtigen Dienst. Wer diese Website betreibt, erhält einen Anteil, wenn du darüber kaufst."
+			"host": "Mit Docker dauerhaft betreiben"
 		},
 		"source": {
 			"title": "Den Code lesen",

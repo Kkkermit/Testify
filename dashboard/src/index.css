@@ -561,3 +561,28 @@
 		}
 	}
 }
+
+/** One picture drawn once per theme. `color-scheme` is all the theme switch moves, so the attribute and the system decide together. */
+@layer components {
+	.for-dark {
+		display: none;
+	}
+
+	@media (prefers-color-scheme: dark) {
+		:root:not([data-theme="light"]) .for-light {
+			display: none;
+		}
+
+		:root:not([data-theme="light"]) .for-dark {
+			display: revert-layer;
+		}
+	}
+
+	:root[data-theme="dark"] .for-light {
+		display: none;
+	}
+
+	:root[data-theme="dark"] .for-dark {
+		display: revert-layer;
+	}
+}

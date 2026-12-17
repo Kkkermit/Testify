@@ -3064,7 +3064,15 @@
 		"offTitle": "La dashboard è disattivata",
 		"offBody": "Questa copia di {{bot}} mostra la documentazione e il codice sorgente, ma nessuno può accedervi. Chi la gestisce può attivare la dashboard.",
 		"backHome": "Torna alla pagina iniziale",
-		"turnItOn": "Come attivarla"
+		"turnItOn": "Come attivarla",
+		"partner": {
+			"title": "Preferisci non gestirlo tu?",
+			"body": "{{name}} è un servizio a pagamento che può gestire una copia per te, così non ti serve un server tuo.",
+			"link": "Fallo gestire da {{name}}",
+			"badge": "In collaborazione con {{name}}",
+			"note": "Link di affiliazione a un servizio a pagamento. Chi gestisce questo sito riceve una quota se acquisti da qui.",
+			"noteShort": "Link di affiliazione a un servizio a pagamento"
+		}
 	},
 	"landing": {
 		"pageTitle": "Bot Discord gratuito e open source",
@@ -3095,9 +3103,7 @@
 			"requirements": "Controlla cosa ti serve",
 			"setup": "Crea l’applicazione Discord",
 			"start": "Avvialo",
-			"host": "Tienilo acceso con Docker",
-			"partner": "Fallo gestire da {{name}}",
-			"partnerNote": "Link di affiliazione a un servizio a pagamento. Chi gestisce questo sito riceve una quota se acquisti da qui."
+			"host": "Tienilo acceso con Docker"
 		},
 		"source": {
 			"title": "Leggi il codice",

@@ -89,7 +89,9 @@ export const instanceFileSchema = z.strictObject({
 			url: httpsLink.describe("Where the link leads, such as a referral link."),
 		})
 		.nullable()
-		.describe("A paid host the website's home page links to, labelled as an affiliate link. null shows nothing.")
+		.describe(
+			"A paid host the home page and the dashboard's sidebar link to, labelled as an affiliate link. null shows nothing.",
+		)
 		.optional(),
 });
 

@@ -2984,7 +2984,15 @@
 		"offTitle": "The dashboard is off",
 		"offBody": "This copy of {{bot}} serves its docs and its source code, but nobody can sign in to it. Its owner can turn the dashboard on.",
 		"backHome": "Back to the home page",
-		"turnItOn": "How to turn it on"
+		"turnItOn": "How to turn it on",
+		"partner": {
+			"title": "Rather not run it yourself?",
+			"body": "{{name}} is a paid service that can run a copy for you, so you need no server of your own.",
+			"link": "Have {{name}} run it for you",
+			"badge": "Partnered with {{name}}",
+			"note": "Affiliate link to a paid service. Whoever runs this site earns a share if you buy through it.",
+			"noteShort": "Affiliate link to a paid service"
+		}
 	},
 	"landing": {
 		"pageTitle": "Free, open-source Discord bot",
@@ -3015,9 +3023,7 @@
 			"requirements": "Check what you need",
 			"setup": "Create the Discord application",
 			"start": "Start it",
-			"host": "Keep it running with Docker",
-			"partner": "Have {{name}} run it for you",
-			"partnerNote": "Affiliate link to a paid service. Whoever runs this site earns a share if you buy through it."
+			"host": "Keep it running with Docker"
 		},
 		"source": {
 			"title": "Read the code",

@@ -42,7 +42,7 @@ cp testify.config.example.json testify.config.json     # or copy the example and
 | `operator`       | Who runs this copy and how to reach them, shown on the privacy notice and the terms     | Nobody is named               |
 | `defaultPrefix`  | The prefix a server starts with until it picks its own                                  | `t?`                          |
 | `greetInviter`   | Whether whoever adds the bot to a server gets a getting-started message                 | `true`                        |
-| `hostingPartner` | A paid host the website's home page links to, always labelled as an affiliate link      | Nothing is shown              |
+| `hostingPartner` | A paid host the home page and the sidebar link to, labelled as an affiliate link        | Nothing is shown              |
 
 A filled-in one looks like this:
 
