@@ -96,7 +96,11 @@ ownerAudit.post("/direct-messages/:id/reply", async (context) => {
 
 	const client = context.get("client");
 	if (!(await replyToDirectMessage(client, message.authorId, content))) {
-		throw new ApiProblem(409, "dms_closed", "They do not accept direct messages from the bot, so nothing was sent.");
+		throw new ApiProblem(
+			409,
+			"dms_closed",
+			"They do not accept direct messages from the bot, or the account is gone, so nothing was sent.",
+		);
 	}
 
 	// Who was answered and when, never the words: those are in the conversation itself.
