@@ -116,6 +116,30 @@ describe("the audit trail's recorder", () => {
 		expect(recorder.pending()[0]?.name).not.toBe("ping");
 	});
 
+	/** Anybody can press buttons faster than an owner reads, so the bound must not be a way to bury an attempt at `/eval`. */
+	it("drops what a switch governs before an owner-only command when the bound is passed", () => {
+		const recorder = new ActivityRecorder(() => Promise.resolve({ ...ACTIVITY_DEFAULTS }));
+		recorder.record({ ...entry(), developer: true, name: "eval" }, null);
+
+		for (let index = 0; index < ACTIVITY_RECORDER.maxWaiting + 5; index += 1) {
+			recorder.record({ ...entry(), name: String(index) }, "components");
+		}
+
+		expect(recorder.pending()).toHaveLength(ACTIVITY_RECORDER.maxWaiting);
+		expect(recorder.pending()[0]).toMatchObject({ name: "eval", developer: true });
+	});
+
+	it("still holds to the bound when everything waiting is kept whatever the switches say", () => {
+		const recorder = new ActivityRecorder(() => Promise.resolve({ ...ACTIVITY_DEFAULTS }));
+
+		for (let index = 0; index < ACTIVITY_RECORDER.maxWaiting + 5; index += 1) {
+			recorder.record({ ...entry(), developer: true, name: String(index) }, null);
+		}
+
+		expect(recorder.pending()).toHaveLength(ACTIVITY_RECORDER.maxWaiting);
+		expect(recorder.pending()[0]?.name).toBe("5");
+	});
+
 	it("records with the defaults when the switches cannot be read", async () => {
 		const recorder = new ActivityRecorder(() => Promise.reject(new Error("no database")));
 

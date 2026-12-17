@@ -262,7 +262,9 @@ but only the bot's owners read it, on the Audit trail tab. It is not the per-ser
   memory, synchronously, and writes the queue every five seconds through `client.timers`, and once more at shutdown.
   The switches are read once a flush, not once an entry: reading them per entry once made a dashboard save wait on
   the database. A write the database refuses goes back to the front of the queue, which drops its oldest past
-  `ACTIVITY_RECORDER.maxWaiting`; the warning is said once per outage and the recovery once.
+  `ACTIVITY_RECORDER.maxWaiting`, those a switch governs first, so a flood of clicks cannot push out an attempt at
+  an owner-only command; the warning is said once per outage and the recovery once. A refused command is queued
+  before the refusal is sent, since an expired interaction or a channel the bot cannot write in refuses the answer.
 - **Four switches, and three things no switch turns off.** Commands, buttons and forms, dashboard changes and direct
   messages are switched on the Control tab and kept in the global `botsettings` row, read through
   `getActivitySettings`, which fills a missing switch from `ACTIVITY_DEFAULTS` in that one place. An owner-only

@@ -154,7 +154,7 @@ describe("a right-click action", () => {
 describe("a refused slash command", () => {
 	const evalCommand = { name: "eval", description: "Runs code.", category: "owner", ownerOnly: true } as Command;
 
-	it("is recorded for the audit trail with why it was refused, after the refusal is sent", async () => {
+	it("is recorded for the audit trail with why it was refused, and the refusal is sent", async () => {
 		checkCommand.mockResolvedValueOnce({ reason: "owner_only", failure: "Only the bot's owners can use this." });
 		const interaction = {
 			isAutocomplete: () => false,
@@ -181,6 +181,35 @@ describe("a refused slash command", () => {
 			channelId: "300000000000000003",
 		});
 	});
+});
+
+/** An interaction that expired while the checks ran refuses the answer, and the attempt must not go with it. */
+it("records a refused developer command even when the refusal cannot be sent", async () => {
+	const evalCommand = { name: "eval", description: "Runs code.", category: "owner", ownerOnly: true } as Command;
+	checkCommand.mockResolvedValueOnce({ reason: "owner_only", failure: "Only the bot's owners can use this." });
+	const expired = new DiscordAPIError({ message: "Unknown interaction", code: 10062 }, 10062, 404, "POST", "u", {});
+	const interaction = {
+		isAutocomplete: () => false,
+		isChatInputCommand: () => true,
+		commandName: "eval",
+		guildId: "400000000000000004",
+		channelId: "300000000000000003",
+		options: { getSubcommand: () => null },
+		reply: jest.fn(() => Promise.reject(expired)),
+	};
+	const client = {
+		commands: new Collection([["eval", evalCommand]]),
+		featuresOff: new Set(),
+		logger,
+	} as unknown as TestifyClient;
+
+	await interactionCreate.run(client, interaction as unknown as Interaction)?.catch(() => undefined);
+
+	expect(recordCommandActivity).toHaveBeenCalledWith(
+		interaction,
+		evalCommand,
+		expect.objectContaining({ outcome: "refused", reason: "owner_only" }),
+	);
 });
 
 /** An old message's button, or the menu Discord cached, can still reach a feature switched off since. */

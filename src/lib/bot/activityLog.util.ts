@@ -103,12 +103,23 @@ export class ActivityRecorder {
 		}
 	}
 
-	/** Past the bound the oldest go, and how many is said when writing works again. */
+	/**
+	 * Past the bound the oldest go, and how many is said when writing works again. What a switch governs goes before
+	 * what is kept whatever the switches say, so a flood of clicks cannot push an attempt at `/eval` out.
+	 */
 	private bound(): void {
-		const over = this.waiting.length - ACTIVITY_RECORDER.maxWaiting;
+		let over = this.waiting.length - ACTIVITY_RECORDER.maxWaiting;
 		if (over <= 0) return;
-		this.waiting.splice(0, over);
-		this.dropped += over;
+
+		const kept: Queued[] = [];
+		for (const queued of this.waiting) {
+			if (over > 0 && queued.answersTo !== null) over -= 1;
+			else kept.push(queued);
+		}
+		if (over > 0) kept.splice(0, over);
+
+		this.dropped += this.waiting.length - kept.length;
+		this.waiting = kept;
 	}
 }
 

@@ -112,13 +112,14 @@ export default defineEvent({
 			const refusal = await checkCommand(interaction, command, client);
 			if (refusal !== null) {
 				recordRefusal(client, command.name, refusal.reason, "slash", interaction.guildId);
-				await interaction.reply({ embeds: [refusalEmbed(refusal.failure)], flags: MessageFlags.Ephemeral });
+				// Before the answer, which an expired interaction refuses, so the attempt is kept whatever Discord says.
 				recordCommandActivity(interaction, command, {
 					surface: "slash",
 					outcome: "refused",
 					reason: refusal.reason,
 					channelId: interaction.channelId,
 				});
+				await interaction.reply({ embeds: [refusalEmbed(refusal.failure)], flags: MessageFlags.Ephemeral });
 				return;
 			}
 
