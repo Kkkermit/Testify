@@ -7,6 +7,23 @@
 No. Discord bots are free to make and run, and MongoDB Atlas has a free tier that is enough for most servers. You only
 pay if you outgrow the free database, or rent a server to run the bot on.
 
+### How is Testify different from MEE6, Dyno or Carl-bot?
+
+MEE6, Dyno and Carl-bot are hosted bots: a company runs each one, you add it to your server, and each sells a paid plan
+for some features or higher limits. They suit you if you want a bot with nothing to look after.
+
+Testify can be added the same way, and covers much of the same ground: moderation, levelling, role menus, tickets,
+logging and welcome messages, plus an economy, a casino and music. The differences are that every feature is free, the
+code is open, and you can run your own copy, with your own name and picture, keeping your server's data in a database
+you control.
+
+### Can I use it to learn discord.js, or as a template for my own bot?
+
+Yes. Each command is one TypeScript file that runs as both a slash command and a prefix command, the bot finds a new
+command file on its own, and the code is MIT-licensed. Start with
+[One command, two surfaces](articles/one-command-two-surfaces.md), then copy a file in `src/commands/`.
+[How the code fits together](contributing.md#️-how-the-code-fits-together) explains the layout.
+
 ### Do I need to know how to code?
 
 Not to run it. Setting up and running the bot doesn't touch the code. To add your own command, some JavaScript is enough:

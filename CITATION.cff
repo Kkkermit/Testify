@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+message: If you use Testify in your work, please cite it as below.
+type: software
+title: Testify
+abstract: >-
+  A free, open-source Discord bot written in TypeScript on discord.js v14, with moderation, an economy and casino,
+  levelling, music, tickets, giveaways and a web dashboard. Every command works as a slash command and a prefix command.
+authors:
+  - alias: Kkermit
+    website: https://github.com/Kkkermit
+repository-code: https://github.com/Kkkermit/Testify
+url: https://testify.lol
+license: MIT
+keywords:
+  - discord
+  - discord bot
+  - discord.js
+  - typescript
+  - self-hosted
+  - moderation
+  - music
+  - economy
+  - levelling
+  - dashboard
