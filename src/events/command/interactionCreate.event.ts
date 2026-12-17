@@ -16,7 +16,15 @@ import { type TestifyClient } from "@core/client";
 import { runButton, runCommand, toError } from "@core/errors";
 import { defineEvent } from "@core/event";
 import { readerLanguage, say } from "@core/language";
-import { logCommandUse, measured, recordCommandTime, recordRefusal } from "@lib/bot";
+import {
+	logCommandUse,
+	measured,
+	recordCommandActivity,
+	recordCommandTime,
+	recordComponentActivity,
+	recordMenuActivity,
+	recordRefusal,
+} from "@lib/bot";
 import { errorEmbed, refusalEmbed } from "@lib/discord";
 import { mentionNoticesAfterCommand, NOTICE_COMMAND, noticeHint } from "@lib/notices";
 import { commandIsOff, partIsOff } from "@testify/shared";
@@ -46,7 +54,8 @@ async function runContextMenu(client: TestifyClient, interaction: ContextMenuCom
 		return;
 	}
 
-	await runButton(
+	const started = Date.now();
+	const ok = await runButton(
 		interaction,
 		async () => {
 			if (menu.type === "user" && interaction.isUserContextMenuCommand()) await menu.run(interaction, client);
@@ -55,6 +64,7 @@ async function runContextMenu(client: TestifyClient, interaction: ContextMenuCom
 		client,
 		menu.name,
 	);
+	recordMenuActivity(interaction, { ok, durationMs: Date.now() - started });
 }
 
 /** The only `interactionCreate` listener. */
@@ -103,6 +113,12 @@ export default defineEvent({
 			if (refusal !== null) {
 				recordRefusal(client, command.name, refusal.reason, "slash", interaction.guildId);
 				await interaction.reply({ embeds: [refusalEmbed(refusal.failure)], flags: MessageFlags.Ephemeral });
+				recordCommandActivity(interaction, command, {
+					surface: "slash",
+					outcome: "refused",
+					reason: refusal.reason,
+					channelId: interaction.channelId,
+				});
 				return;
 			}
 
@@ -113,6 +129,12 @@ export default defineEvent({
 			logCommandUse(client, interaction, command, {
 				surface: "slash",
 				ok,
+				durationMs,
+				channelId: interaction.channelId,
+			});
+			recordCommandActivity(interaction, command, {
+				surface: "slash",
+				outcome: ok ? "ok" : "failed",
 				durationMs,
 				channelId: interaction.channelId,
 			});
@@ -144,6 +166,8 @@ export default defineEvent({
 			return;
 		}
 
-		await runButton(interaction, () => button.run(interaction, { client, action, args }), client, id);
+		const started = Date.now();
+		const ok = await runButton(interaction, () => button.run(interaction, { client, action, args }), client, id);
+		recordComponentActivity(interaction, { id, action, ok, durationMs: Date.now() - started });
 	},
 });

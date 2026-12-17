@@ -1,9 +1,9 @@
 # The owner console, and what it is allowed to know
 
-Nine tabs — overview, usage, commands, logs, run, blacklist, notifications, runtime, control — all behind `requireOwner`, which answers **404** so the API
+Ten tabs — overview, usage, commands, audit, logs, run, blacklist, notifications, runtime, control — all behind `requireOwner`, which answers **404** so the API
 confirms nothing to somebody probing it. Each tab fetches its own data, deliberately: a failing `/owner/stats` used to blank
 the whole console, and the logs tab is precisely the screen you want when something is wrong. Inside the control
-tab the music sources card reads on its own too, so a failure there leaves pause and shut down working.
+tab the music sources and audit switch cards read on their own too, so a failure there leaves pause and shut down working.
 Notifications have a tab of their own rather than a card there, because a card at the foot of Control was where
 nobody looked for it; the readers' `/notifications` page links an owner to it, and the link is only a pointer.
 
@@ -44,7 +44,7 @@ that falls out: **`isPending` and `data === undefined` are not the same conditio
 `data?.lines ?? []` is where an unread answer becomes an empty one. `ErrorState` takes `as="h2"` for this, because
 the console owns the page's `<h1>` and a tab that brought its own would make two — which is also why
 `CommandsPage` picks its heading level from `scope`. `OwnerReadFailures.test.tsx` fails one endpoint per tab and
-was proved to go red for each of the nine branches separately.
+was proved to go red for each tab's branch separately.
 
 **The same class bit four guild screens, through ordering rather than a fallback.** Audit logging, treasure,
 tickets and lottery each edit a draft held in `useState` and filled from the answer by a `useEffect`, and each
@@ -252,6 +252,42 @@ wrote. Five things about the history are load-bearing:
   every line that mentions the person's id from the ring, from what it has not sent, and from every stored run
   (`forgetInLogs`). The privacy notice says all of this (`legal.logConsoleP1`, `legal.retentionL22`) and
   `LegalPage.test.tsx` pins both numbers to `LOG_LIMITS`.
+
+**The audit trail records what was done with the bot and the dashboard, for 30 days.** One `activitylog` row per
+command run or refused, button, menu or form, dashboard change and console action, deleted by a TTL index after
+`ACTIVITY_LIMITS.keepDays`. It is bot-wide on purpose, like the blacklist: a row names its server when it has one,
+but only the bot's owners read it, on the Audit trail tab. It is not the per-server audit log a server's managers see.
+
+- **Recording never costs a command.** `activityRecorder` in `src/lib/bot/activityLog.util.ts` queues each entry in
+  memory, synchronously, and writes the queue every five seconds through `client.timers`, and once more at shutdown.
+  The switches are read once a flush, not once an entry: reading them per entry once made a dashboard save wait on
+  the database. A write the database refuses goes back to the front of the queue, which drops its oldest past
+  `ACTIVITY_RECORDER.maxWaiting`; the warning is said once per outage and the recovery once.
+- **Four switches, and three things no switch turns off.** Commands, buttons and forms, dashboard changes and direct
+  messages are switched on the Control tab and kept in the global `botsettings` row, read through
+  `getActivitySettings`, which fills a missing switch from `ACTIVITY_DEFAULTS` in that one place. An owner-only
+  command, anybody's refused attempt at one and everything done in this console are recorded whatever they say:
+  knowing who tried `/eval` is the reason the trail exists.
+- **What was sent is kept, within limits.** A command's options come from `givenOptions`, the same reader the command
+  log uses, so an `unlogged` option is named and its value never is. A value is cut at `ACTIVITY_LIMITS.maxValue`
+  characters, or `maxCode` for an owner-only command, whose code is the thing to read. A button, menu or form is
+  kept as its custom ID's prefix and action, never its arguments, and never what was typed into a form.
+- **The dashboard is mirrored at one point.** `write()` in `src/api/audit.ts` records the trail entry after the
+  server's own audit entry is written, so a route cannot record one and forget the other, and an entry made by a
+  command is not recorded twice. A change with no server is a console action.
+- **Who and where stay off the address bar.** The tab narrows to a person or a server from component state, never
+  the URL, the same as the run history. Its last-day figures are a second read, so their failure leaves the trail.
+- **Direct messages are kept 90 days, never from mod mail.** `directMessageLog` stores a direct message
+  (`recordDirectMessage`) while the Direct messages switch is on or `CHANNEL_DM_LOG` is set, and skips one sent in an
+  open mod mail conversation, which belongs to that server's staff. A TTL index on `createdAt` deletes it after
+  `DIRECT_MESSAGE_LIMITS.keepDays`. A new row's `messageId` is the message's own ID and `postId` the log channel post;
+  a row from before this kept the post's ID in `messageId`, so `findDirectMessage` looks for either. A reply from the
+  console goes through `replyToDirectMessage`, answers 409 `dms_closed` when the person takes no direct messages
+  from the bot, and is audited as who was answered, never the words.
+- **Delete my data reaches both.** `eraseAccount` deletes the person's `activitylog` rows and the entries still
+  queued (`activityRecorder.forget`), and their direct messages with the rest of `dmlogs`. The privacy notice says
+  all of this (`legal.auditTrailP1`, `legal.messagesP3`, `legal.retentionL6`, `legal.retentionL25`), and
+  `LegalPage.test.tsx` pins both numbers to `ACTIVITY_LIMITS` and `DIRECT_MESSAGE_LIMITS`.
 
 **Testify never phones home.** The runtime tab reports the version it is running and links the releases page; it
 does not check for a newer one. A self-hosted bot that contacts a server on a timer is not something to ship by

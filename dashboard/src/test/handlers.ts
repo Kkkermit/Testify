@@ -57,8 +57,12 @@ import {
 	ownAppeals,
 } from "@/test/fixtures/moderation";
 import {
+	activityPage,
+	activitySettings,
+	activitySummary,
 	blacklistRows,
 	botControl,
+	directMessagePage,
 	guildDetail,
 	guildUsage,
 	logFeed,
@@ -321,6 +325,14 @@ export const handlers = [
 		HttpResponse.json({ items: [], total: 0, page: 1, perPage: 25, analytics: null }),
 	),
 	http.get("/api/owner/blacklist", () => HttpResponse.json(blacklistRows)),
+	http.get("/api/owner/audit/activity", () => HttpResponse.json(activityPage)),
+	http.get("/api/owner/audit/summary", () => HttpResponse.json(activitySummary)),
+	http.get("/api/owner/audit/direct-messages", () => HttpResponse.json(directMessagePage)),
+	http.post("/api/owner/audit/direct-messages/:id/reply", () => new HttpResponse(null, { status: 204 })),
+	http.get("/api/owner/audit/settings", () => HttpResponse.json(activitySettings)),
+	http.patch("/api/owner/audit/settings", async ({ request }) =>
+		HttpResponse.json({ ...activitySettings, ...((await request.json()) as Partial<typeof activitySettings>) }),
+	),
 	http.get("/api/owner/notices", () => HttpResponse.json([musicNotice])),
 	http.post("/api/owner/notices", () => HttpResponse.json(musicNotice, { status: 201 })),
 	http.patch("/api/owner/notices/:noticeId", () => HttpResponse.json(musicNotice)),

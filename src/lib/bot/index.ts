@@ -11,6 +11,7 @@ export * from "./errorTriage.util";
 export * from "./guildLifecycle.util";
 export * from "./healthProbe.util";
 export * from "./inviterGreeting.util";
+export * from "./activityLog.util";
 export * from "./logArchive.util";
 export * from "./logChannel.util";
 export * from "./liveFeed.util";

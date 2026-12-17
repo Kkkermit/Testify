@@ -1,10 +1,11 @@
-import { Activity, Ban, Bell, Play, Power, ScrollText, Server, Terminal, Wrench } from "lucide-react";
+import { Activity, Ban, Bell, FileSearch, Play, Power, ScrollText, Server, Terminal, Wrench } from "lucide-react";
 import { type TabDefinition } from "@/components/primitives";
 
 export const OWNER_TABS = [
 	{ key: "overview", label: "owner.tabOverview", icon: Activity },
 	{ key: "usage", label: "owner.tabUsage", icon: Server },
 	{ key: "commands", label: "owner.tabCommands", icon: Terminal },
+	{ key: "audit", label: "owner.tabAudit", icon: FileSearch },
 	{ key: "logs", label: "owner.tabLogs", icon: ScrollText },
 	{ key: "run", label: "owner.tabRun", icon: Play },
 	{ key: "blacklist", label: "owner.tabBlacklist", icon: Ban },

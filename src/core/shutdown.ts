@@ -2,6 +2,7 @@ import { type TestifyClient } from "@core/client";
 import { toError } from "@core/errors";
 import { ErrorThrottle, reportSurvivable } from "@core/resilience";
 import { disconnectDatabase } from "@database/connection";
+import { activityRecorder } from "@lib/bot/activityLog.util";
 import { printReloading } from "@lib/bot/banner.util";
 import { flushCommandLog } from "@lib/bot/commandLog.util";
 import { closeLiveFeed } from "@lib/bot/liveFeed.util";
@@ -34,6 +35,7 @@ export async function shutdown(client: TestifyClient, reason: string, code = 0):
 		// Counted messages live in memory until a flush, so the last minute's are written before the database goes.
 		["insights", () => flushActivity(client.logger)],
 		["commandLog", () => flushCommandLog(client)],
+		["activityLog", () => activityRecorder.close(client.logger)],
 		// Before the archive closes, so anything it says on the way out is kept, and before the client it listens to goes.
 		["shardlens", () => client.shardlens?.shutdown()],
 		["logArchive", () => logArchive.close(client.logger)],

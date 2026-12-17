@@ -3,9 +3,11 @@ import { answerLikeTheApp, withSession } from "../helpers/apiHarness";
 import { auditChange, auditSettings, changedScreen } from "@api/audit";
 import { type ApiBindings } from "@api/context";
 import { type TestifyClient } from "@core/client";
+import { recordDashboardActivity } from "@lib/bot";
 import { CHANGE_WAY_HEADER } from "@testify/shared";
 
 jest.mock("@database/repositories/dashboardAuditRepository", () => ({ recordAudit: jest.fn(() => Promise.resolve()) }));
+jest.mock("@lib/bot", () => ({ ...jest.requireActual<object>("@lib/bot"), recordDashboardActivity: jest.fn() }));
 
 const GUILD = "900000000000000001";
 const OWNER = "100000000000000001";
@@ -86,6 +88,25 @@ describe("a dashboard change", () => {
 
 		expect(track.mock.calls).toEqual([
 			["dashboard_change", { screen: "/guilds/:guildId/welcome", how: "save" }, { guildId: GUILD }],
+		]);
+	});
+});
+
+describe("the owner's audit trail", () => {
+	beforeEach(() => {
+		jest.mocked(recordDashboardActivity).mockClear();
+	});
+
+	/** Every route writes through here, so mirroring here keeps a route from recording one and not the other. */
+	it("gets every dashboard change, with who made it, where and what it was", async () => {
+		const app = appWith(jest.fn());
+
+		await write(app, "PUT", "/welcome");
+		await write(app, "POST", "/setup/welcome");
+
+		expect(jest.mocked(recordDashboardActivity).mock.calls.map(([change]) => change)).toEqual([
+			{ actorId: OWNER, actorTag: "someone", guildId: GUILD, action: "welcome.update", summary: "Changed it" },
+			{ actorId: OWNER, actorTag: "someone", guildId: GUILD, action: "setup.welcome", summary: "Set it up" },
 		]);
 	});
 });

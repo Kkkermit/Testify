@@ -59,7 +59,8 @@ neither had ever delivered, and `feedback.test.ts` now pins the channel each one
 `buttons/dmLog.ts` swaps it for the sender's details and back — rebuilt from the stored message by the post's own id
 (`findDirectMessage`), so nothing rides in the custom ID — and sends **Reply** to the sender as the bot. The handler is
 not `ownerOnly`, whose last-argument rule would admit only the sender; it checks `client.isOwner` itself, since a
-reply speaks as the bot.
+reply speaks as the bot. The same messages are kept for the owner console's Audit trail tab for 90 days, with or
+without the channel; [owner-console.md](dashboard/owner-console.md) has the rules.
 `CHANNEL_SLASH_COMMAND_LOG` and `CHANNEL_PREFIX_COMMAND_LOG` log every command run, one per surface.
 `logCommandUse` queues an entry in memory and `flushCommandLog` posts each queue every five seconds, an embed per
 run, within Discord's limits of five messages a flush, ten embeds a message and 6,000 characters across them, and

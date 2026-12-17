@@ -10,6 +10,7 @@ import { createMockClient, createMockInteraction, createMockMessage } from "@tes
 jest.mock("@core/checks", () => ({ checkCommand: jest.fn(() => Promise.resolve(null)) }));
 jest.mock("@lib/bot", () => ({
 	logCommandUse: jest.fn(),
+	recordCommandActivity: jest.fn(),
 	recordCommandTime: jest.fn(),
 	recordPrefixRun: jest.fn(),
 	measured: jest.fn((_client: unknown, _interaction: unknown, work: () => Promise<void>) => work()),

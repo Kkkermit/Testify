@@ -1,4 +1,5 @@
-import { DmLog } from "@database/models/moderation.schema";
+import { type QueryFilter, Types } from "mongoose";
+import { DmLog, type DmLogEntry } from "@database/models/moderation.schema";
 import { Profile, type UserProfile } from "@database/models/profile.schema";
 
 const UPSERT = {
@@ -23,9 +24,11 @@ export async function deleteProfile(userId: string): Promise<boolean> {
 	return (await Profile.deleteOne({ userId }).exec()).deletedCount > 0;
 }
 
-export async function logDirectMessage(entry: {
+/** Kept for the owner console, and for the DM log channel's buttons; never one in an open mod mail conversation. */
+export async function recordDirectMessage(entry: {
 	messageId: string;
 	authorId: string;
+	authorTag: string;
 	content: string;
 	attachmentUrls: string[];
 }): Promise<void> {
@@ -34,6 +37,7 @@ export async function logDirectMessage(entry: {
 		{
 			$set: {
 				authorId: entry.authorId,
+				authorTag: entry.authorTag,
 				content: entry.content,
 				hasAttachments: entry.attachmentUrls.length > 0,
 				attachmentUrls: entry.attachmentUrls,
@@ -43,11 +47,44 @@ export async function logDirectMessage(entry: {
 	).exec();
 }
 
-/** The direct message a log post was made from, looked up by the post. */
-export async function findDirectMessage(
-	messageId: string,
-): Promise<{ authorId: string; content: string; attachmentUrls: string[]; createdAt: Date } | null> {
-	return DmLog.findOne({ messageId }, { authorId: 1, content: 1, attachmentUrls: 1, createdAt: 1 })
-		.lean<{ authorId: string; content: string; attachmentUrls: string[]; createdAt: Date }>()
+export async function attachDirectMessagePost(messageId: string, postId: string): Promise<void> {
+	await DmLog.updateOne({ messageId }, { $set: { postId } }).exec();
+}
+
+type StoredDirectMessage = Pick<DmLogEntry, "authorId" | "authorTag" | "content" | "attachmentUrls" | "createdAt"> & {
+	_id: Types.ObjectId;
+};
+
+const SHOWN = { authorId: 1, authorTag: 1, content: 1, attachmentUrls: 1, createdAt: 1 } as const;
+
+/** The direct message a log post was made from, looked up by the post; an older record was keyed by the post itself. */
+export async function findDirectMessage(postId: string): Promise<StoredDirectMessage | null> {
+	return DmLog.findOne({ $or: [{ postId }, { messageId: postId }] }, SHOWN)
+		.lean<StoredDirectMessage>()
 		.exec();
+}
+
+export async function findDirectMessageById(id: string): Promise<StoredDirectMessage | null> {
+	return DmLog.findById(id, SHOWN).lean<StoredDirectMessage>().exec();
+}
+
+/** Newest first, a page at a time after `before`, from everybody or from one person. */
+export async function directMessagePage(
+	query: { user?: string | undefined; before?: string | undefined },
+	perPage: number,
+): Promise<{ messages: StoredDirectMessage[]; nextBefore: string | null }> {
+	const filter: QueryFilter<DmLogEntry> = {};
+	if (query.user !== undefined) filter.authorId = query.user;
+	if (query.before !== undefined) filter._id = { $lt: new Types.ObjectId(query.before) };
+
+	const found = await DmLog.find(filter, SHOWN)
+		.sort({ _id: -1 })
+		.limit(perPage + 1)
+		.lean<StoredDirectMessage[]>()
+		.exec();
+	const messages = found.slice(0, perPage);
+	return {
+		messages,
+		nextBefore: found.length > perPage ? (messages.at(-1)?._id.toHexString() ?? null) : null,
+	};
 }

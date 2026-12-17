@@ -1,9 +1,9 @@
-import { DiscordAPIError, MessageFlags, RESTJSONErrorCodes } from "discord.js";
+import { MessageFlags } from "discord.js";
 import { LIMITS } from "@config/constants";
 import { defineButton } from "@core/button";
 import { UserFacingError } from "@core/errors";
 import { findDirectMessage } from "@database/repositories/profileRepository";
-import { DM_LOG_ID, dmLogMessage, dmLogRow, loggedUser } from "@lib/bot";
+import { DM_LOG_ID, dmLogMessage, dmLogRow, loggedUser, replyToDirectMessage } from "@lib/bot";
 import { modalForm } from "@lib/discord";
 import { escapeMarkdown, truncate } from "@lib/format";
 import { userInfoEmbed } from "@lib/info";
@@ -59,15 +59,10 @@ export default defineButton({
 				const text = interaction.fields.getTextInputValue("text").trim();
 				if (text === "") throw new UserFacingError("There was nothing to send.");
 
-				try {
-					await author.send({ content: text, allowedMentions: { parse: [] } });
-				} catch (error) {
-					if (error instanceof DiscordAPIError && error.code === RESTJSONErrorCodes.CannotSendMessagesToThisUser) {
-						throw new UserFacingError(
-							`**@${escapeMarkdown(author.username)}** does not accept direct messages from the bot, so nothing was sent.`,
-						);
-					}
-					throw error;
+				if (!(await replyToDirectMessage(client, author.id, text))) {
+					throw new UserFacingError(
+						`**@${escapeMarkdown(author.username)}** does not accept direct messages from the bot, so nothing was sent.`,
+					);
 				}
 
 				client.logger.info({ userId: author.id, by: interaction.user.id }, "[DM_LOG] Replied to a direct message");

@@ -1,9 +1,11 @@
 import { Giveaway as LiveGiveaway, type GiveawayData } from "discord-giveaways";
 import { type TestifyClient } from "@core/client";
 import { logRing } from "@core/logRing";
+import { type ActivityRecord } from "@database/models/activityLog.schema";
 import { eraseUserData } from "@database/repositories/accountRepository";
 import { forgetInLogs } from "@database/repositories/logRepository";
 import { eraseAccount } from "@lib/account/accountActions.util";
+import { activityRecorder } from "@lib/bot/activityLog.util";
 import { giveaways } from "@lib/giveaways/giveaways.util";
 import { activity } from "@lib/info/activity.util";
 
@@ -29,6 +31,25 @@ jest.mock("@database/repositories/accountRepository", () => ({
 jest.mock("@database/repositories/logRepository", () => ({ forgetInLogs: jest.fn(() => Promise.resolve()) }));
 
 const PERSON = "100000000000000001";
+
+function doneBy(actorId: string): ActivityRecord {
+	return {
+		at: new Date(),
+		kind: "command",
+		developer: false,
+		outcome: "ok",
+		reason: null,
+		actorId,
+		actorTag: "someone",
+		guildId: null,
+		channelId: null,
+		surface: "slash",
+		name: "ping",
+		options: [],
+		summary: null,
+		durationMs: 1,
+	};
+}
 
 function clientWith(fetchChannel: (id: string) => Promise<unknown>): TestifyClient {
 	return {
@@ -78,6 +99,19 @@ describe("eraseAccount", () => {
 		await eraseAccount(client, PERSON);
 
 		expect(activity.drain().members.map((member) => member.userId)).toEqual(["100000000000000002"]);
+	});
+
+	/** The audit trail writes what it has queued every few seconds, which would store them again after the erasure. */
+	it("forgets what they did that the audit trail has not written yet", async () => {
+		activityRecorder.record(doneBy(PERSON), "commands");
+		activityRecorder.record(doneBy("100000000000000002"), "commands");
+
+		await eraseAccount(
+			clientWith(() => Promise.resolve(null)),
+			PERSON,
+		);
+
+		expect(activityRecorder.pending().map((entry) => entry.actorId)).toEqual(["100000000000000002"]);
 	});
 
 	/** The owner console keeps six runs of logs, and a line naming them is about them like any other record. */

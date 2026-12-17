@@ -9,6 +9,7 @@ import { createLogger } from "@core/logger";
 import { handleProcessSignals, isShuttingDown } from "@core/shutdown";
 import { connectDatabase } from "@database/connection";
 import {
+	activityRecorder,
 	BootReport,
 	botVersion,
 	describeDatabase,
@@ -69,6 +70,7 @@ async function main(): Promise<void> {
 	);
 	// Lines logged before the database answered are held in memory and written with the first batch.
 	await logArchive.start(client);
+	activityRecorder.start(client);
 
 	await report.step(
 		"Modules",

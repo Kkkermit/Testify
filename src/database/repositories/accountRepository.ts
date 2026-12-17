@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { ActivityLog } from "@database/models/activityLog.schema";
 import { AfkStatus } from "@database/models/afk.schema";
 import { Appeal, AppealSettingsConfig } from "@database/models/appeal.schema";
 import { AutoResponderEntry } from "@database/models/autoResponder.schema";
@@ -69,6 +70,7 @@ export const ERASURE = {
 	dashboardaudit: { actorId: "anonymise" },
 	dashboardsession: { userId: "delete" },
 	DmLogger: { authorId: "delete" },
+	activitylog: { actorId: "delete" },
 	Economy: { userId: "delete", lastRobbedBy: "anonymise" },
 	giveaways_x: { hostedBy: "anonymise", winnerIds: "anonymise" },
 	goodbyesettings: { updatedBy: "anonymise" },
@@ -143,6 +145,7 @@ export async function eraseUserData(userId: string): Promise<ErasedPost[]> {
 		mongoose.connection.db?.collection(OLD_RUN_LOG).deleteMany({ userId }),
 		DashboardSessions.deleteMany({ userId }).exec(),
 		DmLog.deleteMany({ authorId: userId }).exec(),
+		ActivityLog.deleteMany({ actorId: userId }).exec(),
 		Economy.deleteMany({ userId }).exec(),
 		Idea.deleteMany({ authorId: userId }).exec(),
 		InviteJoin.deleteMany({ memberId: userId }).exec(),
