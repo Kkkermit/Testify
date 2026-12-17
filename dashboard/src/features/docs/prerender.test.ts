@@ -51,11 +51,11 @@ describe("prerenderSite", () => {
 	});
 
 	/** Every copy serves these, so a referral link in the README must reach none of them. */
-	it("carries no affiliate link from the README into any page, Markdown file or llms.txt", async () => {
+	it("carries no referral link or deploy button from the README into any page, Markdown file or llms.txt", async () => {
 		const site = await prerenderSite(REPOSITORY);
 		const everything = JSON.stringify(site);
 
 		expect(everything).not.toMatch(/https:\/\/[^\s"')]+\/r\/\w+/);
-		expect(everything).not.toMatch(/affiliate link/i);
+		expect(everything).not.toContain("1-Click Deploy");
 	});
 });

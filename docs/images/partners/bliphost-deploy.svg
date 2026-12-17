@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="232" height="28" viewBox="0 0 232 28" role="img" aria-label="1-Click Deploy on Blip Host">
+  <title>1-Click Deploy on Blip Host</title>
+  <!-- Shields.io for-the-badge compatible (28px tall, sharp corners) -->
+  <rect x="0" y="0" width="140" height="28" fill="#2a292c"/>
+  <rect x="140" y="0" width="92" height="28" fill="#2fbf71"/>
+  <!-- 16x16 Blippy mascot at exact 1:1 pixel scale -->
+  <g transform="translate(9 6)" shape-rendering="crispEdges">
+    <rect x="7" y="1" width="2" height="2" fill="#ed7d3a"/>
+    <rect x="7" y="3" width="2" height="1" fill="#4d4b50"/>
+    <rect x="2" y="4" width="12" height="10" fill="#141315"/>
+    <rect x="3" y="4" width="10" height="1" fill="#9d49c1"/>
+    <rect x="2" y="5" width="12" height="8" fill="#9d49c1"/>
+    <rect x="3" y="13" width="10" height="1" fill="#6f2e8c"/>
+    <rect x="1" y="7" width="1" height="4" fill="#ed7d3a"/>
+    <rect x="14" y="7" width="1" height="4" fill="#ed7d3a"/>
+    <rect x="4" y="6" width="8" height="6" fill="#1f1e21"/>
+    <rect x="4" y="6" width="8" height="1" fill="#363537"/>
+    <rect x="5" y="8" width="2" height="2" fill="#2fbf71"/>
+    <rect x="5" y="8" width="1" height="1" fill="#8cd867"/>
+    <rect x="9" y="8" width="2" height="2" fill="#2fbf71"/>
+    <rect x="9" y="8" width="1" height="1" fill="#8cd867"/>
+    <rect x="7" y="10" width="2" height="1" fill="#8cd867"/>
+    <rect x="4" y="14" width="3" height="1" fill="#363537"/>
+    <rect x="9" y="14" width="3" height="1" fill="#363537"/>
+  </g>
+  <g font-family="Verdana, Geneva, DejaVu Sans, sans-serif" text-rendering="geometricPrecision" font-size="10" text-anchor="middle">
+    <text x="82" y="18" fill="#f3f1ed" font-weight="500" letter-spacing="0.9">1-CLICK DEPLOY</text>
+    <text x="186" y="18" fill="#141315" font-weight="700" letter-spacing="0.9">BLIP HOST</text>
+  </g>
+</svg>

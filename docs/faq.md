@@ -77,6 +77,9 @@ Anywhere a program can keep running: a VPS, a Raspberry Pi, Railway, Fly.io, Ren
 hosts such as Vercel, Netlify and Cloudflare Workers can't run it, because the bot keeps a connection to Discord open the
 whole time. [Hosting](hosting.md) has the details.
 
+If you'd rather not run it yourself, [Blip Host](hosting.md#blip-host) is a paid service that sets Testify up for
+you.
+
 ### How do I update to a newer version?
 
 See [Updating to a new version](setup.md#updating-to-a-new-version).
