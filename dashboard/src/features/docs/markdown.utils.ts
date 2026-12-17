@@ -154,6 +154,8 @@ interface EnvVariable {
 	group: string | null;
 }
 
+export const REQUIRED_VARIABLES = ["DISCORD_TOKEN", "DISCORD_CLIENT_ID", "DISCORD_OWNER_IDS", "MONGODB_URI"] as const;
+
 export function variablesIn(template: string): EnvVariable[] {
 	const variables: EnvVariable[] = [];
 	let comment: string[] = [];

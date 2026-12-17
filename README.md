@@ -20,7 +20,9 @@ dashboard.</h3>
 
 <p align="center">
   <a href="https://discord.com/oauth2/authorize?client_id=1211784897627168778&permissions=1374821936374&scope=bot+applications.commands"><img alt="Invite Testify to your server" src="https://img.shields.io/badge/Invite_Testify-to_your_server-5865F2?style=for-the-badge&logo=discord&logoColor=white"></a>
+  <a href="https://bliphost.com/r/ya5n8emp"><img alt="1-Click Deploy on Blip Host" src="docs/images/partners/bliphost-deploy.svg"></a>
   <a href="https://buymeacoffee.com/kkermit"><img alt="Buy me a coffee" src="https://img.shields.io/badge/Buy_me_a_coffee-support_the_project-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=black"></a>
+  <br><sub>The Blip Host button is an affiliate link: the author earns a share of your first payment if you buy through it.</sub>
 </p>
 
 <p align="center"><sub>⭐ If Testify saves you time, a star on GitHub is the easiest way to help other people find it.</sub></p>
@@ -28,6 +30,7 @@ dashboard.</h3>
 <p align="center">
   <a href="#add-testify-to-your-server">Add it to your server</a> ·
   <a href="#quick-start">Run your own copy</a> ·
+  <a href="#one-click-hosting">Have it hosted for you</a> ·
   <a href="docs/features.md">Features</a> ·
   <a href="docs/README.md">Docs</a> ·
   <a href="docs/new-here.md">New here?</a>
@@ -39,15 +42,24 @@ dashboard.</h3>
 
 ## What is Testify?
 
-Testify is one Discord bot that does the jobs most servers add several bots for: moderation, an economy and casino,
-levelling, music, tickets, giveaways, games and community tools. Server admins set it up with commands in Discord, or
-on a web dashboard.
+Testify is a free, open-source Discord bot that does the jobs most servers add several bots for: moderation, an economy
+and casino, levelling, music, tickets, giveaways, games and community tools. Server admins set it up with commands in
+Discord, or on a web dashboard.
 
 Every command works two ways: as a slash command, such as `/ban`, and as a message with a prefix, such as `t?ban`.
 Both run the same code.
 
-You can add the copy of Testify that is already running, or run your own. The code is free to use, change and share
-under the [MIT licence](LICENSE).
+You can add the copy of Testify that is already running, or host your own. Every feature is free, with no premium tier,
+and the code is yours to use, change and share under the [MIT licence](LICENSE). Comparing it with MEE6, Dyno or
+Carl-bot? [The FAQ sets out the differences](docs/faq.md#how-is-testify-different-from-mee6-dyno-or-carl-bot).
+
+At a glance:
+
+- Over 90 commands, with more than 150 subcommands
+- Written in TypeScript, on [discord.js](https://discord.js.org) v14 and Node.js 24
+- Data kept in MongoDB, where a free MongoDB Atlas database is enough
+- A web dashboard built with React, in eight languages
+- Runs with npm on Windows, macOS and Linux, or from a Docker image for amd64 and arm64
 
 ## Features
 
@@ -100,6 +112,20 @@ Never share your `.env` files: they hold your bot's token and your database pass
 **Doing this for the first time?** [Setting up Testify](docs/setup.md) explains every step, from creating the bot in
 Discord to running it for your servers. To run it in Docker instead, see
 [Running it in Docker](docs/setup.md#running-it-in-docker).
+
+## One-click hosting
+
+No server of your own? Blip Host is a paid hosting service, separate from Testify, that can run a copy for you. You
+bring your bot's token, and it sets up the database and the dashboard's address.
+
+<p>
+  <a href="https://bliphost.com/r/ya5n8emp"><img alt="1-Click Deploy on Blip Host" src="docs/images/partners/bliphost-deploy.svg"></a>
+  <br><sub><b>Affiliate link:</b> the author earns a share of your first payment if you buy through it.</sub>
+</p>
+
+Everything your bot sends to and receives from Discord passes through Blip Host's proxy, which can read it, and music
+is off there by default. [Blip Host](docs/hosting.md#blip-host) in the hosting guide covers who they are and what to
+check first.
 
 ## Documentation
 

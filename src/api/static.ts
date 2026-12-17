@@ -4,7 +4,16 @@ import { basename, dirname, extname, join, posix, relative, resolve, sep } from 
 import { type Context, type Hono } from "hono";
 import { type ApiBindings } from "@api/context";
 import { signedInOwner } from "@api/middleware/session";
-import { type LinkPreview, withPreview } from "@lib/site";
+import { instanceConfig } from "@config/instance";
+import {
+	type LinkPreview,
+	type PrerenderedPage,
+	withCanonical,
+	withContent,
+	withPreview,
+	withStructuredData,
+	withTitle,
+} from "@lib/site";
 
 const TYPES: Record<string, string> = {
 	".html": "text/html; charset=utf-8",
@@ -12,6 +21,8 @@ const TYPES: Record<string, string> = {
 	".css": "text/css; charset=utf-8",
 	".json": "application/json; charset=utf-8",
 	".txt": "text/plain; charset=utf-8",
+	".md": "text/markdown; charset=utf-8",
+	".xml": "application/xml; charset=utf-8",
 	".svg": "image/svg+xml",
 	".png": "image/png",
 	".jpg": "image/jpeg",
@@ -72,13 +83,42 @@ async function previewed(
 	index: string,
 	path: string,
 	preview: ((path: string) => Promise<LinkPreview>) | undefined,
+	page: PrerenderedPage | undefined,
 ): Promise<string> {
 	if (preview === undefined) return index;
 	try {
-		return withPreview(index, await preview(path));
+		const card = await preview(path);
+		if (page === undefined) return withPreview(index, card);
+		const titled = withTitle(
+			withPreview(index, { ...card, description: page.description ?? card.description }),
+			page.title.replaceAll("{bot}", card.name),
+		);
+		return path === "/" ? withStructuredData(titled, card, instanceConfig().repository) : titled;
 	} catch {
 		return index;
 	}
+}
+
+/** The public pages the build wrote as HTML, by path; a build without them serves the app alone, as before. */
+function readPrerendered(root: string): Map<string, PrerenderedPage> {
+	try {
+		const pages = JSON.parse(readFileSync(join(root, "prerender", "pages.json"), "utf8")) as Record<string, unknown>;
+		return new Map(
+			Object.entries(pages).filter((entry): entry is [string, PrerenderedPage] => {
+				const page = entry[1] as Partial<PrerenderedPage> | null;
+				return typeof page?.title === "string" && typeof page.html === "string";
+			}),
+		);
+	} catch {
+		return new Map();
+	}
+}
+
+/** Every pre-rendered page at its public address, so a search engine finds each one without following links. */
+export function sitemapOf(publicUrl: string, paths: Iterable<string>): string {
+	const base = publicUrl.replace(/\/+$/, "");
+	const entries = [...paths].map((path) => `\t<url><loc>${base}${path === "/" ? "/" : path}</loc></url>`);
+	return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${entries.join("\n")}\n</urlset>\n`;
 }
 
 /** The same for every missing file and every refused one, and never stored, so no cache hands a refusal to the owner. */
@@ -92,16 +132,36 @@ export function serveDashboard(
 	app: Hono<ApiBindings>,
 	root = dashboardRoot(),
 	preview?: (path: string) => Promise<LinkPreview>,
+	publicUrl: string | null = null,
 ): void {
 	if (!dashboardBuilt(root)) return;
 
 	const index = readFileSync(join(root, "index.html"), "utf8");
 	const files = builtFiles(root);
+	const pages = readPrerendered(root);
 
 	app.get("*", async (context) => {
 		if (context.req.path.startsWith("/api/")) return context.notFound();
 
+		// Absolute addresses only: a sitemap of `localhost` would tell a search engine where nobody can reach.
+		if (context.req.path === "/sitemap.xml") {
+			if (publicUrl === null || pages.size === 0) return missing(context);
+			context.header("Content-Type", TYPES[".xml"] ?? "application/xml");
+			context.header("Cache-Control", "public, max-age=86400");
+			return context.body(sitemapOf(publicUrl, pages.keys()));
+		}
+
 		const asset = resolveAsset(root, context.req.path, files);
+
+		// The build's own record of the pages, which the pages themselves already serve.
+		if (asset !== null && relative(root, asset).split(sep)[0] === "prerender") return missing(context);
+
+		if (asset !== null && context.req.path === "/robots.txt" && publicUrl !== null && pages.size > 0) {
+			context.header("Content-Type", TYPES[".txt"] ?? "text/plain");
+			context.header("Cache-Control", "public, max-age=86400");
+			const rules = await readFile(asset, "utf8");
+			return context.body(`${rules.trimEnd()}\n\nSitemap: ${publicUrl.replace(/\/+$/, "")}/sitemap.xml\n`);
+		}
 
 		// A source map rebuilds the code it describes, so one left in a build is never handed out, however it is spelt.
 		if (asset !== null && extname(asset) === ".map") return missing(context);
@@ -132,6 +192,11 @@ export function serveDashboard(
 		if (extname(context.req.path) !== "" && !context.req.path.startsWith("/source-code/")) return missing(context);
 
 		context.header("Cache-Control", "no-cache");
-		return context.html(await previewed(index, context.req.path, preview));
+		const path = context.req.path.length > 1 ? context.req.path.replace(/\/+$/, "") : context.req.path;
+		const page = pages.get(path);
+		const html = await previewed(index, path, preview, page);
+		if (page === undefined) return context.html(html);
+		const canonical = publicUrl === null ? html : withCanonical(html, `${publicUrl.replace(/\/+$/, "")}${path}`);
+		return context.html(withContent(canonical, page.html));
 	});
 }

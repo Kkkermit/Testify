@@ -13,6 +13,7 @@ export const siteInfo: SiteInfo = {
 	featuresOff: [],
 	defaultPrefix: "t?",
 	operator: null,
+	hostingPartner: null,
 };
 
 export const standing: RepositoryStanding = {

@@ -2984,10 +2984,18 @@
 		"offTitle": "Het dashboard staat uit",
 		"offBody": "Deze kopie van {{bot}} levert de documentatie en broncode, maar niemand kan erop inloggen. De eigenaar kan het dashboard aanzetten.",
 		"backHome": "Terug naar de startpagina",
-		"turnItOn": "Hoe je het aanzet"
+		"turnItOn": "Hoe je het aanzet",
+		"partner": {
+			"title": "Liever niet zelf draaien?",
+			"body": "{{name}} is een betaalde dienst die een kopie voor je kan draaien, zodat je geen eigen server nodig hebt.",
+			"link": "Laat {{name}} het voor je draaien",
+			"badge": "In samenwerking met {{name}}",
+			"note": "Affiliatelink naar een betaalde dienst. Wie deze site beheert, krijgt een deel als je via deze link koopt.",
+			"noteShort": "Affiliatelink naar een betaalde dienst"
+		}
 	},
 	"landing": {
-		"pageTitle": "Start",
+		"pageTitle": "Gratis opensource-Discordbot",
 		"eyebrow": "Opensource Discord-bot",
 		"title": "Beheer je server vanuit het berichtvak.",
 		"lede": "{{bot}} brengt moderatie, levels, muziek, tickets en een casino naar Discord. Typ een commando, of stel hier in je browser hetzelfde in.",

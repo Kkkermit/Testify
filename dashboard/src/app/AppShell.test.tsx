@@ -5,6 +5,7 @@ import { AppShell } from "@/app/AppShell";
 import { RequireAuth } from "@/app/RequireAuth";
 import { hardRedirect } from "@/lib/redirect";
 import { aGuild, me } from "@/test/fixtures/session";
+import { siteInfo } from "@/test/fixtures/site";
 import { renderWithProviders } from "@/test/renderWithProviders";
 import { server } from "@/test/setup";
 
@@ -23,6 +24,18 @@ describe("the app shell", () => {
 		renderWithProviders(<AppShell />, { path: "/guilds" });
 
 		expect(screen.getByRole("link", { name: "English" })).toHaveAttribute("href", "/appearance#language");
+	});
+
+	/** The sidebar is on every screen of every copy, so a host's badge is there only where the config names one. */
+	it("shows the hosting partner this copy names at the foot of the sidebar, labelled an affiliate link", async () => {
+		const hostingPartner = { name: "Blip Host", url: "https://bliphost.com/r/abc" };
+		server.use(http.get("/api/site", () => HttpResponse.json({ ...siteInfo, hostingPartner })));
+		renderWithProviders(<AppShell />, { path: "/guilds" });
+
+		const [badge] = await screen.findAllByRole("link", { name: "Partnered with Blip Host" });
+		expect(badge).toHaveAttribute("href", hostingPartner.url);
+		expect(badge).toHaveAttribute("rel", "sponsored noreferrer");
+		expect(screen.getAllByText("Affiliate link to a paid service").length).toBeGreaterThan(0);
 	});
 
 	/** The reader's own picture is where their account is found, in the sidebar and in the phone's header. */

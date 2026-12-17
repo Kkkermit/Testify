@@ -3064,10 +3064,18 @@
 		"offTitle": "Le tableau de bord est désactivé",
 		"offBody": "Cette copie de {{bot}} sert sa documentation et son code source, mais personne ne peut s’y connecter. Son propriétaire peut activer le tableau de bord.",
 		"backHome": "Retour à l’accueil",
-		"turnItOn": "Comment l’activer"
+		"turnItOn": "Comment l’activer",
+		"partner": {
+			"title": "Vous préférez ne pas l’héberger vous-même ?",
+			"body": "{{name}} est un service payant qui peut héberger une copie pour vous, sans que vous ayez besoin de votre propre serveur.",
+			"link": "Laisser {{name}} l’héberger pour vous",
+			"badge": "En partenariat avec {{name}}",
+			"note": "Lien affilié vers un service payant. La personne qui gère ce site touche une part si vous achetez en passant par ce lien.",
+			"noteShort": "Lien affilié vers un service payant"
+		}
 	},
 	"landing": {
-		"pageTitle": "Accueil",
+		"pageTitle": "Bot Discord gratuit et open source",
 		"eyebrow": "Bot Discord open source",
 		"title": "Gérez votre serveur depuis la zone de message.",
 		"lede": "{{bot}} apporte la modération, les niveaux, la musique, les tickets et un casino sur Discord. Tapez une commande, ou réglez la même chose ici dans votre navigateur.",

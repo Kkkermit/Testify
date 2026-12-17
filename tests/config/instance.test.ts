@@ -78,6 +78,18 @@ describe("the instance config file", () => {
 		expect(problems).toHaveLength(5);
 	});
 
+	/** The link is on a public page, so an address that is not https, or half a partner, has to stop the start. */
+	it("takes a hosting partner only with a name and an https link, and shows none unless told to", () => {
+		const hostingPartner = { name: "Example Host", url: "https://host.example/r/abc" };
+
+		expect(INSTANCE_DEFAULTS.hostingPartner).toBeNull();
+		expect(readInstance(json({ hostingPartner })).hostingPartner).toEqual(hostingPartner);
+		expect(problemsIn(json({ hostingPartner: { ...hostingPartner, url: "http://host.example" } }))).toEqual([
+			"hostingPartner.url should be an https:// link",
+		]);
+		expect(problemsIn(json({ hostingPartner: { url: hostingPartner.url } }))).toHaveLength(1);
+	});
+
 	it("says a file that is not JSON is not JSON, rather than failing somewhere later", () => {
 		expect(problemsIn(fileWith("{ repository: oops }"))).toEqual([expect.stringMatching(/is not valid JSON/)]);
 	});

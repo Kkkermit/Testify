@@ -13,7 +13,9 @@ import { Avatar, Tooltip } from "@/components/primitives";
 import { navigationFor, type NavAudience } from "@/config/navigation";
 import { useSignOut } from "@/features/auth/useSignOut";
 import { shortcutLabel } from "@/features/search/quickSearch.utils";
+import { PartnerLink } from "@/features/site/components/PartnerLink";
 import { useFeaturesOff } from "@/features/site/useFeaturesOff";
+import { useSite } from "@/features/site/useSite";
 import { isLocale, type Locale, LOCALE_NAMES } from "@/i18n";
 import { type BotLook, BUILT_IN_BOT_NAME } from "@/lib/brand";
 import { cn } from "@/lib/cn";
@@ -196,6 +198,7 @@ export function Sidebar({
 						<span className={label()}>{t("nav.signOutFailed")}</span>
 					</Warning>
 				)}
+				<SidebarPartner expanded={expanded} />
 			</div>
 		</nav>
 	);
@@ -242,6 +245,20 @@ function SearchRow({
 }
 
 /** Capped to the viewport in the rail — a flex child otherwise stretches to a container that grows with the page. */
+/** Only where this copy's config names a host, and only where the rail is wide enough for the badge. */
+function SidebarPartner({ expanded }: { expanded: boolean }): React.JSX.Element | null {
+	const { t } = useTranslation();
+	const partner = useSite().data?.hostingPartner ?? null;
+	if (partner === null) return null;
+
+	return (
+		<div className={cn("flex-col gap-1 px-2 pt-3", expanded ? "flex" : "hidden lg:flex")}>
+			<PartnerLink partner={partner} />
+			<p className="text-muted-foreground text-xs">{t("site.partner.noteShort")}</p>
+		</div>
+	);
+}
+
 function cnSidebar(expanded: boolean): string {
 	const base = "border-border flex shrink-0 flex-col p-3";
 	return expanded

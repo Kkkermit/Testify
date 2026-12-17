@@ -1,5 +1,5 @@
 import commandList from "@repo/docs/commands.md?raw";
-import { DEFAULT_PREFIX, inviteUrl } from "@testify/shared";
+import { DEFAULT_PREFIX, type HostingPartner, inviteUrl } from "@testify/shared";
 import { ArrowRight } from "lucide-react";
 import { useMemo } from "react";
 import { Trans, useTranslation } from "react-i18next";
@@ -11,8 +11,10 @@ import { useBot } from "@/features/auth/useBot";
 import { useMe } from "@/features/auth/useMe";
 import { withoutSwitchedOff } from "@/features/docs/commandList.utils";
 import { Composer } from "@/features/site/components/Composer";
+import { PartnerLink } from "@/features/site/components/PartnerLink";
 import { paletteFrom } from "@/features/site/composer.utils";
 import { FEATURES, SELF_HOST_STEPS } from "@/features/site/landing.content";
+import { partnerArt } from "@/features/site/partnerArt";
 import { useFeaturesOff } from "@/features/site/useFeaturesOff";
 import { useSite } from "@/features/site/useSite";
 import { usePageTitle } from "@/hooks/usePageTitle";
@@ -37,6 +39,7 @@ export function LandingPage(): React.JSX.Element {
 	usePageTitle(t("landing.pageTitle"));
 	const site = useSite();
 	const bot = useBot();
+	const partner = site.data?.hostingPartner ?? null;
 	const featuresOff = useFeaturesOff();
 	const palette = useMemo(() => paletteFrom(withoutSwitchedOff(commandList, featuresOff)), [featuresOff]);
 	const features = FEATURES.filter((card) => card.feature === undefined || !featuresOff.has(card.feature));
@@ -144,7 +147,33 @@ export function LandingPage(): React.JSX.Element {
 					</Link>
 				</Card>
 			</section>
+
+			{partner !== null && <PartnerBand partner={partner} />}
 		</div>
+	);
+}
+
+/** Only on a copy whose config names a host; the website ships in every copy, so it is never written in. */
+function PartnerBand({ partner }: { partner: HostingPartner }): React.JSX.Element {
+	const { t } = useTranslation();
+	const art = partnerArt(partner.url);
+
+	return (
+		<section aria-labelledby="partner-title" className="pb-10">
+			<Card className={cn("grid items-center gap-6", art !== null && "md:grid-cols-2")}>
+				{art !== null && (
+					<img src={art.scene} alt="" width={480} height={220} className="rounded-field h-auto max-w-full" />
+				)}
+				<div className="flex flex-col gap-3">
+					<h2 id="partner-title" className={SECTION_TITLE}>
+						{t("site.partner.title")}
+					</h2>
+					<p className="text-muted-foreground text-sm">{t("site.partner.body", { name: partner.name })}</p>
+					<PartnerLink partner={partner} />
+					<p className="text-muted-foreground text-xs">{t("site.partner.note")}</p>
+				</div>
+			</Card>
+		</section>
 	);
 }
 

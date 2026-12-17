@@ -217,7 +217,7 @@ export function startApi(client: TestifyClient, env: Env, options: ListenOptions
 	const app = createApi(client, env);
 
 	// After the API and nowhere else: it is a catch-all, so anything registered behind it never runs.
-	serveDashboard(app, dashboardRoot(), (path) => readLinkPreview(client, env, path));
+	serveDashboard(app, dashboardRoot(), (path) => readLinkPreview(client, env, path), env.DASHBOARD_BASE_URL ?? null);
 
 	const { promise: ready, resolve: listening, reject: failed } = Promise.withResolvers<number>();
 

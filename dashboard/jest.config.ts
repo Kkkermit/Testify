@@ -42,6 +42,8 @@ const config: Config = {
 	moduleNameMapper: {
 		// Vite hands these over as text; `rawText.cjs` does the same for the files they name.
 		"^@repo/(.*)\\?raw$": "<rootDir>/../$1",
+		// Vite hands an imported image over as its address, so a test gets one that names no real file.
+		"\\.svg$": "<rootDir>/src/test/fileMock.ts",
 		// discord-html-transcripts hoists React 18 to the root, so both are pinned to the workspace's React 19.
 		"^react$": "<rootDir>/node_modules/react",
 		"^react/(.*)$": "<rootDir>/node_modules/react/$1",
