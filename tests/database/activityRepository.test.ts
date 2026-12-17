@@ -1,5 +1,6 @@
+import { mongo } from "mongoose";
 import { describeWithMongo } from "../helpers/mongo";
-import { type ActivityRecord } from "@database/models/activityLog.schema";
+import { ActivityLog, type ActivityRecord } from "@database/models/activityLog.schema";
 import { DmLog } from "@database/models/moderation.schema";
 import { activityPage, activitySummary, appendActivity } from "@database/repositories/activityRepository";
 import {
@@ -154,5 +155,34 @@ describeWithMongo("the direct messages kept for the console", () => {
 		expect(first.messages.map((message) => message.content)).toEqual(["3", "2"]);
 		expect(second.messages.map((message) => message.content)).toEqual(["1"]);
 		expect(second.nextBefore).toBeNull();
+	});
+});
+
+/** The driver gives each entry its `_id` as it sends it, so a batch retried after it landed in part finds those there. */
+describe("writing a batch again after it landed in part", () => {
+	function refusedWith(codes: [number, ...number[]]): jest.SpyInstance {
+		const error = new mongo.MongoBulkWriteError(
+			{ message: "refused", code: codes[0], writeErrors: codes.map((code, index) => ({ code, index }) as never) },
+			{} as never,
+		);
+		return jest.spyOn(ActivityLog.collection, "insertMany").mockRejectedValue(error);
+	}
+
+	it("counts entries already there as written, so the recorder does not retry them for ever", async () => {
+		const sent = refusedWith([11_000, 11_000]);
+		try {
+			await expect(appendActivity([done("one"), done("two")])).resolves.toBeUndefined();
+		} finally {
+			sent.mockRestore();
+		}
+	});
+
+	it("still fails a batch the database refused for any other reason", async () => {
+		const sent = refusedWith([11_000, 121]);
+		try {
+			await expect(appendActivity([done("one"), done("two")])).rejects.toThrow("refused");
+		} finally {
+			sent.mockRestore();
+		}
 	});
 });

@@ -1,4 +1,5 @@
-import { type QueryFilter, Types } from "mongoose";
+import { mongo, type QueryFilter, Types } from "mongoose";
+import { isDuplicateKey } from "@database/duplicateKey.util";
 import { ActivityLog, type ActivityRecord } from "@database/models/activityLog.schema";
 import { DmLog } from "@database/models/moderation.schema";
 import { ACTIVITY_KINDS, type ActivityKind, type ActivityQuery, type ActivitySummary } from "@testify/shared";
@@ -9,10 +10,21 @@ function literally(text: string): RegExp {
 	return new RegExp(text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
 }
 
+/** The driver gives each entry its `_id` as it sends it, so a batch sent again after it landed in part finds those. */
+function alreadyWritten(error: unknown): boolean {
+	if (!(error instanceof mongo.MongoBulkWriteError)) return false;
+	const writeErrors = [error.writeErrors].flat();
+	return writeErrors.length > 0 && writeErrors.every(isDuplicateKey);
+}
+
 /** Many at once and unordered, so one entry the database refuses does not cost the rest. */
 export async function appendActivity(entries: readonly ActivityRecord[]): Promise<void> {
 	if (entries.length === 0) return;
-	await ActivityLog.insertMany(entries, { ordered: false, lean: true });
+	try {
+		await ActivityLog.insertMany(entries, { ordered: false, lean: true });
+	} catch (error) {
+		if (!alreadyWritten(error)) throw error;
+	}
 }
 
 function filterOf(query: Omit<ActivityQuery, "before">): QueryFilter<ActivityRecord> {

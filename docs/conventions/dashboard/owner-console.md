@@ -265,6 +265,8 @@ but only the bot's owners read it, on the Audit trail tab. It is not the per-ser
   `ACTIVITY_RECORDER.maxWaiting`, those a switch governs first, so a flood of clicks cannot push out an attempt at
   an owner-only command; the warning is said once per outage and the recovery once. A refused command is queued
   before the refusal is sent, since an expired interaction or a channel the bot cannot write in refuses the answer.
+  The driver gives each entry its `_id` as it sends it, so `appendActivity` counts a duplicate key as written: a
+  batch that landed in part would otherwise be refused on every retry and never leave the queue.
 - **Four switches, and three things no switch turns off.** Commands, buttons and forms, dashboard changes and direct
   messages are switched on the Control tab and kept in the global `botsettings` row, read through
   `getActivitySettings`, which fills a missing switch from `ACTIVITY_DEFAULTS` in that one place. An owner-only
