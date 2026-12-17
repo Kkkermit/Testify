@@ -1,3 +1,4 @@
+import { mongo } from "mongoose";
 import { DAY_MS } from "@config/constants";
 import {
 	ChannelDays,
@@ -30,61 +31,83 @@ export interface ActivityBatch {
 	members: { guildId: string; day: string; userId: string; messages: number }[];
 }
 
+/** What a flush could not write, which alone is tried again: every row is an `$inc`, so a row sent twice counts twice. */
+export class UnsavedActivity extends Error {
+	constructor(
+		readonly unsaved: ActivityBatch,
+		options: { cause: unknown },
+	) {
+		super("Some activity counts could not be saved.", options);
+	}
+}
+
+/** The rows of one collection's write that did not land: those the database named, or all of them. */
+function unsavedRows<Row>(rows: Row[], result: PromiseSettledResult<unknown>): Row[] {
+	if (result.status === "fulfilled") return [];
+	if (result.reason instanceof mongo.MongoBulkWriteError) {
+		const refused = new Set([result.reason.writeErrors].flat().map((writeError) => writeError.index));
+		if (refused.size > 0) return rows.filter((_, index) => refused.has(index));
+	}
+	return rows;
+}
+
+async function upsertEach<Row>(
+	rows: Row[],
+	write: (operations: { updateOne: { filter: object; update: object; upsert: true } }[]) => Promise<unknown>,
+	operation: (row: Row) => { filter: object; update: object },
+): Promise<void> {
+	if (rows.length === 0) return;
+	await write(rows.map((row) => ({ updateOne: { ...operation(row), upsert: true } })));
+}
+
 /** One bulk write per collection, each row an upserted `$inc`, so a flush costs three round trips however busy. */
 export async function saveActivity(batch: ActivityBatch, now: Date = new Date()): Promise<void> {
 	const expiresAt = expiry(now);
-	const writes: Promise<unknown>[] = [];
+	const results = await Promise.allSettled([
+		upsertEach(
+			batch.servers,
+			(operations) => ServerDays.bulkWrite(operations, { ordered: false }),
+			(row) => ({
+				filter: { guildId: row.guildId, day: row.day },
+				update: {
+					$inc: {
+						messages: row.messages,
+						...Object.fromEntries(Object.entries(row.hours).map(([hour, count]) => [`hours.${hour}`, count])),
+					},
+					$setOnInsert: { expiresAt },
+				},
+			}),
+		),
+		upsertEach(
+			batch.channels,
+			(operations) => ChannelDays.bulkWrite(operations, { ordered: false }),
+			(row) => ({
+				filter: { guildId: row.guildId, day: row.day, channelId: row.channelId },
+				update: { $inc: { messages: row.messages }, $setOnInsert: { expiresAt } },
+			}),
+		),
+		upsertEach(
+			batch.members,
+			(operations) => MemberDays.bulkWrite(operations, { ordered: false }),
+			(row) => ({
+				filter: { guildId: row.guildId, day: row.day, userId: row.userId },
+				update: { $inc: { messages: row.messages }, $setOnInsert: { expiresAt } },
+			}),
+		),
+	]);
 
-	if (batch.servers.length > 0) {
-		writes.push(
-			ServerDays.bulkWrite(
-				batch.servers.map((row) => ({
-					updateOne: {
-						filter: { guildId: row.guildId, day: row.day },
-						update: {
-							$inc: {
-								messages: row.messages,
-								...Object.fromEntries(Object.entries(row.hours).map(([hour, count]) => [`hours.${hour}`, count])),
-							},
-							$setOnInsert: { expiresAt },
-						},
-						upsert: true,
-					},
-				})),
-				{ ordered: false },
-			),
-		);
-	}
-	if (batch.channels.length > 0) {
-		writes.push(
-			ChannelDays.bulkWrite(
-				batch.channels.map((row) => ({
-					updateOne: {
-						filter: { guildId: row.guildId, day: row.day, channelId: row.channelId },
-						update: { $inc: { messages: row.messages }, $setOnInsert: { expiresAt } },
-						upsert: true,
-					},
-				})),
-				{ ordered: false },
-			),
-		);
-	}
-	if (batch.members.length > 0) {
-		writes.push(
-			MemberDays.bulkWrite(
-				batch.members.map((row) => ({
-					updateOne: {
-						filter: { guildId: row.guildId, day: row.day, userId: row.userId },
-						update: { $inc: { messages: row.messages }, $setOnInsert: { expiresAt } },
-						upsert: true,
-					},
-				})),
-				{ ordered: false },
-			),
-		);
-	}
+	const [servers, channels, members] = results;
+	const failed = results.find((result) => result.status === "rejected");
+	if (failed === undefined) return;
 
-	await Promise.all(writes);
+	throw new UnsavedActivity(
+		{
+			servers: unsavedRows(batch.servers, servers),
+			channels: unsavedRows(batch.channels, channels),
+			members: unsavedRows(batch.members, members),
+		},
+		{ cause: failed.reason },
+	);
 }
 
 export async function recordMove(
