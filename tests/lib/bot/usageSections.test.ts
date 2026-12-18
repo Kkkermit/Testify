@@ -250,6 +250,37 @@ describe("botActivityReport", () => {
 	});
 });
 
+describe("botActivityReport's hosting partner links", () => {
+	/** What the owner console shows to say which of the bot's replies and pages people follow the link from. */
+	it("totals the clicks and splits them by where they were followed from", async () => {
+		collector((spec) => {
+			if (spec.kind === "series") {
+				return spec.name === "partner_click" ? points([["2026-11-14T00:00:00", null, 5]]) : points([]);
+			}
+			if (spec.name === "partner_click" && spec.prop === "from") {
+				return {
+					values: [
+						{ value: "home", count: 3 },
+						{ value: "info", count: 2 },
+					],
+				};
+			}
+			if (spec.kind === "events") return { rows: [] };
+			return { values: [] };
+		});
+
+		const report = await botActivityReport(clientFor(), 30, NOW);
+
+		expect(report.partner).toEqual({
+			total: 5,
+			places: [
+				{ key: "home", count: 3 },
+				{ key: "info", count: 2 },
+			],
+		});
+	});
+});
+
 describe("reliabilityReport", () => {
 	it("splits each day's failures from its late answers and rounds the gateway's ping", async () => {
 		collector((spec) => {

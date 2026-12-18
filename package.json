@@ -1,6 +1,6 @@
 {
 	"name": "testify",
-	"version": "2.7.0",
+	"version": "2.7.1",
 	"private": true,
 	"description": "Self-hosted, all-in-one Discord bot in TypeScript: every command works as slash and prefix, with a web dashboard",
 	"main": "dist/index.js",
@@ -58,6 +58,7 @@
 		"docs:commands": "tsx scripts/generateCommandDocs.ts",
 		"i18n:commands": "tsx scripts/commandStrings.ts",
 		"docs:images": "tsx scripts/renderDocImages.ts",
+		"fonts:fallback": "tsx scripts/fallbackFonts.ts",
 		"format": "prettier --write .",
 		"format:check": "prettier --check .",
 		"lint": "tsx scripts/lintRunner.ts",

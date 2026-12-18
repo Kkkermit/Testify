@@ -23,6 +23,7 @@ import { guilds } from "@api/routes/guilds";
 import { health } from "@api/routes/health";
 import { notices } from "@api/routes/notices";
 import { owner } from "@api/routes/owner";
+import { partner } from "@api/routes/partner";
 import { screens } from "@api/routes/screens";
 import { siteRoutes } from "@api/routes/site";
 import { status } from "@api/routes/status";
@@ -34,7 +35,7 @@ import { type TestifyClient } from "@core/client";
 import { toError } from "@core/errors";
 import { botVersion, siteUrl } from "@lib/bot";
 import { GitHubReader, readLinkPreview } from "@lib/site";
-import { APPEAL_LIMITS } from "@testify/shared";
+import { APPEAL_LIMITS, PARTNER_PATH } from "@testify/shared";
 
 /** Config patches, not uploads. Anything larger than this is a mistake or an attempt. */
 const MAX_BODY_BYTES = 128 * 1024;
@@ -156,6 +157,7 @@ export function createApi(client: TestifyClient, env: Env): Hono<ApiBindings> {
 	app.route("/api/site", siteRoutes(github));
 	app.route("/api/support", supportArticles);
 	app.route("/api/status", status);
+	app.route(PARTNER_PATH, partner);
 
 	// Without the dashboard these do not exist at all, rather than answering every request with a refusal.
 	if (env.DASHBOARD_ENABLED) {

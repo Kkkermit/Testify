@@ -18,7 +18,7 @@ import { customId } from "@core/button";
 import { type TestifyClient } from "@core/client";
 import { type Command, subcommandsOf } from "@core/command";
 import { dashboardUrl } from "@lib/bot/dashboard.util";
-import { projectLinkButtons } from "@lib/bot/projectLinks.util";
+import { partnerButton, partnerLink, partnerNote, projectLinkButtons } from "@lib/bot/projectLinks.util";
 import { button, option, row, select, selectRow } from "@lib/discord/components.util";
 import { embed } from "@lib/discord/embeds.util";
 import { formatDuration, truncate } from "@lib/format/format.util";
@@ -73,6 +73,7 @@ export function helpHome(client: TestifyClient, surface: Surface, prefix: string
 			`Everything here works as a slash command **and** with the \`${prefix}\` prefix.`,
 			"",
 			"Pick a category from the menu below to browse.",
+			...partnerLines(client),
 		].join("\n"),
 		thumbnail: client.user?.displayAvatarURL(),
 		fields: [
@@ -93,6 +94,12 @@ export function helpHome(client: TestifyClient, surface: Surface, prefix: string
 		],
 		footer: `Showing ${surface === "slash" ? "slash" : "prefix"} commands`,
 	});
+}
+
+/** The note beside the link row's Run your own copy button, when this copy names a host. */
+function partnerLines(client: TestifyClient): string[] {
+	const partner = partnerLink(client.env, "help");
+	return partner === null ? [] : ["", partnerNote(partner)];
 }
 
 /** Only when the dashboard is actually running: a link to nothing is worse than no link. */
@@ -243,8 +250,9 @@ export function categoryControls(
 	);
 }
 
-export function helpLinks(): Row {
-	return row(...projectLinkButtons());
+export function helpLinks(client: TestifyClient): Row {
+	const partner = partnerLink(client.env, "help");
+	return row(...projectLinkButtons(), ...(partner === null ? [] : [partnerButton(partner)]));
 }
 
 export function resolveCategory(value: string): Category | null {

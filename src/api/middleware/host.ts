@@ -3,12 +3,10 @@ import { createMiddleware } from "hono/factory";
 import { type ApiBindings } from "@api/context";
 import { ApiProblem } from "@api/errors";
 import { type Env } from "@config/env";
+import { noteOtherAddress } from "@lib/bot";
 
 /** Names public DNS never answers, so no other site can point one of them at this machine. */
 const PRIVATE_SUFFIXES = [".localhost", ".local", ".internal", ".home.arpa"];
-
-/** Only the first few refused names are logged by name, so a scanner sending made-up ones cannot fill the log. */
-const NAMED_REFUSALS = 20;
 
 /**
  * A site that points its own domain at this machine reaches it under that domain, so the only public name answered is
@@ -26,31 +24,57 @@ export function servesHost(hostname: string, env: Pick<Env, "DASHBOARD_BASE_URL"
 	return PRIVATE_SUFFIXES.some((suffix) => name.endsWith(suffix));
 }
 
-export function refuseUnknownHost(env: Env): ReturnType<typeof createMiddleware<ApiBindings>> {
-	const named = new Set<string>();
+const escapeHtml = (text: string): string =>
+	text.replace(/[&<>"']/g, (character) => `&#${String(character.charCodeAt(0))};`);
 
+/**
+ * What a browser is shown at an address the site does not answer to: whoever pointed a domain at the bot is the one
+ * likely to see it, so it says what to change. It names the configured address, never the one asked for.
+ */
+export function wrongAddressPage(configured: string | undefined): string {
+	const open =
+		configured === undefined
+			? ""
+			: `<p><a href="${escapeHtml(configured)}">Open the dashboard at its own address</a></p>`;
+	return `<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Not this address</title></head>
+<body>
+<h1>This dashboard is not set up for this address</h1>
+<p>If this is the address people should use, whoever runs the bot needs to set <code>DASHBOARD_BASE_URL</code> to it, add it with <code>/api/auth/callback</code> on the end as a redirect in the Discord Developer Portal, and restart the bot. Until then nobody can sign in here.</p>
+${open}
+</body>
+</html>
+`;
+}
+
+export function refuseUnknownHost(env: Env): ReturnType<typeof createMiddleware<ApiBindings>> {
 	return createMiddleware<ApiBindings>(async (context, next) => {
 		// A host's own health check asks by whatever name reaches the port, and its answer is public anyway.
 		if (context.req.path === "/api/health") {
 			await next();
-			return;
+			return undefined;
 		}
 
 		const hostname = new URL(context.req.url).hostname;
 
 		if (!servesHost(hostname, env)) {
-			if (named.size < NAMED_REFUSALS && !named.has(hostname)) {
-				named.add(hostname);
+			if (noteOtherAddress(hostname)) {
 				context
 					.get("client")
 					.logger.warn(
-						{ host: hostname },
-						"[API] Refused a request addressed to a name this server does not answer to. If people reach the dashboard there, set DASHBOARD_BASE_URL to it.",
+						{ host: hostname, configured: env.DASHBOARD_BASE_URL },
+						"[API] Refused a request addressed to a name this server does not answer to. If people reach the dashboard there, set DASHBOARD_BASE_URL to it and add its sign-in redirect in the Developer Portal, or sign-in fails.",
 					);
+			}
+			// A person reads a browser's answer, so it gets a page saying what to change; anything else gets the problem.
+			if (context.req.method === "GET" && (context.req.header("accept") ?? "").includes("text/html")) {
+				return context.html(wrongAddressPage(env.DASHBOARD_BASE_URL), 421);
 			}
 			throw new ApiProblem(421, "unknown_host", "This server does not answer to that address.");
 		}
 
 		await next();
+		return undefined;
 	});
 }

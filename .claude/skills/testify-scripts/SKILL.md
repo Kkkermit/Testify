@@ -10,12 +10,13 @@ unless the person asked**: it connects to Discord or a database.
 
 ## Generated files: regenerate, never edit by hand
 
-| Script                  | Writes                            | When                                                                                  |
-| ----------------------- | --------------------------------- | ------------------------------------------------------------------------------------- |
-| `npm run docs:commands` | `docs/commands.md`                | any command, option, alias or description changed. **No test catches it going stale** |
-| `npm run i18n:commands` | `assets/locales/commands/en.json` | the same; then translate the new keys (`testify-i18n`)                                |
-| `npm run config:schema` | `testify.config.schema.json`      | the zod schema in `src/config/instance.ts` changed                                    |
-| `npm run docs:images`   | `docs/images/bot/*`               | a card renderer in `src/lib/canvas/` changed                                          |
+| Script                   | Writes                            | When                                                                                          |
+| ------------------------ | --------------------------------- | --------------------------------------------------------------------------------------------- |
+| `npm run docs:commands`  | `docs/commands.md`                | any command, option, alias or description changed. **No test catches it going stale**         |
+| `npm run i18n:commands`  | `assets/locales/commands/en.json` | the same; then translate the new keys (`testify-i18n`)                                        |
+| `npm run config:schema`  | `testify.config.schema.json`      | the zod schema in `src/config/instance.ts` changed                                            |
+| `npm run docs:images`    | `docs/images/bot/*`               | a card renderer in `src/lib/canvas/` changed                                                  |
+| `npm run fonts:fallback` | `assets/fonts/fallback/*`         | a Noto or Twemoji version is bumped in `scripts/fallbackFonts.ts`; downloads ~120 MB from npm |
 
 The first two load every command with nothing switched off (`scripts/registry.ts`). The suite fails when `en.json` or
 the schema drift from the code.

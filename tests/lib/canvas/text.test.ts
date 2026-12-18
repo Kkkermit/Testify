@@ -2,11 +2,16 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { createCanvas } from "@napi-rs/canvas";
 import {
+	cardFontStatus,
 	clusters,
 	COVERAGE_KEPT,
 	drawText,
+	fallbackFamilies,
 	fontCovers,
+	fontSources,
 	measureText,
+	missingFontsNote,
+	readFallback,
 	SANS,
 	textRuns,
 	wrapLines,
@@ -135,5 +140,116 @@ describe("text on every card", () => {
 		walk(resolve(__dirname, "../../../src"));
 
 		expect(offenders).toEqual([]);
+	});
+});
+
+/** A host that builds from source has no emoji or Chinese, Japanese and Korean fonts, so cards drew boxes there. */
+describe("the bundled fallback fonts", () => {
+	const fonts = readFallback();
+	const ctx = createCanvas(8, 8).getContext("2d");
+
+	it("has one font for each language and one for emoji, each on disk", () => {
+		const files = readdirSync(resolve(__dirname, "../../../assets/fonts/fallback"));
+		const manifest = JSON.parse(
+			readFileSync(resolve(__dirname, "../../../assets/fonts/fallback/manifest.json"), "utf8"),
+		) as { emoji: { file: string }; languages: { file: string }[] };
+
+		expect(fonts.emoji).not.toBeNull();
+		expect(fonts.languages.map(({ font }) => font.family)).toEqual(["Card JP", "Card KR", "Card SC"]);
+		expect([manifest.emoji, ...manifest.languages].filter(({ file }) => !files.includes(file))).toEqual([]);
+	});
+
+	/** Each keeps only what the fonts before it lack, which is what keeps the three small. */
+	it("never has two fonts claim the same character", () => {
+		const claimed = fonts.languages.flatMap(({ ranges }) =>
+			ranges.flatMap(([start, end]) => Array.from({ length: end - start + 1 }, (_, index) => start + index)),
+		);
+
+		expect(new Set(claimed).size).toBe(claimed.length);
+	});
+
+	/** As on a host with no fonts: the cards' own draw Latin, and anything else only a bundled font holding it draws. */
+	const bareHost = (family: string, cluster: string): boolean =>
+		family === SANS ? /^[\x20-\x7e]+$/.test(cluster) : [...fallbackFamilies(cluster, fonts)].includes(family);
+
+	it("sends Chinese, Japanese, Korean and an emoji to a bundled font when nothing is installed", () => {
+		const runs = textRuns("们 日本 한 😀", SANS, bareHost, NO_SYSTEM, (cluster) => fallbackFamilies(cluster, fonts));
+		const drawnBy = (text: string): string | undefined => runs.find((run) => run.text.includes(text))?.family;
+
+		expect(drawnBy("们")).toBe("Card SC");
+		expect(drawnBy("日")).toBe("Card JP");
+		expect(drawnBy("本")).toBe("Card JP");
+		expect(drawnBy("한")).toBe("Card KR");
+		expect(drawnBy("😀")).toBe("Card Emoji");
+	});
+
+	/** A font that does not exist only ever borrows, so a font measuring otherwise draws the character itself. */
+	it("draws each of those characters from the bundled font's own file, not one borrowed from the system", () => {
+		const shape = (family: string, text: string): string => {
+			ctx.font = `48px "${family}"`;
+			const metrics = ctx.measureText(text);
+			return [metrics.width, metrics.actualBoundingBoxAscent, metrics.actualBoundingBoxDescent]
+				.map((value) => value.toFixed(2))
+				.join(",");
+		};
+
+		const borrowed = (text: string): string[] =>
+			[...fallbackFamilies(text, fonts)].filter((family) => shape(family, text) === shape("No Such Font", text));
+
+		for (const text of ["们", "日", "한", "😀", "丟", "★"]) {
+			const [family] = fallbackFamilies(text, fonts);
+			expect(family).toBeDefined();
+			expect(borrowed(text)).not.toContain(family);
+		}
+	});
+
+	it("asks the fallback nothing about text the cards' own fonts draw", () => {
+		const asked: string[] = [];
+		textRuns("Kkermit 102", SANS, bareHost, NO_SYSTEM, (cluster) => {
+			asked.push(cluster);
+			return [];
+		});
+
+		expect(asked).toEqual([]);
+	});
+
+	/** An emoji font holds digits and some CJK symbols, but text belongs in a text font when the bot has one. */
+	it("tries a bundled font before an installed emoji font for a character that is not an emoji", () => {
+		const covers = (family: string): boolean => family === "Noto Color Emoji" || family === "Card JP";
+		const runs = textRuns("日", SANS, covers, { emoji: ["Noto Color Emoji"], other: [] }, () => ["Card JP"]);
+
+		expect(runs).toEqual([{ text: "日", family: "Card JP" }]);
+	});
+
+	it("loads only the font that holds the character", () => {
+		const fresh = readFallback();
+
+		expect([...fallbackFamilies("日", fresh)]).toEqual(["Card JP"]);
+		expect(fresh.languages.filter(({ font }) => font.registered).map(({ font }) => font.family)).toEqual(["Card JP"]);
+	});
+
+	it("says where each kind of character comes from on any host", () => {
+		const none = { emoji: null, languages: [] };
+
+		expect(fontSources({ emoji: true, cjk: true }, none)).toEqual({ emoji: "system", cjk: "system" });
+		expect(fontSources({ emoji: false, cjk: false }, fonts)).toEqual({ emoji: "bundled", cjk: "bundled" });
+		expect(fontSources({ emoji: false, cjk: false }, none)).toEqual({ emoji: "missing", cjk: "missing" });
+		expect(fontSources({ emoji: true, cjk: false }, none)).toEqual({ emoji: "system", cjk: "missing" });
+	});
+
+	/** With the folder in the repository no host is left without either, whatever it has installed. */
+	it("leaves nothing missing on this machine", () => {
+		expect(cardFontStatus()).not.toMatchObject({ emoji: "missing" });
+		expect(cardFontStatus()).not.toMatchObject({ cjk: "missing" });
+	});
+});
+
+describe("missingFontsNote", () => {
+	it("warns at start-up only when cards would draw boxes, naming what is missing", () => {
+		expect(missingFontsNote({ emoji: "system", cjk: "bundled" })).toBeNull();
+		expect(missingFontsNote({ emoji: "missing", cjk: "system" })).toMatch(
+			/^cards draw boxes for emoji — run npm run fonts:fallback/,
+		);
+		expect(missingFontsNote({ emoji: "missing", cjk: "missing" })).toContain("emoji and Chinese, Japanese or Korean");
 	});
 });

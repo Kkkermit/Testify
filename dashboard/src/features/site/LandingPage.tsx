@@ -169,7 +169,7 @@ function PartnerBand({ partner }: { partner: HostingPartner }): React.JSX.Elemen
 						{t("site.partner.title")}
 					</h2>
 					<p className="text-muted-foreground text-sm">{t("site.partner.body", { name: partner.name })}</p>
-					<PartnerLink partner={partner} />
+					<PartnerLink partner={partner} placement="home" />
 					<p className="text-muted-foreground text-xs">{t("site.partner.note")}</p>
 				</div>
 			</Card>

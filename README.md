@@ -178,3 +178,7 @@ Copyright (c) 2024-2026 Kkermit (Kkermit on Discord, [Kkkermit](https://github.c
 
 Released under the [MIT licence](LICENSE). You may use, change, share and sell it, as long as the copyright notice and
 the licence text in [`LICENSE`](LICENSE) stay in every copy and every project built from it.
+
+The cards' fonts are not covered by it: Inter, Space Grotesk and Noto Sans CJK are under the SIL Open Font Licence,
+and the emoji are [Twemoji](https://github.com/twitter/twemoji) by Twitter, under CC-BY 4.0. Their licences are next to
+them in [`assets/fonts`](assets/fonts).

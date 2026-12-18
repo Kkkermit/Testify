@@ -6,6 +6,7 @@ import {
 	type GuildProfile,
 	type MEMBER_TIERS,
 	type MusicReason,
+	type PartnerPlacement,
 	type RefusalReason,
 	type SupportWay,
 	type Tally,
@@ -153,6 +154,16 @@ export const CHANGE_WAY_LABELS: Record<ChangeWay, TranslationKey> = {
 	put_back: "owner.usageSections.wayPutBack",
 	backup: "owner.usageSections.wayBackup",
 	setup: "owner.usageSections.waySetup",
+};
+
+export const PARTNER_PLACE_LABELS: Record<PartnerPlacement | "other", TranslationKey> = {
+	home: "owner.usageSections.partnerFromHome",
+	sidebar: "owner.usageSections.partnerFromSidebar",
+	info: "owner.usageSections.partnerFromInfo",
+	help: "owner.usageSections.partnerFromHelp",
+	greeting: "owner.usageSections.partnerFromGreeting",
+	mention: "owner.usageSections.partnerFromMention",
+	other: "owner.usageSections.partnerFromOther",
 };
 
 export const ACTION_LABELS: Record<AutomaticAction, TranslationKey> = {

@@ -137,6 +137,23 @@ export const ownerGuildQuery = pagination.extend({
 	q: z.string().trim().max(MAX_GUILD_SEARCH).optional(),
 });
 
+/** Where the cards' emoji, or their Chinese, Japanese and Korean, come from: the host's fonts, the bot's own, or none. */
+export type CardFontSource = "system" | "bundled" | "missing";
+
+/**
+ * A `DASHBOARD_BASE_URL` that breaks sign-in for everybody but this machine: an address only it opens while the site
+ * listens for others, or plain `http://` on a public name, which a host serving https redirects away from.
+ */
+export type AddressProblem = "local" | "http";
+
+export interface DashboardAddress {
+	/** `DASHBOARD_BASE_URL`, or null when it is not set. */
+	configured: string | null;
+	problems: AddressProblem[];
+	/** Public names the site was asked for and refused, which is how a domain pointed at it without the change shows. */
+	elsewhere: { host: string; count: number; lastAt: string }[];
+}
+
 export interface RuntimeInfo {
 	version: string;
 	nodeVersion: string;
@@ -154,6 +171,8 @@ export interface RuntimeInfo {
 	shards: number;
 	cachedUsers: number;
 	cachedChannels: number;
+	cardFonts: { emoji: CardFontSource; cjk: CardFontSource };
+	dashboardAddress: DashboardAddress;
 }
 
 export type ShardlensState = "off" | "waiting" | "sending";
@@ -391,6 +410,8 @@ export interface BotActivityReport {
 	refusals: { total: number; reasons: Tally[]; commands: Tally[] };
 	automatic: { action: AutomaticAction; count: number }[];
 	changes: { total: number; screens: Tally[]; ways: Tally[] };
+	/** Links to the hosting partner followed, by where they were followed from; nothing about who followed them. */
+	partner: { total: number; places: Tally[] };
 	/** Every event the bot counts under its own name, the most frequent first. */
 	events: { name: string; count: number; people: number; lastAt: string }[];
 }

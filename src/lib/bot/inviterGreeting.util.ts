@@ -16,7 +16,13 @@ import { toError } from "@core/errors";
 import { findBlacklistEntry } from "@database/repositories/blacklistRepository";
 import { getPrefix } from "@database/repositories/prefixRepository";
 import { dashboardUrl } from "@lib/bot/dashboard.util";
-import { projectLinkButtons } from "@lib/bot/projectLinks.util";
+import {
+	partnerButton,
+	partnerLink,
+	type PartnerLink,
+	partnerNote,
+	projectLinkButtons,
+} from "@lib/bot/projectLinks.util";
 import { linkButton, row } from "@lib/discord/components.util";
 import { embed } from "@lib/discord/embeds.util";
 import { escapeMarkdown } from "@lib/format/format.util";
@@ -83,6 +89,8 @@ export interface GreetingFacts {
 	prefix: string;
 	/** The server's overview on the dashboard, where its setup checklist is; null when the dashboard is off. */
 	setupUrl: string | null;
+	/** The paid host this copy names, for whoever would rather run a copy of their own; null when it names none. */
+	partner: PartnerLink | null;
 }
 
 export function inviterGreeting(facts: GreetingFacts): MessageCreateOptions {
@@ -100,10 +108,12 @@ export function inviterGreeting(facts: GreetingFacts): MessageCreateOptions {
 		`**Change the prefix** — \`/prefix\`, if \`${facts.prefix}\` clashes with another bot.`,
 		"",
 		`-# You're getting this because you added ${facts.bot} to ${server}.`,
+		...(facts.partner === null ? [] : [partnerNote(facts.partner)]),
 	];
 	const buttons = [
 		...(facts.setupUrl === null ? [] : [linkButton("Set up the server", facts.setupUrl)]),
 		...projectLinkButtons(),
+		...(facts.partner === null ? [] : [partnerButton(facts.partner)]),
 	];
 
 	return {
@@ -135,6 +145,7 @@ export async function greetInviter(client: TestifyClient, guild: Guild, options:
 			server: guild.name,
 			prefix: await getPrefix(guild.id),
 			setupUrl: dashboard === null ? null : `${dashboard}/guilds/${guild.id}`,
+			partner: partnerLink(client.env, "greeting"),
 		});
 
 		await found.user.send(message);

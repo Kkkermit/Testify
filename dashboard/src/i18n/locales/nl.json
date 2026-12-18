@@ -2262,7 +2262,17 @@
 			"week": "Week",
 			"weekly": "Mensen per week",
 			"weeklyHint": "Iedereen die de bot gebruikte, één keer per week geteld.",
-			"worstMinute": "Slechtste minuut"
+			"worstMinute": "Slechtste minuut",
+			"partner": "Link naar de hostingpartner",
+			"partnerSummary": "{{number, number}} klikken op links naar de hostingpartner, naar waar ze gevolgd werden. Wie klikte, wordt niet vastgelegd.",
+			"noPartnerClicks": "Niemand volgde in deze periode een link naar de hostingpartner.",
+			"partnerFromHome": "Startpagina",
+			"partnerFromSidebar": "Zijbalk van het dashboard",
+			"partnerFromInfo": "/bot info",
+			"partnerFromHelp": "/help",
+			"partnerFromGreeting": "Bericht aan wie de bot toevoegt",
+			"partnerFromMention": "Antwoord op een vermelding",
+			"partnerFromOther": "Ergens anders"
 		},
 		"live": {
 			"title": "Op dit moment",
@@ -2501,7 +2511,23 @@
 			"recordDirectMessages": "Privéberichten",
 			"recordDirectMessagesHint": "Wat mensen de bot in een privébericht sturen, {{days}} dagen bewaard. Modmailgesprekken worden nooit bewaard.",
 			"alwaysRecorded": "Commando’s alleen voor eigenaren, elke poging er een uit te voeren en alles wat in deze console gebeurt, worden altijd vastgelegd."
-		}
+		},
+		"hostChecks": "Hostingcontroles",
+		"hostChecksHint": "Twee dingen die bij een nieuwe host vaak mis zijn: het adres waar het inloggen naar terugkeert, en lettertypen voor de kaarten.",
+		"dashboardAddress": "Dashboardadres",
+		"addressNotSet": "Niet ingesteld",
+		"addressLocal": "Alleen deze machine opent dit adres, maar de site luistert ook naar andere. Wie vanaf een andere machine inlogt, wordt hierheen teruggestuurd en dat mislukt: zet DASHBOARD_BASE_URL op het adres dat daar wordt geopend.",
+		"addressHttp": "Dit is gewone http op een openbaar adres. Wordt de site via https aangeboden, zoals bij bijna elke host, dan mislukt inloggen: gebruik https://.",
+		"cardFontsEmoji": "Emoji op kaarten",
+		"cardFontsCjk": "Chinees, Japans en Koreaans op kaarten",
+		"fontSystem": "De lettertypen van deze host",
+		"fontBundled": "De eigen lettertypen van de bot",
+		"fontMissing": "Ontbreken",
+		"fontMissingHint": "Kaarten tekenen hokjes waar deze tekens horen. Voer npm run fonts:fallback uit, of installeer de lettertypen die het Dockerfile installeert.",
+		"elsewhereTitle": "Opgevraagd op andere adressen",
+		"elsewhereHint": "De website heeft deze geweigerd, omdat ze niet DASHBOARD_BASE_URL zijn. Bereiken mensen het dashboard via een ervan, zet DASHBOARD_BASE_URL er dan op, voeg het met /api/auth/callback erachter toe als redirect in de Discord Developer Portal en herstart de bot.",
+		"elsewhereRow_one": "{{count, number}} verzoek, laatst {{time}}",
+		"elsewhereRow_other": "{{count, number}} verzoeken, laatst {{time}}"
 	},
 	"legal": {
 		"backToDashboard": "Terug naar het dashboard",
@@ -2580,7 +2606,7 @@
 		"outsideL2": "Vertalingen, Wikipedia en het opzoeken van Minecraft-servers sturen de tekst, zoekopdracht of het adres dat je typte naar Google Translate, Wikipedia of mcsrvstat.us.",
 		"outsideL3": "Hulpvragen gaan naar Anthropic als de beheerder AI-matching heeft aangezet, zoals hieronder beschreven.",
 		"outsideL4": "Commando’s die grappen, adviezen, dierenfoto’s, memes of Pokémon ophalen, sturen alleen het verzoek zelf, en niets over jou.",
-		"outsideL5": "Analyses gaan alleen naar Shardlens als de beheerder het heeft ingesteld, en alleen naar een collector die die zelf draait; die kan in de bot zelf draaien en ze in de eigen database van de bot bewaren. Voor elk commando, elke knop en elk formulier dat je gebruikt, wordt verstuurd welk het was, de namen van de opties die je invulde en, bij een vaste lijst, de keuze die je maakte, maar nooit wat je typte, de server, je Discord-taal, of je de server beheert, hoe het afliep en hoe lang het duurde. Voor een prefix-commando worden het commando en het gekozen deel ervan verstuurd, de namen van de opties die je gaf en, bij een vaste lijst, de keuze die je maakte, maar nooit wat je typte, de server en zijn taal, het soort kanaal, of je de server beheert, hoe het afliep en hoe lang het duurde. Je gebruikers-ID wordt in de bot vervangen door een hash waarvan de sleutel regelmatig verandert, tenzij de beheerder de collector in auditmodus heeft gezet: dan worden je gebruikers-ID, gebruikersnaam en profielfoto met elk commando, elke knop en elk formulier verstuurd, prefix-commando’s inbegrepen, en de collector bewaart ze versleuteld. Wie wat uitvoerde zien dan alleen wie op de collector kan inloggen en, als de beheerder de bot een activiteitssleutel heeft gegeven, de eigenaren van de bot in zijn eigenaarsconsole; de collector legt elke zo’n blik vast. Ook wordt geteld wat de bot doet zonder iemand te noemen: een commando dat werd geweigerd voordat het draaide en waarom, een nummer dat werd gespeeld, opgegeven of geweigerd en bij welke dienst, of een vraag aan de helpdesk werd beantwoord, hoe het artikel werd gekozen en welk het was, maar nooit de vraag, de antwoorden, levelstijgingen, berichten en herinneringen die de bot uit zichzelf stuurt, de links die hij verwijdert, de nieuwe accounts die hij tegenhoudt, en wijzigingen in het dashboard per scherm en per manier waarop ze werden gedaan. Elk daarvan draagt de server waar het gebeurde en nooit wie. Vanuit het dashboard wordt verstuurd welk scherm werd geopend, en de server als een van de eigen beheerders het opende, maar nooit wie. De servers waarin de bot zit, worden verstuurd met hun naam, pictogram en aantal leden, dat bijgewerkt blijft zolang de bot draait, samen met de verbindingsstatus van de bot. Berichttekst wordt nooit verstuurd.",
+		"outsideL5": "Analyses gaan alleen naar Shardlens als de beheerder het heeft ingesteld, en alleen naar een collector die die zelf draait; die kan in de bot zelf draaien en ze in de eigen database van de bot bewaren. Voor elk commando, elke knop en elk formulier dat je gebruikt, wordt verstuurd welk het was, de namen van de opties die je invulde en, bij een vaste lijst, de keuze die je maakte, maar nooit wat je typte, de server, je Discord-taal, of je de server beheert, hoe het afliep en hoe lang het duurde. Voor een prefix-commando worden het commando en het gekozen deel ervan verstuurd, de namen van de opties die je gaf en, bij een vaste lijst, de keuze die je maakte, maar nooit wat je typte, de server en zijn taal, het soort kanaal, of je de server beheert, hoe het afliep en hoe lang het duurde. Je gebruikers-ID wordt in de bot vervangen door een hash waarvan de sleutel regelmatig verandert, tenzij de beheerder de collector in auditmodus heeft gezet: dan worden je gebruikers-ID, gebruikersnaam en profielfoto met elk commando, elke knop en elk formulier verstuurd, prefix-commando’s inbegrepen, en de collector bewaart ze versleuteld. Wie wat uitvoerde zien dan alleen wie op de collector kan inloggen en, als de beheerder de bot een activiteitssleutel heeft gegeven, de eigenaren van de bot in zijn eigenaarsconsole; de collector legt elke zo’n blik vast. Ook wordt geteld wat de bot doet zonder iemand te noemen: een commando dat werd geweigerd voordat het draaide en waarom, een nummer dat werd gespeeld, opgegeven of geweigerd en bij welke dienst, of een vraag aan de helpdesk werd beantwoord, hoe het artikel werd gekozen en welk het was, maar nooit de vraag, de antwoorden, levelstijgingen, berichten en herinneringen die de bot uit zichzelf stuurt, de links die hij verwijdert, de nieuwe accounts die hij tegenhoudt, en wijzigingen in het dashboard per scherm en per manier waarop ze werden gedaan. Elk daarvan draagt de server waar het gebeurde en nooit wie. Vanuit het dashboard wordt verstuurd welk scherm werd geopend, en de server als een van de eigen beheerders het opende, maar nooit wie. Als iemand de link naar een hostingpartner volgt, wordt geteld waar de link stond, maar nooit wie hem volgde. De servers waarin de bot zit, worden verstuurd met hun naam, pictogram en aantal leden, dat bijgewerkt blijft zolang de bot draait, samen met de verbindingsstatus van de bot. Berichttekst wordt nooit verstuurd.",
 		"outsideP2": "Elk van deze diensten behandelt wat het ontvangt volgens zijn eigen privacybeleid.",
 		"dashboard": "Inloggen en het dashboard",
 		"dashboardP1": "Inloggen gaat via de eigen autorisatiepagina van Discord. Het dashboard vraagt om twee scopes: identify, voor je gebruikers-ID, gebruikersnaam en avatar, en guilds, voor de lijst met servers waarin je zit, zodat het de servers kan tonen die je beheert. Het ziet nooit je wachtwoord of e-mailadres, en kan je berichten niet lezen, niet als jou posten en niet namens jou servers binnengaan.",

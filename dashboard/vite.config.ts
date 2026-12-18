@@ -65,6 +65,8 @@ export default defineConfig(({ command, mode }) => {
 						}, 0);
 					},
 				},
+				// The counted link to the hosting partner, which the bot serves beside its API.
+				"/go/": { target: `http://localhost:${port}` },
 			},
 		},
 		build: {

@@ -19,6 +19,8 @@ shardlens-data
 .husky
 .vscode
 .claude
+# The image installs emoji and Chinese, Japanese and Korean fonts itself, so the fallback for source builds stays out.
+assets/fonts/fallback
 # Only the Markdown the website bundles; the pictures stay out.
 docs/images
 docs/banner.png

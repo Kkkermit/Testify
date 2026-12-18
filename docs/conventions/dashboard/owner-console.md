@@ -290,9 +290,13 @@ but only the bot's owners read it, on the Audit trail tab. It is not the per-ser
   (`recordDirectMessage`) while the Direct messages switch is on or `CHANNEL_DM_LOG` is set, and skips one sent in an
   open mod mail conversation, which belongs to that server's staff. A TTL index on `createdAt` deletes it after
   `DIRECT_MESSAGE_LIMITS.keepDays`. A new row's `messageId` is the message's own ID and `postId` the log channel post;
-  a row from before this kept the post's ID in `messageId`, so `findDirectMessage` looks for either. A reply from the
-  console goes through `replyToDirectMessage`, answers 409 `dms_closed` when the person takes no direct messages
-  from the bot or Discord no longer has the account, and is audited as who was answered, never the words.
+  a row from before this kept the post's ID in `messageId`, so `findDirectMessage` looks for either. A row the
+  JavaScript bot wrote has `timestamp` and `attachmentsData` and no `createdAt`, `authorTag` or `attachmentUrls`, so
+  every read goes through `shownDirectMessage`; a page that read `createdAt` raw answered 500 for every owner who had
+  one. Start-up gives such a row a `createdAt` (`dateUndatedDirectMessages`), since the TTL index never sees a row
+  without one and would keep it for ever. A reply from the console goes through `replyToDirectMessage`, answers 409
+  `dms_closed` when the person takes no direct messages from the bot or Discord no longer has the account, and is
+  audited as who was answered, never the words.
 - **Delete my data reaches both.** `eraseAccount` deletes the person's `activitylog` rows and the entries still
   queued (`activityRecorder.forget`), and their direct messages with the rest of `dmlogs`. A write already under way
   leaves them out, it is waited for (`activityRecorder.settled`) before the deletion, and a refused batch is not held
@@ -301,6 +305,16 @@ but only the bot's owners read it, on the Audit trail tab. It is not the per-ser
   returns, and a record of who erased themselves is the one that must not be left. The privacy notice says
   all of this (`legal.auditTrailP1`, `legal.messagesP3`, `legal.retentionL6`, `legal.retentionL25`), and
   `LegalPage.test.tsx` pins both numbers to `ACTIVITY_LIMITS` and `DIRECT_MESSAGE_LIMITS`.
+
+**The runtime tab checks what a host gets wrong without knowing it.** `HostChecksCard` shows `DASHBOARD_BASE_URL`,
+any problem `addressProblems` finds in it (a local address while the dashboard listens on the network, or plain
+`http` on a public name), the names requests were refused under, and whether cards can draw emoji and Chinese,
+Japanese or Korean (`cardFontStatus`: the host's own fonts, the bundled fallback, or neither). Start-up reports the
+same problems as warnings, so a host that never opens the console still sees them.
+
+**Bot activity shows the hosting partner link's clicks by placement** when a partner is set or a click was counted:
+the home page, the sidebar, `/bot info`, `/help`, the greeting and the mention reply, read from `partner_click`'s
+`from` property. They are the copy's own numbers, whatever the partner's reporting says.
 
 **Testify never phones home.** The runtime tab reports the version it is running and links the releases page; it
 does not check for a newer one. A self-hosted bot that contacts a server on a timer is not something to ship by

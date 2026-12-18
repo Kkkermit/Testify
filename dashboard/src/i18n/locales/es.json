@@ -2327,7 +2327,17 @@
 			"week": "Semana",
 			"weekly": "Personas por semana",
 			"weeklyHint": "Todos los que usaron el bot, contados una vez por semana.",
-			"worstMinute": "Peor minuto"
+			"worstMinute": "Peor minuto",
+			"partner": "Enlace al socio de alojamiento",
+			"partnerSummary": "{{number, number}} clics en enlaces al socio de alojamiento, según desde dónde se abrieron. No se guarda quién hizo clic.",
+			"noPartnerClicks": "Nadie abrió un enlace al socio de alojamiento en este periodo.",
+			"partnerFromHome": "Página de inicio",
+			"partnerFromSidebar": "Barra lateral del panel",
+			"partnerFromInfo": "/bot info",
+			"partnerFromHelp": "/help",
+			"partnerFromGreeting": "Mensaje a quien añade el bot",
+			"partnerFromMention": "Respuesta a una mención",
+			"partnerFromOther": "En otro sitio"
 		},
 		"live": {
 			"title": "Ahora mismo",
@@ -2573,7 +2583,24 @@
 			"recordDirectMessages": "Mensajes directos",
 			"recordDirectMessagesHint": "Lo que la gente envía al bot por mensaje directo, guardado {{days}} días. Las conversaciones de modmail nunca se guardan.",
 			"alwaysRecorded": "Los comandos solo para propietarios, cada intento de ejecutar uno y todo lo hecho en esta consola se registran siempre."
-		}
+		},
+		"hostChecks": "Comprobaciones del alojamiento",
+		"hostChecksHint": "Dos cosas que un alojamiento nuevo suele tener mal: la dirección a la que vuelve el inicio de sesión y las fuentes de las tarjetas.",
+		"dashboardAddress": "Dirección del panel",
+		"addressNotSet": "Sin configurar",
+		"addressLocal": "Solo esta máquina abre esta dirección, pero el sitio también escucha a otras. Quien inicie sesión desde otra máquina vuelve aquí y falla: pon en DASHBOARD_BASE_URL la dirección que se abre allí.",
+		"addressHttp": "Esto es http sin cifrar en una dirección pública. Si el sitio se sirve por https, como hace casi cualquier alojamiento, el inicio de sesión falla: usa https://.",
+		"cardFontsEmoji": "Emojis en las tarjetas",
+		"cardFontsCjk": "Chino, japonés y coreano en las tarjetas",
+		"fontSystem": "Las fuentes de este alojamiento",
+		"fontBundled": "Las fuentes propias del bot",
+		"fontMissing": "Faltan",
+		"fontMissingHint": "Las tarjetas dibujan cuadros donde deberían ir estos caracteres. Ejecuta npm run fonts:fallback o instala las fuentes que instala el Dockerfile.",
+		"elsewhereTitle": "Pedido en otras direcciones",
+		"elsewhereHint": "El sitio rechazó estas porque no son DASHBOARD_BASE_URL. Si la gente llega al panel por una de ellas, pon DASHBOARD_BASE_URL en ella, añádela con /api/auth/callback al final como redirección en el Discord Developer Portal y reinicia el bot.",
+		"elsewhereRow_one": "{{count, number}} petición, la última {{time}}",
+		"elsewhereRow_many": "{{count, number}} peticiones, la última {{time}}",
+		"elsewhereRow_other": "{{count, number}} peticiones, la última {{time}}"
 	},
 	"legal": {
 		"backToDashboard": "Volver al panel",
@@ -2652,7 +2679,7 @@
 		"outsideL2": "Las consultas de traducción, Wikipedia y servidores de Minecraft envían el texto, la búsqueda o la dirección que escribiste a Google Translate, Wikipedia o mcsrvstat.us.",
 		"outsideL3": "Las preguntas de ayuda van a Anthropic cuando el operador ha activado la búsqueda con IA, como se describe más abajo.",
 		"outsideL4": "Los comandos que traen chistes, consejos, fotos de animales, memes o Pokémon envían solo la petición, y nada sobre ti.",
-		"outsideL5": "Las estadísticas solo van a Shardlens si el operador lo ha configurado, y solo a un recolector que gestiona él mismo, que puede funcionar dentro del bot y guardarlas en la propia base de datos del bot. Por cada comando, botón y formulario que usas se envía cuál fue, los nombres de las opciones que rellenaste y, en una con una lista fija, la que elegiste, pero nunca lo que escribiste, el servidor, tu idioma de Discord, si gestionas el servidor, cómo terminó y cuánto tardó. Por un comando de prefijo se envía el comando y la parte que elegiste, los nombres de las opciones que diste y, en una con una lista fija, la que elegiste, pero nunca lo que escribiste, el servidor y su idioma, el tipo de canal, si gestionas el servidor, cómo terminó y cuánto tardó. Tu ID de usuario se sustituye dentro del bot por un hash cuya clave cambia con regularidad, salvo que el operador haya puesto su recolector en modo auditoría: entonces se envían tu ID de usuario, tu nombre de usuario y tu foto de perfil con cada comando, botón y formulario, incluidos los comandos de prefijo, y el recolector los guarda cifrados. Quién ejecutó qué solo lo ven entonces quienes pueden iniciar sesión en el recolector y, si el operador le ha dado al bot una clave de actividad, los propietarios del bot en su consola del propietario; el recolector registra cada una de esas consultas. También cuenta lo que hace el bot sin nombrar a nadie: un comando rechazado antes de ejecutarse y por qué, una canción reproducida, abandonada o rechazada y en qué servicio, si se respondió una pregunta a la ayuda, cómo se eligió su artículo y cuál fue, pero nunca la pregunta, las respuestas, subidas de nivel, publicaciones y recordatorios que el bot envía por su cuenta, los enlaces que borra, las cuentas nuevas que retiene y los cambios en el panel por pantalla y por cómo se hicieron. Cada uno lleva el servidor en que ocurrió y nunca quién. Del panel se envía qué pantalla se abrió, y el servidor cuando la abrió uno de sus propios gestores, nunca quién. Los servidores en los que está el bot se envían con su nombre, icono y número de miembros, que se mantiene al día mientras el bot funciona, junto con el estado de conexión del bot. Nunca se envía el texto de ningún mensaje.",
+		"outsideL5": "Las estadísticas solo van a Shardlens si el operador lo ha configurado, y solo a un recolector que gestiona él mismo, que puede funcionar dentro del bot y guardarlas en la propia base de datos del bot. Por cada comando, botón y formulario que usas se envía cuál fue, los nombres de las opciones que rellenaste y, en una con una lista fija, la que elegiste, pero nunca lo que escribiste, el servidor, tu idioma de Discord, si gestionas el servidor, cómo terminó y cuánto tardó. Por un comando de prefijo se envía el comando y la parte que elegiste, los nombres de las opciones que diste y, en una con una lista fija, la que elegiste, pero nunca lo que escribiste, el servidor y su idioma, el tipo de canal, si gestionas el servidor, cómo terminó y cuánto tardó. Tu ID de usuario se sustituye dentro del bot por un hash cuya clave cambia con regularidad, salvo que el operador haya puesto su recolector en modo auditoría: entonces se envían tu ID de usuario, tu nombre de usuario y tu foto de perfil con cada comando, botón y formulario, incluidos los comandos de prefijo, y el recolector los guarda cifrados. Quién ejecutó qué solo lo ven entonces quienes pueden iniciar sesión en el recolector y, si el operador le ha dado al bot una clave de actividad, los propietarios del bot en su consola del propietario; el recolector registra cada una de esas consultas. También cuenta lo que hace el bot sin nombrar a nadie: un comando rechazado antes de ejecutarse y por qué, una canción reproducida, abandonada o rechazada y en qué servicio, si se respondió una pregunta a la ayuda, cómo se eligió su artículo y cuál fue, pero nunca la pregunta, las respuestas, subidas de nivel, publicaciones y recordatorios que el bot envía por su cuenta, los enlaces que borra, las cuentas nuevas que retiene y los cambios en el panel por pantalla y por cómo se hicieron. Cada uno lleva el servidor en que ocurrió y nunca quién. Del panel se envía qué pantalla se abrió, y el servidor cuando la abrió uno de sus propios gestores, nunca quién. Cuando alguien sigue el enlace a un socio de alojamiento, cuenta dónde se mostraba el enlace, nunca quién lo siguió. Los servidores en los que está el bot se envían con su nombre, icono y número de miembros, que se mantiene al día mientras el bot funciona, junto con el estado de conexión del bot. Nunca se envía el texto de ningún mensaje.",
 		"outsideP2": "Cada uno de estos servicios trata lo que recibe según su propia política de privacidad.",
 		"dashboard": "Inicio de sesión y el panel",
 		"dashboardP1": "El inicio de sesión pasa por la propia página de autorización de Discord. El panel pide dos permisos: identify, para tu ID, tu nombre de usuario y tu avatar, y guilds, para la lista de servidores en los que estás y así mostrar los que gestionas. Nunca ve tu contraseña ni tu correo, y no puede leer tus mensajes, publicar en tu nombre ni unirse a servidores por ti.",

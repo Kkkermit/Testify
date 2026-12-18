@@ -57,7 +57,7 @@
 				},
 				{ "type": "null" }
 			],
-			"description": "A paid host the home page and the dashboard's sidebar link to, labelled as an affiliate link. null shows nothing."
+			"description": "A paid host the website, the dashboard's sidebar and the bot's info replies link to, labelled as an affiliate link. null shows nothing."
 		}
 	},
 	"additionalProperties": false

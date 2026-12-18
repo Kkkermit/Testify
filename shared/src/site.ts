@@ -29,6 +29,24 @@ export interface HostingPartner {
 	url: string;
 }
 
+/**
+ * Where a link to the hosting partner was followed from: the home page, the dashboard's sidebar, and the bot's own
+ * replies. Every link goes through `PARTNER_PATH`, which counts the click with this and nothing about who made it.
+ */
+export const PARTNER_PLACEMENTS = ["home", "sidebar", "info", "help", "greeting", "mention"] as const;
+
+export type PartnerPlacement = (typeof PARTNER_PLACEMENTS)[number];
+
+export const PARTNER_PATH = "/go/partner";
+
+export const isPartnerPlacement = (value: string | undefined): value is PartnerPlacement =>
+	(PARTNER_PLACEMENTS as readonly string[]).includes(value ?? "");
+
+/** The counted way to the partner, from `site` (the website's address) or from the page itself when it is "". */
+export function partnerHref(placement: PartnerPlacement, site = ""): string {
+	return `${site.replace(/\/+$/, "")}${PARTNER_PATH}?from=${placement}`;
+}
+
 export interface SiteInfo {
 	dashboard: boolean;
 	repository: string;

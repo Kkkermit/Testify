@@ -3,6 +3,7 @@ import { Trans, useTranslation } from "react-i18next";
 import { ErrorState } from "@/app/ErrorState";
 import { Card, CARD_HEADING, DataList, Skeleton } from "@/components/primitives";
 import { INLINE_TARGET } from "@/components/primitives/targetStyles";
+import { HostChecksCard } from "@/features/owner/components/HostChecksCard";
 import { ShardlensCard } from "@/features/owner/components/ShardlensCard";
 import { useRuntime } from "@/features/owner/useOwner";
 import { currentBotName } from "@/i18n";
@@ -95,6 +96,8 @@ function RuntimeFacts(): React.JSX.Element {
 					<ExternalLink size={14} aria-hidden="true" />
 				</a>
 			</Card>
+
+			<HostChecksCard info={info} />
 		</>
 	);
 }

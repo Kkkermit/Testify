@@ -88,6 +88,14 @@ the font lacked — the `ツ` in a name — became a box. `wrapLines` wraps with
 `text.test.ts` fails on `fillText`, `strokeText`, a `.font =` or `sans-serif` anywhere else in `src`. The helper draws in Inter and Space Grotesk from
 `assets/fonts` (OFL, licences beside them) and hands any character they lack to an installed font that has it,
 emoji fonts first for pictographs and flags; a missing glyph is recognised by measuring exactly like U+FFFF.
+A host built from source rather than the `Dockerfile` often has no emoji or CJK font at all, so `assets/fonts/fallback/`
+carries Noto Sans JP, KR and SC and Twemoji, written by `npm run fonts:fallback`: about 2.5 MB in four fonts. Each Noto
+font is cut to its country's standard set (JIS X 0208, the Hangul of KS X 1001, GB2312 with Big5's common Traditional
+characters) and leaves out what a font before it draws, so no two claim a character. They are asked only after every
+installed font has failed, and each is registered the first time a character it holds is drawn, never at start-up. A
+rarer character than those sets hold is a box on such a host. `cardFontStatus` says which source each script is drawn
+from, for start-up and the Runtime tab. The `Dockerfile` installs real fonts, so `.dockerignore` leaves the folder out
+of the image.
 
 **Everything is drawn, nothing is a glyph.** The container ships only DejaVu Sans, which has no card suits worth
 using and no star, so suits, slot symbols and the pips are paths. A `★` in a title rendered as a missing-glyph box

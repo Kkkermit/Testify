@@ -767,6 +767,17 @@ function activity(days: number): BotActivityReport {
 				["backup", 15],
 			]),
 		},
+		partner: {
+			total: Math.round(214 * scale),
+			places: by([
+				["home", 96],
+				["info", 51],
+				["help", 33],
+				["sidebar", 18],
+				["greeting", 12],
+				["mention", 4],
+			]),
+		},
 		events: [
 			["level_up", 4_210],
 			["music_played", 3_180],

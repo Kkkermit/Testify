@@ -253,7 +253,7 @@ function SidebarPartner({ expanded }: { expanded: boolean }): React.JSX.Element 
 
 	return (
 		<div className={cn("flex-col gap-1 px-2 pt-3", expanded ? "flex" : "hidden lg:flex")}>
-			<PartnerLink partner={partner} />
+			<PartnerLink partner={partner} placement="sidebar" />
 			<p className="text-muted-foreground text-xs">{t("site.partner.noteShort")}</p>
 		</div>
 	);
