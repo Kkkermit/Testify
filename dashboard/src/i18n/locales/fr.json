@@ -1,5 +1,7 @@
 {
 	"common": {
+		"scrollTabsBack": "Faire défiler les onglets vers la gauche",
+		"scrollTabsForward": "Faire défiler les onglets vers la droite",
 		"actionNeedsPermission": "{{action}} : il te faut la permission {{permission}} sur ce serveur.",
 		"youNeedPermission": "Il te faut la permission {{permission}} sur ce serveur pour utiliser ceci.",
 		"preview": "Aperçu",

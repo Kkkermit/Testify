@@ -1,5 +1,7 @@
 {
 	"common": {
+		"scrollTabsBack": "Прокрутить вкладки влево",
+		"scrollTabsForward": "Прокрутить вкладки вправо",
 		"actionNeedsPermission": "{{action}}: вам нужно право «{{permission}}» на этом сервере.",
 		"youNeedPermission": "Чтобы пользоваться этим, вам нужно право «{{permission}}» на этом сервере.",
 		"preview": "Превью",
