@@ -1,5 +1,7 @@
 {
 	"common": {
+		"scrollTabsBack": "Desplazar las pestañas a la izquierda",
+		"scrollTabsForward": "Desplazar las pestañas a la derecha",
 		"actionNeedsPermission": "{{action}}: necesitas el permiso {{permission}} en este servidor.",
 		"youNeedPermission": "Necesitas el permiso {{permission}} en este servidor para usar esto.",
 		"preview": "Vista previa",

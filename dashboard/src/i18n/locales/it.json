@@ -1,5 +1,7 @@
 {
 	"common": {
+		"scrollTabsBack": "Scorri le schede a sinistra",
+		"scrollTabsForward": "Scorri le schede a destra",
 		"actionNeedsPermission": "{{action}}: ti serve il permesso {{permission}} in questo server.",
 		"youNeedPermission": "Ti serve il permesso {{permission}} in questo server per usare questa funzione.",
 		"preview": "Anteprima",

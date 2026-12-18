@@ -1,5 +1,7 @@
 {
 	"common": {
+		"scrollTabsBack": "Tabbladen naar links scrollen",
+		"scrollTabsForward": "Tabbladen naar rechts scrollen",
 		"actionNeedsPermission": "{{action}}: je hebt de machtiging {{permission}} in deze server nodig.",
 		"youNeedPermission": "Je hebt de machtiging {{permission}} in deze server nodig om dit te gebruiken.",
 		"preview": "Voorbeeld",

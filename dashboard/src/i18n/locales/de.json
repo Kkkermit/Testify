@@ -1,5 +1,7 @@
 {
 	"common": {
+		"scrollTabsBack": "Tabs nach links scrollen",
+		"scrollTabsForward": "Tabs nach rechts scrollen",
 		"actionNeedsPermission": "{{action}}: Dafür brauchst du in diesem Server die Berechtigung „{{permission}}“.",
 		"youNeedPermission": "Dafür brauchst du in diesem Server die Berechtigung „{{permission}}“.",
 		"preview": "Vorschau",

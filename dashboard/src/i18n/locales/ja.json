@@ -1,5 +1,7 @@
 {
 	"common": {
+		"scrollTabsBack": "タブを左にスクロール",
+		"scrollTabsForward": "タブを右にスクロール",
 		"actionNeedsPermission": "{{action}}：このサーバーで「{{permission}}」の権限が必要です。",
 		"youNeedPermission": "これを使うには、このサーバーで「{{permission}}」の権限が必要です。",
 		"preview": "プレビュー",

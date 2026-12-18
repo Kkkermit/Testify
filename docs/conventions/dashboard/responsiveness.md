@@ -8,6 +8,12 @@ five tabs past the edge, and landing on `?tab=control` showed the strip at its s
 `TabBar` now fades whichever end still has content (`edgesOf`, measured on scroll and on resize) and scrolls the
 active tab into view with `inline: "nearest"`, which cannot move the page itself. Both are verified in a real
 browser at 390px: landing on Control leaves the strip at `scrollLeft: 510` with the left end faded.
+A fade is not a way there, though: the scrollbar is hidden, so with a mouse the tabs past the edge could not be
+reached at all, and on a laptop that was the owner console's Control tab. Each end with tabs past it now shows a
+chevron, the same ghost icon `Button` the console's other small controls are, over the strip's last 2rem, which the
+mask leaves clear; it scrolls by three quarters of the strip, instantly under reduced motion. A vertical mouse wheel
+over the strip scrolls it sideways, and lets the page scroll once the strip is at its end. The buttons are out of the
+tab order, since the arrow keys already reach every tab.
 
 **A name from Discord wraps inside its box, never widens the page.** A server, channel or role may be named with 100
 characters and a person with 32, none of them spaces, and a flex or grid item is never narrower than its longest word
