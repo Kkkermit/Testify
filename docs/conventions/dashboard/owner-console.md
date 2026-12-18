@@ -290,9 +290,13 @@ but only the bot's owners read it, on the Audit trail tab. It is not the per-ser
   (`recordDirectMessage`) while the Direct messages switch is on or `CHANNEL_DM_LOG` is set, and skips one sent in an
   open mod mail conversation, which belongs to that server's staff. A TTL index on `createdAt` deletes it after
   `DIRECT_MESSAGE_LIMITS.keepDays`. A new row's `messageId` is the message's own ID and `postId` the log channel post;
-  a row from before this kept the post's ID in `messageId`, so `findDirectMessage` looks for either. A reply from the
-  console goes through `replyToDirectMessage`, answers 409 `dms_closed` when the person takes no direct messages
-  from the bot or Discord no longer has the account, and is audited as who was answered, never the words.
+  a row from before this kept the post's ID in `messageId`, so `findDirectMessage` looks for either. A row the
+  JavaScript bot wrote has `timestamp` and `attachmentsData` and no `createdAt`, `authorTag` or `attachmentUrls`, so
+  every read goes through `shownDirectMessage`; a page that read `createdAt` raw answered 500 for every owner who had
+  one. Start-up gives such a row a `createdAt` (`dateUndatedDirectMessages`), since the TTL index never sees a row
+  without one and would keep it for ever. A reply from the console goes through `replyToDirectMessage`, answers 409
+  `dms_closed` when the person takes no direct messages from the bot or Discord no longer has the account, and is
+  audited as who was answered, never the words.
 - **Delete my data reaches both.** `eraseAccount` deletes the person's `activitylog` rows and the entries still
   queued (`activityRecorder.forget`), and their direct messages with the rest of `dmlogs`. A write already under way
   leaves them out, it is waited for (`activityRecorder.settled`) before the deletion, and a refused batch is not held
