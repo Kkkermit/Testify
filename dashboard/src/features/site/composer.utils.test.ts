@@ -1,8 +1,8 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { DEFAULT_PREFIX } from "@testify/shared";
+import { type BotFeature, commandIsOff, DEFAULT_PREFIX } from "@testify/shared";
 import { framesFor, menuFor, paletteFrom, prefixLine } from "@/features/site/composer.utils";
-import { SCENES } from "@/features/site/landing.content";
+import { FEATURES, SCENES, shownFeatures, START_EXAMPLES } from "@/features/site/landing.content";
 
 const ROOT = resolve(__dirname, "..", "..", "..", "..");
 const palette = paletteFrom(readFileSync(resolve(ROOT, "docs", "commands.md"), "utf8"));
@@ -28,6 +28,50 @@ describe("the composer's commands", () => {
 		});
 
 		expect(wrong).toEqual([]);
+	});
+});
+
+/** The feature cards and the getting-started steps name commands too, and a renamed one must fail here as well. */
+describe("the commands the landing page names", () => {
+	it("names only commands the bot declares on the feature cards", () => {
+		const missing = FEATURES.flatMap((card) => card.commands).filter(
+			(name) => !palette.some((command) => command.name === name),
+		);
+
+		expect(missing).toEqual([]);
+	});
+
+	it("shows a setup subcommand and a member's command that exist", () => {
+		const [command = "", subcommand = ""] = START_EXAMPLES.setup.split(" ");
+
+		expect(commandSource(command)).toContain(`name: "${subcommand}"`);
+		expect(commandSource(START_EXAMPLES.member)).not.toBe("");
+	});
+});
+
+describe("shownFeatures", () => {
+	const off = (...features: BotFeature[]): ReadonlySet<BotFeature> => new Set(features);
+
+	it("hides a card whose feature is off, even while some of its commands are on", () => {
+		const shown = shownFeatures(FEATURES, off("casino"));
+
+		expect(commandIsOff(off("casino"), "balance")).toBe(false);
+		expect(shown.map((card) => card.look)).not.toContain("casino");
+	});
+
+	it("hides a card with no feature once every command on it is off", () => {
+		const [first] = FEATURES;
+		if (first === undefined) throw new Error("no feature cards");
+		const card = { look: first.look, titleKey: first.titleKey, bodyKey: first.bodyKey, commands: ["play", "music"] };
+
+		expect(shownFeatures([card], off())).toHaveLength(1);
+		expect(shownFeatures([card], off("music"))).toEqual([]);
+	});
+
+	it("names only the commands still on", () => {
+		const games = shownFeatures(FEATURES, off("giveaways", "games")).find((card) => card.look === "giveaway");
+
+		expect(games?.commands).toEqual(["poll", "fun"]);
 	});
 });
 

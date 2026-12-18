@@ -59,6 +59,8 @@
 		"actionScreenNotGiven": "{{action}}: this needs the {{screen}} screen, which your access to this server doesn’t include."
 	},
 	"nav": {
+		"home": "Home page",
+		"homeHint": "What {{bot}} does, and how to add it",
 		"roles": "Roles",
 		"rolesHint": "What each role gets from {{bot}}",
 		"week": "This week",
@@ -3114,6 +3116,8 @@
 		"invite": "Add to Discord",
 		"runYourOwn": "Run your own copy",
 		"featuresTitle": "What {{bot}} does",
+		"allCommands_one": "See the {{count, number}} command",
+		"allCommands_other": "See all {{count, number}} commands",
 		"features": {
 			"moderation": "Moderation",
 			"moderationBody": "Warnings that escalate on their own, numbered cases, raid protection and Discord’s own automod, set from one screen.",
@@ -3123,10 +3127,39 @@
 			"musicBody": "YouTube and SoundCloud, with a live panel anybody in the voice channel can use.",
 			"casino": "Economy and casino",
 			"casinoBody": "Wallets, a shop and pets, and six casino games whose odds are tested.",
-			"tickets": "Tickets",
-			"ticketsBody": "Private support channels opened from a button, with a transcript when they close.",
+			"tickets": "Tickets and mod mail",
+			"ticketsBody": "Private support channels opened from a button, with a transcript when they close, plus mod mail and ban appeals.",
 			"community": "Community",
-			"communityBody": "Welcome cards, role menus, a starboard, idea boards, birthdays and reminders."
+			"communityBody": "Welcome cards, role menus, a starboard, idea boards, birthdays and reminders.",
+			"games": "Giveaways and games",
+			"gamesBody": "Giveaways you can end early or reroll, polls, six games to play in chat and a box of fun commands.",
+			"tools": "Server tools",
+			"toolsBody": "Replies to words you choose, a message kept at the bottom of a channel, posts on a schedule and voice channels made when someone joins.",
+			"commandsLabel": "Commands"
+		},
+		"start": {
+			"title": "Set it up in your server",
+			"addTitle": "Add it to a server",
+			"addBody": "Pick a server you manage, and allow the permissions {{bot}} asks for.",
+			"setupTitle": "Turn on what you want",
+			"setupBody": "Run a feature’s setup command, such as <code>/{{example}}</code>, or set it up on the dashboard in your browser.",
+			"setupBodyNoDashboard": "Run a feature’s setup command, such as <code>/{{example}}</code>. <code>/help</code> lists every command.",
+			"useTitle": "Your members use it",
+			"useBody": "Every command works typed as <code>/{{command}}</code> or <code>{{prefix}}{{command}}</code>, and the slash menu follows each member’s Discord language."
+		},
+		"faq": {
+			"title": "Common questions",
+			"more": "More answers in the FAQ",
+			"costQuestion": "Does it cost anything?",
+			"costAnswer": "No. Every feature is free, with no premium tier, and the code is open source under the MIT licence.",
+			"otherBotsQuestion": "How is it different from MEE6, Dyno or Carl-bot?",
+			"otherBotsAnswer": "It covers much of the same ground, plus an economy, a casino and music. Every feature is free, the code is open, and you can run your own copy under your own name and picture.",
+			"switchOffQuestion": "Can I switch off commands I don’t want?",
+			"switchOffAnswer": "Yes. On the dashboard’s Commands screen you can switch any command off in one server.",
+			"languagesQuestion": "Which languages does it speak?",
+			"languagesAnswer": "The dashboard and the slash menus are in English, German, Spanish, French, Italian, Russian, Dutch and Japanese. A refusal, such as a missing permission, comes in each member’s Discord language; most other replies are in English.",
+			"dataQuestion": "What does it keep about my server?",
+			"dataAnswer": "Its settings, and what each feature needs to work, such as levels, warnings and balances. Messages members send in your channels are never stored. The <privacy>privacy notice</privacy> lists everything, and how long each is kept."
 		},
 		"openSource": "Open source",
 		"selfHost": {

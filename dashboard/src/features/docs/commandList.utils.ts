@@ -106,3 +106,9 @@ export function withoutSwitchedOff(markdown: string, off: ReadonlySet<BotFeature
 			return `![${label}: ${count}](https://img.shields.io/badge/${encoded}-${count}-`;
 		});
 }
+
+/** How many commands the list holds, read from its badge, which `withoutSwitchedOff` keeps in step; null without one. */
+export function commandTotal(markdown: string): number | null {
+	const count = /!\[commands: (\d+)\]/.exec(markdown)?.[1];
+	return count === undefined ? null : Number(count);
+}

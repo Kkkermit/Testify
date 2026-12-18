@@ -1,6 +1,6 @@
 import commandList from "@repo/docs/commands.md?raw";
 import { switchedOff } from "@testify/shared";
-import { withoutSwitchedOff } from "@/features/docs/commandList.utils";
+import { commandTotal, withoutSwitchedOff } from "@/features/docs/commandList.utils";
 
 const badge = (markdown: string, label: string): number =>
 	Number(new RegExp(`!\\[${label}: (\\d+)\\]`).exec(markdown)?.[1] ?? Number.NaN);
@@ -31,5 +31,19 @@ describe("the command list with features switched off", () => {
 		expect(trimmed).toContain("**Warn**");
 		expect(trimmed).not.toContain("`/balance`");
 		expect(badge(trimmed, "subcommands")).toBeLessThan(badge(commandList, "subcommands"));
+	});
+});
+
+/** The landing page's "See all" link counts the commands a reader could actually run on this copy. */
+describe("commandTotal", () => {
+	it("reads the list's command count, lowered with what is switched off", () => {
+		const all = commandTotal(commandList);
+
+		expect(all).toBe(badge(commandList, "commands"));
+		expect(commandTotal(withoutSwitchedOff(commandList, switchedOff(["music"]).off))).toBe((all ?? 0) - 2);
+	});
+
+	it("is null for a list with no count to read", () => {
+		expect(commandTotal("# Commands")).toBeNull();
 	});
 });
