@@ -55,17 +55,61 @@ type StoredDirectMessage = Pick<DmLogEntry, "authorId" | "authorTag" | "content"
 	_id: Types.ObjectId;
 };
 
-const SHOWN = { authorId: 1, authorTag: 1, content: 1, attachmentUrls: 1, createdAt: 1 } as const;
+/** A record as stored: the JavaScript bot wrote `timestamp` rather than `createdAt`, and no tag or attachment list. */
+export interface DirectMessageRecord extends Partial<
+	Pick<DmLogEntry, "authorTag" | "content" | "attachmentUrls" | "createdAt">
+> {
+	_id: Types.ObjectId;
+	authorId: string;
+	timestamp?: unknown;
+}
+
+const SHOWN = { authorId: 1, authorTag: 1, content: 1, attachmentUrls: 1, createdAt: 1, timestamp: 1 } as const;
+
+/** Every read goes through this, so a record an older version wrote reads like one written now. */
+export function shownDirectMessage(record: DirectMessageRecord): StoredDirectMessage {
+	const sentAt =
+		record.createdAt instanceof Date
+			? record.createdAt
+			: record.timestamp instanceof Date
+				? record.timestamp
+				: record._id.getTimestamp();
+	return {
+		_id: record._id,
+		authorId: record.authorId,
+		authorTag: record.authorTag ?? null,
+		content: record.content ?? "",
+		attachmentUrls: record.attachmentUrls ?? [],
+		createdAt: sentAt,
+	};
+}
 
 /** The direct message a log post was made from, looked up by the post; an older record was keyed by the post itself. */
 export async function findDirectMessage(postId: string): Promise<StoredDirectMessage | null> {
-	return DmLog.findOne({ $or: [{ postId }, { messageId: postId }] }, SHOWN)
-		.lean<StoredDirectMessage>()
+	const found = await DmLog.findOne({ $or: [{ postId }, { messageId: postId }] }, SHOWN)
+		.lean<DirectMessageRecord>()
 		.exec();
+	return found === null ? null : shownDirectMessage(found);
 }
 
 export async function findDirectMessageById(id: string): Promise<StoredDirectMessage | null> {
-	return DmLog.findById(id, SHOWN).lean<StoredDirectMessage>().exec();
+	const found = await DmLog.findById(id, SHOWN).lean<DirectMessageRecord>().exec();
+	return found === null ? null : shownDirectMessage(found);
+}
+
+/**
+ * Gives every record without a `createdAt` one, from the JavaScript bot's `timestamp` or else from its id, and returns
+ * how many it changed. The 90-day expiry index reads only `createdAt`, so until then such a record is never deleted.
+ */
+export async function dateUndatedDirectMessages(): Promise<number> {
+	const result = await DmLog.collection.updateMany({ createdAt: { $not: { $type: "date" } } }, [
+		{
+			$set: {
+				createdAt: { $cond: [{ $eq: [{ $type: "$timestamp" }, "date"] }, "$timestamp", { $toDate: "$_id" }] },
+			},
+		},
+	]);
+	return result.modifiedCount;
 }
 
 /** Newest first, a page at a time after `before`, from everybody or from one person. */
@@ -80,9 +124,9 @@ export async function directMessagePage(
 	const found = await DmLog.find(filter, SHOWN)
 		.sort({ _id: -1 })
 		.limit(perPage + 1)
-		.lean<StoredDirectMessage[]>()
+		.lean<DirectMessageRecord[]>()
 		.exec();
-	const messages = found.slice(0, perPage);
+	const messages = found.slice(0, perPage).map(shownDirectMessage);
 	return {
 		messages,
 		nextBefore: found.length > perPage ? (messages.at(-1)?._id.toHexString() ?? null) : null,

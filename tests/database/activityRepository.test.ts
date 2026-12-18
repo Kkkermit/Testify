@@ -5,8 +5,10 @@ import { DmLog } from "@database/models/moderation.schema";
 import { activityPage, activitySummary, appendActivity } from "@database/repositories/activityRepository";
 import {
 	attachDirectMessagePost,
+	dateUndatedDirectMessages,
 	directMessagePage,
 	findDirectMessage,
+	findDirectMessageById,
 	recordDirectMessage,
 } from "@database/repositories/profileRepository";
 
@@ -155,6 +157,53 @@ describeWithMongo("the direct messages kept for the console", () => {
 		expect(first.messages.map((message) => message.content)).toEqual(["3", "2"]);
 		expect(second.messages.map((message) => message.content)).toEqual(["1"]);
 		expect(second.nextBefore).toBeNull();
+	});
+
+	/** The JavaScript bot wrote `timestamp` and `attachmentsData` and never `createdAt`, and the console's page threw. */
+	it("reads a message the JavaScript bot kept like one kept now", async () => {
+		const sent = new Date("2025-06-01T12:00:00.000Z");
+		const { insertedId } = await DmLog.collection.insertOne({
+			messageId: "800000000000000009",
+			authorId: SAM,
+			content: "from the old bot",
+			timestamp: sent,
+			hasAttachments: true,
+			attachmentsData: [{ name: "cat.png" }],
+		});
+
+		const [message] = (await directMessagePage({}, 10)).messages;
+		expect(message).toMatchObject({
+			authorTag: null,
+			content: "from the old bot",
+			attachmentUrls: [],
+			createdAt: sent,
+		});
+		expect((await findDirectMessage("800000000000000009"))?.createdAt).toEqual(sent);
+		expect((await findDirectMessageById(insertedId.toHexString()))?.createdAt).toEqual(sent);
+	});
+
+	/** The 90-day expiry index reads only `createdAt`, so an old message without one was kept for ever. */
+	it("dates each message kept without a createdAt once, from its timestamp or else its id", async () => {
+		const sent = new Date("2025-06-01T12:00:00.000Z");
+		await DmLog.collection.insertOne({ messageId: "800000000000000010", authorId: SAM, content: "a", timestamp: sent });
+		const { insertedId } = await DmLog.collection.insertOne({ messageId: "800000000000000011", authorId: SAM });
+		await recordDirectMessage({
+			messageId: "700000000000000001",
+			authorId: SAM,
+			authorTag: "sam",
+			content: "new",
+			attachmentUrls: [],
+		});
+		const current = await DmLog.findOne({ messageId: "700000000000000001" }).lean().exec();
+
+		expect(await dateUndatedDirectMessages()).toBe(2);
+		expect(await dateUndatedDirectMessages()).toBe(0);
+
+		const rows = await DmLog.collection.find({}, { projection: { messageId: 1, createdAt: 1 } }).toArray();
+		const datedAt = (id: string): unknown => rows.find((row) => row.messageId === id)?.createdAt;
+		expect(datedAt("800000000000000010")).toEqual(sent);
+		expect(datedAt("800000000000000011")).toEqual(insertedId.getTimestamp());
+		expect(datedAt("700000000000000001")).toEqual(current?.createdAt);
 	});
 });
 

@@ -4,11 +4,13 @@ import { envFile, loadEnv, secretValues } from "@config/env";
 import { instanceFile, loadInstance } from "@config/instance";
 import { botName } from "@core/brand";
 import { TestifyClient } from "@core/client";
+import { toError } from "@core/errors";
 import { loadEverything, publishCommands, publishScope } from "@core/loader";
-import { createLogger } from "@core/logger";
+import { createLogger, type Logger } from "@core/logger";
 import { hideInLogs } from "@core/logRing";
 import { handleProcessSignals, isShuttingDown } from "@core/shutdown";
 import { connectDatabase } from "@database/connection";
+import { dateUndatedDirectMessages } from "@database/repositories/profileRepository";
 import {
 	activityRecorder,
 	addressProblems,
@@ -28,6 +30,24 @@ import {
 } from "@lib/bot";
 import { cardFontStatus, missingFontsNote } from "@lib/canvas";
 import { BOT_FEATURE_KEYS, BOT_FEATURES, switchedOff } from "@testify/shared";
+
+/** Direct messages the JavaScript bot kept have no `createdAt`, so until they get one the 90-day expiry never deletes them. */
+async function dateOldDirectMessages(logger: Logger): Promise<void> {
+	try {
+		const dated = await dateUndatedDirectMessages();
+		if (dated > 0) {
+			logger.info(
+				{ dated },
+				`[DATABASE] Dated ${String(dated)} direct messages an older version kept, so they are deleted 90 days after they were sent.`,
+			);
+		}
+	} catch (error) {
+		logger.warn(
+			{ err: toError(error) },
+			"[DATABASE] Could not date the direct messages an older version kept. They are tried again at the next start.",
+		);
+	}
+}
 
 async function main(): Promise<void> {
 	const env = loadEnv();
@@ -76,6 +96,7 @@ async function main(): Promise<void> {
 	// Lines logged before the database answered are held in memory and written with the first batch.
 	await logArchive.start(client);
 	activityRecorder.start(client);
+	await dateOldDirectMessages(logger);
 
 	await report.step(
 		"Modules",
