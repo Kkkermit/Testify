@@ -60,6 +60,8 @@
 		"actionScreenNotGiven": "{{action}}: esto necesita la pantalla {{screen}}, que tu acceso a este servidor no incluye."
 	},
 	"nav": {
+		"home": "Página de inicio",
+		"homeHint": "Qué hace {{bot}} y cómo añadirlo",
 		"roles": "Roles",
 		"rolesHint": "Lo que cada rol recibe de {{bot}}",
 		"week": "Esta semana",
@@ -3195,6 +3197,9 @@
 		"invite": "Añadir a Discord",
 		"runYourOwn": "Ejecuta tu propia copia",
 		"featuresTitle": "Qué hace {{bot}}",
+		"allCommands_one": "Ver el {{count, number}} comando",
+		"allCommands_many": "Ver los {{count, number}} comandos",
+		"allCommands_other": "Ver los {{count, number}} comandos",
 		"features": {
 			"moderation": "Moderación",
 			"moderationBody": "Advertencias que escalan solas, casos numerados, protección contra raids y el AutoMod de Discord, todo desde una sola pantalla.",
@@ -3204,10 +3209,39 @@
 			"musicBody": "YouTube y SoundCloud, con un panel en directo que cualquiera en el canal de voz puede usar.",
 			"casino": "Economía y casino",
 			"casinoBody": "Carteras, una tienda y mascotas, y seis juegos de casino con probabilidades comprobadas.",
-			"tickets": "Tickets",
-			"ticketsBody": "Canales de soporte privados que se abren con un botón, con una transcripción al cerrarse.",
+			"tickets": "Tickets y correo al equipo",
+			"ticketsBody": "Canales de soporte privados que se abren con un botón y guardan una transcripción al cerrarse, además de correo al equipo y apelaciones de baneos.",
 			"community": "Comunidad",
-			"communityBody": "Tarjetas de bienvenida, menús de roles, starboard, tablones de ideas, cumpleaños y recordatorios."
+			"communityBody": "Tarjetas de bienvenida, menús de roles, starboard, tablones de ideas, cumpleaños y recordatorios.",
+			"games": "Sorteos y juegos",
+			"gamesBody": "Sorteos que puedes terminar antes o repetir, encuestas, seis juegos para el chat y un montón de comandos divertidos.",
+			"tools": "Herramientas del servidor",
+			"toolsBody": "Respuestas a las palabras que elijas, un mensaje que se queda al final de un canal, publicaciones programadas y canales de voz que se crean cuando alguien entra.",
+			"commandsLabel": "Comandos"
+		},
+		"start": {
+			"title": "Configúralo en tu servidor",
+			"addTitle": "Añádelo a un servidor",
+			"addBody": "Elige un servidor que gestiones y acepta los permisos que pide {{bot}}.",
+			"setupTitle": "Activa lo que quieras",
+			"setupBody": "Usa el comando de configuración de una función, como <code>/{{example}}</code>, o configúrala en el panel desde tu navegador.",
+			"setupBodyNoDashboard": "Usa el comando de configuración de una función, como <code>/{{example}}</code>. <code>/help</code> muestra todos los comandos.",
+			"useTitle": "Tus miembros lo usan",
+			"useBody": "Cada comando funciona escrito como <code>/{{command}}</code> o <code>{{prefix}}{{command}}</code>, y el menú de barra sigue el idioma de Discord de cada miembro."
+		},
+		"faq": {
+			"title": "Preguntas frecuentes",
+			"more": "Más respuestas en las preguntas frecuentes",
+			"costQuestion": "¿Cuesta algo?",
+			"costAnswer": "No. Todas las funciones son gratuitas, sin nivel premium, y el código es abierto, con licencia MIT.",
+			"otherBotsQuestion": "¿En qué se diferencia de MEE6, Dyno o Carl-bot?",
+			"otherBotsAnswer": "Cubre buena parte de lo mismo, además de una economía, un casino y música. Todas las funciones son gratuitas, el código es abierto y puedes ejecutar tu propia copia con tu propio nombre e imagen.",
+			"switchOffQuestion": "¿Puedo desactivar los comandos que no quiero?",
+			"switchOffAnswer": "Sí. En la pantalla Comandos del panel puedes desactivar cualquier comando en un servidor.",
+			"languagesQuestion": "¿Qué idiomas habla?",
+			"languagesAnswer": "El panel y los menús de barra están en inglés, alemán, español, francés, italiano, ruso, neerlandés y japonés. Un rechazo, como un permiso que falta, llega en el idioma de Discord de cada miembro; la mayoría de las demás respuestas están en inglés.",
+			"dataQuestion": "¿Qué guarda sobre mi servidor?",
+			"dataAnswer": "Su configuración y lo que cada función necesita, como niveles, advertencias y saldos. Los mensajes que los miembros envían en tus canales nunca se guardan. El <privacy>aviso de privacidad</privacy> lo enumera todo, y cuánto tiempo se guarda cada cosa."
 		},
 		"openSource": "Código abierto",
 		"selfHost": {

@@ -60,6 +60,8 @@
 		"actionScreenNotGiven": "{{action}}: qui serve la schermata {{screen}}, che il tuo accesso a questo server non include."
 	},
 	"nav": {
+		"home": "Pagina iniziale",
+		"homeHint": "Cosa fa {{bot}} e come aggiungerlo",
 		"roles": "Ruoli",
 		"rolesHint": "Cosa riceve ogni ruolo da {{bot}}",
 		"week": "Questa settimana",
@@ -3195,6 +3197,9 @@
 		"invite": "Aggiungi a Discord",
 		"runYourOwn": "Fai girare la tua copia",
 		"featuresTitle": "Cosa fa {{bot}}",
+		"allCommands_one": "Vedi il {{count, number}} comando",
+		"allCommands_many": "Vedi tutti i {{count, number}} comandi",
+		"allCommands_other": "Vedi tutti i {{count, number}} comandi",
 		"features": {
 			"moderation": "Moderazione",
 			"moderationBody": "Avvertimenti che si inaspriscono da soli, casi numerati, protezione dai raid e l’AutoMod di Discord, tutto da una sola schermata.",
@@ -3204,10 +3209,39 @@
 			"musicBody": "YouTube e SoundCloud, con un pannello dal vivo che chiunque nel canale vocale può usare.",
 			"casino": "Economia e casinò",
 			"casinoBody": "Portafogli, un negozio e animali, più sei giochi da casinò con probabilità verificate.",
-			"tickets": "Ticket",
-			"ticketsBody": "Canali di assistenza privati aperti con un pulsante, con una trascrizione alla chiusura.",
+			"tickets": "Ticket e posta allo staff",
+			"ticketsBody": "Canali di supporto privati aperti con un pulsante, con una trascrizione alla chiusura, più la posta allo staff e i ricorsi contro i ban.",
 			"community": "Community",
-			"communityBody": "Schede di benvenuto, menu dei ruoli, starboard, bacheche delle idee, compleanni e promemoria."
+			"communityBody": "Schede di benvenuto, menu dei ruoli, starboard, bacheche delle idee, compleanni e promemoria.",
+			"games": "Giveaway e giochi",
+			"gamesBody": "Giveaway da chiudere prima o da riestrarre, sondaggi, sei giochi da fare in chat e una scatola di comandi divertenti.",
+			"tools": "Strumenti del server",
+			"toolsBody": "Risposte alle parole che scegli, un messaggio che resta in fondo a un canale, post programmati e canali vocali creati quando qualcuno entra.",
+			"commandsLabel": "Comandi"
+		},
+		"start": {
+			"title": "Configuralo nel tuo server",
+			"addTitle": "Aggiungilo a un server",
+			"addBody": "Scegli un server che gestisci e concedi i permessi che {{bot}} richiede.",
+			"setupTitle": "Attiva ciò che vuoi",
+			"setupBody": "Usa il comando di configurazione di una funzione, come <code>/{{example}}</code>, oppure configurala nella dashboard dal tuo browser.",
+			"setupBodyNoDashboard": "Usa il comando di configurazione di una funzione, come <code>/{{example}}</code>. <code>/help</code> elenca tutti i comandi.",
+			"useTitle": "I tuoi membri lo usano",
+			"useBody": "Ogni comando funziona scritto come <code>/{{command}}</code> o <code>{{prefix}}{{command}}</code>, e il menu slash segue la lingua di Discord di ogni membro."
+		},
+		"faq": {
+			"title": "Domande frequenti",
+			"more": "Altre risposte nelle FAQ",
+			"costQuestion": "Costa qualcosa?",
+			"costAnswer": "No. Ogni funzione è gratuita, senza piani premium, e il codice è open source con licenza MIT.",
+			"otherBotsQuestion": "In cosa è diverso da MEE6, Dyno o Carl-bot?",
+			"otherBotsAnswer": "Copre gran parte delle stesse cose, più un’economia, un casinò e la musica. Ogni funzione è gratuita, il codice è aperto e puoi gestire una tua copia con il tuo nome e la tua immagine.",
+			"switchOffQuestion": "Posso disattivare i comandi che non voglio?",
+			"switchOffAnswer": "Sì. Nella schermata Comandi della dashboard puoi disattivare qualsiasi comando in un server.",
+			"languagesQuestion": "Quali lingue parla?",
+			"languagesAnswer": "La dashboard e i menu slash sono in inglese, tedesco, spagnolo, francese, italiano, russo, olandese e giapponese. Un rifiuto, come un permesso mancante, arriva nella lingua di Discord di ogni membro; quasi tutte le altre risposte sono in inglese.",
+			"dataQuestion": "Cosa conserva del mio server?",
+			"dataAnswer": "Le sue impostazioni e ciò che serve a ogni funzione, come livelli, avvertimenti e saldi. I messaggi che i membri inviano nei tuoi canali non vengono mai salvati. L’<privacy>informativa sulla privacy</privacy> elenca tutto, e per quanto tempo viene conservato."
 		},
 		"openSource": "Open source",
 		"selfHost": {

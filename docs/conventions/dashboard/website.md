@@ -107,3 +107,11 @@ late. Three things about it are load-bearing:
 command's own file and fails on a command, option or prefix alias it types that the bot no longer declares. It holds
 still on the finished line under reduced motion, stops while the tab is hidden, and says what it typed in words for
 a screen reader, since the box itself is `aria-hidden`.
+
+**What the landing page says is checked against the bot.** Each feature card names the commands that do it, from
+`FEATURES` in `landing.content.ts`; `composer.utils.test.ts` fails on a name `docs/commands.md` no longer lists, and on
+a setup example whose subcommand the command's file no longer declares. `shownFeatures` hides a card whose feature a
+host switched off, or whose commands all are, and drops the switched-off names from the rest. The command count is the
+badge `docs/commands.md` carries, so it cannot drift from the list it links to. The setup steps and the questions leave
+the dashboard out when it is off, and the questions are the short answers: the full ones stay in `/docs/faq`, which
+they link to. The sidebar's "Home page" link, beside Docs and Source code, is the way back from the dashboard.

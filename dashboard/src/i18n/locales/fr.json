@@ -60,6 +60,8 @@
 		"actionScreenNotGiven": "{{action}} : ceci demande l’écran {{screen}}, que votre accès à ce serveur n’inclut pas."
 	},
 	"nav": {
+		"home": "Page d’accueil",
+		"homeHint": "Ce que fait {{bot}}, et comment l’ajouter",
 		"roles": "Rôles",
 		"rolesHint": "Ce que chaque rôle reçoit de {{bot}}",
 		"week": "Cette semaine",
@@ -3195,6 +3197,9 @@
 		"invite": "Ajouter à Discord",
 		"runYourOwn": "Héberger votre copie",
 		"featuresTitle": "Ce que fait {{bot}}",
+		"allCommands_one": "Voir la {{count, number}} commande",
+		"allCommands_many": "Voir les {{count, number}} commandes",
+		"allCommands_other": "Voir les {{count, number}} commandes",
 		"features": {
 			"moderation": "Modération",
 			"moderationBody": "Des avertissements qui s’aggravent d’eux-mêmes, des cas numérotés, une protection anti-raid et l’AutoMod de Discord, réglés depuis un seul écran.",
@@ -3204,10 +3209,39 @@
 			"musicBody": "YouTube et SoundCloud, avec un panneau en direct que tout le monde dans le salon vocal peut utiliser.",
 			"casino": "Économie et casino",
 			"casinoBody": "Portefeuilles, boutique et animaux, plus six jeux de casino aux probabilités testées.",
-			"tickets": "Tickets",
-			"ticketsBody": "Des salons d’assistance privés ouverts d’un bouton, avec une transcription à leur fermeture.",
+			"tickets": "Tickets et messagerie modération",
+			"ticketsBody": "Des salons d’assistance privés ouverts d’un bouton, avec une transcription à la fermeture, plus la messagerie modération et les appels de bannissement.",
 			"community": "Communauté",
-			"communityBody": "Cartes de bienvenue, menus de rôles, starboard, tableaux d’idées, anniversaires et rappels."
+			"communityBody": "Cartes de bienvenue, menus de rôles, starboard, tableaux d’idées, anniversaires et rappels.",
+			"games": "Tirages au sort et jeux",
+			"gamesBody": "Des tirages au sort à terminer plus tôt ou à relancer, des sondages, six jeux pour le chat et une boîte de commandes amusantes.",
+			"tools": "Outils du serveur",
+			"toolsBody": "Des réponses aux mots de votre choix, un message gardé en bas d’un salon, des publications programmées et des salons vocaux créés quand quelqu’un rejoint.",
+			"commandsLabel": "Commandes"
+		},
+		"start": {
+			"title": "L’installer sur votre serveur",
+			"addTitle": "L’ajouter à un serveur",
+			"addBody": "Choisissez un serveur que vous gérez, et accordez les permissions que demande {{bot}}.",
+			"setupTitle": "Activer ce que vous voulez",
+			"setupBody": "Lancez la commande de configuration d’une fonction, comme <code>/{{example}}</code>, ou configurez-la sur le tableau de bord dans votre navigateur.",
+			"setupBodyNoDashboard": "Lancez la commande de configuration d’une fonction, comme <code>/{{example}}</code>. <code>/help</code> liste toutes les commandes.",
+			"useTitle": "Vos membres l’utilisent",
+			"useBody": "Chaque commande se tape <code>/{{command}}</code> ou <code>{{prefix}}{{command}}</code>, et le menu slash suit la langue Discord de chaque membre."
+		},
+		"faq": {
+			"title": "Questions fréquentes",
+			"more": "Plus de réponses dans la FAQ",
+			"costQuestion": "Est-ce payant ?",
+			"costAnswer": "Non. Toutes les fonctions sont gratuites, sans offre premium, et le code est open source sous licence MIT.",
+			"otherBotsQuestion": "En quoi est-il différent de MEE6, Dyno ou Carl-bot ?",
+			"otherBotsAnswer": "Il couvre en grande partie le même terrain, avec en plus une économie, un casino et de la musique. Toutes les fonctions sont gratuites, le code est ouvert, et vous pouvez faire tourner votre propre copie avec votre nom et votre image.",
+			"switchOffQuestion": "Puis-je désactiver les commandes dont je ne veux pas ?",
+			"switchOffAnswer": "Oui. Sur l’écran Commandes du tableau de bord, vous pouvez désactiver n’importe quelle commande dans un serveur.",
+			"languagesQuestion": "Quelles langues parle-t-il ?",
+			"languagesAnswer": "Le tableau de bord et les menus slash sont en anglais, allemand, espagnol, français, italien, russe, néerlandais et japonais. Un refus, comme une permission manquante, arrive dans la langue Discord de chaque membre ; la plupart des autres réponses sont en anglais.",
+			"dataQuestion": "Que garde-t-il sur mon serveur ?",
+			"dataAnswer": "Ses réglages, et ce dont chaque fonction a besoin, comme les niveaux, les avertissements et les soldes. Les messages que les membres envoient dans vos salons ne sont jamais stockés. La <privacy>politique de confidentialité</privacy> liste tout, et combien de temps chaque chose est gardée."
 		},
 		"openSource": "Open source",
 		"selfHost": {

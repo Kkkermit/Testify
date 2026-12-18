@@ -45,6 +45,12 @@ describe("navigationFor", () => {
 		expect(pathsFor({ guild: undefined, isOwner: false })).not.toContain("/owner");
 	});
 
+	/** Nothing in the dashboard led back to the website's front page; the logo goes to the servers. */
+	it("leads back to the website's home page from every screen", () => {
+		expect(pathsFor({ guild: undefined, isOwner: false })).toContain("/");
+		expect(pathsFor({ guild, isOwner: false })).toContain("/");
+	});
+
 	/** The heading is how anybody knows which server the settings under it belong to. */
 	it("puts the server's screens under its name", () => {
 		const groups = navigationFor({ guild, isOwner: false });

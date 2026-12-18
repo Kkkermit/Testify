@@ -59,6 +59,8 @@
 		"actionScreenNotGiven": "{{action}}: hiervoor is het scherm {{screen}} nodig, dat je toegang tot deze server niet omvat."
 	},
 	"nav": {
+		"home": "Startpagina",
+		"homeHint": "Wat {{bot}} doet, en hoe je het toevoegt",
 		"roles": "Rollen",
 		"rolesHint": "Wat elke rol van {{bot}} krijgt",
 		"week": "Deze week",
@@ -3114,6 +3116,8 @@
 		"invite": "Toevoegen aan Discord",
 		"runYourOwn": "Draai je eigen kopie",
 		"featuresTitle": "Wat {{bot}} doet",
+		"allCommands_one": "Bekijk het {{count, number}} commando",
+		"allCommands_other": "Bekijk alle {{count, number}} commando’s",
 		"features": {
 			"moderation": "Moderatie",
 			"moderationBody": "Waarschuwingen die vanzelf oplopen, genummerde zaken, raidbeveiliging en de eigen automod van Discord, ingesteld vanaf één scherm.",
@@ -3123,10 +3127,39 @@
 			"musicBody": "YouTube en SoundCloud, met een live paneel dat iedereen in het spraakkanaal kan gebruiken.",
 			"casino": "Economie en casino",
 			"casinoBody": "Portemonnees, een winkel en huisdieren, en zes casinospellen waarvan de kansen zijn getest.",
-			"tickets": "Tickets",
-			"ticketsBody": "Privésupportkanalen die met een knop opengaan, met een transcript als ze sluiten.",
+			"tickets": "Tickets en modmail",
+			"ticketsBody": "Privé-supportkanalen die met een knop opengaan, met een transcript als ze sluiten, plus modmail en bezwaren tegen bans.",
 			"community": "Community",
-			"communityBody": "Welkomstkaarten, rolmenu’s, een starboard, ideeënborden, verjaardagen en herinneringen."
+			"communityBody": "Welkomstkaarten, rolmenu’s, een starboard, ideeënborden, verjaardagen en herinneringen.",
+			"games": "Giveaways en spellen",
+			"gamesBody": "Giveaways die je eerder kunt beëindigen of opnieuw kunt trekken, polls, zes spellen voor in de chat en een doos vol leuke commando’s.",
+			"tools": "Servertools",
+			"toolsBody": "Antwoorden op woorden die je kiest, een bericht dat onderaan een kanaal blijft staan, geplande berichten en spraakkanalen die ontstaan als iemand joint.",
+			"commandsLabel": "Commando’s"
+		},
+		"start": {
+			"title": "Zet het op in je server",
+			"addTitle": "Voeg het toe aan een server",
+			"addBody": "Kies een server die je beheert en sta de rechten toe die {{bot}} vraagt.",
+			"setupTitle": "Zet aan wat je wilt",
+			"setupBody": "Voer het instelcommando van een functie uit, zoals <code>/{{example}}</code>, of stel het in op het dashboard in je browser.",
+			"setupBodyNoDashboard": "Voer het instelcommando van een functie uit, zoals <code>/{{example}}</code>. <code>/help</code> toont alle commando’s.",
+			"useTitle": "Je leden gebruiken het",
+			"useBody": "Elk commando werkt getypt als <code>/{{command}}</code> of <code>{{prefix}}{{command}}</code>, en het slashmenu volgt de Discord-taal van elk lid."
+		},
+		"faq": {
+			"title": "Veelgestelde vragen",
+			"more": "Meer antwoorden in de FAQ",
+			"costQuestion": "Kost het iets?",
+			"costAnswer": "Nee. Elke functie is gratis, zonder premiumabonnement, en de code is open source onder de MIT-licentie.",
+			"otherBotsQuestion": "Wat is het verschil met MEE6, Dyno of Carl-bot?",
+			"otherBotsAnswer": "Het dekt grotendeels hetzelfde, plus een economie, een casino en muziek. Elke functie is gratis, de code is open en je kunt je eigen kopie draaien met je eigen naam en afbeelding.",
+			"switchOffQuestion": "Kan ik commando’s uitzetten die ik niet wil?",
+			"switchOffAnswer": "Ja. Op het scherm Commando’s van het dashboard zet je elk commando uit in één server.",
+			"languagesQuestion": "Welke talen spreekt het?",
+			"languagesAnswer": "Het dashboard en de slashmenu’s zijn er in het Engels, Duits, Spaans, Frans, Italiaans, Russisch, Nederlands en Japans. Een weigering, zoals een ontbrekend recht, komt in de Discord-taal van elk lid; de meeste andere antwoorden zijn in het Engels.",
+			"dataQuestion": "Wat bewaart het over mijn server?",
+			"dataAnswer": "De instellingen en wat elke functie nodig heeft, zoals levels, waarschuwingen en saldi. Berichten die leden in je kanalen sturen, worden nooit opgeslagen. De <privacy>privacyverklaring</privacy> somt alles op, en hoe lang elk ding bewaard blijft."
 		},
 		"openSource": "Opensource",
 		"selfHost": {
