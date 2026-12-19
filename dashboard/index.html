@@ -5,10 +5,10 @@
 		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
 		<meta name="color-scheme" content="light dark" />
 		<!-- Matches --color-background in each theme, so a phone's browser chrome is never a different colour to the page. -->
-		<meta name="theme-color" content="#f4f4f9" media="(prefers-color-scheme: light)" />
-		<meta name="theme-color" content="#07070b" media="(prefers-color-scheme: dark)" />
+		<meta name="theme-color" content="#f2f3f6" media="(prefers-color-scheme: light)" />
+		<meta name="theme-color" content="#1f2125" media="(prefers-color-scheme: dark)" />
 
-		<!-- Self-hosted, so no preconnect is needed — but the CSS has to parse before these are discovered otherwise. -->
+		<!-- Preloaded, or the font is found only once the CSS has parsed; self-hosted, so no preconnect. -->
 		<link rel="preload" href="/fonts/rubik-latin.woff2" as="font" type="font/woff2" crossorigin />
 		<!-- Unhashed and at the root, where home-screen tools that ignore these links look for them anyway. -->
 		<link rel="icon" type="image/png" sizes="256x256" href="/favicon.png" />
