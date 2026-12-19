@@ -5,8 +5,8 @@
 		// tsc only type-checks here — tsup/esbuild does the emit, so this models
 		// "a bundler resolves this" rather than Node's own algorithm. "Node" was
 		// deprecated and stops working in TypeScript 7; "Node16" would be right if
-		// tsc emitted, but it rejects dual packages that ship one .d.ts (mathjs),
-		// which resolves and runs perfectly well under require().
+		// tsc emitted, but it rejects dual packages that ship one .d.ts, which
+		// resolve and run perfectly well under require().
 		"module": "Preserve",
 		"moduleResolution": "Bundler",
 		// tsc-alias resolves the paths below from rootDir when there is no baseUrl.

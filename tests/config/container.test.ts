@@ -53,6 +53,27 @@ describe("the Docker build", () => {
 		expect(runtime).toMatch(/^HEALTHCHECK /m);
 	});
 
+	/** The binary runs in every music server, so one that differs from what its release published fails the build. */
+	it("checks yt-dlp against its release's SHA-256, and leaves the tools that fetched it out of the image", () => {
+		const dockerfile = read("Dockerfile");
+		const fetch = dockerfile.split(/^FROM .* AS ytdlp$/m)[1]?.split(/^FROM /m)[0] ?? "";
+		const runtime = dockerfile.split(/^FROM .* AS runtime$/m)[1] ?? "";
+
+		expect(fetch).toContain('"${release}/SHA2-256SUMS"');
+		expect(fetch).toMatch(/\| sha256sum --check --strict -/);
+		expect(fetch.indexOf("sha256sum --check")).toBeLessThan(fetch.indexOf("install -m 0755"));
+		expect(runtime).toMatch(/^COPY --from=ytdlp /m);
+		expect(runtime).not.toMatch(/\bcurl\b|\bwget\b/);
+	});
+
+	/** An optional peer of the dashboard's i18next drags TypeScript into a production install. */
+	it("installs no TypeScript compiler in the runtime image", () => {
+		const runtime = read("Dockerfile").split(/^FROM .* AS runtime$/m)[1] ?? "";
+		const install = /^RUN npm ci --omit=dev[\s\S]*?(?=\n\n)/m.exec(runtime)?.[0] ?? "";
+
+		expect(install).toContain("rm -rf node_modules/typescript");
+	});
+
 	/** An `ARG` or `ENV` is kept in the image's history, where anybody who pulls it can read it. */
 	it("bakes no secret into an image layer", () => {
 		const declared = [...read("Dockerfile").matchAll(/^(?:ARG|ENV)\s+(\w+)/gm)].map((match) => match[1] ?? "");

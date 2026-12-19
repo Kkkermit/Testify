@@ -254,6 +254,18 @@ describe("the logger's ring hook", () => {
 		expect(ring.recent().lines.map((line) => line.message)).toEqual(["kept"]);
 	});
 
+	/** Railway and most collectors read the level by name, so a number left every error filed as info. */
+	it("names the level in the JSON a host collects", () => {
+		const printed: string[] = [];
+		const logger = createLogger("info", false, new LogRing(10), { write: (line: string) => void printed.push(line) });
+
+		logger.error("[API_ERROR] A dashboard request failed");
+		logger.warn("[CONFIG] Something to look at");
+		logger.info("[READY] Online");
+
+		expect(printed.map((line) => (JSON.parse(line) as { level: unknown }).level)).toEqual(["error", "warn", "info"]);
+	});
+
 	/** The terminal and a host's log collector read the same lines, so they get the same redaction the ring does. */
 	it("prints no token, request body or secret to the log output", () => {
 		const printed: string[] = [];

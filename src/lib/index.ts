@@ -18,6 +18,7 @@ export * from "./info";
 export * from "./infra";
 export * from "./invites";
 export * from "./levelling";
+export * from "./math";
 export * from "./moderation";
 export * from "./modmail";
 export * from "./music";
