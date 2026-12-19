@@ -53,8 +53,10 @@ export function createLogger(
 		},
 	};
 
-	if (destination !== undefined) return pino(options, destination);
-	if (!pretty) return pino(options);
+	// A host's log collector reads `"level":"error"` as an error, and pino's default `"level":50` as nothing at all.
+	const json: pino.LoggerOptions = { ...options, formatters: { level: (label) => ({ level: label }) } };
+	if (destination !== undefined) return pino(json, destination);
+	if (!pretty) return pino(json);
 
 	return pino({
 		...options,

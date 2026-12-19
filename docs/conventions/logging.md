@@ -3,7 +3,8 @@
 Two separate jobs. Keep them apart.
 
 **Transport — `src/core/logger.ts`.** `pino`, level from `LOG_LEVEL`, pretty and colourised when
-`process.stdout.isTTY`, structured JSON when it is not.
+`process.stdout.isTTY`, structured JSON when it is not. The JSON names the level (`"level":"error"`), not pino's number:
+Railway and most collectors read a number as nothing and filed every error as info.
 
 - **`no-console: "error"`** in application code (off in `scripts/` and tests). Use `client.logger`.
 - **Pass the error as structured context, never as a second string:**
