@@ -6,7 +6,6 @@ import { areaGroups, inOrder } from "@/features/access/access.utils";
 import { useFeaturesOff } from "@/features/site/useFeaturesOff";
 import { cn } from "@/lib/cn";
 
-/** Every screen that can be given, under the sidebar's own headings, each heading ticking its whole section. */
 export function AreaPicker({
 	value,
 	disabled = false,

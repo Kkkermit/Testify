@@ -54,7 +54,7 @@ describe("the instance config file", () => {
 		});
 	});
 
-	/** A typo in a key would otherwise do nothing at all, silently, which is the worst way for a setting to fail. */
+	/** A typo in a key would otherwise do nothing, silently. */
 	it("names every problem at once, unknown keys included, so one start fixes them all", () => {
 		const problems = problemsIn(
 			json({

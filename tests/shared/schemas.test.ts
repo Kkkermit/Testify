@@ -35,7 +35,6 @@ describe("returnTo", () => {
 		}
 	});
 
-	/** The query string the sign-in flow carries is accepted. */
 	it("accepts the query string the sign-in flow carries", () => {
 		for (const path of [
 			"/owner?tab=logs",
@@ -53,7 +52,6 @@ describe("returnTo", () => {
 		expect(returnTo.safeParse("/guilds#frag").success).toBe(false);
 	});
 
-	/** A nested `returnTo` carrying a protocol-relative URL is refused. */
 	it("refuses a protocol-relative URL smuggled through a nested returnTo", () => {
 		const outer = "/sign-in?returnTo=%2F%2Fevil.example";
 		expect(returnTo.safeParse(outer).success).toBe(true);

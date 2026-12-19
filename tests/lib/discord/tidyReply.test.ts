@@ -5,6 +5,7 @@ import { errorEmbed } from "@lib/discord/embeds.util";
 import { cleanupFooter, replyTemporarily, withTidyNote } from "@lib/discord/tidyReply.util";
 
 /** These notices clean themselves up, and say so — a message that vanishes unannounced reads as a glitch. */
+
 function harness(): { client: TestifyClient; message: Message; deleted: jest.Mock; after: jest.Mock } {
 	const deleted = jest.fn(() => Promise.resolve());
 	const after = jest.fn();

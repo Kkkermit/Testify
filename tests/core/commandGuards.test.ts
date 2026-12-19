@@ -177,7 +177,7 @@ describe("buildSlashCommand", () => {
 		expect((json.options as { type: number }[])[0]?.type).toBe(apiType);
 	});
 
-	/** The builder emits options in the order they were declared — it does not sort them. */
+	/** A required option declared after an optional one stays where it was declared. */
 	it("emits options in the order they were declared", () => {
 		const json = build([
 			{ name: "a", description: "d", type: "string" },

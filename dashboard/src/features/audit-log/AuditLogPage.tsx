@@ -134,7 +134,7 @@ export function AuditLogPage(): React.JSX.Element {
 			>
 				{/* A row is padded, so the columns sit in a plain wrapper and keep their own margins. */}
 				<div>
-					{/* Columns, because a grid row is as tall as its tallest cell; `gap` does not apply here, so each panel carries its own margin. */}
+					{/* Columns, not a grid, whose rows match their tallest cell; columns have no row gap, so each panel carries its own margin. */}
 					<div className="gap-x-4 sm:columns-2 [&>*]:mb-4 [&>*]:break-inside-avoid [&>*:last-child]:mb-0">
 						{AUDIT_GROUPS.map((group) => (
 							<EventGroup

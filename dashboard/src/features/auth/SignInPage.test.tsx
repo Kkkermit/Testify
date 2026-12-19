@@ -78,7 +78,6 @@ describe("a half-configured install", () => {
 		);
 	});
 
-	/** A half-configured install has to name each missing variable. */
 	it("lists exactly what is missing instead of offering a button that cannot work", async () => {
 		renderWithProviders(<SignInPage />, { path: "/sign-in" });
 

@@ -244,7 +244,6 @@ function SearchRow({
 	);
 }
 
-/** Capped to the viewport in the rail — a flex child otherwise stretches to a container that grows with the page. */
 /** Only where this copy's config names a host, and only where the rail is wide enough for the badge. */
 function SidebarPartner({ expanded }: { expanded: boolean }): React.JSX.Element | null {
 	const { t } = useTranslation();
@@ -259,6 +258,7 @@ function SidebarPartner({ expanded }: { expanded: boolean }): React.JSX.Element 
 	);
 }
 
+/** Capped to the viewport in the rail — a flex child otherwise stretches to a container that grows with the page. */
 function cnSidebar(expanded: boolean): string {
 	const base = "border-border flex shrink-0 flex-col p-3";
 	return expanded

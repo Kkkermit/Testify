@@ -31,7 +31,7 @@ export function switchAction(enabled: boolean, ready?: boolean): ScreenAction {
 /** A select menu with a caption above it. */
 interface ScreenPicker {
 	label: string;
-	/** A line of smaller text under the label, for anything worth explaining. */
+	/** A line of smaller text under the label. */
 	hint?: string;
 	control: ContainerPart;
 }
@@ -117,17 +117,14 @@ export function settingsScreen(options: SettingsScreenOptions): ContainerMessage
 	return containerMessage(container({ category: options.category, parts }));
 }
 
-/** `🟢 On` / `🔴 Off`, so status reads at a glance rather than as a word. */
 export function statusDot(enabled: boolean): string {
 	return enabled ? "🟢 On" : "🔴 Off";
 }
 
-/** A channel mention, or a plain "not set" — never an empty cell. */
 export function channelValue(channelId: string | null | undefined): string {
 	return channelId === null || channelId === undefined ? "_Not set_" : `<#${channelId}>`;
 }
 
-/** A role mention list, or a plain "none". */
 export function roleValue(roleIds: readonly string[]): string {
 	return roleIds.length === 0 ? "_None_" : roleIds.map((id) => `<@&${id}>`).join(" ");
 }

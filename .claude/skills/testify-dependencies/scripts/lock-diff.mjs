@@ -65,8 +65,6 @@ function list(title, rows) {
 	if (rows.length > SHOWN) console.log(`  … ${String(rows.length - SHOWN)} more`);
 }
 
-// ── Main ────────────────────────────────────────────────────────────────────────────────────────────────────────────
-
 const args = process.argv.slice(2);
 if (args.includes("--help")) {
 	console.log(USAGE);

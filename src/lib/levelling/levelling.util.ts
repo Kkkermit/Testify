@@ -8,7 +8,6 @@ import { LEVEL_LIMITS } from "@testify/shared";
 // Declared in `@testify/shared` so the dashboard validates against the same numbers.
 export { LEVEL_LIMITS };
 
-/** What a guild gets before anyone configures anything. */
 export const DEFAULT_LEVEL_CONFIG: LevelConfig = {
 	enabled: false,
 	boosts: [],
@@ -68,7 +67,6 @@ export function multiplierFor(config: LevelConfig, roleIds: readonly string[]): 
 	return Math.max(...held.map((boost) => clampMultiplier(boost.multiplier)));
 }
 
-/** Whether a message in this channel, from a member with these roles, earns XP. */
 export function earnsXp(config: LevelConfig, channelId: string, roleIds: readonly string[]): boolean {
 	if (!config.enabled) return false;
 	if (config.ignoredChannelIds.includes(channelId)) return false;
@@ -81,7 +79,6 @@ interface RewardChange {
 	remove: string[];
 }
 
-/** Which reward roles a member at `level` should hold, and which they should lose. */
 export function rewardChangeFor(config: LevelConfig, level: number, held: readonly string[]): RewardChange {
 	const earned = config.rewards.filter((reward) => reward.level <= level);
 	if (earned.length === 0) return { add: [], remove: [] };

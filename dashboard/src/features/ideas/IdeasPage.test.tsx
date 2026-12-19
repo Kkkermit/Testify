@@ -60,7 +60,6 @@ describe("the idea board page", () => {
 		expect(screen.getAllByText("That idea was deleted.")).toHaveLength(1);
 	});
 
-	/** A failed list read must not look like an empty board. */
 	it("says the list could not be read rather than showing none", async () => {
 		server.use(http.get(`/api/guilds/${GUILD}/ideas/list`, () => HttpResponse.json({}, { status: 500 })));
 		renderPage();

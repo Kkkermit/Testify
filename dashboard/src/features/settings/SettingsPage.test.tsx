@@ -60,9 +60,7 @@ describe("countProgress", () => {
 });
 
 describe("the settings page", () => {
-	/**
-	 * The sections are grouped, and each folds away alone; jsdom renders a closed `<details>`, so this pins the state.
-	 */
+	/** The sections are grouped, and each folds away alone; jsdom renders a closed `<details>`, so this pins the state. */
 	it("groups the sections, and folds one away without touching the rest", async () => {
 		const user = userEvent.setup();
 		renderPage();
@@ -140,7 +138,6 @@ describe("the settings page", () => {
 		expect(screen.queryByRole("option", { name: "general" })).toBeNull();
 	});
 
-	/** A refused section write is explained beside the control that caused it. */
 	it("explains a refusal from the API, beside the control that caused it", async () => {
 		const user = userEvent.setup();
 		server.use(

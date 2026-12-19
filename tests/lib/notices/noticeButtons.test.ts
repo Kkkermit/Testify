@@ -90,7 +90,6 @@ describe("the notifications panel's controls", () => {
 		expect(changeNotice).toHaveBeenCalledWith(MUSIC.id, { notifyAgain: true });
 	});
 
-	/** One press asks; only the second removes. */
 	it("asks before removing, then removes and goes back to the list", async () => {
 		await notices.run(pressed("button") as never, context("remove", true, MUSIC.id));
 		expect(removeNotice).not.toHaveBeenCalled();

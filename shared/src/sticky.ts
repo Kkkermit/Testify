@@ -13,7 +13,7 @@ export const STICKY_LIMITS = {
 export interface StickyEntry {
 	channelId: string;
 	message: string;
-	/** Messages between reposts. The bot counts up and reposts when it reaches this. */
+	/** Messages between reposts. */
 	cap: number;
 	count: number;
 	posted: boolean;

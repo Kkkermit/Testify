@@ -74,7 +74,6 @@ describe("endedEarly", () => {
 describe("decideOnIdle", () => {
 	const base = { state: queueOf(["a", "b"], 0), expectedMs: 180_000, attempts: 0 };
 
-	/** A track that came apart is retried rather than skipped. */
 	it("retries a track that came apart rather than moving on", () => {
 		expect(decideOnIdle({ ...base, playedMs: 30_000 })).toEqual({ action: "retry", attempt: 1 });
 	});

@@ -27,8 +27,7 @@ function holdLine(menu: Pick<StoredRoleMenu, "mode">): string {
 	return menu.mode === "one" ? "You can hold one of these at a time." : "Pick as many as you like.";
 }
 
-/** The message members see in the channel; their own choices happen privately, so it is the same for everybody. */
-/** The role list is mentions, which must render as names without pinging every holder. */
+/** The channel post, the same for everybody since each pick happens privately; its role mentions ping nobody. */
 export function roleMenuPost(menu: StoredRoleMenu): ContainerMessage & { allowedMentions: { parse: [] } } {
 	const parts: ContainerPart[] = [text(`## ${menu.title}`)];
 	if (menu.description !== "") parts.push(text(menu.description));

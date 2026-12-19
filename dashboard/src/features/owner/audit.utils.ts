@@ -59,7 +59,6 @@ export const SURFACE_LABELS: Record<ActivitySurface, TranslationKey> = {
 	dashboard: "owner.audit.surfaceDashboard",
 };
 
-/** A command as it is typed: a slash command with its slash, anything else by its name. */
 export function entryWhat(entry: ActivityEntry): string {
 	return entry.surface === "slash" ? `/${entry.name}` : entry.name;
 }

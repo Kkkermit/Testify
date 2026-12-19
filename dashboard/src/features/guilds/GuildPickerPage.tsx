@@ -128,8 +128,7 @@ export function GuildPickerPage(): React.JSX.Element {
 								<p className="text-muted-foreground text-sm">{t(group.describesKey)}</p>
 							</div>
 
-							{/* A grid item defaults to `min-width: auto`, so the widest card sets the row and a phone gets a
-							    horizontal scrollbar. */}
+							{/* A grid item defaults to `min-width: auto`, so without this the widest card sets the row's width. */}
 							<ul className="grid gap-4 sm:grid-cols-2 [&>li]:min-w-0">
 								{shown.items.map((guild) => (
 									<li key={guild.id}>

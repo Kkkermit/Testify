@@ -47,7 +47,6 @@ describe("choosing a theme", () => {
 		expect(samples.map((sample) => sample.textContent)).toEqual(["System", "Light", "Dark"]);
 	});
 
-	/** Each sample's scheme comes from an attribute the stylesheet declares, never an inline style. */
 	it("forces each sample's scheme with an attribute rather than an inline style", async () => {
 		const { container } = render();
 		await group("Theme");
@@ -59,7 +58,6 @@ describe("choosing a theme", () => {
 });
 
 describe("choosing an accent", () => {
-	/** Each swatch paints itself in its own accent, whatever the page is wearing. */
 	it("shows every swatch in its own colours", async () => {
 		render();
 		const plum = await screen.findByRole("button", { name: "Plum" });
@@ -157,7 +155,6 @@ describe("choosing how much motion to allow", () => {
 });
 
 describe("arriving from the sidebar's language button", () => {
-	/** Opening the language section focuses it rather than the top of the page. */
 	it("lands focus on the language section rather than the top of the page", () => {
 		renderWithProviders(<AppearancePage />, { path: "/appearance", route: "/appearance#language" });
 

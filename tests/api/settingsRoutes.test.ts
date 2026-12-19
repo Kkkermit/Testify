@@ -203,7 +203,6 @@ describe("the voice stat channels", () => {
 });
 
 describe("every write", () => {
-	/** Every write answers with the whole settings document. */
 	it("answers with the whole settings document", async () => {
 		const body = (await (await send("PATCH", "/prefix", { prefix: "!" })).json()) as ServerSettings;
 
@@ -255,7 +254,7 @@ describe("the bot's nickname in this server", () => {
 		expect(setNickname).not.toHaveBeenCalled();
 	});
 
-	/** Discord's refusal is the useful answer; a failure of our own carried a host and a path into the page. */
+	/** Discord's refusal is the useful answer; any other failure carried a host and a path into the page. */
 	it("says why Discord refused, and nothing of any other failure", async () => {
 		const refused = new DiscordAPIError({ message: "Invalid nickname", code: 50035 }, 50035, 400, "PATCH", "u", {});
 		setNickname.mockRejectedValueOnce(refused);

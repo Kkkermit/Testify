@@ -3,7 +3,6 @@ import { Warning } from "@/components/form/Warning";
 import { type TranslationKey } from "@/i18n";
 import { refusalText } from "@/lib/api";
 
-/** Why a write was refused: the server's own words when it gave any, otherwise the fallback. */
 export function Refusal({
 	error,
 	fallback = "common.couldNotSave",

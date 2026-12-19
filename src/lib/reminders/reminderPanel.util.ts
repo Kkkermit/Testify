@@ -25,8 +25,7 @@ function whereLine(reminder: Pick<StoredReminder, "guildId" | "channelId" | "del
 		: `with a ping in <#${reminder.channelId ?? ""}>`;
 }
 
-/** The private answer to `/remind me`, with a way to change where it arrives and to call it off. */
-/** Quotes what was typed, which a prefix run shows in the open, so it pings nobody. */
+/** The answer to `/remind me`, which pings nobody because it quotes what was typed and a prefix run is in the open. */
 export function reminderConfirm(
 	reminder: StoredReminder,
 	ownerId: string,

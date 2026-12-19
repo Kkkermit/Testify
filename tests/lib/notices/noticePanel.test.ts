@@ -68,7 +68,6 @@ describe("noticeBoard", () => {
 });
 
 describe("noticeEditor", () => {
-	/** One press asks; only the second removes. */
 	it("asks before removing", () => {
 		const actions = (confirmingRemove: boolean) =>
 			idsOf(noticeEditor({ notice: notice(1), confirmingRemove }, OWNER)).map((id) => parseCustomId(id).action);

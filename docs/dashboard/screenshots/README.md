@@ -1,9 +1,9 @@
 <div align="center">
 
-# 📸 Dashboard screenshots
+# Dashboard screenshots
 
-**The screens the [website and dashboard page](../../website-and-dashboard.md#the-dashboard) shows. Committed rather
-than hosted, so a fork carries them.**
+The screens the [website and dashboard page](../../website-and-dashboard.md#the-dashboard) shows. Committed rather
+than hosted, so a fork carries them.
 
 ![Screens: 12](https://img.shields.io/badge/screens-12-8b5cf6?style=for-the-badge)
 ![Width: 1280px](https://img.shields.io/badge/width-1280px-0ea5e9?style=for-the-badge)
@@ -16,7 +16,7 @@ than hosted, so a fork carries them.**
 > server, account or snowflake appears in one. The signed-in account renders as `you`, and the server as
 > `Testify HQ`, for the same reason.
 
-## 🖼️ The set
+## The set
 
 | File                | Route                              | Theme | Size        |
 | ------------------- | ---------------------------------- | ----- | ----------- |
@@ -36,7 +36,7 @@ than hosted, so a fork carries them.**
 Both themes appear on purpose: a reader deciding whether to run this should see that the light one is real rather
 than an afterthought.
 
-## 🔁 Retaking one
+## Retaking one
 
 A screenshot that no longer matches the page is a document that lies, so retake the affected one whenever a screen
 changes shape. This is a recipe rather than a script: adding Playwright to the repository would cost every

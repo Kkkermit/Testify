@@ -70,7 +70,6 @@ describeWithMongo("appealRepository", () => {
 		expect(await appealGuildIds()).toEqual([GUILD]);
 	});
 
-	/** A server that removes the bot takes its appeals with it. */
 	it("forgets the settings and every appeal when the bot leaves", async () => {
 		await saveAppealSettings(GUILD, { enabled: true, channelId: "400000000000000001" }, MOD);
 		await createAppeal(FIELDS);

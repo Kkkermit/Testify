@@ -47,7 +47,6 @@ describe("the welcome page", () => {
 		expect(within(greeting).getByRole("option", { name: /locked/i })).toBeDisabled();
 	});
 
-	/** The preview renders Discord's marks rather than showing the asterisks. */
 	it("renders Discord's marks rather than showing the asterisks", async () => {
 		renderPage();
 

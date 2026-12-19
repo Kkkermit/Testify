@@ -441,7 +441,6 @@ function MemberRow({
 	);
 }
 
-/** Shaped like the rows it stands in for, so the list does not jump when they arrive. */
 function RowsSkeleton(): React.JSX.Element {
 	return (
 		<Card padding="none" className="divide-border flex flex-col divide-y">

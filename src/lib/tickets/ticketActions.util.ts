@@ -13,7 +13,7 @@ import { type TicketPatch, type TicketSettings, ticketBlocked } from "@testify/s
 const DEFAULT_DESCRIPTION = "Press the button below and we will be with you shortly.";
 const DEFAULT_LABEL = "Create ticket";
 
-/** `messageId` was added after the first records were written, so it is absent rather than null on those. */
+/** The first records have no `messageId` field at all, rather than a null one. */
 type StoredTicketSetup = Omit<TicketSetupRecord, "messageId"> & { messageId?: string | null };
 
 /** Older records store an unset destination as an empty string, which would otherwise count as chosen. */

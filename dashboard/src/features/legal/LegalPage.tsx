@@ -69,7 +69,6 @@ export function LegalPage({ document }: { document: LegalDocument }): React.JSX.
 	);
 }
 
-/** Who runs this copy, from its config file, so "ask the operator" names somebody to ask. */
 function Operator(): React.JSX.Element | null {
 	const { t } = useTranslation();
 	const operator = useSite().data?.operator ?? null;

@@ -69,9 +69,8 @@ let registered = false;
 let installed: { emoji: string[]; other: string[] } | null = null;
 
 /**
- * Emoji and Chinese, Japanese and Korean for a host with none installed, which is any that builds from source rather
- * than from the `Dockerfile`. They come after the system's own, and each is loaded only when a card draws a character
- * it holds, so a host that has the fonts never loads them. `npm run fonts:fallback` writes the folder.
+ * Emoji, Chinese, Japanese and Korean fonts for a host with none, as one built from source rather than the `Dockerfile`
+ * is; each loads only when a card draws a character it holds. `npm run fonts:fallback` writes the folder.
  */
 interface FallbackFont {
 	family: string;

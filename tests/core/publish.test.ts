@@ -43,7 +43,7 @@ function clientWith(count: number, devGuildId?: string): TestifyClient {
 beforeEach(() => put.mockClear());
 
 describe("publishCommands", () => {
-	/** Guild registration keeps a half-built command off every server but the one you are testing in. */
+	/** Guild registration keeps a half-built command off every server but the one it is tested in. */
 	it("publishes to the dev guild when one is set", async () => {
 		await publishCommands(clientWith(1, GUILD_ID));
 		expect(String(put.mock.calls[0]?.[0])).toContain(`/guilds/${GUILD_ID}/commands`);

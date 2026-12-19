@@ -127,7 +127,7 @@ describe("ChartReadout", () => {
 		expect(said()).toBe("Day 3: 8");
 	});
 
-	/** Escape closes the readout without moving focus (WCAG 2.2, 1.4.13). */
+	/** WCAG 2.2, 1.4.13. */
 	it("closes on Escape and keeps focus on the chart", async () => {
 		render(<Chart />);
 

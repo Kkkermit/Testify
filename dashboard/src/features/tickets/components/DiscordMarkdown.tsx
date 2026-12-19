@@ -3,10 +3,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { dateAndTime } from "@/lib/datetime";
 
-/**
- * Discord's markdown drawn as React, from the tree `@testify/shared` reads it into: every piece of text is a React
- * child, so nothing anybody wrote reaches the page as markup, and a link is only ever an http or https address.
- */
+/** Discord's markdown as React children, so nothing anybody wrote reaches the page as markup and a link is only ever http or https. */
 
 type Names = Pick<TicketTranscript, "people" | "roles" | "channels">;
 

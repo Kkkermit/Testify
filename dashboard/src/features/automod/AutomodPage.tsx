@@ -191,7 +191,6 @@ export function AutomodPage(): React.JSX.Element {
 	);
 }
 
-/** Discord's own refusal, worded in the reader's language rather than the server's English. */
 function refusedByDiscord(error: unknown): boolean {
 	return error instanceof ApiError && error.code === "automod_refused";
 }

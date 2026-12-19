@@ -130,7 +130,6 @@ function article(title: string, lead: string | null, body: string): string {
 	return `<main><article><h1>${escapeHtml(title)}</h1>${intro}${body}</article>${pageLinks()}</main>`;
 }
 
-/** Each page's sources joined as one Markdown file, its title first, for a reader that wants the text rather than a page. */
 function pageMarkdown(page: DocPage, sources: readonly MarkdownSource[], template: string): string {
 	const head = `# ${english(page.titleKey)}\n\n${english(page.summaryKey)}\n`;
 	if (page.kind === "configuration") {
@@ -142,7 +141,6 @@ function pageMarkdown(page: DocPage, sources: readonly MarkdownSource[], templat
 	return [head, ...sources.map((source) => source.markdown.trim())].join("\n\n") + "\n";
 }
 
-/** Every public page the docs make, rendered once at build time from the files the website itself reads. */
 export async function prerenderSite(repository: string): Promise<PrerenderedSite> {
 	// The landing page and the index first, so a sitemap read top-down starts where a visitor would.
 	const pages: Record<string, PrerenderedPage> = {

@@ -284,7 +284,7 @@ describe("a role a write names", () => {
 		});
 	});
 
-	/** Discord lets Manage Roles hand out only what sits below your own highest role; the bot must not do more for you. */
+	/** Discord lets Manage Roles hand out only what sits below the holder's own highest role, and the bot must not do more. */
 	it("the bot hands out must sit below its person's highest role", async () => {
 		expect(await asking(MODERATOR, "PUT", "/settings/auto-roles", { roleIds: [ABOVE_YOU] })).toMatchObject({
 			status: 403,

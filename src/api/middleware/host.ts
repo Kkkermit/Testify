@@ -28,8 +28,8 @@ const escapeHtml = (text: string): string =>
 	text.replace(/[&<>"']/g, (character) => `&#${String(character.charCodeAt(0))};`);
 
 /**
- * What a browser is shown at an address the site does not answer to: whoever pointed a domain at the bot is the one
- * likely to see it, so it says what to change. It names the configured address, never the one asked for.
+ * What a browser is shown at an address the site does not answer to; it names the configured address, never the one
+ * asked for.
  */
 export function wrongAddressPage(configured: string | undefined): string {
 	const open =

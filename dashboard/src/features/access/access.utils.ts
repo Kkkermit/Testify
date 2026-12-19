@@ -24,7 +24,6 @@ function choicesIn(items: readonly NavItem[]): AreaChoice[] {
 	});
 }
 
-/** The screens grouped as the sidebar groups them, so choosing them reads like the dashboard itself. */
 export function areaGroups(featuresOff?: ReadonlySet<BotFeature>): AreaGroup[] {
 	const groups = navigationFor({ guild: ANY_GUILD, isOwner: false, featuresOff });
 	const server = groups.find((group) => group.guildId === ANY_GUILD.id);
@@ -42,7 +41,6 @@ export function areaLabel(area: AccessArea): TranslationKey {
 	return LABELS.get(area) ?? "nav.overview";
 }
 
-/** In the order the screens are listed, whatever order they were ticked in. */
 export function inOrder(areas: readonly AccessArea[]): AccessArea[] {
 	return ACCESS_AREAS.filter((area) => areas.includes(area));
 }
@@ -59,7 +57,6 @@ const REFUSALS: Record<string, TranslationKey> = {
 	too_many: "access.refusedTooMany",
 };
 
-/** The reason in the reader's language when the server named a known one; otherwise null, for the generic line. */
 export function refusalKey(error: unknown): TranslationKey | null {
 	return error instanceof ApiError ? (REFUSALS[error.code] ?? null) : null;
 }

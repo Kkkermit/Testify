@@ -227,7 +227,7 @@ export class Suggester {
 				this.#cache.set(query, choices);
 				return choices;
 			})
-			// A failure is deliberately not cached, so the next keystroke is free to try again.
+			// A failure is not cached, so the next keystroke can try again.
 			.catch((): Choice[] => [])
 			.finally(() => this.#running.delete(key));
 

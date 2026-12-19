@@ -2,9 +2,8 @@ import { readFileSync } from "node:fs";
 import { assetPath } from "@core/paths";
 
 /**
- * A FIGlet renderer for the one font `/fun ascii` draws in, ported from figlet.js 1.13's default layout so the output
- * is the same art it drew before. The figlet package carried 332 fonts, twice over, to use this one, so only the
- * layout this font asks for is drawn: controlled smushing across, by rules 1 to 4, and down, by rules 1 to 5.
+ * A FIGlet renderer for the one font `/fun ascii` draws in, ported from figlet.js 1.13's default layout: controlled
+ * smushing across by rules 1 to 4, and down by rules 1 to 5, as the FIGfont specification numbers them.
  */
 
 interface FigFont {
@@ -76,8 +75,6 @@ export function parseFigFont(data: string): FigFont {
 	return { hardBlank, height, glyphs };
 }
 
-// ── The smushing rules, as the FIGfont specification numbers them ────────────────────────────────────────────────────
-
 const UNDERSCORE_JOINS = "|/\\[]{}()<>";
 const HIERARCHY = "| /\\ [] {} () <>";
 const PAIRS = "[] {} ()";
@@ -118,8 +115,6 @@ function horizontalRule(font: FigFont, left: string, right: string): string | nu
 function overlay(left: string, right: string): string {
 	return right === " " || right === "" ? left : right;
 }
-
-// ── Horizontal: one character after another ─────────────────────────────────────────────────────────────────────────
 
 /** How many columns `right` can slide into `left` on one row before two characters collide that no rule merges. */
 function overlapOf(font: FigFont, left: string, right: string): number {
@@ -178,8 +173,6 @@ function drawLine(font: FigFont, text: string): string[] | null {
 	if (widthOf(shown) > 0) return shown;
 	return text === "" ? Array.from({ length: font.height }, () => "") : null;
 }
-
-// ── Vertical: one line of text under another ─────────────────────────────────────────────────────────────────────────
 
 /** Rule 1, equal characters, then rules 2 and 3 as across, then rule 4: a dash over an underscore makes `=`. */
 function verticalRule(upper: string, lower: string): string | null {
@@ -262,8 +255,6 @@ function joinVertically(upper: string[], lower: string[]): string[] {
 
 	return [...kept, ...shared, ...below.slice(Math.min(overlap, below.length))];
 }
-
-// ── The font this bot draws in ───────────────────────────────────────────────────────────────────────────────────────
 
 let standard: FigFont | undefined;
 

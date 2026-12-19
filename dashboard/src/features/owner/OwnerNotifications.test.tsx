@@ -120,7 +120,6 @@ describe("the notifications card", () => {
 		});
 	});
 
-	/** A change the server refused has to say so beside the control that made it. */
 	it("says so beside the notification when a change is refused", async () => {
 		const user = userEvent.setup();
 		server.use(

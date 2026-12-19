@@ -48,7 +48,7 @@ export interface MemberDetail {
 	softban: MemberSoftban | null;
 	/** How they last joined, when invite tracking was on then. */
 	invite: InviteJoin | null;
-	/** Why the person reading may not act on this member, in the words the page shows. Null means they may. */
+	/** Why the person reading may not act on this member, in the words the page shows; null means they may. */
 	moderationProblem: string | null;
 }
 

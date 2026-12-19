@@ -25,7 +25,7 @@ export class RateLimiter {
 	private readonly limit: number;
 	private readonly windowMs: number;
 
-	/** Without a bound, a flood of one-off keys is a memory leak with a rate limiter's name on it. */
+	/** Caps the map, so a flood of one-off keys cannot grow it without limit. */
 	private readonly maxKeys: number;
 
 	constructor(options: { limit: number; windowMs: number; maxKeys?: number }) {
@@ -54,7 +54,7 @@ export class RateLimiter {
 			if (window.resetAt <= now) this.windows.delete(key);
 		}
 
-		// Everything is still live, so the bound is real traffic rather than stale keys. Drop the oldest.
+		// Every key left is still live, so the oldest windows are dropped to stay under the cap.
 		if (this.windows.size >= this.maxKeys) {
 			const oldest = [...this.windows.entries()].sort((a, b) => a[1].resetAt - b[1].resetAt);
 			for (const [key] of oldest.slice(0, Math.ceil(this.maxKeys / 4))) this.windows.delete(key);

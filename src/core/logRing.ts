@@ -155,7 +155,6 @@ export class LogRing {
 		return { lines: found.slice(-limit).reverse(), matched: found.length };
 	}
 
-	/** Hands over every line the database has not had yet. */
 	takeUnsent(): LogRecord[] {
 		const taken = this.unsent;
 		this.unsent = [];

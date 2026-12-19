@@ -434,7 +434,6 @@ describe("commands that have been switched off", () => {
 		expect(refusal).toContain("this server");
 	});
 
-	/** Nobody bypasses a switch, the bot owner included. */
 	it("refuses the bot owner too", async () => {
 		offGlobally.mockResolvedValue(["ping"]);
 		const interaction = createMockInteraction({ overrides: { user: { id: OWNER_ID } as never } });

@@ -49,7 +49,7 @@ export interface ActivityEntry {
 	/** Why a refused one was refused, such as `owner_only` or `cooldown`. */
 	reason: string | null;
 	actor: { id: string; tag: string };
-	/** Null in a direct message, and for an owner-console action. The name is the bot's cache, so null once it left. */
+	/** Null in a direct message and for an owner-console action; `name` is the bot's cache, so null once it left. */
 	guild: { id: string; name: string | null } | null;
 	channelId: string | null;
 	surface: ActivitySurface | null;
@@ -97,7 +97,7 @@ export interface ActivitySummary {
 	directMessages: number;
 }
 
-/** Which kinds are recorded. Owner-only commands and refused attempts at them are recorded whatever these say. */
+/** Which kinds are recorded; owner-only commands and refused attempts at them are recorded whatever these say. */
 export interface ActivitySettings {
 	commands: boolean;
 	components: boolean;

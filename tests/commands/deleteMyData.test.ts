@@ -113,7 +113,6 @@ describe("the delete-my-data buttons", () => {
 		expect(eraseAccount).not.toHaveBeenCalled();
 	});
 
-	/** Delete only opens the confirmation; pressing it by mistake deletes nothing. */
 	it("opens the confirmation on Delete without deleting anything", async () => {
 		const interaction = await press("confirm");
 

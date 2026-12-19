@@ -26,7 +26,7 @@
 | `npm run db:wipe:dev`    | The same, against `.env.development`'s database without asking        |
 | `npm run audit`          | `better-npm-audit --level high`, reading `.nsprc`                     |
 
-## The verification discipline — this part matters
+## The verification discipline
 
 `npm run check` passing is **necessary but not sufficient**. A broken loader glob compiles perfectly, passes
 every test, and registers nothing. Several real bugs in this repo's history were invisible to the type checker.

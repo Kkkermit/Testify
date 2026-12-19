@@ -1,11 +1,8 @@
-# Dependencies
 node_modules/
 
-# Build output
 dist/
 coverage/
 
-# Environment
 .env
 .env.*
 !.env.example
@@ -13,26 +10,21 @@ coverage/
 # Per copy, like .env. A fork that deploys from git commits its own with `git add -f testify.config.json`.
 testify.config.json
 
-# Logs
 logs/
 *.log
 npm-debug.log*
 
-# Runtime data
 *.pid
 *.seed
-# What an earlier Shardlens collector inside the bot kept: a database, and keys that must never be committed.
+# A Shardlens collector's database and keys, which must never be committed.
 shardlens-data/
 
-# Editors
 .idea/
 *.swp
 
-# OS
 .DS_Store
 Thumbs.db
 
-# Caches
 .eslintcache
 .tsbuildinfo
 *.tsbuildinfo

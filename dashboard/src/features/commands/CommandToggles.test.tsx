@@ -118,7 +118,6 @@ describe("switching commands off in a server", () => {
 		expect(await screen.findByRole("switch", { name: "/help" })).toBeDisabled();
 	});
 
-	/** A refused switch rolls back, so the page has to say why. */
 	it("says why a refused switch went back", async () => {
 		const user = userEvent.setup();
 		server.use(
@@ -161,7 +160,6 @@ describe("switching commands off in a server", () => {
 	});
 });
 
-/** A switch's description has to be translated text, not its key. */
 describe("what a switch tells a screen reader", () => {
 	it("describes itself in prose rather than in a key", async () => {
 		inGuild();

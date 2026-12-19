@@ -50,10 +50,7 @@ interface Tag {
 	attributes: Map<string, string>;
 }
 
-/**
- * Every tag in the page. What people typed is escaped, so each `<` left in the file is one the renderer wrote, and
- * anything that got through unescaped shows up here as a tag or an attribute the renderer never writes.
- */
+/** Every tag in the page; typed text is escaped, so a tag or attribute the renderer never writes is one that got through. */
 function tags(html: string): Tag[] {
 	return [...html.matchAll(/<\/?([a-zA-Z][\w-]*)([^>]*)>/g)].map(([, name = "", rest = ""]) => ({
 		name: name.toLowerCase(),

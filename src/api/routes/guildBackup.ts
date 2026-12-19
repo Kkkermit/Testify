@@ -10,8 +10,8 @@ import { escapeMarkdown } from "@lib/format";
 import { programReport, runsAsProgram } from "@testify/shared";
 
 /**
- * A program or a script chosen as a backup is refused in the browser and reported here, judged on its bytes again. It
- * blocks nobody, because somebody can be talked into choosing one; the owners are told who chose it, and decide.
+ * A program or script chosen as a backup is refused in the browser and reported here, judged on its bytes again; it
+ * blocks nobody, since somebody can be talked into choosing one, and the owners are told who chose it.
  */
 export const guildBackup = new Hono<ApiBindings>();
 

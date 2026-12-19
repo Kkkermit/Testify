@@ -28,7 +28,7 @@ describe("the tickets page", () => {
 		expect(options).toEqual(["Choose a category", "Support"]);
 	});
 
-	/** A required picker used to show its first channel while holding nothing, so the form refused what it displayed. */
+	/** A required picker must show nothing as chosen while it holds nothing, or the form refuses what it displays. */
 	it("lets the destinations be chosen in any order, and counts the ones already saved", async () => {
 		const user = userEvent.setup();
 		serve({ panelChannelId: null, transcriptChannelId: null });

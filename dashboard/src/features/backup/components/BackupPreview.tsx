@@ -15,7 +15,6 @@ export interface Incoming {
 	here: ServerSettings;
 }
 
-/** What bringing a backup in would change, section by section, each ticked unless it is already the same here. */
 export function BackupPreview({
 	incoming,
 	busy,

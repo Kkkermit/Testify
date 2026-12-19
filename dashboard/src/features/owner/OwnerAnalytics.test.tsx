@@ -93,7 +93,7 @@ describe("the usage tab", () => {
 		expect(screen.getByText(/how long Discord waited for the bot’s first reply/i)).toBeInTheDocument();
 	});
 
-	/** The figures quietly include the bot's own counts from before Shardlens, so the page says how many. */
+	/** The figures include the bot's own counts from before Shardlens, so the page says how many. */
 	it("says how many runs were counted before Shardlens, and nothing when none were", async () => {
 		server.use(http.get("/api/analytics/usage", () => HttpResponse.json({ ...usageReport, countedBefore: 1_500 })));
 		const { unmount } = renderTab("usage");

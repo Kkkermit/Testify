@@ -12,7 +12,6 @@ function renderPage(): ReturnType<typeof renderWithProviders> {
 }
 
 describe("the cases page", () => {
-	/** A warning from before cases is listed rather than dropped, and says it has no number. */
 	it("shows a warning from before cases, unnumbered", async () => {
 		renderPage();
 

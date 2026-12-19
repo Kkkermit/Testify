@@ -69,7 +69,6 @@ describe("the auto-responder panel", () => {
 		expect(removeAutoResponder).not.toHaveBeenCalled();
 	});
 
-	/** One press asks; only the second deletes. */
 	it("asks before deleting, then deletes and goes back to the list", async () => {
 		await autoResponder.run(pressed("button") as never, context("delete", RULES.id));
 		expect(removeAutoResponder).not.toHaveBeenCalled();

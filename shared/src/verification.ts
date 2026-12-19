@@ -24,7 +24,7 @@ export const verificationPatchSchema = z
 		channelId: snowflake.nullable(),
 		roleId: snowflake.nullable(),
 		message: plainText(1, VERIFY_LIMITS.maxMessage),
-		/** Posts the panel, or edits the one already there. Never implied by another field. */
+		/** Posts the panel, or edits the one already there; never implied by another field. */
 		publish: z.literal(true),
 	})
 	.partial()

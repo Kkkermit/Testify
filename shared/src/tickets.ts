@@ -78,8 +78,8 @@ export const openTicketParams = z.object({
 });
 
 /**
- * A closed ticket's transcript. Its words live in the file the bot posts to the server's transcript channel, where
- * the dashboard reads them; the bot keeps only what lists it, for `keepDays`.
+ * A transcript's words live in the file the bot posts to the server's transcript channel, where the dashboard reads
+ * them; the bot keeps only what lists it, for `keepDays`.
  */
 export const TRANSCRIPT_LIMITS = {
 	keepDays: 90,

@@ -92,7 +92,7 @@ export const FEATURES: readonly LandingFeature[] = [
 /** What the getting-started steps show typed: a feature's setup, and a command any member runs. */
 export const START_EXAMPLES = { setup: "welcome setup", member: "rank" } as const;
 
-/** A question about the dashboard is left out on a copy without one. Exact keys, which `Trans` can type quickly. */
+/** Exact keys, which `Trans` can type quickly; a question about the dashboard is left out on a copy without one. */
 export const QUESTIONS = [
 	{ questionKey: "landing.faq.costQuestion", answerKey: "landing.faq.costAnswer" },
 	{ questionKey: "landing.faq.otherBotsQuestion", answerKey: "landing.faq.otherBotsAnswer" },

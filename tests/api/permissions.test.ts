@@ -202,7 +202,6 @@ describe("who counts as the bot owner", () => {
 		expect((await ownerApp([OWNER], MANAGER).app.request("/owner/thing")).status).toBe(404);
 	});
 
-	/** Removing an id from the env revokes the console on that person's next request. */
 	it("revokes access on the next request when the ID is taken out of the env", async () => {
 		const { app, env } = ownerApp([OWNER, MANAGER], MANAGER);
 		expect((await app.request("/owner/thing")).status).toBe(200);

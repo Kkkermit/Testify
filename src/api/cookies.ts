@@ -35,7 +35,7 @@ export function setSessionCookie(context: Context, env: Env, id: string, maxAgeS
 	});
 }
 
-/** Deliberately readable: the SPA has to echo it in a header, which is the whole double-submit mechanism. */
+/** Readable by script, because the SPA echoes it in a header for the double-submit check. */
 export function setCsrfCookie(context: Context, env: Env, secret: string, maxAgeSeconds: number): void {
 	setCookie(context, cookieName(env, CSRF_COOKIE), secret, {
 		httpOnly: false,

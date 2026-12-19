@@ -53,8 +53,6 @@ const CONTROL_ROLES = new Set([
 	"menuitem",
 ]);
 
-// ── Setting up ──────────────────────────────────────────────────────────────────────────────────────────────────────
-
 function loadPlaywright() {
 	for (const from of [import.meta.url, join(ROOT, "package.json")]) {
 		try {
@@ -123,8 +121,6 @@ async function startFixtures() {
 	return { url, stop };
 }
 
-// ── Hostile names ───────────────────────────────────────────────────────────────────────────────────────────────────
-
 const SNOWFLAKE = /^\d{17,20}$/;
 // Discord's longest of each, in its widest letter with nowhere to break: a server, channel or role name, then a person's.
 const LONGEST_NAME = "W".repeat(100);
@@ -154,8 +150,6 @@ async function answerWithLongestNames(route) {
 	if (!(response.headers()["content-type"] ?? "").includes("json")) return route.fulfill({ response });
 	return route.fulfill({ response, json: longest(await response.json()) });
 }
-
-// ── Measuring one page ──────────────────────────────────────────────────────────────────────────────────────────────
 
 /** Runs inside the page, so it can use nothing from this file. Returns the facts the checks below judge. */
 function measurePage() {
@@ -212,7 +206,6 @@ function measurePage() {
 	};
 }
 
-/** The page's facts, as problem sentences. */
 function problemsIn(facts, viewport) {
 	const problems = [];
 	if (facts.width > viewport + 1) problems.push(`sideways scroll: ${String(facts.width)}px wide`);
@@ -249,8 +242,6 @@ async function axeViolations(page, axeSource) {
 	);
 	return violations.length === 0 ? [] : [`axe: ${violations.join(", ")}`];
 }
-
-// ── Main ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 const args = process.argv.slice(2);
 const takeValue = (flag) => (args.includes(flag) ? args.splice(args.indexOf(flag), 2)[1] : undefined);

@@ -93,7 +93,6 @@ export const ACTION_LABELS: Record<MemberAction, TranslationKey> = {
 
 const BULK_ACTIONS: readonly MemberAction[] = ["give", "take", "timeout", "kick", "ban"];
 
-/** The reader, the owner and the bot are never acted on, whatever the action. */
 function untouchable(row: DirectoryRow): boolean {
 	return row.block === "you" || row.block === "owner" || row.block === "bot";
 }

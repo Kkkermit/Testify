@@ -1,22 +1,20 @@
 <div align="center">
 
-# 🔒 Security policy
+# Security policy
 
-**How to report a vulnerability, and how Testify handles what it is trusted with.**
+How to report a vulnerability, and how Testify handles what it is trusted with.
 
 [![Report a vulnerability](https://img.shields.io/badge/report-privately-dc2626?style=for-the-badge&logo=github)](https://github.com/Kkkermit/Testify/security/advisories/new)
-[![Supported: 2.x](https://img.shields.io/badge/supported-2.x-16a34a?style=for-the-badge)](#️-supported-versions)
-[![npm audit: high](https://img.shields.io/badge/npm_audit-high-cb3837?style=for-the-badge&logo=npm&logoColor=white)](#-dependency-scanning)
+[![Supported: 2.x](https://img.shields.io/badge/supported-2.x-16a34a?style=for-the-badge)](#supported-versions)
+[![npm audit: high](https://img.shields.io/badge/npm_audit-high-cb3837?style=for-the-badge&logo=npm&logoColor=white)](#dependency-scanning)
 [![Snyk: nightly](https://img.shields.io/badge/Snyk-nightly-4C4A73?style=for-the-badge&logo=snyk&logoColor=white)](../.github/workflows/nightly.yml)
 
-[Reporting](#-reporting-a-vulnerability) · [Scope](#-scope) · [Data](#️-what-the-bot-does-with-sensitive-data) ·
-[Dashboard](#️-the-web-dashboard) · [Self-hosting](#️-self-hosting-checklist) · [Dependencies](#-dependency-scanning)
+[Reporting](#reporting-a-vulnerability) · [Scope](#scope) · [Data](#what-the-bot-does-with-sensitive-data) ·
+[Dashboard](#the-web-dashboard) · [Self-hosting](#self-hosting-checklist) · [Dependencies](#dependency-scanning)
 
 </div>
 
----
-
-## 📮 Reporting a vulnerability
+## Reporting a vulnerability
 
 > [!CAUTION]
 > **Please do not open a public issue for a security problem.** A public report is a public exploit until it is
@@ -32,14 +30,14 @@ on this repository, or to the maintainer directly on [Discord](https://discord.g
 You can expect a first response within a few days. Fixes land on `develop` and ship to `main` in the next release —
 sooner, in a release of their own, when the problem is serious.
 
-## 🗓️ Supported versions
+## Supported versions
 
 | Version | Supported | Notes                                       |
 | ------- | :-------: | ------------------------------------------- |
-| 2.x     |    ✅     | The TypeScript rewrite. Every fix goes here |
-| 1.x     |    ❌     | The original JavaScript bot. No longer kept |
+| 2.x     |    Yes    | The TypeScript rewrite. Every fix goes here |
+| 1.x     |    No     | The original JavaScript bot. No longer kept |
 
-## 🎯 Scope
+## Scope
 
 | In scope                                                                   | Out of scope                                                    |
 | -------------------------------------------------------------------------- | --------------------------------------------------------------- |
@@ -49,7 +47,7 @@ sooner, in a release of their own, when the problem is serious.
 | Leaking a token, secret, session or anybody's personal data                | Social engineering of maintainers or users                      |
 | A dependency advisory that is actually reachable from the running code     | An advisory reachable only from build tooling, already excepted |
 
-## 🗝️ What the bot does with sensitive data
+## What the bot does with sensitive data
 
 | What                   | How it is handled                                                                                                                                                                                                                                                                                                                                   |
 | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -82,7 +80,7 @@ channel. `/eval` checks ownership a second time inside the command, runs in a se
 five-second limit on synchronous code, posts every run with its full code, and is never reachable from the
 dashboard.
 
-## 🖥️ The web dashboard
+## The web dashboard
 
 The dashboard is **off by default**. Turned on, it is guarded in layers, each with a test that was seen to fail:
 
@@ -102,7 +100,7 @@ The dashboard is **off by default**. Turned on, it is guarded in layers, each wi
 The full model, and the rules that are easy to break silently, are in
 [`conventions/dashboard/security-layer.md`](conventions/dashboard/security-layer.md) and the files beside it.
 
-## 🛠️ Self-hosting checklist
+## Self-hosting checklist
 
 - [ ] **Give the bot only the permissions it needs.** It checks its own permissions before acting and reports what
       is missing.
@@ -114,7 +112,7 @@ The full model, and the rules that are easy to break silently, are in
 - [ ] **Never commit `.env`.** If a token leaks, reset it in the Developer Portal straight away; deleting the commit
       is not enough.
 
-## 🔍 Dependency scanning
+## Dependency scanning
 
 | When              | What runs                                                          | On failure                           |
 | ----------------- | ------------------------------------------------------------------ | ------------------------------------ |

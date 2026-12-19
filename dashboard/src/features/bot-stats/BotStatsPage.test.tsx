@@ -22,7 +22,6 @@ function postedIn(channelId: string): void {
 	server.use(http.get(`/api/guilds/${GUILD}/bot-stats`, () => HttpResponse.json({ channelId })));
 }
 
-/** Two channels the bot can post in, so moving between them is a choice the picker allows. */
 function twoChannels(): void {
 	server.use(
 		http.get(`/api/guilds/${GUILD}/channels`, () =>

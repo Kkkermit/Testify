@@ -13,7 +13,7 @@ const speciesSchema = z.object({
 	}),
 });
 
-/** The National Dex count at the time of writing; a miss simply rerolls. */
+/** The National Dex count at the time of writing; a miss rerolls. */
 const MAX_DEX = 1_025;
 
 export default defineCommand({

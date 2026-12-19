@@ -235,7 +235,7 @@ describe("the bot's own profile", () => {
 		expect(await response.text()).toContain("too fast");
 	});
 
-	/** Only Discord's refusal is meant for the page; a failure of our own carried a path and a host into it. */
+	/** Only Discord's refusal is meant for the page; any other failure carried a path and a host into it. */
 	it("keeps the words of any other failure out of the answer", async () => {
 		const client = clientFor();
 		(client.user as unknown as { setUsername: jest.Mock }).setUsername = jest.fn(() =>

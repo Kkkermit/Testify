@@ -22,8 +22,6 @@ shape, update the finder for it below.`;
 
 const ROOT = fileURLToPath(new URL("../../../../", import.meta.url));
 
-// ── Reading the source ──────────────────────────────────────────────────────────────────────────────────────────────
-
 const read = (path) => readFileSync(join(ROOT, path), "utf8");
 const lineAt = (text, index) => text.slice(0, index).split("\n").length;
 const quoted = (text) => [...text.matchAll(/"([^"]+)"/g)].map((match) => match[1]);
@@ -78,7 +76,7 @@ function importsOf(text) {
 	return imports;
 }
 
-// ── The finders: each takes the query and returns [kind, file, line, note] for every match ───────────────────────
+// Each finder takes the query and returns [kind, file, line, note] for every match.
 
 /** Commands, subcommands and prefix aliases. `/fun dad-joke`, `t?bal` and `dad-joke` all work. */
 function findCommands(query) {
@@ -248,8 +246,6 @@ function findFeatures(query) {
 		.filter(([block, key]) => key === query || block.includes(`"${query}"`) || block.includes(`"${command}"`))
 		.map((match) => ["feature", file, lineAt(text, start + match.index + 1), `${match[1]} (${match[2]})`]);
 }
-
-// ── Main ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 const FINDERS = [
 	findCommands,
