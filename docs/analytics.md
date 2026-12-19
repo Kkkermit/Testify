@@ -1,20 +1,18 @@
 <div align="center">
 
-# 📈 Analytics with Shardlens
+# Analytics with Shardlens
 
-**Which commands run, how they end and how long they take, read back in the owner console. Off until you switch it
-on, and one setting when you do.**
+Which commands run, how they end and how long they take, read back in the owner console. Off until you switch it
+on, and one setting when you do.
 
 [![Shardlens](https://img.shields.io/badge/Shardlens-1.3-8b5cf6?style=for-the-badge)](https://github.com/Kkkermit/Shardlens)
-[![Off by default](https://img.shields.io/badge/default-off-6b7280?style=for-the-badge)](#-choose-how-to-run-it)
-[![Railway](https://img.shields.io/badge/Railway-works-0B0D0E?style=for-the-badge&logo=railway&logoColor=white)](#-on-railway)
+[![Off by default](https://img.shields.io/badge/default-off-6b7280?style=for-the-badge)](#choose-how-to-run-it)
+[![Railway](https://img.shields.io/badge/Railway-works-0B0D0E?style=for-the-badge&logo=railway&logoColor=white)](#on-railway)
 
-[Choose](#-choose-how-to-run-it) · [Inside the bot](#-inside-the-bot) · [A collector you run](#️-a-collector-you-run) ·
-[Railway](#-on-railway) · [Checking it works](#-checking-it-works) · [Trying it out](#-trying-it-out)
+[Choose](#choose-how-to-run-it) · [Inside the bot](#inside-the-bot) · [A collector you run](#a-collector-you-run) ·
+[Railway](#on-railway) · [Checking it works](#checking-it-works) · [Trying it out](#trying-it-out)
 
 </div>
-
----
 
 The bot counts through [Shardlens](https://github.com/Kkkermit/Shardlens), analytics you run yourself: a collector
 keeps the figures, and the owner console's **Usage** tab reads them back. It counts which commands, buttons and forms
@@ -33,7 +31,7 @@ in its own database, and those counts expire 90 days after they were made. Until
 its figures and says how many runs it added, so switching Shardlens on does not start the console from nothing. Who ran
 what before Shardlens is not carried over: it stays in the bot's database for its last 30 days and goes with it.
 
-## 🧭 Choose how to run it
+## Choose how to run it
 
 |                     | Inside the bot                                      | A collector you run                                |
 | ------------------- | --------------------------------------------------- | -------------------------------------------------- |
@@ -48,7 +46,7 @@ what before Shardlens is not carried over: it stays in the bot's database for it
 Start inside the bot. Moving to a collector of your own later starts its history afresh, since Shardlens does not move
 figures between MongoDB and PostgreSQL.
 
-## 🏠 Inside the bot
+## Inside the bot
 
 The Shardlens collector runs in the bot's own process and keeps everything in the MongoDB the bot already uses, so
 there is no second service, no folder to keep and no volume to pay for, and the history survives every redeploy. Its
@@ -89,7 +87,7 @@ writing its own events, and the image serves the dashboard.
 **Upgrading** is upgrading the bot. `@shardlens/collector` is one of its dependencies, so a release that moves it ships
 the new collector, which updates its collections as it starts.
 
-## 🛰️ A collector you run
+## A collector you run
 
 For a bot past a few hundred servers, or a Shardlens dashboard others reach on the web, run the collector on its own.
 Shardlens's CLI writes the whole deployment, Caddy for HTTPS and PostgreSQL included:
@@ -114,7 +112,7 @@ Turn on audit mode in the collector's **Settings → User identity**, or with `S
 **Upgrading:** in the collector's folder, `docker compose pull && docker compose up -d`. Its image follows the `:1`
 tag, so that brings in every 1.x release. Back up its database first; Shardlens's own upgrading guide has the rest.
 
-## 🚄 On Railway
+## On Railway
 
 **Inside the bot** is the simple path on Railway, because there is no second service to keep in step and nothing to
 store but the bot's own database:
@@ -143,14 +141,14 @@ SHARDLENS_ACTIVITY_KEY=${{Shardlens.SHARDLENS_ACTIVITY_KEY}}
 sends keys only over HTTPS, or plain HTTP to the same machine, so a `.railway.internal` address turns it off. To
 upgrade that collector, sync your fork; Railway rebuilds on the push.
 
-## ✅ Checking it works
+## Checking it works
 
 - **Usage → Setup** in the owner console lists every step, ticked or with what to change: audit mode, the audit key,
   the activity key, events arriving and the bot's report of itself.
 - **Runtime → Shardlens analytics** says where the bot sends, what is waiting and the last problem, with **Send now**.
 - `/shardlens status` says the same in Discord, to the bot's owners only.
 
-## 🧪 Trying it out
+## Trying it out
 
 - **The console without a bot:** `npm run dashboard:fixtures` opens the dashboard on sample figures, signed in as an
   owner, so every Usage section can be looked at before anything is set up.

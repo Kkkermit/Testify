@@ -42,7 +42,6 @@ describe("reportSurvivable", () => {
 		expect(logger.error.mock.calls[0]?.[1]).toContain("still running");
 	});
 
-	/** A thrown non-error is turned into one, keeping its context. */
 	it("turns a thrown non-error into one", () => {
 		const logger = loggerSpy();
 

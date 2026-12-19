@@ -62,8 +62,6 @@ function sectionOf(heading, all) {
 
 const where = (heading) => `${heading.file}:${String(heading.index + 1)}`;
 
-// ── Main ────────────────────────────────────────────────────────────────────────────────────────────────────────────
-
 const args = process.argv.slice(2);
 if (args.includes("--help")) {
 	console.log(USAGE);

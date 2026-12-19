@@ -19,8 +19,6 @@ const POLL_MS = 30_000;
 const FIRST_POLL_MS = 20_000;
 const MAX_LOG_LINES = 60;
 
-// ── GitHub ──────────────────────────────────────────────────────────────────────────────────────────────────────────
-
 const git = (...args) => execFileSync("git", args, { encoding: "utf8" }).trim();
 const quietly = { encoding: "utf8", maxBuffer: 64 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"] };
 const gh = (path, ...extra) => execFileSync("gh", ["api", path, ...extra], quietly);
@@ -46,8 +44,6 @@ function oneRun(id) {
 	const run = json(`repos/${repo}/actions/runs/${id}`);
 	return { sha: run.head_sha, runs: [run] };
 }
-
-// ── Reading a failed job's log ──────────────────────────────────────────────────────────────────────────────────────
 
 const ERROR = /##\[error\]|\berror\b|✕|✗|●|Expected:|Received:|AssertionError|vulnerabilit|severity|exit code [1-9]/i;
 const SHOUTED = /\bFAIL\b|ERR!/; // Case matters: "fail-on-cache-miss" is not a failure.
@@ -79,8 +75,6 @@ function errorLines(jobId) {
 		? [...shown, `    … ${String(picked.length - MAX_LOG_LINES)} more lines in the log`]
 		: shown;
 }
-
-// ── Commands ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** Prints the runs and every failed job; returns the exit code. */
 function status(target) {
@@ -128,8 +122,6 @@ function start(workflow, ref) {
 	console.log(`Started ${workflow} on ${ref}. Follow it with: node ${process.argv[1]} wait ${ref}`);
 	return 0;
 }
-
-// ── Main ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 const [command = "status", first, second] = process.argv.slice(2);
 const branch = () => git("branch", "--show-current");

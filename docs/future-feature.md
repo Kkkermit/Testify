@@ -1,9 +1,9 @@
 <div align="center">
 
-# 🔭 Future features
+# Future features
 
-**What could come next: features the bot does not have, screens the dashboard is missing, checks nobody has run
-against a live Discord, and the upkeep waiting on dependencies.**
+What could come next: features the bot does not have, screens the dashboard is missing, checks nobody has run
+against a live Discord, and the upkeep waiting on dependencies.
 
 </div>
 
@@ -11,19 +11,15 @@ Nothing here is promised or scheduled. Each entry says what exists already to bu
 to respect, so whoever picks one up starts from the code rather than from a blank page. When an entry ships, delete
 it from this file in the same pull request.
 
-Checked against the code and the npm registry on **24 November 2026**.
+Checked against the code and the npm registry on 24 November 2026.
 
----
-
-## 🖥️ Dashboard screens still missing
+## Dashboard screens still missing
 
 None at the moment. `features/commands/commands.utils.ts` is the list that decides which commands have a screen, and
 the coverage tile on `/commands` counts it. `/clear` is left out on purpose: deleting a hundred messages from a browser
 tab is a worse tool than doing it in the channel, where you can see them.
 
----
-
-## ✨ Features worth adding
+## Features worth adding
 
 Added on 27 November 2026. Each one can be built from what the bot already has, works for a self-hoster with no account,
 key or paid service, and fits Discord's limit of 100 top-level commands, of which the bot registers 98: three of them
@@ -73,9 +69,7 @@ kept, the eight languages, a help article, `npm run docs:commands`, and tests pr
   **Where it lives:** an **Events** screen under Community and `/schedule events`, a panel listing the server's events
   with a reminder switch on each. Build on the scheduled messages screen and job, `pingProblem` and `readWeek`.
 
----
-
-## 🧭 Journeys that could be smoother
+## Journeys that could be smoother
 
 Found in the November 2026 audit. Each says what is awkward today, what would be better, and what to build on.
 
@@ -165,9 +159,7 @@ Found in the November 2026 audit. Each says what is awkward today, what would be
 - **One number field saved on blur.** Raid protection's `NumberField`, the starboard's `ThresholdField` and join to
   create's `LimitField` and `NameField` are one control written four times; it belongs in `components/form`.
 
----
-
-## 🧪 Checked by tests, never against a live Discord
+## Checked by tests, never against a live Discord
 
 Each of these passes its tests against mocks or an in-memory database. None has been watched working in a real
 server, and each should be before it is relied on.
@@ -218,9 +210,7 @@ server, and each should be before it is relied on.
   own write, `claimCooldown`, `fillSlot`, `emptySlot`, `updatePet` and `addBusiness`, `retrySoftbanAt`, and the
   settings caches on `ReadCache`.
 
----
-
-## 🔧 Upkeep
+## Upkeep
 
 ### Dependencies behind their latest release
 

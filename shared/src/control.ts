@@ -28,7 +28,7 @@ export const BOT_IDENTITY_LIMITS = { minUsername: 2, maxUsername: 32, maxAvatarB
 export const botIdentityPatch = z
 	.object({
 		username: plainLine(BOT_IDENTITY_LIMITS.minUsername, BOT_IDENTITY_LIMITS.maxUsername),
-		/** A data URI. Rejected here rather than at Discord, so the error names the real problem. */
+		/** A data URI, refused here rather than at Discord so the error names the real problem. */
 		avatar: z
 			.string()
 			.regex(/^data:image\/(png|jpe?g|gif|webp);base64,[A-Za-z0-9+/=]+$/, "must be a PNG, JPEG, GIF or WebP image")

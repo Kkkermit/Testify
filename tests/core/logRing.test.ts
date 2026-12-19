@@ -20,7 +20,6 @@ function record(level: "info" | "warn" | "error" = "info", message = "hello", co
 }
 
 describe("redact", () => {
-	/** Anything that looks like a secret is redacted before the line is kept. */
 	it("removes anything that looks like a secret", () => {
 		const cleaned = redact({
 			DISCORD_TOKEN: "abc.def.ghi",

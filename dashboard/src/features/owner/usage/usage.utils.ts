@@ -65,7 +65,6 @@ export const CONTEXT_LABELS: Record<string, TranslationKey> = {
 	"2": "owner.usageSections.contextOtherDm",
 };
 
-/** How the bot was installed where it ran. */
 export const INSTALL_LABELS: Record<string, TranslationKey> = {
 	guild: "owner.usageSections.installGuild",
 	user: "owner.usageSections.installUser",
@@ -187,7 +186,6 @@ export function labelOf<K extends string>(
 	return known === undefined ? key : t(known);
 }
 
-/** Whether a Discord language has one of the dashboard's translations, by its base. */
 export function isTranslated(tag: string): boolean {
 	const base = tag.split("-")[0]?.toLowerCase() ?? "";
 	return (LOCALES as readonly string[]).includes(base);

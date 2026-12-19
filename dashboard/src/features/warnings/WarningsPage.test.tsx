@@ -86,7 +86,7 @@ describe("the warnings page", () => {
 		expect(body).toEqual({ userId: KATE, reason: "Spamming again" });
 	});
 
-	/** A moderator often has an ID from a report rather than a name, and a pasted one should just work. */
+	/** A moderator often has an ID from a report rather than a name. */
 	it("finds somebody by a pasted Discord ID", async () => {
 		let asked = "";
 		server.use(

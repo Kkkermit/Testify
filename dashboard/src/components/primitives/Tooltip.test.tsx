@@ -4,7 +4,7 @@ import { createRef } from "react";
 import { Tooltip } from "@/components/primitives/Tooltip";
 
 describe("Tooltip", () => {
-	/** The server switcher's Escape handed focus to a ref the tooltip had quietly replaced with its own. */
+	/** The server switcher's Escape handed focus to a ref the tooltip had replaced with its own. */
 	it("leaves the child's own ref pointing at it", () => {
 		const ref = createRef<HTMLButtonElement>();
 		render(
@@ -77,7 +77,7 @@ describe("Tooltip", () => {
 		});
 	});
 
-	/** Escape closes the tooltip without moving focus (WCAG 2.2, 1.4.13). */
+	/** WCAG 2.2, 1.4.13. */
 	it("closes on Escape without moving focus", async () => {
 		render(
 			<Tooltip label="A description">

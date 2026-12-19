@@ -45,9 +45,8 @@ export const ABSENT_MS = 30_000;
 const MAX_ABSENT = 10_000;
 
 /**
- * Who Discord last said is not in a server. A member is found in the cache and costs nothing; somebody who is not
- * costs a request to Discord every time, so a signed-in stranger asking for a server's pages over and over would
- * otherwise queue requests in front of the bot's own for that server.
+ * Who Discord last said is not in a server, so a signed-in stranger asking for its pages over and over does not queue
+ * a request to Discord each time in front of the bot's own.
  */
 export class AbsentMembers {
 	readonly #until = new Map<string, number>();

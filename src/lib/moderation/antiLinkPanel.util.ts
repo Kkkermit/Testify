@@ -7,7 +7,7 @@ import { type AntiLinkPanelState } from "@lib/moderation/moderation.types";
 import { settingsScreen, switchAction } from "@lib/settings/settingsScreen.util";
 import { BYPASS_PERMISSIONS, type BypassPermission, DEFAULT_BYPASS, isBypassPermission } from "@testify/shared";
 
-/** Link removal, configured from one screen rather than `enable`/`disable`/`status`. */
+/** Link removal, configured from one screen. */
 
 /** The permissions worth offering as a bypass live in `@testify/shared`, so the web form offers the same four. */
 export { BYPASS_PERMISSIONS, type BypassPermission, DEFAULT_BYPASS, isBypassPermission };

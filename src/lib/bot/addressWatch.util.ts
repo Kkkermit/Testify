@@ -1,7 +1,6 @@
 /**
- * Public names the website was asked for and refused, because they are not `DASHBOARD_BASE_URL`'s. A domain pointed at
- * the bot without that variable changed shows up here, where the owner console can say what to change. Kept in memory
- * only, and only the first few names, since anybody can send a request with any name in it.
+ * Public names the website refused because they are not `DASHBOARD_BASE_URL`'s, for the owner console to point out.
+ * Kept in memory, and only the first few, since anybody can send a request with any name in it.
  */
 
 const KEPT = 20;

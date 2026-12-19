@@ -7,13 +7,11 @@
 
 ARG NODE_VERSION=24-bookworm-slim
 
-# ── Build ───────────────────────────────────────────────────────────────────────
 # Everything this stage hands on is JavaScript and CSS, so it runs on the builder's own platform even for an arm64 image.
 FROM --platform=$BUILDPLATFORM node:${NODE_VERSION} AS build
 WORKDIR /app
 
-# `prepare` runs husky, which needs a .git this context does not carry — and an install
-# script is not something a build should run unreviewed. `build:shared` is invoked below.
+# `prepare` runs husky, which needs a .git this context lacks, and a build should not run install scripts unreviewed.
 COPY package.json package-lock.json ./
 COPY shared/package.json ./shared/
 COPY dashboard/package.json ./dashboard/
@@ -34,7 +32,6 @@ COPY docs ./docs
 # shared first: both the bot and the SPA import it, and tsx reads its built dist rather than its source.
 RUN npm run build:shared && npm run build:bot && npm run build:dashboard
 
-# ── yt-dlp ─────────────────────────────────────────────────────────────────────
 # Downloaded rather than installed from apt, whose build is far too old to track YouTube, and in a stage of its own so
 # curl never reaches the image. The newest release is named once, so the binary and the checksums come from the same
 # one, and a binary that does not match the SHA-256 that release publishes fails the build.
@@ -56,7 +53,6 @@ RUN case "${TARGETARCH:-amd64}" in \
 	&& grep -E "^[0-9a-f]{64}  ${ytdlp}\$" SHA2-256SUMS | sha256sum --check --strict - \
 	&& install -m 0755 "${ytdlp}" /ytdlp/yt-dlp
 
-# ── Runtime ─────────────────────────────────────────────────────────────────────
 FROM node:${NODE_VERSION} AS runtime
 WORKDIR /app
 ENV NODE_ENV=production
@@ -84,6 +80,7 @@ RUN npm ci --omit=dev --ignore-scripts --workspace @testify/shared --include-wor
 	&& rm -rf node_modules/typescript \
 	&& npm cache clean --force
 
+# `dist/api` resolves the SPA at ../../dashboard/dist, so the two must keep this layout.
 COPY --from=build /app/dist ./dist
 COPY --from=build /app/shared/dist ./shared/dist
 COPY --from=build /app/dashboard/dist ./dashboard/dist
@@ -91,7 +88,6 @@ COPY --from=build /app/dashboard/dist ./dashboard/dist
 # nowhere else to put it. The bracket makes it optional; the legacy builder refuses a pattern that is the only source.
 COPY package.json testify.config.jso[n] ./
 
-# `dist/api` resolves the SPA at ../../dashboard/dist, so the two must keep this layout.
 USER node
 EXPOSE 3000
 # Asks the bot's own /api/health from inside the container; the start period covers connecting to Discord.

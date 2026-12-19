@@ -234,7 +234,7 @@ async function watchReply(
 			edit: async (payload) => channel.messages.edit(message.id, payload),
 		});
 	} catch (error) {
-		// A panel that cannot be found again is simply not live; the reply the person can see is unaffected.
+		// A panel that cannot be found again is not live; the reply the person can see is unaffected.
 		session.logger.debug({ err: toError(error), guildId: session.guildId }, "[MUSIC] Could not attach the live panel.");
 	}
 }

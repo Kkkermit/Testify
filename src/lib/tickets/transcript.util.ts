@@ -190,8 +190,6 @@ export async function captureTranscript(
 	return data;
 }
 
-// ── In and out of the file ───────────────────────────────────────────────────────────────────────────────────────────
-
 const DATA_OPEN = '<script type="application/json" id="testify-transcript">';
 const DATA_CLOSE = "</script>";
 

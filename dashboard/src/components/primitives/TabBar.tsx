@@ -59,8 +59,7 @@ export function TabBar<Key extends string>({
 			setEdges(edgesOf(node));
 		};
 
-		// A mouse wheel only turns up and down, which leaves a strip with a hidden scrollbar out of reach; it moves the strip
-		// instead, and lets the page scroll once the strip is at its end.
+		// A mouse wheel moves the strip, whose scrollbar is hidden, and lets the page scroll once the strip is at its end.
 		const wheel = (event: WheelEvent): void => {
 			if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
 			const before = node.scrollLeft;
@@ -176,10 +175,7 @@ export function TabBar<Key extends string>({
 	);
 }
 
-/**
- * The ghost icon button the rest of the dashboard uses, sat in the strip's cleared end so it needs no background of its
- * own on any surface. Out of the tab order: the arrow keys already reach every tab and bring it into view.
- */
+/** Out of the tab order: the arrow keys already reach every tab and bring it into view. */
 function ScrollButton({
 	side,
 	label,

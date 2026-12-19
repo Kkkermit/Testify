@@ -10,7 +10,6 @@ import {
 import { type TFunction } from "i18next";
 import { BACKUP_SECTION_LABELS } from "@/features/backup/backup.labels";
 
-/** A file name from the server's name and the day, keeping only what every file system accepts. */
 export function backupFileName(guildName: string, now = new Date()): string {
 	const slug =
 		guildName

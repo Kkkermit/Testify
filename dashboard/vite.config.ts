@@ -18,8 +18,7 @@ export default defineConfig(({ command, mode }) => {
 		plugins: [react(), tailwind()],
 		define: { __DEV_ERRORS__: JSON.stringify(command === "serve") },
 		resolve: {
-			// The root can hold another React (18, which discord-html-transcripts once hoisted), so hoisted packages
-			// must resolve this workspace's React 19.
+			// The lockfile can still hold a React 18 at the root, so hoisted packages must resolve this workspace's React 19.
 			dedupe: ["react", "react-dom"],
 			alias: {
 				"@": fileURLToPath(new URL("./src", import.meta.url)),
@@ -72,9 +71,7 @@ export default defineConfig(({ command, mode }) => {
 		},
 		build: {
 			outDir: "dist",
-			/**
-			 * The first releases with native `light-dark()`; below them the polyfill stops a nested `color-scheme` working.
-			 */
+			/** The first releases with native `light-dark()`; below them the polyfill stops a nested `color-scheme` working. */
 			cssTarget: ["chrome123", "safari17.5", "firefox120", "edge123"],
 			// A source map hands anybody the source tree in DevTools.
 			sourcemap: false,

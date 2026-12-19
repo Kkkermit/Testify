@@ -106,8 +106,6 @@ export async function deleteTicket(channelId: string): Promise<boolean> {
 	return (await Ticket.deleteOne({ channelId }).exec()).deletedCount > 0;
 }
 
-// ── Transcripts ─────────────────────────────────────────────────────────────────────────────────────────────────────
-
 export type TranscriptRecord = TicketTranscriptRecord & { id: string };
 
 type StoredTranscript = TicketTranscriptRecord & { _id: Types.ObjectId };

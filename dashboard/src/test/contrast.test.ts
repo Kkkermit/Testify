@@ -63,7 +63,6 @@ describe("contrast", () => {
 
 const SCHEMES = ["light", "dark"] as const;
 
-/** Each pair is [name, foreground, background, threshold]; what comes back names every one that falls short. */
 function shortfalls(pairs: [name: string, colour: string, against: string, need: number][]): string[] {
 	return pairs.flatMap(([name, colour, against, need]) => {
 		const ratio = contrast(colour, against);
@@ -97,7 +96,7 @@ it("meets every threshold the base palette is used at, in both themes", () => {
 					["a field border on a card", of("input"), card, NON_TEXT],
 					["the focus ring on the page", of("ring"), page, NON_TEXT],
 					["a filled primary against the page", of("primary"), page, NON_TEXT],
-					// A filled button is measured with the text colour it actually draws, not `foreground`.
+					// A filled button is measured with the text colour it draws, not `foreground`.
 					["white on primary", "#ffffff", of("primary"), TEXT],
 					["white on destructive", "#ffffff", of("destructive"), TEXT],
 					// The hues letter an avatar, colour code, mark an alert and name a category, so each is read as text on a card.
@@ -125,7 +124,6 @@ it("keeps the dark fill out of reach as a text colour", () => {
 	expect(contrast(token("primary", "dark"), token("background", "dark"))).toBeLessThan(TEXT);
 });
 
-/** Every accent the picker offers, in both themes. */
 it("meets every threshold with each accent, in both themes", () => {
 	const missed = ACCENTS.flatMap((accent) =>
 		SCHEMES.flatMap((scheme) => {
@@ -139,7 +137,7 @@ it("meets every threshold with each accent, in both themes", () => {
 				[`${accent} in ${scheme}: accent text on its wash`, of("accent"), of("accent-wash"), TEXT],
 				[`${accent} in ${scheme}: a filled button against the page`, of("primary"), page, NON_TEXT],
 				[`${accent} in ${scheme}: the focus ring on the page`, of("ring"), page, NON_TEXT],
-				// The fill only ever wears white, so this is the pair a button actually draws.
+				// The fill only ever wears white, so this is the pair a button draws.
 				[`${accent} in ${scheme}: white on its fill`, "#ffffff", of("primary"), TEXT],
 			]);
 		}),
@@ -216,4 +214,20 @@ it("lets the custom block read every shade by the name it is written under", () 
 	const written = Object.keys(customProperties(customAccent({ r: 0, g: 0, b: 0 })));
 
 	expect(new Set(read)).toEqual(new Set(written));
+});
+
+describe("the browser's own chrome", () => {
+	/** A palette change once left a phone's address bar near-black above a grey page. */
+	it("is coloured as the page's background in each theme", () => {
+		const html = readFileSync(resolve(__dirname, "../../index.html"), "utf8");
+		const themeColour = (scheme: Scheme): string | undefined =>
+			new RegExp(`name="theme-color" content="(#[0-9a-f]{6})" media="\\(prefers-color-scheme: ${scheme}\\)"`, "i").exec(
+				html,
+			)?.[1];
+
+		expect([themeColour("light"), themeColour("dark")]).toEqual([
+			token("background", "light"),
+			token("background", "dark"),
+		]);
+	});
 });

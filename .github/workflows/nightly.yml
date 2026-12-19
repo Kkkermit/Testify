@@ -93,7 +93,7 @@ jobs:
         with:
           node-version-file: .nvmrc
 
-      # The CLI from npm rather than Snyk's Docker action, whose image pull from Docker Hub failed the job on a 500.
+      # The npm CLI rather than Snyk's Docker action, so a Docker Hub outage cannot fail the job.
       - name: Snyk test
         if: env.SNYK_TOKEN != ''
         run: npx --yes snyk@1 test --severity-threshold=high --policy-path=.snyk

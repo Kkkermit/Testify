@@ -49,7 +49,7 @@ describe("startLogin", () => {
 describe("authoriseUrl", () => {
 	const url = new URL(authoriseUrl("123456789012345678", "https://dash.example.com", startLogin("/guilds")));
 
-	/** Asking for `email` reads as a mailing-list harvest and costs sign-ups. Two scopes, both explainable. */
+	/** Asking for `email` reads as a mailing-list harvest and costs sign-ups. */
 	it("asks for identify and guilds and nothing else", () => {
 		expect(url.searchParams.get("scope")).toBe("identify guilds");
 	});

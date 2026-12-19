@@ -37,7 +37,6 @@ export function guildBar(row: GuildUsageRow, params: URLSearchParams, t: TFuncti
 	};
 }
 
-/** Text as the code writes it: a handler, an option, a route or an error code. */
 export const codeLabel = (text: string): React.JSX.Element => <code className="font-mono text-sm">{text}</code>;
 
 /** Forms by how many were opened and left, which is what a form that puts people off looks like. */

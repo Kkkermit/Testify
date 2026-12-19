@@ -18,7 +18,7 @@ export default defineMessageHandler({
 		if ((await openConversationOf(message.author.id)) !== null) return;
 
 		const attachmentUrls = [...message.attachments.values()].map((file) => file.url);
-		// Kept for the DM log's buttons even with the console's switch off, as it always was.
+		// Kept for the DM log's buttons even with the console's switch off.
 		await recordDirectMessage({
 			messageId: message.id,
 			authorId: message.author.id,

@@ -33,7 +33,6 @@ describe("planStream", () => {
 		expect(plan).toBeNull();
 	});
 
-	/** A segmented stream is not passed off as a plain file. */
 	it("does not pass a segmented stream off as a plain file", () => {
 		const plan = planStream([format({ format_id: "hls-160", protocol: "m3u8_native" })], WITHOUT_FFMPEG);
 

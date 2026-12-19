@@ -44,7 +44,7 @@ describe("fetchPicture", () => {
 		expect(await fetchPicture("https://cdn.example/b.png")).toBeNull();
 	});
 
-	/** The guarded client refuses an address that is not public; a picture is then simply not drawn. */
+	/** The guarded client refuses an address that is not public; a picture is then not drawn. */
 	it("draws nothing when the address is refused for being private", async () => {
 		fetched.mockRejectedValueOnce(new Error("That address is not on the public internet."));
 

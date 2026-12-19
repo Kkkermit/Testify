@@ -34,7 +34,7 @@ describe("withSecret", () => {
 		expect(withSecret("", "s3cret")).toBe("DASHBOARD_SESSION_SECRET=s3cret\n");
 	});
 
-	/** Two of these in one file and dotenv picks one of them, which is not a coin toss worth having. */
+	/** With two of these in one file, dotenv picks one of them. */
 	it("replaces the existing line rather than adding a second", () => {
 		const before = "DISCORD_TOKEN=abc\nDASHBOARD_SESSION_SECRET=old\nMONGODB_URI=x\n";
 		const after = withSecret(before, "new");

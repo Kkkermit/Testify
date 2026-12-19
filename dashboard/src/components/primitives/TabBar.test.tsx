@@ -102,10 +102,7 @@ describe("TabBar", () => {
 
 /** A tab strip wider than the screen has to show there is more, and keep the current tab in view. */
 describe("a tab strip wider than its screen", () => {
-	/**
-	 * A strip that fits must fade neither end, or every desktop tab bar wears a gradient for nothing, and a fractional
-	 * scrollLeft, which a trackpad leaves behind, must not read as "more to the right".
-	 */
+	/** A strip that fits fades neither end, and a fractional scrollLeft a trackpad leaves behind is not "more to the right". */
 	it("knows which ends still have tabs past them", () => {
 		const cases = [
 			{ name: "at the start", scrollLeft: 0, clientWidth: 320, edges: { start: false, end: true } },

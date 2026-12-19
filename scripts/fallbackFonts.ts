@@ -5,11 +5,8 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
 /**
- * Writes `assets/fonts/fallback/`: the emoji and the Chinese, Japanese and Korean fonts the cards fall back to on a host
- * with none installed, such as one that builds from source rather than from the `Dockerfile`. Each font is cut down to
- * the characters in everyday use, its country's standard set, and leaves out what a font before it already draws.
- * Everything is read from npm at pinned versions, so the registry's integrity check covers every byte; the subsetter is
- * installed into a temporary folder, so it is never a dependency of the bot.
+ * Writes `assets/fonts/fallback/`: the emoji and Chinese, Japanese and Korean fonts the cards fall back to on a host
+ * with none installed, each cut to its country's standard set and read from npm at pinned versions.
  */
 
 export const FALLBACK_DIRECTORY = resolve(__dirname, "..", "assets", "fonts", "fallback");

@@ -147,7 +147,6 @@ describe("within", () => {
 describe("Suggester", () => {
 	const choice = (name: string): Choice => ({ name, value: `https://youtu.be/${name}` });
 
-	/** Autocomplete answers inside its budget even when the search never finishes. */
 	it("answers inside its budget even when the search never finishes", async () => {
 		const suggester = new Suggester(20);
 		const never = new Promise<Choice[]>(() => undefined);

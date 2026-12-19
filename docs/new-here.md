@@ -86,7 +86,7 @@ are all contributions.
    ```
 
 5. **Commit it.** Messages look like `fix: Correct the database step in the setup guide`: a type, a colon, and a
-   sentence starting with a capital letter. `npm run commit` asks for each part. [Contributing](contributing.md#-commits)
+   sentence starting with a capital letter. `npm run commit` asks for each part. [Contributing](contributing.md#commits)
    lists the types.
 6. **Push your branch and open a pull request** into `develop`, not `main`:
 

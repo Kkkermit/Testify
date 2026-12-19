@@ -52,7 +52,6 @@ function app(userId: string | null): Hono<ApiBindings> {
 	});
 	instance.route("/notices", notices);
 	instance.route("/owner/notices", ownerNotices);
-	// The same mapping the real app's boundary makes in `server.ts`.
 	answerLikeTheApp(instance);
 	return instance;
 }

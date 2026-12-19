@@ -26,7 +26,7 @@ import { useGuildOverview } from "@/features/guild-overview/useGuildOverview";
 import { usePageTitle } from "@/hooks/usePageTitle";
 import { cn } from "@/lib/cn";
 
-/** Not a permission: the API answers 404 or 403 regardless. */
+/** Asks no permission itself: the API answers 404 or 403 to a reader it refuses. */
 export function CommandsPage({ scope }: { scope?: "global" } = {}): React.JSX.Element {
 	const { t } = useTranslation();
 	usePageTitle(t("commands.title"));

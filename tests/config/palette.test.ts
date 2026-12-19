@@ -42,7 +42,6 @@ describe("the semantic palette", () => {
 		}
 	});
 
-	/** `theme.colours` is the only place a colour name is written. */
 	it("is the only place a colour name is written", () => {
 		const names = Object.keys(Colors).join("|");
 		const literal = new RegExp(`colou?r:\\s*"(${names})"`);

@@ -14,7 +14,7 @@ interface OauthTokens {
 	expiresAt: Date;
 }
 
-/** The user's guild list as Discord reports it, with **their** permission bitfield in each. */
+/** The user's guild list as Discord reports it, with their permission bitfield in each. */
 export interface OauthGuild {
 	id: string;
 	name: string;
@@ -52,7 +52,7 @@ export function authoriseUrl(clientId: string, baseUrl: string, pending: Pending
 		redirect_uri: callbackUrl(baseUrl),
 		code_challenge: challenge,
 		code_challenge_method: "S256",
-		// Skips the consent screen for anyone who has authorised before, which makes returning feel instant.
+		// Skips the consent screen for anyone who has authorised before.
 		prompt: "none",
 	});
 

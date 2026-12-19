@@ -114,8 +114,6 @@ function released(version) {
 	return missing.length === 0 ? 0 : 1;
 }
 
-// ── Main ────────────────────────────────────────────────────────────────────────────────────────────────────────────
-
 const version = process.argv[2];
 if (version === "--help") {
 	console.log(USAGE);

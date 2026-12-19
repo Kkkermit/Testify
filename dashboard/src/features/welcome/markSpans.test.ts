@@ -1,6 +1,5 @@
 import { markSpans } from "@/features/welcome/welcome.utils";
 
-/** `[["Hi", []], ["there", ["bold"]]]` reads much better than the object form in an expectation. */
 function shape(text: string): [string, string[]][] {
 	return markSpans(text).map((span) => [span.text, span.marks]);
 }

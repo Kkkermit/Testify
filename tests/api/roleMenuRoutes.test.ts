@@ -85,7 +85,7 @@ describe("the role menu routes", () => {
 		expect(createRoleMenu).not.toHaveBeenCalled();
 	});
 
-	/** The id is looked up inside this server, so a menu from another server is simply not there. */
+	/** The id is looked up inside this server, so a menu from another server is not there. */
 	it("answers 404 for a menu this server does not have", async () => {
 		expect((await send("PUT", `/${MENU_ID}`, BODY)).status).toBe(404);
 		expect(findRoleMenu).toHaveBeenCalledWith(GUILD, MENU_ID);

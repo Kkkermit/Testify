@@ -87,7 +87,7 @@ control.patch("/identity", async (context) => {
 		throw error;
 	}
 
-	// The cached profile is an hour old by design, and this is exactly the moment it is wrong.
+	// The cached profile lives for an hour, and is stale as soon as the bot's identity changes.
 	forgetBotIdentity();
 
 	await auditChange(context, {

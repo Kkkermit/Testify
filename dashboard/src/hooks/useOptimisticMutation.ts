@@ -6,7 +6,6 @@ interface Snapshot<Data> {
 	trusted: boolean;
 }
 
-/** A write shown at once from what was sent, put back if it is refused, and replaced by the server's answer. */
 export function useOptimisticMutation<Data, Input>(
 	key: QueryKey,
 	send: (input: Input) => Promise<Data>,

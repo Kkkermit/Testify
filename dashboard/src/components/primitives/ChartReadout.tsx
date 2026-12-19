@@ -43,10 +43,7 @@ export function nextCell({ at, count, columns, key }: ReadoutMove): number | nul
 	}
 }
 
-/**
- * One tooltip box for a whole chart: hover, a tap or a finger sliding along it picks a cell, and the arrow keys move
- * through them, so the figures are reachable without a mouse.
- */
+/** One tooltip for a whole chart; hover, a tap, a sliding finger or the arrow keys pick the cell it reads. */
 export function ChartReadout({
 	label,
 	columns,

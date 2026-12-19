@@ -445,7 +445,6 @@
 	}
 }
 
-/** The whole of a tooltip's look, from the same tokens as everything else. */
 .tippy-box[data-theme~="testify"] {
 	background-color: var(--color-popover);
 	color: var(--color-foreground);
@@ -562,7 +561,7 @@
 	}
 }
 
-/** One picture drawn once per theme. `color-scheme` is all the theme switch moves, so the attribute and the system decide together. */
+/** One picture per theme; `color-scheme` is all the theme switch moves, so the attribute and the system decide together. */
 @layer components {
 	.for-dark {
 		display: none;

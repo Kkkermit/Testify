@@ -28,7 +28,6 @@ export function dashboardHint(env: Env, path: string): string | null {
 
 const LOOPBACK = new Set(["localhost", "127.0.0.1", "::1", "[::1]"]);
 
-/** A name only this machine opens. */
 export const isLoopback = (host: string): boolean => LOOPBACK.has(host) || host.endsWith(".localhost");
 
 /**

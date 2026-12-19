@@ -22,7 +22,7 @@ you control.
 Yes. Each command is one TypeScript file that runs as both a slash command and a prefix command, the bot finds a new
 command file on its own, and the code is MIT-licensed. Start with
 [One command, two surfaces](articles/one-command-two-surfaces.md), then copy a file in `src/commands/`.
-[How the code fits together](contributing.md#️-how-the-code-fits-together) explains the layout.
+[How the code fits together](contributing.md#how-the-code-fits-together) explains the layout.
 
 ### Do I need to know how to code?
 

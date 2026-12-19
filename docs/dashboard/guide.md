@@ -1,8 +1,8 @@
 <div align="center">
 
-# 🖥️ The Testify dashboard
+# The Testify dashboard
 
-**How the web dashboard is put together, how a screen gets built, and how it is proved.**
+How the web dashboard is put together, how a screen gets built, and how it is proved.
 
 [![React 19](https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev)
 [![Vite 8](https://img.shields.io/badge/Vite-8-646CFF?style=for-the-badge&logo=vite&logoColor=white)](https://vite.dev)
@@ -16,10 +16,10 @@
 </div>
 
 Everything needed to work on the web dashboard: how it is put together, how a screen gets built, how styling
-and components work, how the API is reached, how it is built and tested. Written so somebody arriving with no
-memory of previous sessions can make a correct change.
+and components work, how the API is reached, how it is built and tested. Written so somebody new to it can make a
+correct change.
 
-**Re-skinning it or reworking a flow?** [§19](#19-the-design-system) is the full token reference and the order
+Re-skinning it or reworking a flow? [§19](#19-the-design-system) is the full token reference and the order
 to change things in, [§20](#20-user-journeys) is every journey end to end, and [§21](#21-the-58-rules) is the
 checklist a screen is measured against. Those three are the ones to edit, and [§22](#22-checking-a-screen) is how a
 changed screen is proved.
@@ -35,8 +35,6 @@ changed screen is proved.
 > [`../conventions/dashboard/`](../conventions/dashboard/README.md) holds the repo-wide rules, the security model and
 > the reasoning behind them. **Where it and this file disagree, it wins.** This file is the practical detail; that one
 > is the contract.
-
----
 
 ## Contents
 
@@ -63,8 +61,6 @@ changed screen is proved.
 21. [The 58 rules](#21-the-58-rules)
 22. [Checking a screen](#22-checking-a-screen)
 
----
-
 ## 1. What it is, and what it is not
 
 A web dashboard for configuring Testify, served **from inside the bot process**. That single fact explains most
@@ -82,8 +78,6 @@ the other `DASHBOARD_*` variables. Turning it on without `DISCORD_CLIENT_SECRET`
 **The dashboard owns no domain logic.** It is a third surface onto the same domain as the slash commands and the
 button panels — repositories and `src/lib/*Actions.util.ts`. A validation rule that exists only in a route
 handler is how two surfaces start disagreeing.
-
----
 
 ## 2. The three workspaces
 
@@ -121,8 +115,6 @@ needing `npm run build:shared` by hand.
 > condition, so the dev bot always reads the source.
 
 `shared/` stays dependency-light: **zod and nothing else.** No discord.js, no React.
-
----
 
 ## 3. Running it
 
@@ -163,8 +155,6 @@ handler is replaced with one line per outage. Vite registers its handler immedia
 `configure`, so the replacement waits a tick — that ordering was read out of `vite/dist/node/chunks/node.js`
 rather than guessed.
 
----
-
 ## 4. Building it
 
 ```
@@ -186,8 +176,6 @@ and CI both do.
 - **`manualChunks`** gives the docs' Markdown renderer its own chunk and everything else from `node_modules` a
   `vendor` chunk, so an app change does not invalidate the whole cache.
 - An alias from `@testify/shared` to its **source**, so no build step sits between editing shared and seeing it.
-
----
 
 ## 5. Directory layout
 
@@ -224,8 +212,6 @@ URL means, what a page count is, which channels can be posted in — belongs in 
 can be tested without rendering. `features/levelling/` is the worked example: a 416-line file became a 45-line
 page, four tabs, three shared components and two testable modules.
 
----
-
 ## 6. How a screen is wired, end to end
 
 Take treasure as the shape to copy.
@@ -251,8 +237,6 @@ The two things that make this shape work:
   accepting a sixth boost role the Discord panel cannot render is exactly the drift this prevents.
 - **`*Actions.util.ts` is the shared floor.** The Discord button handler and the HTTP route call the same
   function, so they cannot build two different things.
-
----
 
 ## 7. Adding a screen — the six edits
 
@@ -293,8 +277,6 @@ quick search and the route gate follow.
 Then: a fixture in `src/test/fixtures/`, its MSW handler in `src/test/handlers.ts`, a `.utils.test.ts`, a page
 test, and the API route test.
 
----
-
 ## 8. The API layer
 
 `src/api/` is Hono. Routes: `analytics auditLog auth automod bot commandToggles commands control guilds
@@ -319,8 +301,6 @@ await api.delete<StickyList>(`/guilds/${guildId}/sticky/${channelId}`);
 ```
 
 **`DELETE` carries its key in the path, never a body.** A proxy is free to drop a body on `DELETE` and some do.
-
----
 
 ## 9. Security
 
@@ -392,8 +372,6 @@ registered behind it silently never runs.
 - **No user IDs in a response that does not need them.** `tests/api/noSecrets.test.ts` sweeps every response for
   secret-shaped keys; the lottery route has its own test that entrant IDs never leave the server.
 
----
-
 ## 10. Data fetching and writes
 
 TanStack Query v5. Keys live in **`src/lib/queries.ts`** and nowhere else, so a rename cannot silently miss one.
@@ -452,8 +430,6 @@ server agreed would be claiming a message had been sent that may not have been.
   the page or beside every row.
 - **Every mutation writes an audit record**, after the change succeeds. If the audit write itself fails it is
   logged and the request still succeeds — the change did happen.
-
----
 
 ## 11. Components
 
@@ -550,8 +526,6 @@ shows one. [`charts.md`](../conventions/dashboard/charts.md) has the rules.
 A key is unique across the app — `role-menu:${guildId}:${id}` — and a waiting delete still counts against a limit
 or a taken channel until it has gone.
 
----
-
 ## 12. Styling
 
 Tailwind v4, CSS-first. **Everything comes from `@theme` in `src/index.css`.**
@@ -566,7 +540,7 @@ Tailwind v4, CSS-first. **Everything comes from `@theme` in `src/index.css`.**
 - **A margin between siblings is nearly always the wrong tool** — a flex column with a `gap` cannot leave a
   stray margin behind when a sibling is conditionally absent. The one legitimate margin is inside a CSS
   `columns` layout, where `gap` does not apply between items at all.
-- **A grid of panels wants `items-start`** unless the cards genuinely should match heights. Without it the
+- **A grid of panels wants `items-start`** unless the cards should match heights. Without it the
   shorter card stretches, and the dead space inside its border is the "massive gap" that keeps getting reported.
 - **Native controls are restyled once, in `index.css`'s base layer**, never per call site: the scrollbars
   (`scrollbar-width` for Firefox _and_ `::-webkit-scrollbar` for WebKit — both, or a dark page gets a bright
@@ -575,8 +549,6 @@ Tailwind v4, CSS-first. **Everything comes from `@theme` in `src/index.css`.**
   `padding-right`.
 
 `cn()` in `src/lib/cn.ts` is clsx + tailwind-merge — use it wherever classes are conditional or merged.
-
----
 
 ## 13. Copy and languages
 
@@ -671,8 +643,6 @@ A drawer below `md`, an icon-only rail from `md`, the full sidebar from `lg`.
 > stylesheet, so a unit test cannot tell the two apart by computing a name — the unit test pins the class and a
 > real browser check confirms the accessible name survives.
 
----
-
 ## 15. Accessibility
 
 `jest-axe` runs on every page-level test through `src/test/axe.ts`, with `color-contrast` disabled — jsdom
@@ -691,8 +661,6 @@ Four things it does not catch, all built deliberately:
 
 `eslint-plugin-jsx-a11y` is deliberately absent: its latest release peers on ESLint ≤9 and this repo is on 10,
 so installing it needs `--force` and breaks `npm ci`.
-
----
 
 ## 16. Testing
 
@@ -721,8 +689,6 @@ What good tests here look like:
 > `.claude/skills/testify-screen-check/scripts/sweep.mjs` walks screens on fixture data wherever Playwright is
 > installed ([§22](#22-checking-a-screen)). For a check of your own, route `**/api/**` to fixtures, listen for
 > `pageerror`, and assert on `getClientRects().length` for "is it actually visible".
-
----
 
 ## 17. Traps that have bitten before
 
@@ -762,8 +728,6 @@ The rule: **anything mounted in more than one place owns its own rhythm.** Wrapp
 `flex flex-col gap-6` is invisible under `AppShell` — a single child of a gap column spaces identically — and
 supplies the gaps everywhere else. `OwnerPage.test.tsx` asserts every tab's panel root carries a `flex-col` and
 a gap; jsdom computes no styles, so it pins the class and a browser measurement confirmed the 24px.
-
----
 
 ## 18. Current screens
 
@@ -884,8 +848,6 @@ until the user is fetched over REST, so `botIdentity()` fetches once and caches 
 banner are always what is drawn: `useBotLook()` answers with the ones it last gave until the live profile lands,
 and `BotMark` draws the bot's initial only when there is no picture at all. There is no built-in logo to fall back
 to, and one must not be added ([`bot-face.md`](../conventions/dashboard/bot-face.md)).
-
----
 
 ## 19. The design system
 
@@ -1088,7 +1050,7 @@ Three rules that came from real complaints:
 - **A margin between siblings is nearly always wrong.** A flex column with a `gap` cannot leave a stray margin
   behind when a sibling is conditionally absent. The one legitimate margin is inside a CSS `columns` layout,
   where `gap` does not apply between items at all.
-- **A grid of panels wants `items-start`** unless the cards genuinely should match heights. Without it the
+- **A grid of panels wants `items-start`** unless the cards should match heights. Without it the
   shorter card stretches and the dead space inside its border is the "massive gap" that keeps getting reported.
 
 ### 19.7 Radius
@@ -1163,8 +1125,6 @@ back clean.
 > **A hex value in a `.tsx` is a review comment.** The three exceptions above are all in `index.css` and all
 > commented in place. If a rewrite adds a fifth, comment it there too — a hardcoded colour nobody knows about is
 > the thing that makes the _next_ re-skin look half-finished.
-
----
 
 ## 20. User journeys
 
@@ -1437,8 +1397,6 @@ A page holds routing, loading and error branches and **nothing else**. Anything 
 URL means, what a page count is, which channels can be posted in — belongs in a `.utils.ts` beside it where it
 can be tested without rendering.
 
----
-
 ## 21. The 58 rules
 
 Taras Bakusevych's [58 rules for beautiful UI design](https://uxdesign.cc/58-rules-for-stunning-and-effective-user-interface-design-ea4b93f931f6),
@@ -1454,7 +1412,7 @@ Each rule gets a verdict, because a checklist where everything is "todo" is not 
   decision, not an oversight; a bot's settings panel is not a consumer app competing for attention, and several
   of these rules assume it is.
 
-### 🫀 Empathy (1–4)
+### Empathy (1–4)
 
 | #   | Rule                            | Verdict | Note                                                                                                                      |
 | --- | ------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------- |
@@ -1463,7 +1421,7 @@ Each rule gets a verdict, because a checklist where everything is "todo" is not 
 | 3   | User demographics               | Apply   | The audience is one narrow group — a self-hoster who runs a bot. Write for them specifically, not for a generic "user"    |
 | 4   | Tech-savviness                  | Held    | It already assumes somebody who can read an ID and edit a `.env`. §20.2's setup screen is the one place that assumes less |
 
-### 🖼️ Layout (5–10)
+### Layout (5–10)
 
 | #   | Rule                              | Verdict | Note                                                                                                                                                                         |
 | --- | --------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -1474,7 +1432,7 @@ Each rule gets a verdict, because a checklist where everything is "todo" is not 
 | 9   | A clear focal point               | Held    | `Card focal` puts an accent hairline on the one card that is the point of a screen, and a browser sweep counts `[data-variant="primary"]` on every route                     |
 | 10  | Rhythm to direct attention        | Held    | The F-pattern now holds on every list: recent changes lead with what changed rather than when, and both tables put the identifier left and the figures right                 |
 
-### 🎟 Essentialism (11–16)
+### Essentialism (11–16)
 
 | #   | Rule                               | Verdict | Note                                                                                            |
 | --- | ---------------------------------- | ------- | ----------------------------------------------------------------------------------------------- |
@@ -1485,7 +1443,7 @@ Each rule gets a verdict, because a checklist where everything is "todo" is not 
 | 15  | Break big tasks into steps         | N/A     | There is no multi-step task here. The one long flow — OAuth — is Discord's                      |
 | 16  | Savings in time feel simple        | Apply   | Debounced search is in; smart defaults and a jump-to-your-own-row exist only on the leaderboard |
 
-### 🧭 Guidance (17–22)
+### Guidance (17–22)
 
 | #   | Rule                       | Verdict | Note                                                                                                                                                                      |
 | --- | -------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -1496,7 +1454,7 @@ Each rule gets a verdict, because a checklist where everything is "todo" is not 
 | 21  | Design to encourage action | Held    | Settled with 9 — exactly one primary action per route, verified in a browser rather than by reading                                                                       |
 | 22  | Feedback for every action  | Held    | `SavingIndicator`, optimistic writes, a refusal beside its control (§20.1)                                                                                                |
 
-### 💎 Typography and colour (23–34)
+### Typography and colour (23–34)
 
 | #   | Rule                            | Verdict | Note                                                                                                                                                                                                                                                                                                    |
 | --- | ------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -1513,7 +1471,7 @@ Each rule gets a verdict, because a checklist where everything is "todo" is not 
 | 33  | Semantic colours for status     | Held    | `Badge` tones, `Warning`, the destructive button variant                                                                                                                                                                                                                                                |
 | 34  | Colour to guide action          | Held    | One primary per screen, and the pairs that were never primary-and-secondary — Add/Take, Set level/Change XP — now weigh the same as each other                                                                                                                                                          |
 
-### 🖼 Visual content (35–40)
+### Visual content (35–40)
 
 | #   | Rule                       | Verdict | Note                                                                                                                                                                                                     |
 | --- | -------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -1524,7 +1482,7 @@ Each rule gets a verdict, because a checklist where everything is "todo" is not 
 | 39  | Video for storytelling     | N/A     | An admin panel has nothing to narrate, and a video is a dependency and a bundle cost                                                                                                                     |
 | 40  | High-quality product shots | N/A     | There is no product to photograph                                                                                                                                                                        |
 
-### 🛸 Novelty (41–46)
+### Novelty (41–46)
 
 | #   | Rule                                 | Verdict | Note                                                                                                                             |
 | --- | ------------------------------------ | ------- | -------------------------------------------------------------------------------------------------------------------------------- |
@@ -1535,7 +1493,7 @@ Each rule gets a verdict, because a checklist where everything is "todo" is not 
 | 45  | Trends, but not blindly              | Held    | No glassmorphism, no neumorphism, no gradient text                                                                               |
 | 46  | Novelty must enhance, not complicate | Held    | Nothing decorative is left to keep out of the reader's way                                                                       |
 
-### 🎛 Consistency (47–52)
+### Consistency (47–52)
 
 | #   | Rule                            | Verdict | Note                                                                                                                                                 |
 | --- | ------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -1546,7 +1504,7 @@ Each rule gets a verdict, because a checklist where everything is "todo" is not 
 | 51  | Cross-device consistency        | Held    | §14's three widths, and `sr-only` rather than `hidden` at the rail                                                                                   |
 | 52  | Standardised content guidelines | Held    | `src/test/voice.test.ts` enforces the four mechanical rules on every run. The judgement calls stay judgement calls, and the file says which is which |
 
-### 🕹 Engagement (53–58)
+### Engagement (53–58)
 
 | #   | Rule                      | Verdict | Note                                                                                                                                   |
 | --- | ------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------- |
@@ -1559,7 +1517,7 @@ Each rule gets a verdict, because a checklist where everything is "todo" is not 
 
 ### What this adds up to
 
-**Forty-five held, four to apply, nine deliberately not applicable** — the rewrite
+Forty-five held, four to apply, nine deliberately not applicable — the rewrite
 closed thirteen, and the three clusters it was aimed at are all shut:
 
 1. **No focal point** (9, 10, 21, 34) — closed. `Card focal` marks the one card that is the point of a screen,
@@ -1571,15 +1529,13 @@ closed thirteen, and the three clusters it was aimed at are all shut:
 3. **Contrast is unverified** (29) — closed. Every pair is computed in the test suite from the tokens
    themselves, and the two live AA failures it found are fixed.
 
-**The four that remain are honestly open**, not quietly downgraded:
+The four that remain are still open, rather than reclassified as N/A:
 
 - **3** — the copy is written for a self-hoster, but nothing states who the reader is in one place, so each
   screen decides for itself.
 - **16, 17** — a first-run tour, and smart defaults beyond the leaderboard's Find me. Both are features rather
   than styling, which is why a restyle did not reach them.
 - **41** — better, and still recognisably a dashboard. This one is the reader's call rather than the author's.
-
----
 
 ## 22. Checking a screen
 

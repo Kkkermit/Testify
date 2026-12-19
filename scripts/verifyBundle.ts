@@ -9,9 +9,7 @@ const PUBLIC = resolve(process.cwd(), "dashboard", "public");
 
 const VERSION = /version\s*[=:]\s*[`"']([\d]+\.[\d]+\.[\d]+)[`"']/g;
 
-/**
- * Identifiers only React ships beside its version, so another package's semver string is not taken for a second React.
- */
+/** Identifiers only React ships beside its version, so another package's semver is not taken for a second React. */
 const REACT_NEIGHBOUR =
 	/useTransition|useFormStatus|useSyncExternalStore|rendererPackageName|react-dom|react\.transitional/;
 

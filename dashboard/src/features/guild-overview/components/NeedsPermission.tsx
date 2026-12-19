@@ -3,7 +3,6 @@ import { useTranslation } from "react-i18next";
 import { SettingRows, Warning } from "@/components/form";
 import { permissionLabel } from "@/features/commands/permissions.labels";
 
-/** Said beside whatever the reader cannot use, rather than left for the server to refuse; `action` names it. */
 export function NeedsPermission({
 	permission,
 	action,

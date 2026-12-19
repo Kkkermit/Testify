@@ -5,8 +5,8 @@ import { LENS_EVENTS, recordEvent } from "@lib/bot";
 import { isPartnerPlacement } from "@testify/shared";
 
 /**
- * The one way to the hosting partner, from the website and the bot's replies alike: it counts where the click came
- * from, with nothing about who made it, and sends the browser on. It only ever leads to the host the config names.
+ * The one way to the hosting partner: it counts where the click came from, never who made it, and only ever redirects
+ * to the host the config names.
  */
 export const partner = new Hono<ApiBindings>();
 

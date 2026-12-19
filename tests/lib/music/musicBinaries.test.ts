@@ -98,7 +98,6 @@ describe("ageInDays", () => {
 });
 
 describe("the version probe", () => {
-	/** Each binary is asked for its version with its own flag. */
 	it("asks each binary for its version the way that binary expects", () => {
 		const asked: Record<string, string[]> = {};
 		const probe = (path: string, args: string[]): boolean => {

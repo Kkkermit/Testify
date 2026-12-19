@@ -60,7 +60,7 @@ describe("RateLimiter", () => {
 	});
 });
 
-/** The helpers read a live request, so the cheapest honest way to test them is through a real one. */
+/** The helpers read a live request, so they are tested through a real one. */
 async function contextFor(headers: Record<string, string> = {}): Promise<Context> {
 	const app = new Hono();
 	let captured: Context | undefined;
@@ -168,7 +168,6 @@ describe("the middleware, against a caller who forges cookies", () => {
 		return instance;
 	}
 
-	/** Rotating cookies cannot get past the address ceiling. */
 	it("still refuses once the address ceiling is spent, however many cookies are used", async () => {
 		const instance = app();
 		const statuses: number[] = [];

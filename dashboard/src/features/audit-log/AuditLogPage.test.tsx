@@ -32,7 +32,6 @@ function save(): HTMLElement {
 	return screen.getByRole("button", { name: /save changes/i });
 }
 
-/** True when the page would have the browser ask before a reload or a closed tab. */
 function asksBeforeUnload(): boolean {
 	const event = new Event("beforeunload", { cancelable: true });
 	window.dispatchEvent(event);

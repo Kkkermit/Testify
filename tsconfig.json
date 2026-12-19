@@ -2,24 +2,17 @@
 	"compilerOptions": {
 		"target": "ES2024",
 		"lib": ["ES2024"],
-		// tsc only type-checks here — tsup/esbuild does the emit, so this models
-		// "a bundler resolves this" rather than Node's own algorithm. "Node" was
-		// deprecated and stops working in TypeScript 7; "Node16" would be right if
-		// tsc emitted, but it rejects dual packages that ship one .d.ts, which
-		// resolve and run perfectly well under require().
+		// tsc only type-checks and tsup emits, so this models a bundler: "Node" is gone in TypeScript 7, and "Node16"
+		// rejects dual packages that ship one .d.ts although they run fine under require().
 		"module": "Preserve",
 		"moduleResolution": "Bundler",
 		// tsc-alias resolves the paths below from rootDir when there is no baseUrl.
 		"rootDir": ".",
 		"noEmit": true,
 
-		// No "baseUrl" — deprecated in TypeScript 6, removed in 7. Without it the
-		// targets below are relative to this file, hence the leading "./".
-		//
-		// "@testify/shared" is deliberately NOT here. tsc-alias rewrites everything in
-		// this map to a relative path inside dist/, and nothing outside src/ is emitted
-		// there — it resolved the package to dist/index.js, the bot's own entry point.
-		// Left as a bare specifier it resolves through node_modules like any package.
+		// No "baseUrl", which TypeScript 7 removes, so the targets are relative to this file.
+		// "@testify/shared" stays out: tsc-alias would rewrite it to a path inside dist/, which holds only src/, and
+		// so to the bot's own entry point. As a bare specifier it resolves through node_modules.
 		"paths": {
 			"@core": ["./src/core/index.ts"],
 			"@core/*": ["./src/core/*"],

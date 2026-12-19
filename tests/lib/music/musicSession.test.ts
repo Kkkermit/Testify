@@ -152,7 +152,6 @@ describe("a queue that runs out", () => {
 });
 
 describe("a track that comes apart", () => {
-	/** A stalled track is retried rather than skipped. */
 	it("is retried rather than skipped", async () => {
 		const { session, events } = sessionWith(["a", "b"]);
 		await session.play(0);
@@ -563,7 +562,6 @@ describe("a downloader that says why it stopped", () => {
 		return options.onProblem ?? (() => undefined);
 	}
 
-	/** A 403 gets one fresh try, then the queue moves on and says why. */
 	it("gives a 403 one fresh try, then moves on and says why", async () => {
 		const { session, events } = sessionWith(["a", "b"]);
 		await session.play(0);

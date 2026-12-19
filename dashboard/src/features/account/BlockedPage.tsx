@@ -8,7 +8,6 @@ import { useSignOut } from "@/features/auth/useSignOut";
 import { usePageTitle } from "@/hooks/usePageTitle";
 import { shortDate } from "@/lib/datetime";
 
-/** All a blocked account is shown once signed in: why, whom to ask, and the one thing it may still do. */
 export function BlockedPage({ user, notice }: { user: DashboardUser; notice: BlacklistNotice }): React.JSX.Element {
 	const { t } = useTranslation();
 	const signOut = useSignOut();

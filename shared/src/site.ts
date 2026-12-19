@@ -30,8 +30,8 @@ export interface HostingPartner {
 }
 
 /**
- * Where a link to the hosting partner was followed from: the home page, the dashboard's sidebar, and the bot's own
- * replies. Every link goes through `PARTNER_PATH`, which counts the click with this and nothing about who made it.
+ * Where a link to the hosting partner was followed from; every link goes through `PARTNER_PATH`, which counts the click
+ * with this and nothing about who made it.
  */
 export const PARTNER_PLACEMENTS = ["home", "sidebar", "info", "help", "greeting", "mention"] as const;
 

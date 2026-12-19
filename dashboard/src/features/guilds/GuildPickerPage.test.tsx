@@ -9,7 +9,6 @@ import { renderWithProviders } from "@/test/renderWithProviders";
 import { server } from "@/test/setup";
 
 describe("the guild picker", () => {
-	/** A server without the bot is shown with an invite rather than hidden. */
 	/** A server you can invite the bot to and one you cannot looked identical while only one had a working action. */
 	it("separates the servers you can add Testify to from the ones you cannot", async () => {
 		renderWithProviders(<GuildPickerPage />);

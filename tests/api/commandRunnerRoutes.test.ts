@@ -255,7 +255,7 @@ describe("subcommands", () => {
 });
 
 describe("switched-off commands", () => {
-	/** "Off" that quietly still runs for one person is a much worse thing to debug than one that is simply off. */
+	/** "Off" that still runs for one person is harder to debug than one that is off. */
 	it("refuses one switched off bot-wide, owner included", async () => {
 		jest.mocked(disabledGlobally).mockResolvedValue(["ping"]);
 

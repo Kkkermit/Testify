@@ -148,7 +148,6 @@ export async function endSessionByHandle(userId: string, handle: string, current
 	return (await DashboardSessions.deleteOne({ _id: match._id, userId }).exec()).deletedCount > 0;
 }
 
-/** Signs this person out of every browser but the one asking. */
 export async function endOtherSessions(userId: string, currentId: string): Promise<number> {
 	return (await DashboardSessions.deleteMany({ userId, _id: { $ne: currentId } }).exec()).deletedCount;
 }

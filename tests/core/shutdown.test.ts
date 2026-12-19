@@ -189,7 +189,6 @@ describe("handleProcessSignals", () => {
 		expect(printReloading).not.toHaveBeenCalled();
 	});
 
-	/** An uncaught exception is recorded and the process carries on. */
 	it("records an uncaught exception and keeps running", () => {
 		const { handleProcessSignals } = loadShutdown();
 		const client = clientFor();

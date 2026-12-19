@@ -52,7 +52,6 @@ interface BackgroundCheck {
 	reason?: string;
 }
 
-/** Whether an uploaded file can be used as a card background. */
 export function checkBackground(file: {
 	contentType: string | null;
 	size: number;

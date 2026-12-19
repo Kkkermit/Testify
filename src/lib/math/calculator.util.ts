@@ -1,12 +1,9 @@
 import { UserFacingError } from "@core/errors";
 
 /**
- * The arithmetic `/calculate` evaluates: numbers, the operators and functions below, and nothing else. It parses as
- * mathjs 15 parsed, precedence, implicit multiplication and percentages included, so an expression a server already
- * used gives the same answer; mathjs itself was 17 MB, and its matrices, units and code paths had to be fenced off.
+ * The arithmetic `/calculate` evaluates and nothing else, parsed as mathjs 15 parses it, precedence, implicit
+ * multiplication and percentages included, so an expression a server already used gives the same answer.
  */
-
-// ── Tokens ───────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 type TokenType = "number" | "name" | "operator" | "end";
 
@@ -87,8 +84,6 @@ export function tokenize(expression: string): Token[] {
 	return tokens;
 }
 
-// ── The tree ─────────────────────────────────────────────────────────────────────────────────────────────────────────
-
 export type CalculatorNode =
 	| { kind: "number"; value: number }
 	| { kind: "name"; name: string }
@@ -104,9 +99,8 @@ export type CalculatorNode =
 class Parser {
 	private position = 0;
 	/**
-	 * What parsing a unary from each position gave, and where it stopped. `50%` is told from `50 % 3` by parsing ahead
-	 * and backing up, and without this `1%(1%(1%(…` parsed every level twice: mathjs took seconds at 80 characters,
-	 * doubling with each level, on the thread every shard shares.
+	 * What parsing a unary from each position gave, and where it stopped, so the backing up that tells `50%` from
+	 * `50 % 3` cannot make `1%(1%(1%(…` take time doubling with each level.
 	 */
 	private readonly unaries = new Map<
 		number,
@@ -304,8 +298,6 @@ const isSignedNumber = (node: CalculatorNode): boolean =>
 export function parseExpression(expression: string): CalculatorNode {
 	return new Parser(tokenize(expression)).parse();
 }
-
-// ── Numbers as mathjs works them ─────────────────────────────────────────────────────────────────────────────────────
 
 /** mathjs's tolerances, which decide when `floor` and `round` treat 2.9999999999999996 as 3. */
 const RELATIVE_TOLERANCE = 1e-12;
@@ -593,8 +585,6 @@ function median(...values: number[]): number {
 		: ((sorted[middle - 1] ?? Number.NaN) + (sorted[middle] ?? Number.NaN)) / 2;
 }
 
-// ── Names ────────────────────────────────────────────────────────────────────────────────────────────────────────────
-
 /** mathjs's constants, `π` for those who type it, and `deg` so `sin(30 deg)` still reads as degrees. */
 const CONSTANTS: Record<string, number> = {
 	pi: Math.PI,
@@ -673,8 +663,6 @@ export const CALCULATOR_FUNCTIONS: Record<string, CalculatorFunction> = {
 	tan: one(Math.tan),
 	tanh: one(Math.tanh),
 };
-
-// ── Evaluation ───────────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** Every step is checked, so a square root of a negative number fails where it happens rather than vanishing inside a `max`. */
 function evaluateNode(node: CalculatorNode): number {

@@ -13,8 +13,6 @@ const WORKSPACES = ["", "dashboard", "shared"] as const;
 
 const VERSION = /^(\d+)\.(\d+)\.(\d+)$/;
 
-// ── Versions and the five files ──
-
 export interface MergedPull {
 	number: number;
 	title: string;
@@ -65,16 +63,12 @@ export function withTemplateVersion(text: string, version: string): string {
 	return text.replace(field, (_match, before: string) => `${before}${version}`);
 }
 
-// ── The branch ──
-
 /** One past the highest number the type has used, counting pull requests too, since a merged branch is deleted. */
 export function nextBranch(names: readonly string[], type = "chore"): string {
 	const pattern = new RegExp(`^(?:refs/heads/)?testify/${type}-(\\d+)$`);
 	const used = names.map((name) => Number(pattern.exec(name.trim())?.[1] ?? 0));
 	return `testify/${type}-${String(Math.max(0, ...used) + 1).padStart(2, "0")}`;
 }
-
-// ── The two pull request bodies ──
 
 const SECTIONS = [
 	{ kind: "feature", heading: "✨ Features" },
@@ -202,8 +196,6 @@ export function bumpBody(input: { version: string; previous: string }): string {
 		"",
 	].join("\n");
 }
-
-// ── Main ──
 
 function readStdin(): string {
 	try {

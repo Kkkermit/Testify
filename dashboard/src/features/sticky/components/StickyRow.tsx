@@ -19,7 +19,6 @@ export function StickyRow({
 	entry: StickyEntry;
 	channels: ChannelSummary[];
 	saving: boolean;
-	/** Why this row's last save was refused, or null. */
 	failure: Error | null;
 	onSave: (next: StickyPut) => void;
 	onRemove: () => void;

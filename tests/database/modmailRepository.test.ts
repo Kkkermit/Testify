@@ -48,7 +48,6 @@ describeWithMongo("modmailRepository", () => {
 		expect(await closeConversation(GUILD, "not-an-id", SAM)).toBeNull();
 	});
 
-	/** A server that removes the bot takes its mod mail with it. */
 	it("forgets the settings and every conversation when the bot leaves", async () => {
 		await saveModmailSettings(GUILD, { enabled: true, channelId: "400000000000000001" }, SAM);
 		await claimConversation(fields(GUILD));

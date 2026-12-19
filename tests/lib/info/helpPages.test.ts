@@ -72,7 +72,6 @@ describe("the front page's hosting partner", () => {
 		expect(helpHome(client, "slash", "!").toJSON().description).not.toContain("affiliate link");
 	});
 
-	/** The button is never offered without the note saying what it is. */
 	it("shows the button and the affiliate note together on a copy that names one", () => {
 		useInstance({ ...INSTANCE_DEFAULTS, hostingPartner: { name: "Blip Host", url: "https://bliphost.com/r/abc" } });
 		const client = clientWith(1);

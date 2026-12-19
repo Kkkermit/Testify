@@ -82,7 +82,7 @@ export function explainConnectionFailure(error: unknown, uri: string): string {
 
 /**
  * The first host and the database, never the login: everything up to the last `@` goes, because a password somebody
- * forgot to percent-encode can hold a `/`, `?` or `@` of its own, and cutting at the first one printed part of it.
+ * forgot to percent-encode can hold a `/`, `?` or `@` of its own.
  */
 export function databaseAddress(uri: string): { host: string; database: string } | null {
 	const scheme = /^mongodb(?:\+srv)?:\/\//.exec(uri);
