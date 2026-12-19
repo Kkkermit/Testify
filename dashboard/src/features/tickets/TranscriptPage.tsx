@@ -7,7 +7,8 @@ import { ErrorState } from "@/app/ErrorState";
 import { Refusal, Warning } from "@/components/form";
 import { Button, Card, DataList, EmptyState, PageHeader, SectionHeading, Skeleton } from "@/components/primitives";
 import { useGuildOverview } from "@/features/guild-overview/useGuildOverview";
-import { TranscriptMessages } from "@/features/tickets/components/TranscriptMessages";
+import { hasLinkedFiles, TranscriptMessages } from "@/features/tickets/components/TranscriptMessages";
+import { PicturesProvider } from "@/features/tickets/components/TranscriptPictures";
 import { useDeleteTranscript, useTranscript } from "@/features/tickets/useTickets";
 import { usePageTitle } from "@/hooks/usePageTitle";
 import { ApiError } from "@/lib/api";
@@ -64,7 +65,7 @@ function Transcript({ guildId, view }: { guildId: string; view: TranscriptView }
 	const { transcript, summary } = view;
 	const nameOf = (id: string | null): string =>
 		id === null ? t("tickets.nobody") : personName(transcript.people[id]?.name ?? t("tickets.unknownUser"), t);
-	const hasFiles = transcript.messages.some((message) => message.attachments.length > 0);
+	const hasFiles = hasLinkedFiles(transcript);
 
 	return (
 		<>
@@ -113,7 +114,9 @@ function Transcript({ guildId, view }: { guildId: string; view: TranscriptView }
 					{transcript.messages.length === 0 ? (
 						<p className="text-muted-foreground px-6 py-4 text-sm">{t("tickets.noMessages")}</p>
 					) : (
-						<TranscriptMessages transcript={transcript} />
+						<PicturesProvider value={view.images}>
+							<TranscriptMessages transcript={transcript} />
+						</PicturesProvider>
 					)}
 				</Card>
 			</section>

@@ -3,8 +3,10 @@ import {
 	type AttachmentBuilder,
 	type ButtonBuilder,
 	Collection,
+	DiscordAPIError,
 	type Guild,
 	MessageType,
+	RESTJSONErrorCodes,
 	type TextChannel,
 	type User,
 } from "discord.js";
@@ -20,8 +22,17 @@ import {
 	removeTicketMember,
 	setTicketLocked,
 } from "@database/repositories/ticketRepository";
-import { claimTicketFor, closeTicket, lockTicket, openTicket, toggleTicketMember } from "@lib/tickets/ticketFlow.util";
+import {
+	claimTicketFor,
+	closeTicket,
+	lockTicket,
+	openTicket,
+	ticketClosing,
+	toggleTicketMember,
+} from "@lib/tickets/ticketFlow.util";
 import { readTranscriptFile } from "@lib/tickets/transcript.util";
+import { imageKey } from "@testify/shared";
+import { PEOPLE, SCREENSHOT, ticketConversation, ticketWorld, WORLD } from "@tests/helpers/discordWorld";
 import { createMockClient } from "@tests/helpers/mocks";
 
 jest.mock("@database/repositories/ticketRepository", () => ({
@@ -220,6 +231,8 @@ describe("toggleTicketMember", () => {
 });
 
 describe("closeTicket", () => {
+	const PNG = Buffer.from("89504e470d0a1a0a0000000d49484452", "hex");
+
 	function clientWith(destination: unknown, env: Record<string, unknown> = {}) {
 		return createMockClient({
 			channels: { fetch: jest.fn(() => Promise.resolve(destination)) },
@@ -240,7 +253,17 @@ describe("closeTicket", () => {
 		components: ActionRowBuilder<ButtonBuilder>[];
 		allowedMentions: unknown;
 	}
-	const sent = (send: jest.Mock): Sent => (send.mock.calls[0] as [Sent])[0];
+	const sent = (send: jest.Mock, call = 0): Sent => (send.mock.calls[call] as [Sent])[0];
+	const fileOf = (send: jest.Mock, call = 0) =>
+		readTranscriptFile(((sent(send, call).files[0]?.attachment as Buffer | undefined) ?? Buffer.alloc(0)).toString());
+
+	/** The ticket channel as discord.js builds it from what Discord sends, with Discord's file hosts answering. */
+	function realTicket(): TextChannel {
+		jest.spyOn(global, "fetch").mockImplementation(() => Promise.resolve(new Response(PNG, { status: 200 })));
+		return ticketWorld(ticketConversation(), [PEOPLE.kate, PEOPLE.sam, PEOPLE.mo]).channel;
+	}
+
+	afterEach(() => jest.restoreAllMocks());
 
 	/** A transcript channel that has gone must not stop the ticket closing. */
 	it("still closes when the transcript channel cannot be posted in", async () => {
@@ -259,22 +282,17 @@ describe("closeTicket", () => {
 		expect(deleteTicket).toHaveBeenCalledWith(CHANNEL);
 	});
 
-	it("posts the ticket's words in a file the dashboard can read back, then lists it", async () => {
+	it("posts the ticket's words and pictures in a file the dashboard can read back, then lists it", async () => {
 		const send = jest.fn(() => Promise.resolve({ id: "500000000000000099" }));
 
-		await closeTicket(
-			clientWith(postable(send)),
-			setup,
-			ticket(),
-			ticketChannel() as unknown as TextChannel,
-			moderator,
-		);
+		await closeTicket(clientWith(postable(send)), setup, ticket(), realTicket(), moderator);
 
-		const [file] = sent(send).files;
-		expect(file?.name).toBe("ticket-0007.html");
-		const data = readTranscriptFile((file?.attachment as Buffer).toString());
-		expect(data?.messages.map((message) => message.content)).toEqual(["my level reset"]);
-		expect(data?.guildId).toBe(GUILD);
+		const file = fileOf(send);
+		expect(sent(send).files[0]?.name).toBe("ticket-0007.html");
+		expect(file?.transcript.messages.map((message) => message.content)).toContain(
+			"My **level** reset after the update.",
+		);
+		expect(file?.images[imageKey(SCREENSHOT)]).toMatch(/^data:image\/png;base64,/);
 		expect(sent(send).allowedMentions).toEqual({ parse: [] });
 		expect(recordTranscript).toHaveBeenCalledWith(
 			"65f0a1b2c3d4e5f6a7b8c9d0",
@@ -283,11 +301,13 @@ describe("closeTicket", () => {
 				ticketId: "0007",
 				channelId: "400000000000000002",
 				messageId: "500000000000000099",
-				messageCount: 1,
+				messageCount: 9,
 				closedById: moderator.id,
+				ownerName: "Sam",
+				closedByName: "Kate 🌸",
 			}),
 		);
-		expect(deleteTicket).toHaveBeenCalledWith(CHANNEL);
+		expect(deleteTicket).toHaveBeenCalledWith(WORLD.ticket);
 	});
 
 	it("links the post to the transcript's dashboard page when there is a dashboard", async () => {
@@ -298,16 +318,10 @@ describe("closeTicket", () => {
 			clientWith(postable(withSite), { DASHBOARD_ENABLED: true, DASHBOARD_BASE_URL: "https://testify.example" }),
 			setup,
 			ticket(),
-			ticketChannel() as unknown as TextChannel,
+			realTicket(),
 			moderator,
 		);
-		await closeTicket(
-			clientWith(postable(without)),
-			setup,
-			ticket(),
-			ticketChannel() as unknown as TextChannel,
-			moderator,
-		);
+		await closeTicket(clientWith(postable(without)), setup, ticket(), realTicket(), moderator);
 
 		const [link] = sent(withSite).components.flatMap((row) => row.toJSON().components);
 		expect(link).toEqual(
@@ -317,4 +331,64 @@ describe("closeTicket", () => {
 		);
 		expect(sent(without).components).toEqual([]);
 	});
+
+	/** A server whose upload limit is below the file still gets the words, with the pictures left as links. */
+	it("posts the file again without its pictures when Discord refuses it as too large", async () => {
+		const tooLarge = new DiscordAPIError(
+			{ code: RESTJSONErrorCodes.RequestEntityTooLarge, message: "Request entity too large" },
+			RESTJSONErrorCodes.RequestEntityTooLarge,
+			413,
+			"POST",
+			"/channels/400000000000000002/messages",
+			{},
+		);
+		const send = jest.fn().mockRejectedValueOnce(tooLarge).mockResolvedValueOnce({ id: "500000000000000098" });
+
+		await closeTicket(clientWith(postable(send)), setup, ticket(), realTicket(), moderator);
+
+		expect(send).toHaveBeenCalledTimes(2);
+		expect(Object.keys(fileOf(send, 0)?.images ?? {}).length).toBeGreaterThan(0);
+		expect(fileOf(send, 1)?.images).toEqual({});
+		expect(fileOf(send, 1)?.transcript.messages).toHaveLength(9);
+		expect(recordTranscript).toHaveBeenCalledWith(
+			expect.any(String),
+			expect.objectContaining({ messageId: "500000000000000098" }),
+		);
+	});
+
+	/** A ticket whose transcript could not be posted stays open, so it can be closed again rather than lost. */
+	it("keeps the ticket open when the transcript cannot be posted", async () => {
+		const send = jest.fn(() => Promise.reject(new Error("Discord is down")));
+
+		await expect(closeTicket(clientWith(postable(send)), setup, ticket(), realTicket(), moderator)).rejects.toThrow(
+			"Discord is down",
+		);
+		expect(send).toHaveBeenCalledTimes(1);
+		expect(deleteTicket).not.toHaveBeenCalled();
+	});
+
+	/** Two presses of Close, or a press and the dashboard, both passed the open-ticket check and filed two transcripts. */
+	it("files a ticket once when it is closed twice at the same time", async () => {
+		let release: (value: { id: string }) => void = () => undefined;
+		const send = jest.fn(() => new Promise<{ id: string }>((resolve) => (release = resolve)));
+		const client = clientWith(postable(send));
+		const channel = realTicket();
+
+		const first = closeTicket(client, setup, ticket(), channel, moderator);
+		await expect(closeTicket(client, setup, ticket(), channel, moderator)).rejects.toThrow(
+			strings.ticket.alreadyClosing,
+		);
+		expect(ticketClosing(channel.id)).toBe(true);
+		await waitFor(() => send.mock.calls.length === 1);
+		release({ id: "500000000000000099" });
+		await first;
+
+		expect(send).toHaveBeenCalledTimes(1);
+		expect(recordTranscript).toHaveBeenCalledTimes(1);
+		expect(ticketClosing(channel.id)).toBe(false);
+	});
 });
+
+async function waitFor(condition: () => boolean): Promise<void> {
+	for (let tries = 0; tries < 200 && !condition(); tries++) await new Promise((resolve) => setImmediate(resolve));
+}

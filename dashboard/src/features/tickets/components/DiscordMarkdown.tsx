@@ -1,23 +1,34 @@
-import { type MarkdownNode, parseDiscordMarkdown, safeHref, type TicketTranscript } from "@testify/shared";
+import { isOnlyEmoji, type MarkdownNode, parseDiscordMarkdown, safeHref, type TicketTranscript } from "@testify/shared";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Emoji } from "@/features/tickets/components/TranscriptPictures";
 import { dateAndTime } from "@/lib/datetime";
 
 /** Discord's markdown as React children, so nothing anybody wrote reaches the page as markup and a link is only ever http or https. */
 
 type Names = Pick<TicketTranscript, "people" | "roles" | "channels">;
 
-export function DiscordMarkdown({ text, names }: { text: string; names: Names }): React.JSX.Element {
-	return <>{renderNodes(parseDiscordMarkdown(text), names)}</>;
+/** `jumbo` draws a message of nothing but emoji large, as Discord does. */
+export function DiscordMarkdown({
+	text,
+	names,
+	jumbo = false,
+}: {
+	text: string;
+	names: Names;
+	jumbo?: boolean;
+}): React.JSX.Element {
+	const nodes = parseDiscordMarkdown(text);
+	return <>{renderNodes(nodes, names, jumbo && isOnlyEmoji(nodes))}</>;
 }
 
-function renderNodes(nodes: MarkdownNode[], names: Names): React.ReactNode[] {
-	return nodes.map((node, index) => <Node key={index} node={node} names={names} />);
+function renderNodes(nodes: MarkdownNode[], names: Names, big = false): React.ReactNode[] {
+	return nodes.map((node, index) => <Node key={index} node={node} names={names} big={big} />);
 }
 
 const MENTION = "bg-accent-wash text-accent rounded-chip px-0.5 font-medium";
 
-function Node({ node, names }: { node: MarkdownNode; names: Names }): React.JSX.Element {
+function Node({ node, names, big }: { node: MarkdownNode; names: Names; big: boolean }): React.JSX.Element {
 	const { t } = useTranslation();
 
 	switch (node.type) {
@@ -83,18 +94,10 @@ function Node({ node, names }: { node: MarkdownNode; names: Names }): React.JSX.
 			return <span className={MENTION}>@{names.roles[node.id]?.name ?? t("tickets.unknownRole")}</span>;
 		case "channel":
 			return <span className={MENTION}>#{names.channels[node.id] ?? t("tickets.unknownChannel")}</span>;
+		case "everyone":
+			return <span className={MENTION}>@{node.name}</span>;
 		case "emoji":
-			return (
-				<img
-					src={`https://cdn.discordapp.com/emojis/${node.id}.${node.animated ? "gif" : "webp"}?size=48`}
-					alt={`:${node.name}:`}
-					title={`:${node.name}:`}
-					width={22}
-					height={22}
-					className="inline-block max-w-none align-text-bottom"
-					loading="lazy"
-				/>
-			);
+			return <Emoji emoji={{ id: node.id, name: node.name, animated: node.animated }} size={big ? 48 : 22} />;
 		case "timestamp": {
 			const at = new Date(node.at * 1000);
 			return Number.isNaN(at.getTime()) ? (

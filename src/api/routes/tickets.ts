@@ -94,6 +94,7 @@ tickets.get("/transcripts/:transcriptId", async (context) => {
 	const view: TranscriptView = {
 		summary: found.summary,
 		transcript: found.read.transcript,
+		images: found.read.images,
 		discordUrl: `https://discord.com/channels/${guild.id}/${found.record.channelId}/${found.record.messageId}`,
 		canDelete: found.canDelete,
 	};

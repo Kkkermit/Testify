@@ -1,70 +1,182 @@
 import {
+	type APIButtonComponent,
+	type APIMessageTopLevelComponent,
+	type APIUnfurledMediaItem,
 	type Attachment,
+	ButtonStyle,
 	type Client,
+	ComponentType,
 	type Embed,
 	type Guild,
 	type GuildMember,
 	type Message,
-	MessageFlags,
 	MessageType,
+	SeparatorSpacingSize,
+	StickerFormatType,
 	type TextChannel,
-	TextDisplayComponent,
 	type User,
 } from "discord.js";
 import { type TicketRecord } from "@database/models/tickets.schema";
 import { fetchRaw } from "@lib/infra/http.util";
 import {
+	messageText,
+	SAVED_IMAGE,
 	type TicketTranscript,
 	ticketTranscript,
 	TRANSCRIPT_LIMITS,
+	type TranscriptAttachment,
+	type TranscriptButton,
+	type TranscriptComponent,
 	type TranscriptEmbed,
+	type TranscriptEmoji,
+	type TranscriptImages,
 	type TranscriptMessage,
 } from "@testify/shared";
 
-/**
- * A ticket's messages as data: written into the transcript file the bot posts, and read back out of that file when
- * the dashboard opens it. Nothing here keeps the words anywhere but that file.
- */
-
-/** Messages a person wrote or a command answered; pins, joins and boosts are Discord's own notices. */
-const KEPT_TYPES = new Set([
-	MessageType.Default,
-	MessageType.Reply,
-	MessageType.ChatInputCommand,
-	MessageType.ContextMenuCommand,
+/** Each kept message type, and how a transcript draws it: as a message, or as one of Discord's own notices. */
+const KINDS = new Map<MessageType, TranscriptMessage["kind"]>([
+	[MessageType.Default, "default"],
+	[MessageType.Reply, "default"],
+	[MessageType.ChatInputCommand, "default"],
+	[MessageType.ContextMenuCommand, "default"],
+	[MessageType.ChannelPinnedMessage, "pin"],
+	[MessageType.UserJoin, "join"],
+	[MessageType.GuildBoost, "boost"],
+	[MessageType.GuildBoostTier1, "boost"],
+	[MessageType.GuildBoostTier2, "boost"],
+	[MessageType.GuildBoostTier3, "boost"],
+	[MessageType.ThreadCreated, "thread"],
 ]);
 
-/** Where Discord serves attachments and avatars; the dashboard downloads a transcript from nowhere else. */
+/** Where Discord serves attachments; the dashboard downloads a transcript file from nowhere else. */
 const DISCORD_FILE_HOSTS = new Set(["cdn.discordapp.com", "media.discordapp.net"]);
 
 const PAGE = 100;
 
-const clip = (text: string | null | undefined, max: number): string => (text ?? "").slice(0, max);
-const clipOrNull = (text: string | null | undefined, max: number): string | null =>
-	text === null || text === undefined || text === "" ? null : text.slice(0, max);
+/** People a transcript names but no message brought along, looked up one request each, so only so many. */
+const MAX_LOOKUPS = 25;
 
-function displayName(user: User, member: GuildMember | null | undefined): string {
-	return clip(member?.displayName ?? user.globalName ?? user.username, 100);
+/** Cut by code point, so a cut never leaves half an emoji behind. */
+function clip(text: string | null | undefined, max: number): string {
+	const value = text ?? "";
+	if (value.length <= max) return value;
+	const cut = value.slice(0, max);
+	return /[\ud800-\udbff]$/.test(cut) ? cut.slice(0, -1) : cut;
 }
 
-/** The text a Components V2 message shows, which Discord keeps in its text displays rather than its content. */
-function displayedText(message: Message): string {
-	if (!message.flags.has(MessageFlags.IsComponentsV2)) return message.content;
-	const texts: string[] = [];
-	const walk = (components: readonly object[]): void => {
-		for (const component of components) {
-			if (component instanceof TextDisplayComponent) texts.push(component.content);
-			if ("components" in component && Array.isArray(component.components)) walk(component.components as object[]);
-		}
+const clipOrNull = (text: string | null | undefined, max: number): string | null =>
+	text === null || text === undefined || text === "" ? null : clip(text, max);
+
+const dimension = (value: number | null | undefined): number | null =>
+	typeof value === "number" && Number.isInteger(value) && value >= 0 ? Math.min(value, 100_000) : null;
+
+const BUTTON_STYLES: Record<ButtonStyle, TranscriptButton["style"]> = {
+	[ButtonStyle.Primary]: "primary",
+	[ButtonStyle.Secondary]: "secondary",
+	[ButtonStyle.Success]: "success",
+	[ButtonStyle.Danger]: "danger",
+	[ButtonStyle.Link]: "link",
+	[ButtonStyle.Premium]: "premium",
+};
+
+function emojiOf(emoji: { id?: string | null; name?: string | null; animated?: boolean | null } | null | undefined) {
+	if (emoji === null || emoji === undefined) return null;
+	if ((emoji.name ?? "") === "" && (emoji.id ?? null) === null) return null;
+	return {
+		id: emoji.id !== undefined && emoji.id !== null && /^\d{17,20}$/.test(emoji.id) ? emoji.id : null,
+		name: clip(emoji.name ?? "emoji", 64),
+		animated: emoji.animated === true,
+	} satisfies TranscriptEmoji;
+}
+
+function buttonOf(button: APIButtonComponent): TranscriptButton {
+	return {
+		type: "button",
+		label: "label" in button ? clipOrNull(button.label, 80) : null,
+		style: BUTTON_STYLES[button.style],
+		emoji: "emoji" in button ? emojiOf(button.emoji) : null,
+		url: button.style === ButtonStyle.Link ? clipOrNull(button.url, 2_048) : null,
+		disabled: button.disabled === true,
 	};
-	walk(message.components);
-	return texts.join("\n\n");
+}
+
+function mediaOf(item: { media: APIUnfurledMediaItem; description?: string | null; spoiler?: boolean }) {
+	return {
+		url: clip(item.media.proxy_url ?? item.media.url, 2_048),
+		description: clipOrNull(item.description, 1_024),
+		spoiler: item.spoiler === true,
+	};
+}
+
+type InContainer = Exclude<TranscriptComponent, { type: "container" }>;
+
+/** Discord's components as data, by type: the rows of buttons under a message and a Components V2 layout alike. */
+function componentOf(raw: APIMessageTopLevelComponent): TranscriptComponent | null {
+	switch (raw.type) {
+		case ComponentType.ActionRow:
+			return {
+				type: "row",
+				items: raw.components.slice(0, 5).map((item) =>
+					item.type === ComponentType.Button
+						? buttonOf(item)
+						: {
+								type: "select" as const,
+								placeholder: clipOrNull(item.placeholder, 150),
+								disabled: item.disabled === true,
+							},
+				),
+			};
+		case ComponentType.TextDisplay:
+			return { type: "text", content: clip(raw.content, 4_000) };
+		case ComponentType.Separator:
+			return { type: "separator", divider: raw.divider !== false, large: raw.spacing === SeparatorSpacingSize.Large };
+		case ComponentType.Section:
+			return {
+				type: "section",
+				texts: raw.components.slice(0, 3).map((text) => clip(text.content, 4_000)),
+				accessory:
+					raw.accessory.type === ComponentType.Button
+						? buttonOf(raw.accessory)
+						: { type: "thumbnail", image: mediaOf(raw.accessory) },
+			};
+		case ComponentType.MediaGallery:
+			return { type: "gallery", items: raw.items.slice(0, 10).map(mediaOf) };
+		case ComponentType.File:
+			return { type: "file", name: clip(raw.file.url.replace(/^attachment:\/\//, ""), 1_024) };
+		case ComponentType.Container:
+			return {
+				type: "container",
+				accent: raw.accent_color ?? null,
+				spoiler: raw.spoiler === true,
+				children: raw.components
+					.map((child) => componentOf(child))
+					.filter((child): child is InContainer => child !== null && child.type !== "container")
+					.slice(0, 40),
+			};
+		default:
+			return null;
+	}
 }
 
 function embedOf(embed: Embed): TranscriptEmbed {
+	const picture = (image: { url: string; proxyURL?: string; width?: number; height?: number } | null) =>
+		image === null
+			? null
+			: {
+					url: clip(image.proxyURL ?? image.url, 2_048),
+					width: dimension(image.width),
+					height: dimension(image.height),
+				};
 	return {
 		color: embed.color,
-		author: clipOrNull(embed.author?.name, 256),
+		author:
+			embed.author === null
+				? null
+				: {
+						name: clip(embed.author.name, 256),
+						url: clipOrNull(embed.author.url, 2_048),
+						icon: clipOrNull(embed.author.proxyIconURL ?? embed.author.iconURL, 2_048),
+					},
 		title: clipOrNull(embed.title, 256),
 		url: clipOrNull(embed.url, 2_048),
 		description: clipOrNull(embed.description, 4_096),
@@ -73,34 +185,87 @@ function embedOf(embed: Embed): TranscriptEmbed {
 			value: clip(field.value, 1_024),
 			inline: field.inline ?? false,
 		})),
-		footer: clipOrNull(embed.footer?.text, 2_048),
-		image: clipOrNull(embed.image?.url ?? embed.thumbnail?.url, 2_048),
+		image: picture(embed.image),
+		thumbnail: picture(embed.thumbnail),
+		footer:
+			embed.footer === null
+				? null
+				: {
+						text: clip(embed.footer.text, 2_048),
+						icon: clipOrNull(embed.footer.proxyIconURL ?? embed.footer.iconURL, 2_048),
+					},
+		timestamp: embed.timestamp === null ? null : new Date(embed.timestamp).toISOString(),
 	};
 }
 
-function attachmentOf(attachment: Attachment): TranscriptMessage["attachments"][number] {
+function attachmentOf(attachment: Attachment): TranscriptAttachment {
 	return {
 		name: clip(attachment.name, 1_024),
 		url: clip(attachment.url, 2_048),
 		size: attachment.size,
 		contentType: clipOrNull(attachment.contentType, 255),
+		width: dimension(attachment.width),
+		height: dimension(attachment.height),
+		description: clipOrNull(attachment.description, 1_024),
+		spoiler: attachment.spoiler,
 	};
 }
 
-function messageOf(message: Message): TranscriptMessage {
+const STICKER_FORMATS: Record<StickerFormatType, TranscriptMessage["stickers"][number]["format"]> = {
+	[StickerFormatType.PNG]: "png",
+	[StickerFormatType.APNG]: "apng",
+	[StickerFormatType.Lottie]: "lottie",
+	[StickerFormatType.GIF]: "gif",
+};
+
+function componentsOf(message: Message): TranscriptComponent[] {
+	return message.components
+		.map((component) => componentOf(component.toJSON()))
+		.filter((component): component is TranscriptComponent => component !== null)
+		.slice(0, 40);
+}
+
+function wordsOf(message: Message): string {
+	return messageText({ content: message.content, components: componentsOf(message) });
+}
+
+function messageOf(message: Message, kind: TranscriptMessage["kind"]): TranscriptMessage {
+	const sameChannel = message.reference !== null && message.reference.channelId === message.channelId;
+	const original =
+		sameChannel && kind === "default" && message.reference?.messageId !== undefined
+			? message.channel.messages.cache.get(message.reference.messageId)
+			: undefined;
+	// Discord sends the command's name only on the older field; the newer one says who ran it and nothing more.
+	const command = message.interaction ?? null;
+	const ranBy = message.interactionMetadata?.user ?? command?.user ?? null;
+
 	return {
 		id: message.id,
 		authorId: message.author.id,
 		createdAt: message.createdAt.toISOString(),
 		editedAt: message.editedAt?.toISOString() ?? null,
-		content: clip(displayedText(message), 4_000),
+		kind,
+		content: clip(message.content, 4_000),
+		command: ranBy === null ? null : { name: clip(command?.commandName ?? "", 100), userId: ranBy.id },
 		attachments: [...message.attachments.values()].slice(0, 10).map(attachmentOf),
 		embeds: message.embeds.slice(0, 10).map(embedOf),
-		stickers: [...message.stickers.values()].slice(0, 3).map((sticker) => clip(sticker.name, 64)),
-		replyTo:
-			message.reference !== null && message.reference.channelId === message.channelId
-				? (message.reference.messageId ?? null)
-				: null,
+		components: componentsOf(message),
+		reactions: [...message.reactions.cache.values()].slice(0, 20).flatMap((reaction) => {
+			const emoji = emojiOf(reaction.emoji);
+			return emoji === null || reaction.count < 1 ? [] : [{ emoji, count: reaction.count }];
+		}),
+		stickers: [...message.stickers.values()]
+			.slice(0, 3)
+			.map((sticker) => ({ id: sticker.id, name: clip(sticker.name, 64), format: STICKER_FORMATS[sticker.format] })),
+		replyTo: sameChannel ? (message.reference?.messageId ?? null) : null,
+		reply:
+			original === undefined
+				? null
+				: {
+						authorId: original.author.id,
+						content: clip(wordsOf(original), 200),
+					},
+		mentionsEveryone: message.mentions.everyone,
 	};
 }
 
@@ -109,21 +274,47 @@ async function newestMessages(channel: TextChannel): Promise<{ messages: Message
 	const fetched: Message[] = [];
 	let before: string | undefined;
 
-	while (fetched.length < TRANSCRIPT_LIMITS.maxMessages) {
+	for (;;) {
 		const page = await channel.messages.fetch({ limit: PAGE, ...(before === undefined ? {} : { before }) });
 		fetched.push(...page.values());
-		if (page.size < PAGE) return { messages: fetched.reverse(), earlierLeftOut: false };
+		const cut = fetched.length > TRANSCRIPT_LIMITS.maxMessages;
+		if (page.size < PAGE || cut) {
+			return { messages: fetched.slice(0, TRANSCRIPT_LIMITS.maxMessages).reverse(), earlierLeftOut: cut };
+		}
 		before = page.lastKey();
 	}
-
-	return { messages: fetched.slice(0, TRANSCRIPT_LIMITS.maxMessages).reverse(), earlierLeftOut: true };
 }
 
 const byteLength = (data: TicketTranscript): number => Buffer.byteLength(JSON.stringify(data));
 
+/** Every `<@id>`, `<@&id>` and `<#id>` in text a transcript shows, which it names from the server as it was. */
+function mentionedIn(texts: string[]): { users: Set<string>; roles: Set<string>; channels: Set<string> } {
+	const found = { users: new Set<string>(), roles: new Set<string>(), channels: new Set<string>() };
+	for (const text of texts) {
+		for (const [, kind, id] of text.matchAll(/<(@!?|@&|#)(\d{17,20})>/g)) {
+			if (id === undefined) continue;
+			if (kind === "@&") found.roles.add(id);
+			else if (kind === "#") found.channels.add(id);
+			else found.users.add(id);
+		}
+	}
+	return found;
+}
+
+function textsOf(message: TranscriptMessage): string[] {
+	return [
+		messageText(message),
+		...message.embeds.flatMap((embed) => [
+			embed.description ?? "",
+			embed.title ?? "",
+			...embed.fields.flatMap((field) => [field.name, field.value]),
+		]),
+	];
+}
+
 /**
- * Everything a reader of the transcript needs to draw it, including the names behind every mention, since the
- * channel is deleted once the ticket closes.
+ * Everything a reader of the transcript needs to draw it as Discord drew the channel: names, role colours and
+ * avatars as the server showed them, since the channel is deleted once the ticket closes.
  */
 export async function captureTranscript(
 	channel: TextChannel,
@@ -133,40 +324,63 @@ export async function captureTranscript(
 ): Promise<TicketTranscript> {
 	const guild: Guild = channel.guild;
 	const { messages, earlierLeftOut } = await newestMessages(channel);
-	const kept = messages.filter((message) => KEPT_TYPES.has(message.type));
 
 	const people: TicketTranscript["people"] = {};
-	const roles: TicketTranscript["roles"] = {};
-	const channels: TicketTranscript["channels"] = {};
 	const addPerson = (user: User, member?: GuildMember | null): void => {
-		people[user.id] ??= {
-			name: displayName(user, member ?? guild.members.cache.get(user.id)),
-			avatar: clipOrNull(user.displayAvatarURL({ extension: "webp", size: 64 }), 2_048),
+		if (people[user.id] !== undefined) return;
+		const shown = member ?? guild.members.cache.get(user.id) ?? null;
+		people[user.id] = {
+			name: clip(shown?.displayName ?? user.displayName, 100),
+			username: clip(user.username, 32),
+			avatar: clipOrNull((shown ?? user).displayAvatarURL({ extension: "webp", size: 64 }), 2_048),
 			bot: user.bot === true,
+			color: shown?.displayColor ?? 0,
 		};
 	};
 
-	for (const message of kept) {
+	const kept: TranscriptMessage[] = [];
+	for (const message of messages) {
+		const kind = KINDS.get(message.type);
+		if (kind === undefined) continue;
 		addPerson(message.author, message.member);
-		for (const user of message.mentions.users.values()) addPerson(user);
-		for (const role of message.mentions.roles.values()) {
-			roles[role.id] = { name: clip(role.name, 100), color: role.colors.primaryColor };
+		for (const [userId, user] of message.mentions.users) addPerson(user, message.mentions.members?.get(userId));
+		const ranBy = message.interactionMetadata?.user ?? message.interaction?.user;
+		if (ranBy !== undefined) addPerson(ranBy);
+		const transcribed = messageOf(message, kind);
+		if (transcribed.reply?.authorId !== null && transcribed.reply?.authorId !== undefined) {
+			const original = channel.messages.cache.get(transcribed.replyTo ?? "");
+			if (original !== undefined) addPerson(original.author, original.member);
 		}
-		for (const mentioned of message.mentions.channels.values()) {
-			if ("name" in mentioned && typeof mentioned.name === "string") channels[mentioned.id] = clip(mentioned.name, 100);
-		}
+		kept.push(transcribed);
 	}
+
 	addPerson(closedBy);
-	for (const id of [ticket.ownerId, ticket.claimedById]) {
-		if (id === null || people[id] !== undefined) continue;
-		const user = await channel.client.users.fetch(id).catch(() => null);
-		if (user !== null) addPerson(user);
+	const mentioned = mentionedIn(kept.flatMap(textsOf));
+	const wanted = [...new Set([ticket.ownerId, ticket.claimedById, ...mentioned.users])].filter(
+		(userId): userId is string => userId !== null && people[userId] === undefined,
+	);
+	for (const userId of wanted.slice(0, MAX_LOOKUPS)) {
+		const member = guild.members.cache.get(userId);
+		const user = member?.user ?? (await channel.client.users.fetch(userId).catch(() => null));
+		if (user !== null) addPerson(user, member);
+	}
+
+	const roles: TicketTranscript["roles"] = {};
+	for (const roleId of mentioned.roles) {
+		const role = guild.roles.cache.get(roleId);
+		if (role !== undefined) roles[roleId] = { name: clip(role.name, 100), color: role.colors.primaryColor };
+	}
+	const channels: TicketTranscript["channels"] = {};
+	for (const channelId of mentioned.channels) {
+		const named = guild.channels.cache.get(channelId);
+		if (named !== undefined) channels[channelId] = clip(named.name, 100);
 	}
 
 	const data: TicketTranscript = {
 		version: 1,
 		guildId: guild.id,
 		guildName: clip(guild.name, 100),
+		guildIcon: clipOrNull(guild.iconURL({ extension: "webp", size: 128 }), 2_048),
 		ticketId: clip(ticket.ticketId, 32),
 		channelName: clip(channel.name, 100),
 		ownerId: ticket.ownerId,
@@ -178,7 +392,7 @@ export async function captureTranscript(
 		people,
 		roles,
 		channels,
-		messages: kept.map(messageOf),
+		messages: kept,
 	};
 
 	// The earliest go first: what was said last is what explains why the ticket closed.
@@ -192,6 +406,9 @@ export async function captureTranscript(
 
 const DATA_OPEN = '<script type="application/json" id="testify-transcript">';
 const DATA_CLOSE = "</script>";
+const PICTURES_OPEN = '<style id="testify-pictures">';
+const PICTURES_CLOSE = "</style>";
+const PICTURE_RULE = /^\.p-([\da-f]{16})\{background-image:url\("([^"]+)"\)\}$/;
 
 /** JSON with nothing in it that can end the script element or a line, so the page stays one page. */
 export function embeddedData(data: TicketTranscript): string {
@@ -204,8 +421,34 @@ export function embeddedData(data: TicketTranscript): string {
 	return `${DATA_OPEN}${json}${DATA_CLOSE}`;
 }
 
-/** The data a transcript file carries, or null for a file that is not one the bot wrote. */
-export function readTranscriptFile(html: string): TicketTranscript | null {
+/** Each saved picture once, as a class the page draws it with wherever it appears. */
+export function embeddedPictures(images: TranscriptImages): string {
+	const rules = Object.entries(images)
+		.filter(([key, uri]) => /^[\da-f]{16}$/.test(key) && SAVED_IMAGE.test(uri))
+		.map(([key, uri]) => `.p-${key}{background-image:url("${uri}")}`);
+	return `${PICTURES_OPEN}\n${rules.join("\n")}\n${PICTURES_CLOSE}`;
+}
+
+function picturesIn(html: string): TranscriptImages {
+	const images: TranscriptImages = {};
+	const start = html.indexOf(PICTURES_OPEN);
+	if (start === -1) return images;
+	const end = html.indexOf(PICTURES_CLOSE, start + PICTURES_OPEN.length);
+	if (end === -1) return images;
+	for (const line of html.slice(start + PICTURES_OPEN.length, end).split("\n")) {
+		const [, key, uri] = PICTURE_RULE.exec(line) ?? [];
+		if (key !== undefined && uri !== undefined && SAVED_IMAGE.test(uri)) images[key] = uri;
+	}
+	return images;
+}
+
+export interface TranscriptFile {
+	transcript: TicketTranscript;
+	images: TranscriptImages;
+}
+
+/** The data and pictures a transcript file carries, or null for a file that is not one the bot wrote. */
+export function readTranscriptFile(html: string): TranscriptFile | null {
 	const start = html.indexOf(DATA_OPEN);
 	if (start === -1) return null;
 	const end = html.indexOf(DATA_CLOSE, start + DATA_OPEN.length);
@@ -213,7 +456,7 @@ export function readTranscriptFile(html: string): TicketTranscript | null {
 
 	try {
 		const parsed = ticketTranscript.safeParse(JSON.parse(html.slice(start + DATA_OPEN.length, end)));
-		return parsed.success ? parsed.data : null;
+		return parsed.success ? { transcript: parsed.data, images: picturesIn(html) } : null;
 	} catch {
 		return null;
 	}
@@ -223,8 +466,7 @@ export function transcriptFileName(ticketId: string): string {
 	return `ticket-${ticketId.replace(/[^\w-]/g, "")}.html`;
 }
 
-export type TranscriptRead =
-	{ found: true; transcript: TicketTranscript } | { found: false; reason: "gone" | "unreadable" };
+export type TranscriptRead = ({ found: true } & TranscriptFile) | { found: false; reason: "gone" | "unreadable" };
 
 /**
  * Downloads a transcript the bot posted, from the post the record names. Only the bot's own post, only a file on
@@ -252,9 +494,9 @@ export async function readPostedTranscript(
 	const declared = Number(response.headers.get("content-length") ?? "0");
 	if (declared > TRANSCRIPT_LIMITS.maxFileBytes) return { found: false, reason: "unreadable" };
 
-	const transcript = readTranscriptFile(await response.text());
-	if (transcript?.guildId !== record.guildId || transcript.ticketId !== record.ticketId) {
+	const read = readTranscriptFile(await response.text());
+	if (read?.transcript.guildId !== record.guildId || read.transcript.ticketId !== record.ticketId) {
 		return { found: false, reason: "unreadable" };
 	}
-	return { found: true, transcript };
+	return { found: true, ...read };
 }

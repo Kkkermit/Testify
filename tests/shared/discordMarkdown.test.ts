@@ -135,3 +135,15 @@ describe("markdownPreview", () => {
 		expect(markdownPreview("||spoiler||", names)).toBe("▒▒▒");
 	});
 });
+
+describe("@everyone and @here", () => {
+	it("reads them as mentions, but not inside a word or once escaped", () => {
+		expect(parseDiscordMarkdown("@everyone hi @here")).toEqual([
+			{ type: "everyone", name: "everyone" },
+			{ type: "text", text: " hi " },
+			{ type: "everyone", name: "here" },
+		]);
+		expect(parseDiscordMarkdown("mail@everyone.com")).toEqual([{ type: "text", text: "mail@everyone.com" }]);
+		expect(parseDiscordMarkdown("\\@everyone")).toEqual([{ type: "text", text: "@everyone" }]);
+	});
+});

@@ -66,6 +66,7 @@ export * from "./tempVoice";
 export * from "./testPost";
 export * from "./text";
 export * from "./tickets";
+export * from "./transcript";
 export * from "./treasure";
 export * from "./tuning";
 export * from "./verification";

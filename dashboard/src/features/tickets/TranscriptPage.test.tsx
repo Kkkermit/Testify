@@ -29,10 +29,36 @@ describe("a closed ticket's transcript", () => {
 		const messages = await screen.findByRole("region", { name: /^Messages/ });
 
 		expect(within(messages).getByText("level", { selector: "strong" })).toBeInTheDocument();
-		expect(within(messages).getByText("@kate")).toBeInTheDocument();
+		expect(within(messages).getAllByText("@kate")).toHaveLength(2);
 		expect(within(messages).getByText("@Support")).toBeInTheDocument();
 		expect(within(messages).getByText("#rules")).toBeInTheDocument();
-		expect(within(messages).getByText("BOT")).toBeInTheDocument();
+		expect(within(messages).getAllByText("BOT")).toHaveLength(3);
+	});
+
+	/** Discord's links to a closed ticket's files stop working, so the page draws the copies saved in the file. */
+	it("draws the pictures saved with the transcript, with their alt text", async () => {
+		renderPage();
+		const screenshot = await screen.findByRole("img", { name: "My rank card showing level 1" });
+
+		expect(screenshot.getAttribute("src")).toMatch(/^data:image\/png;base64,/);
+	});
+
+	it("shows who ran a command, Discord's notices, the buttons and the reactions, as Discord did", async () => {
+		renderPage();
+		const messages = await screen.findByRole("region", { name: /^Messages/ });
+
+		const said = (text: string) =>
+			within(messages).queryAllByText((_, element) => element?.textContent.startsWith(text) === true);
+		expect(said("kate used /rank").length).toBeGreaterThan(0);
+		expect(said("someone pinned a message to this channel.").length).toBeGreaterThan(0);
+		expect(within(messages).getByText("Close")).toBeInTheDocument();
+		expect(within(messages).queryByRole("button", { name: /Close/ })).not.toBeInTheDocument();
+		expect(within(messages).getByRole("link", { name: /Docs/ })).toHaveAttribute(
+			"href",
+			"https://testify.example/docs",
+		);
+		expect(within(messages).getByText("2").closest("li")).toHaveTextContent("👍2");
+		expect(within(messages).getByText("Resolved")).toBeInTheDocument();
 	});
 
 	/** A member's message is shown to staff, so nothing in it may run or lead anywhere but the web. */
@@ -42,9 +68,9 @@ describe("a closed ticket's transcript", () => {
 
 		expect(container.querySelector("main script, script")).toBeNull();
 		expect(screen.getByText(/<script>alert\(1\)<\/script>/)).toBeInTheDocument();
+		expect(screen.getByText("steps.txt").closest("a")).toBeNull();
 		const hrefs = [...container.querySelectorAll("a[href]")].map((link) => link.getAttribute("href") ?? "");
 		expect(hrefs.filter((href) => /^\s*(javascript|data|vbscript):/i.test(href))).toEqual([]);
-		expect(screen.getByText("steps.txt").closest("a")).toBeNull();
 	});
 
 	it("hides a spoiler until it is pressed", async () => {

@@ -76,7 +76,7 @@ describe("the legal pages", () => {
 	it("says when the text last changed, and sums it up before the detail", () => {
 		renderWithProviders(<LegalPage document={TERMS} />, { path: "/terms" });
 
-		expect(screen.getByText("Last updated 17 Dec 2026")).toBeInTheDocument();
+		expect(screen.getByText("Last updated 19 Dec 2026")).toBeInTheDocument();
 		expect(screen.getByRole("heading", { level: 2, name: "At a glance" })).toBeInTheDocument();
 		expect(screen.getByText(english("legal.termsGlanceCoinsV"))).toBeInTheDocument();
 	});
@@ -218,7 +218,7 @@ describe("the legal pages", () => {
 		const modmail = /keepDays: (\d+)/.exec(botSource("shared/src/modmail.ts"))?.[1];
 		expect(text).toContain(`Mod mail conversations: ${String(modmail)} days after they close`);
 
-		const transcripts = /TRANSCRIPT_LIMITS = \{[^}]*?keepDays: (\d+)/s.exec(botSource("shared/src/tickets.ts"))?.[1];
+		const transcripts = /TRANSCRIPT_LIMITS = \{[^}]*?keepDays: (\d+)/s.exec(botSource("shared/src/transcript.ts"))?.[1];
 		expect(text).toContain(`where its transcript was posted: ${String(transcripts)} days after it closes`);
 		expect(botSource("src/database/models/tickets.schema.ts")).toContain("expireAfterSeconds: 0");
 
