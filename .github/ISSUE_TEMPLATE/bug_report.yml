@@ -50,7 +50,7 @@ body:
     id: version
     attributes:
       label: Testify version or commit
-      placeholder: 2.7.1
+      placeholder: 2.8.0
     validations:
       required: true
 
