@@ -5,7 +5,13 @@ import {
 	type UseMutationResult,
 	type UseQueryResult,
 } from "@tanstack/react-query";
-import { type OpenTicketList, type TicketPatch, type TicketSettings } from "@testify/shared";
+import {
+	type OpenTicketList,
+	type TicketPatch,
+	type TicketSettings,
+	type TranscriptList,
+	type TranscriptView,
+} from "@testify/shared";
 import { useDocumentMutation } from "@/hooks/useDocumentMutation";
 import { api } from "@/lib/api";
 import { keys } from "@/lib/queries";
@@ -50,6 +56,36 @@ export function useCloseTicket(guildId: string): UseMutationResult<OpenTicketLis
 		},
 		onSettled: () => {
 			void client.invalidateQueries({ queryKey: keys.guild(guildId).tickets() });
+		},
+	});
+}
+
+export function useTranscripts(guildId: string, enabled: boolean): UseQueryResult<TranscriptList> {
+	return useQuery({
+		queryKey: keys.guild(guildId).transcripts(),
+		queryFn: () => api.get<TranscriptList>(`/guilds/${guildId}/tickets/transcripts`),
+		enabled,
+	});
+}
+
+/** Read from the post in Discord each time, so a post deleted there is gone here too. */
+export function useTranscript(guildId: string, transcriptId: string): UseQueryResult<TranscriptView> {
+	return useQuery({
+		queryKey: keys.guild(guildId).transcript(transcriptId),
+		queryFn: () => api.get<TranscriptView>(`/guilds/${guildId}/tickets/transcripts/${transcriptId}`),
+		retry: false,
+	});
+}
+
+export function useDeleteTranscript(guildId: string): UseMutationResult<TranscriptList, Error, string> {
+	const client = useQueryClient();
+
+	return useMutation({
+		mutationFn: (transcriptId: string) =>
+			api.delete<TranscriptList>(`/guilds/${guildId}/tickets/transcripts/${transcriptId}`),
+		onSuccess: (list, transcriptId) => {
+			client.setQueryData(keys.guild(guildId).transcripts(), list);
+			client.removeQueries({ queryKey: keys.guild(guildId).transcript(transcriptId) });
 		},
 	});
 }

@@ -1,4 +1,12 @@
-import { ButtonStyle, ChannelType, type Guild, PermissionFlagsBits, type TextChannel, type User } from "discord.js";
+import {
+	AttachmentBuilder,
+	ButtonStyle,
+	ChannelType,
+	type Guild,
+	PermissionFlagsBits,
+	type TextChannel,
+	type User,
+} from "discord.js";
 import { TICKET } from "@config/constants";
 import { strings } from "@config/strings";
 import { customId } from "@core/button";
@@ -11,13 +19,17 @@ import {
 	createTicket,
 	deleteTicket,
 	findOpenTicket,
+	newTranscriptId,
+	recordTranscript,
 	removeTicketMember,
 	setTicketLocked,
 } from "@database/repositories/ticketRepository";
-import { button, row } from "@lib/discord/components.util";
+import { dashboardUrl } from "@lib/bot/dashboard.util";
+import { button, linkButton, row } from "@lib/discord/components.util";
 import { embed } from "@lib/discord/embeds.util";
 import { TICKET_ID } from "@lib/tickets/tickets.constants";
-import { ticketTranscript } from "@lib/tickets/transcript.util";
+import { captureTranscript, transcriptFileName } from "@lib/tickets/transcript.util";
+import { transcriptHtml } from "@lib/tickets/transcriptHtml.util";
 
 /** A ticket from opening to closing: its channel, its permissions, its record and its transcript. */
 
@@ -170,7 +182,10 @@ export async function toggleTicketMember(
 	return "added";
 }
 
-/** Returns without filing anything when the configured channel has gone or the bot can no longer post in it. */
+/**
+ * Posts the transcript file to the transcript channel and lists it for the dashboard. Returns without filing anything
+ * when that channel has gone or the bot can no longer post in it: the words live only in the post.
+ */
 async function fileTranscript(
 	client: TestifyClient,
 	setup: TicketSetupRecord,
@@ -179,11 +194,15 @@ async function fileTranscript(
 	closedBy: User,
 ): Promise<void> {
 	const destination = await client.channels.fetch(setup.transcriptChannelId).catch(() => null);
-	if (destination?.isTextBased() !== true || !destination.isSendable()) return;
+	if (destination?.isTextBased() !== true || !destination.isSendable() || destination.isDMBased()) return;
 
-	const transcript = await ticketTranscript(channel, ticket.ticketId);
+	const closedAt = new Date();
+	const transcript = await captureTranscript(channel, ticket, closedBy, closedAt);
+	const id = newTranscriptId();
+	const site = dashboardUrl(client.env);
+	const nameOf = (userId: string): string => transcript.people[userId]?.name ?? userId;
 
-	await destination.send({
+	const post = await destination.send({
 		embeds: [
 			embed({
 				category: "tickets",
@@ -199,7 +218,36 @@ async function fileTranscript(
 				],
 			}),
 		],
-		files: [transcript],
+		files: [
+			new AttachmentBuilder(Buffer.from(transcriptHtml(transcript)), { name: transcriptFileName(ticket.ticketId) }),
+		],
+		components:
+			site === null
+				? []
+				: [
+						row(
+							linkButton(
+								strings.ticket.transcriptOnline,
+								`${site}/guilds/${channel.guild.id}/tickets/transcripts/${id}`,
+							),
+						),
+					],
+		allowedMentions: { parse: [] },
+	});
+
+	await recordTranscript(id, {
+		guildId: channel.guild.id,
+		ticketId: ticket.ticketId,
+		ownerId: ticket.ownerId,
+		ownerName: nameOf(ticket.ownerId),
+		claimedById: ticket.claimedById,
+		claimedByName: ticket.claimedById === null ? null : nameOf(ticket.claimedById),
+		closedById: closedBy.id,
+		closedByName: nameOf(closedBy.id),
+		channelId: destination.id,
+		messageId: post.id,
+		messageCount: transcript.messages.length,
+		closedAt,
 	});
 }
 
