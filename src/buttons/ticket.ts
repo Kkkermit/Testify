@@ -8,6 +8,7 @@ import { embed, row, successEmbed, userSelect } from "@lib/discord";
 import {
 	claimTicketFor,
 	closeTicket,
+	ticketClosing,
 	lockTicket,
 	canJoinTicket,
 	openTicket,
@@ -122,6 +123,7 @@ export default defineButton({
 			}
 
 			case "close":
+				if (ticketClosing(channel.id)) throw new UserFacingError(strings.ticket.alreadyClosing);
 				await interaction.reply({
 					embeds: [
 						embed({

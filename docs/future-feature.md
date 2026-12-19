@@ -167,10 +167,12 @@ server, and each should be before it is relied on.
 - **The ticket flow, after its move into `src/lib/tickets/`.** Open, lock and unlock, claim, add and remove a member,
   and close with a transcript. The behaviour was copied line for line and is covered by `ticketFlow.test.ts`, but
   only against mocked channels.
-- **Ticket transcripts written by Testify itself.** Capturing a channel, posting the file, and the dashboard
-  downloading it back from Discord's file host are covered against mocked channels and a mocked `fetch`. Closing a real
-  ticket with embeds, attachments and a Components V2 panel in it, then opening its page on the dashboard, is the proof
-  that is missing.
+- **Ticket transcripts written by Testify itself.** Capturing a channel is tested against messages discord.js builds
+  from Discord's own payloads, and posting the file, saving its pictures and the dashboard reading it back against a
+  mocked `fetch`. Two things are not yet seen against live Discord: that asking the media proxy for a scaled copy
+  (`width`, `height`, `format=webp` on a signed attachment address, as Discord's own client asks) answers with one, which
+  falls back to the original when it does not; and closing a real ticket with screenshots, a bot's card and a
+  Components V2 panel in it, then opening its page on the dashboard.
 - **The settings split into one schema and repository per feature.** Every model keeps its old name, so it reads
   the same collection, and the suite passes against `mongodb-memory-server`. Starting the bot on a database with
   real records in it, and seeing each feature still show its settings, is the proof that is missing.

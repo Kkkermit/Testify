@@ -1,8 +1,9 @@
 import { ChannelType, ComponentType } from "discord.js";
 import ticket from "@buttons/ticket";
+import { strings } from "@config/strings";
 import { checkOpenControl } from "@core/checks";
 import { UserFacingError } from "@core/errors";
-import { openTicket, toggleTicketMember } from "@lib/tickets";
+import { closeTicket, openTicket, ticketClosing, toggleTicketMember } from "@lib/tickets";
 import { createMockGuild, createMockMember, mockCollection, USER_ID } from "@tests/helpers/mocks";
 
 jest.mock("@database/repositories/ticketRepository", () => ({
@@ -11,7 +12,9 @@ jest.mock("@database/repositories/ticketRepository", () => ({
 }));
 jest.mock("@lib/tickets", () => ({
 	...jest.requireActual<object>("@lib/tickets"),
+	closeTicket: jest.fn(() => Promise.resolve()),
 	openTicket: jest.fn(() => Promise.resolve({ toString: () => "<#500000000000000099>" })),
+	ticketClosing: jest.fn(() => false),
 	toggleTicketMember: jest.fn(() => Promise.resolve("added")),
 }));
 jest.mock("@core/checks", () => ({
@@ -111,5 +114,37 @@ describe("the ticket member picker", () => {
 		}
 
 		expect(toggleTicketMember).toHaveBeenCalledTimes(1);
+	});
+});
+
+describe("the ticket's close button", () => {
+	const owner = createMockMember();
+	const press = (reply: jest.Mock) => ({
+		guild: createMockGuild({ members: { fetch: jest.fn(() => Promise.resolve(owner)) } } as never),
+		user: { id: USER_ID },
+		channelId: "500000000000000005",
+		channel: { id: "500000000000000005", type: ChannelType.GuildText },
+		reply,
+	});
+
+	/** A second press used to post the closing note again and file a second transcript. */
+	it("refuses a press while the ticket is already closing, before saying it is closing", async () => {
+		jest.mocked(ticketClosing).mockReturnValueOnce(true);
+		const reply = jest.fn(() => Promise.resolve());
+
+		await expect(ticket.run(press(reply) as never, { client: {} as never, action: "close", args: [] })).rejects.toThrow(
+			strings.ticket.alreadyClosing,
+		);
+		expect(reply).not.toHaveBeenCalled();
+		expect(closeTicket).not.toHaveBeenCalled();
+	});
+
+	it("closes on the first press", async () => {
+		const reply = jest.fn(() => Promise.resolve());
+
+		await ticket.run(press(reply) as never, { client: {} as never, action: "close", args: [] });
+
+		expect(reply).toHaveBeenCalledTimes(1);
+		expect(closeTicket).toHaveBeenCalledTimes(1);
 	});
 });

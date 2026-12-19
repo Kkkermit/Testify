@@ -4,7 +4,7 @@ import { type TestifyClient } from "@core/client";
 import { UserFacingError } from "@core/errors";
 import { getTicketByChannel, getTicketSetup, listOpenTickets } from "@database/repositories/ticketRepository";
 import { embed } from "@lib/discord/embeds.util";
-import { closeTicket } from "@lib/tickets/ticketFlow.util";
+import { closeTicket, ticketClosing } from "@lib/tickets/ticketFlow.util";
 import { type OpenTicketList } from "@testify/shared";
 
 /** The tickets still open in a server, for the dashboard, and closing one the way its Close button does. */
@@ -67,6 +67,7 @@ export async function closeTicketFrom(
 		throw new UserFacingError("That ticket's channel is gone, so there is nothing to close.");
 	}
 
+	if (ticketClosing(channelId)) throw new UserFacingError(strings.ticket.alreadyClosing);
 	await channel
 		.send({
 			embeds: [

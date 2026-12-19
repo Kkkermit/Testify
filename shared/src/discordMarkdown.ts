@@ -12,6 +12,7 @@ export type MarkdownNode =
 	| { type: "heading"; level: 1 | 2 | 3; children: MarkdownNode[] }
 	| { type: "link"; href: string; children: MarkdownNode[] }
 	| { type: "user" | "role" | "channel"; id: string }
+	| { type: "everyone"; name: "everyone" | "here" }
 	| { type: "emoji"; name: string; id: string; animated: boolean }
 	| { type: "timestamp"; at: number; style: string }
 	| { type: "break" };
@@ -140,6 +141,15 @@ export function inline(source: string, depth = 0, links = true): MarkdownNode[] 
 			if (found !== null && (links || found.node.type !== "link")) {
 				nodes.push(found.node);
 				index = found.end;
+				continue;
+			}
+		}
+
+		if (character === "@" && !isWordCharacter(source[index - 1])) {
+			const mass = /^@(everyone|here)\b/.exec(rest);
+			if (mass?.[1] === "everyone" || mass?.[1] === "here") {
+				nodes.push({ type: "everyone", name: mass[1] });
+				index += mass[0].length;
 				continue;
 			}
 		}
@@ -293,6 +303,8 @@ export function markdownPreview(source: string, names: MarkdownNames): string {
 						return `@${names.roles[node.id]?.name ?? "deleted-role"}`;
 					case "channel":
 						return `#${names.channels[node.id] ?? "unknown-channel"}`;
+					case "everyone":
+						return `@${node.name}`;
 					case "emoji":
 						return `:${node.name}:`;
 					case "timestamp":
@@ -312,4 +324,19 @@ export function markdownPreview(source: string, names: MarkdownNames): string {
 			})
 			.join("");
 	return text(parseDiscordMarkdown(source)).replace(/\s+/g, " ").trim();
+}
+
+const EMOJI_ONLY =
+	/^(?:\s|\p{Extended_Pictographic}|\p{Emoji_Modifier}|\p{Regional_Indicator}|\u200d|\ufe0f|\u20e3)*$/u;
+
+/** Whether a message is nothing but emoji, at most 30 of them, which Discord draws large. */
+export function isOnlyEmoji(nodes: MarkdownNode[]): boolean {
+	let count = 0;
+	for (const node of nodes) {
+		if (node.type === "emoji") count++;
+		else if (node.type === "text" && EMOJI_ONLY.test(node.text))
+			count += [...node.text.matchAll(/\p{Extended_Pictographic}/gu)].length;
+		else return false;
+	}
+	return count > 0 && count <= 30;
 }
