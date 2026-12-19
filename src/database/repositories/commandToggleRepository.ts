@@ -23,7 +23,7 @@ export async function disabledInGuild(guildId: string): Promise<string[]> {
 	return read(guildId);
 }
 
-/** Replaces the whole list, because the control is a set of switches whose value *is* the list. */
+/** Replaces the whole list, because the control is a set of switches whose value is the list. */
 export async function setDisabled(scope: string, disabled: string[], updatedBy: string | null): Promise<string[]> {
 	const unique = [...new Set(disabled)];
 

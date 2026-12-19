@@ -1,16 +1,20 @@
 import { ChannelType, Collection, type Guild, type GuildMember, type User } from "discord.js";
+import { strings } from "@config/strings";
 import { type TestifyClient } from "@core/client";
 import { UserFacingError } from "@core/errors";
 import { getTicketByChannel, getTicketSetup, listOpenTickets } from "@database/repositories/ticketRepository";
 import { closeTicketFrom, mayClose, readOpenTickets } from "@lib/tickets/openTickets.util";
-import { closeTicket } from "@lib/tickets/ticketFlow.util";
+import { closeTicket, ticketClosing } from "@lib/tickets/ticketFlow.util";
 
 jest.mock("@database/repositories/ticketRepository", () => ({
 	getTicketSetup: jest.fn(),
 	getTicketByChannel: jest.fn(),
 	listOpenTickets: jest.fn(() => Promise.resolve([])),
 }));
-jest.mock("@lib/tickets/ticketFlow.util", () => ({ closeTicket: jest.fn(() => Promise.resolve()) }));
+jest.mock("@lib/tickets/ticketFlow.util", () => ({
+	closeTicket: jest.fn(() => Promise.resolve()),
+	ticketClosing: jest.fn(() => false),
+}));
 
 const GUILD = "900000000000000001";
 const STAFF = "300000000000000001";
@@ -84,6 +88,17 @@ describe("closeTicketFrom", () => {
 			/not open in this server/,
 		);
 
+		expect(send).not.toHaveBeenCalled();
+		expect(closeTicket).not.toHaveBeenCalled();
+	});
+
+	/** Closing from the dashboard while the button's close is still filing posted a second closing note. */
+	it("refuses a ticket that is already closing, before anything is sent", async () => {
+		jest.mocked(ticketClosing).mockReturnValueOnce(true);
+
+		await expect(closeTicketFrom(client, guild, CHANNEL, closer, withRoles(STAFF))).rejects.toThrow(
+			strings.ticket.alreadyClosing,
+		);
 		expect(send).not.toHaveBeenCalled();
 		expect(closeTicket).not.toHaveBeenCalled();
 	});

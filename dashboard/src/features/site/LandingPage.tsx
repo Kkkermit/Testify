@@ -1,19 +1,19 @@
 import commandList from "@repo/docs/commands.md?raw";
 import { DEFAULT_PREFIX, type HostingPartner, inviteUrl } from "@testify/shared";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, ChevronDown } from "lucide-react";
 import { useMemo } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { Link, useLocation } from "react-router";
-import { Button, Card, CARD_HEADING, SectionHeading, Skeleton } from "@/components/primitives";
+import { Button, Card, CARD_HEADING, DividedList, SectionHeading, Skeleton } from "@/components/primitives";
 import { INLINE_TARGET } from "@/components/primitives/targetStyles";
 import { featureLook } from "@/config/features";
 import { useBot } from "@/features/auth/useBot";
 import { useMe } from "@/features/auth/useMe";
-import { withoutSwitchedOff } from "@/features/docs/commandList.utils";
+import { commandTotal, withoutSwitchedOff } from "@/features/docs/commandList.utils";
 import { Composer } from "@/features/site/components/Composer";
 import { PartnerLink } from "@/features/site/components/PartnerLink";
 import { paletteFrom } from "@/features/site/composer.utils";
-import { FEATURES, SELF_HOST_STEPS } from "@/features/site/landing.content";
+import { FEATURES, QUESTIONS, SELF_HOST_STEPS, shownFeatures, START_EXAMPLES } from "@/features/site/landing.content";
 import { partnerArt } from "@/features/site/partnerArt";
 import { useFeaturesOff } from "@/features/site/useFeaturesOff";
 import { useSite } from "@/features/site/useSite";
@@ -33,6 +33,12 @@ const PRIMARY_LINK = cn(
 	"focus-visible:outline-ring focus-visible:outline-2 focus-visible:outline-offset-2",
 );
 const SECTION_TITLE = "font-display text-2xl leading-tight font-bold tracking-tight";
+/** The chip the dashboard's Commands screen shows a command in, so a name reads the same on both. */
+const COMMAND_CHIP = "bg-muted text-muted-foreground rounded-chip px-2 py-0.5 font-mono text-xs";
+/** A command named inside a sentence, as the docs set inline code. */
+const INLINE_CODE = <code className="bg-muted rounded-chip px-1 py-0.5 font-mono text-[0.85em] whitespace-nowrap" />;
+const TEXT_LINK = cn(INLINE_TARGET, "hover:text-accent group gap-2 text-sm font-medium");
+const ARROW = "text-muted-foreground transition-transform duration-150 group-hover:translate-x-0.5";
 
 export function LandingPage(): React.JSX.Element {
 	const { t } = useTranslation();
@@ -41,8 +47,12 @@ export function LandingPage(): React.JSX.Element {
 	const bot = useBot();
 	const partner = site.data?.hostingPartner ?? null;
 	const featuresOff = useFeaturesOff();
-	const palette = useMemo(() => paletteFrom(withoutSwitchedOff(commandList, featuresOff)), [featuresOff]);
-	const features = FEATURES.filter((card) => card.feature === undefined || !featuresOff.has(card.feature));
+	const commands = useMemo(() => withoutSwitchedOff(commandList, featuresOff), [featuresOff]);
+	const palette = useMemo(() => paletteFrom(commands), [commands]);
+	const features = shownFeatures(FEATURES, featuresOff);
+	const total = commandTotal(commands);
+	const prefix = site.data?.defaultPrefix ?? DEFAULT_PREFIX;
+	const dashboard = site.data?.dashboard === true;
 	const name = bot.data?.name ?? rememberedBotName() ?? "";
 	const invite = bot.data === undefined ? null : inviteUrl(bot.data.id);
 	const state: unknown = useLocation().state;
@@ -87,14 +97,14 @@ export function LandingPage(): React.JSX.Element {
 					)}
 				</div>
 
-				<Composer palette={palette} featuresOff={featuresOff} prefix={site.data?.defaultPrefix ?? DEFAULT_PREFIX} />
+				<Composer palette={palette} featuresOff={featuresOff} prefix={prefix} />
 			</section>
 
 			<section aria-labelledby="landing-features" className="flex flex-col gap-6 py-10">
 				<h2 id="landing-features" className={SECTION_TITLE}>
 					{t("landing.featuresTitle")}
 				</h2>
-				<ul className="grid auto-rows-fr gap-4 sm:grid-cols-2 lg:grid-cols-3 [&>li]:min-w-0">
+				<ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 [&>li]:min-w-0">
 					{features.map((feature) => {
 						const look = featureLook(feature.look);
 						const Icon = look.icon;
@@ -106,12 +116,29 @@ export function LandingPage(): React.JSX.Element {
 									</span>
 									<h3 className={CARD_HEADING}>{t(feature.titleKey)}</h3>
 									<p className="text-muted-foreground text-sm">{t(feature.bodyKey)}</p>
+									<ul aria-label={t("landing.features.commandsLabel")} className="mt-auto flex flex-wrap gap-2 pt-1">
+										{feature.commands.map((command) => (
+											<li key={command} className={COMMAND_CHIP}>
+												/{command}
+											</li>
+										))}
+									</ul>
 								</Card>
 							</li>
 						);
 					})}
 				</ul>
+				{total !== null && (
+					<Link to="/docs/commands" className={cn(TEXT_LINK, "self-start")}>
+						{t("landing.allCommands", { count: total })}
+						<ArrowRight size={14} aria-hidden="true" className={ARROW} />
+					</Link>
+				)}
 			</section>
+
+			<GettingStarted invite={invite} dashboard={dashboard} prefix={prefix} />
+
+			<Questions dashboard={dashboard} />
 
 			<section aria-label={t("landing.openSource")} className="grid grid-cols-1 gap-4 py-10 lg:grid-cols-2">
 				<Card className="flex flex-col gap-4">
@@ -126,11 +153,7 @@ export function LandingPage(): React.JSX.Element {
 								>
 									<span className="text-muted-foreground font-mono text-xs tabular-nums">{index + 1}</span>
 									{t(step.labelKey)}
-									<ArrowRight
-										size={14}
-										aria-hidden="true"
-										className="text-muted-foreground transition-transform duration-150 group-hover:translate-x-0.5"
-									/>
+									<ArrowRight size={14} aria-hidden="true" className={ARROW} />
 								</Link>
 							</li>
 						))}
@@ -150,6 +173,116 @@ export function LandingPage(): React.JSX.Element {
 
 			{partner !== null && <PartnerBand partner={partner} />}
 		</div>
+	);
+}
+
+/** A real sequence, so the steps are numbered: add the bot, set up what a server wants, and members use it. */
+function GettingStarted({
+	invite,
+	dashboard,
+	prefix,
+}: {
+	invite: string | null;
+	dashboard: boolean;
+	prefix: string;
+}): React.JSX.Element {
+	const { t } = useTranslation();
+	const steps = [
+		{ title: t("landing.start.addTitle"), body: t("landing.start.addBody") },
+		{
+			title: t("landing.start.setupTitle"),
+			body: (
+				<Trans
+					i18nKey={dashboard ? "landing.start.setupBody" : "landing.start.setupBodyNoDashboard"}
+					values={{ example: START_EXAMPLES.setup }}
+					components={{ code: INLINE_CODE }}
+				/>
+			),
+		},
+		{
+			title: t("landing.start.useTitle"),
+			body: (
+				<Trans
+					i18nKey="landing.start.useBody"
+					values={{ command: START_EXAMPLES.member, prefix }}
+					components={{ code: INLINE_CODE }}
+				/>
+			),
+		},
+	];
+
+	return (
+		<section aria-labelledby="landing-start" className="flex flex-col gap-6 py-10">
+			<h2 id="landing-start" className={SECTION_TITLE}>
+				{t("landing.start.title")}
+			</h2>
+			<ol className="grid gap-4 md:grid-cols-3 [&>li]:min-w-0">
+				{steps.map((step, index) => (
+					<li key={step.title}>
+						<Card className="flex h-full flex-col gap-2">
+							<span aria-hidden="true" className="text-muted-foreground font-mono text-xs tabular-nums">
+								{index + 1}
+							</span>
+							<h3 className={CARD_HEADING}>{step.title}</h3>
+							<p className="text-muted-foreground text-sm">{step.body}</p>
+							{index === 0 && invite !== null && (
+								<a href={invite} className={cn(TEXT_LINK, "mt-auto self-start pt-1")}>
+									{t("landing.invite")}
+									<ArrowRight size={14} aria-hidden="true" className={ARROW} />
+								</a>
+							)}
+						</Card>
+					</li>
+				))}
+			</ol>
+		</section>
+	);
+}
+
+function Questions({ dashboard }: { dashboard: boolean }): React.JSX.Element {
+	const { t } = useTranslation();
+	const questions = QUESTIONS.filter((question) => dashboard || !("dashboard" in question));
+
+	return (
+		<section aria-labelledby="landing-questions" className="flex flex-col gap-6 py-10">
+			<h2 id="landing-questions" className={SECTION_TITLE}>
+				{t("landing.faq.title")}
+			</h2>
+			<DividedList className="bg-card">
+				{questions.map((question) => (
+					<li key={question.questionKey}>
+						<details className="group">
+							<summary
+								className={cn(
+									"flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 px-4 py-3 marker:content-none",
+									"hover:bg-muted/60 rounded-field font-medium transition-colors duration-150",
+									"focus-visible:outline-ring focus-visible:outline-2 focus-visible:-outline-offset-2",
+								)}
+							>
+								{t(question.questionKey)}
+								<ChevronDown
+									size={16}
+									aria-hidden="true"
+									className="text-muted-foreground shrink-0 transition-transform duration-200 ease-out group-open:rotate-180"
+								/>
+							</summary>
+							<p className="text-muted-foreground max-w-3xl px-4 pb-4 text-sm">
+								<Trans
+									i18nKey={question.answerKey}
+									components={{
+										privacy: <Link to="/privacy" className="hover:text-foreground underline" />,
+									}}
+								/>
+							</p>
+						</details>
+					</li>
+				))}
+			</DividedList>
+			<Link to="/docs/faq" className={cn(TEXT_LINK, "self-start")}>
+				{t("landing.faq.more")}
+				<ArrowRight size={14} aria-hidden="true" className={ARROW} />
+			</Link>
+		</section>
 	);
 }
 

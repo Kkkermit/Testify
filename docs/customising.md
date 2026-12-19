@@ -1,11 +1,11 @@
 <div align="center">
 
-# 🎨 Make it your own
+# Make it your own
 
-**Your copy of Testify, with your name, your links and your prefix, and still easy to update.**
+Your copy of Testify, with your name, your links and your prefix, and still easy to update.
 
-[What follows by itself](#-what-follows-the-bot-by-itself) · [`testify.config.json`](#️-testifyconfigjson) ·
-[What takes code](#️-what-takes-code) · [Keeping a fork up to date](#-keeping-a-fork-up-to-date)
+[What follows by itself](#what-follows-the-bot-by-itself) · [`testify.config.json`](#testifyconfigjson) ·
+[What takes code](#what-takes-code) · [Keeping a fork up to date](#keeping-a-fork-up-to-date)
 
 </div>
 
@@ -13,9 +13,7 @@ Testify is meant to be copied. Most of what makes a copy yours needs no code at 
 from Discord, `.env` holds the secrets and the switches, and `testify.config.json` holds everything else that a
 person reading your bot sees, from the link to your source code to who people should ask about their data.
 
----
-
-## ✨ What follows the bot by itself
+## What follows the bot by itself
 
 - **The name and the picture.** Everything the bot shows — its embeds, the website, the dashboard, link previews in
   Discord — uses the bot's own Discord username, avatar, banner and accent colour. Change them in the
@@ -24,7 +22,7 @@ person reading your bot sees, from the link to your source code to who people sh
 - **The invite and the commands.** The invite link and every command's registration come from your own
   application ID, so nothing points at the original bot.
 
-## ⚙️ `testify.config.json`
+## `testify.config.json`
 
 The file sits beside `.env` and holds nothing secret. Every key is optional, and anything you leave out keeps the
 original's value, so a copy without the file behaves exactly as it always did. Two ways to make one:
@@ -66,7 +64,7 @@ A few things worth knowing:
 - **One file, however the bot runs.** `npm run dev` and `npm start` both read `testify.config.json`; only `.env` is
   split in two.
 - **In Docker it sits beside `.env` too.** `docker-compose.yml` mounts the folder it runs from, read-only, so the bot
-  finds the file there, and a missing one simply means the defaults. See [Docker](hosting.md).
+  finds the file there, and a missing one means the defaults. See [Docker](hosting.md).
 - **Or put it in a variable.** A host with nowhere to put a file, such as Railway, takes the same JSON in
   `TESTIFY_CONFIG_JSON`. When that is set, no file is read. [Your settings on Railway](hosting.md#your-settings-on-railway)
   shows how.
@@ -96,7 +94,7 @@ the server's audit log records who added the bot, the bot's own integration reco
 Audit Log, and the server's owner gets it when neither says. Closed direct messages are left alone, bots and
 blacklisted accounts get nothing, and `"greetInviter": false` turns it off.
 
-## 🛠️ What takes code
+## What takes code
 
 Everything else is a small number of files, chosen so that a change to them rarely meets a change from upstream:
 
@@ -113,7 +111,7 @@ Everything else is a small number of files, chosen so that a change to them rare
 Switching whole features off needs no code either: `DISABLED_FEATURES` in `.env` takes them out of Discord, the
 dashboard and the docs. [Switching off a whole feature](articles/switching-features-off.md) explains how.
 
-## 🔄 Keeping a fork up to date
+## Keeping a fork up to date
 
 Every release is tagged `release/vX.Y.Z`, and `main` is always the newest release. `develop` is work in progress, so
 never merge it into a copy people use.
@@ -136,7 +134,7 @@ Merging stays easy when your changes stay in a few places:
 Running the published Docker image needs no fork at all: `.env` and `testify.config.json` beside the compose files
 are the whole of your copy, and `TESTIFY_TAG` in `.env` pins the release you run.
 
-## ⚖️ The licence
+## The licence
 
 Testify is MIT-licensed. Use it, change it, rename it and run it as your own; the one condition is that
 [`LICENSE`](../LICENSE), with its copyright notice, stays with every copy you share. Changing `developer` changes who

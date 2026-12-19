@@ -99,7 +99,7 @@ async function previewed(
 	}
 }
 
-/** The public pages the build wrote as HTML, by path; a build without them serves the app alone, as before. */
+/** The public pages the build wrote as HTML, by path; a build without them serves the app alone. */
 function readPrerendered(root: string): Map<string, PrerenderedPage> {
 	try {
 		const pages = JSON.parse(readFileSync(join(root, "prerender", "pages.json"), "utf8")) as Record<string, unknown>;

@@ -24,7 +24,7 @@ function serve(detail: Partial<typeof memberDetail>): void {
 }
 
 describe("the member detail page", () => {
-	/** The screen offers one recommended action; neither Add/Take nor Set level/Change XP has a winner. */
+	/** Neither Add/Take nor Set level/Change XP has a winner, so neither pair is the recommended action. */
 	it("offers one recommended action, on the densest screen in the app", async () => {
 		const { container } = renderPage();
 		await screen.findByRole("heading", { name: "kate", level: 1 });
@@ -36,7 +36,7 @@ describe("the member detail page", () => {
 		expect(primary).toEqual(["Add warning"]);
 	});
 
-	/** A warning can mute, kick or ban, so whoever issued it is told what it actually did. */
+	/** A warning can mute, kick or ban, so whoever issued it is told what it did. */
 	it("says what the warning did to the member", async () => {
 		renderPage();
 		await screen.findByText("Spamming in general");

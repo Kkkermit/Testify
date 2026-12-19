@@ -1,6 +1,6 @@
 # Working style expected here
 
-Behaviour that has been asked for repeatedly in this repo, recorded so it does not need asking again.
+How changes are expected to be made and reported here.
 
 **Verify, do not assume.** Read the actual source of a dependency before theorising about it. Twice in this repo
 a confident diagnosis was wrong in a way five minutes of reading `node_modules` would have caught: the yt-dlp

@@ -1,8 +1,8 @@
-import figlet from "figlet";
 import { strings } from "@config/strings";
 import { defineCommand } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import { embed, reply } from "@lib/discord";
+import { figletText } from "@lib/format";
 import { containsProfanity } from "@lib/moderation";
 
 export default defineCommand({
@@ -24,12 +24,9 @@ export default defineCommand({
 		const text = interaction.options.getString("text", true);
 		if (containsProfanity(text)) throw new UserFacingError(strings.generic.profanity);
 
-		let art: string;
-		try {
-			art = figlet.textSync(text);
-		} catch {
-			throw new UserFacingError("That text could not be rendered.");
-		}
+		const art = figletText(text);
+		// The font draws Latin letters, digits and punctuation; an emoji or another script alone leaves an empty box.
+		if (art.trim() === "") throw new UserFacingError("I can draw letters, numbers and punctuation, but none of that.");
 
 		await reply(interaction, { embeds: [embed({ category: "fun", description: `\`\`\`\n${art}\n\`\`\`` })] });
 	},

@@ -36,7 +36,7 @@ import { ScheduledPost } from "@database/models/scheduledMessage.schema";
 import { ShopRoleEntry } from "@database/models/shopRole.schema";
 import { StarboardSettingsConfig, StarPost } from "@database/models/starboard.schema";
 import { TempChannel, TempVoiceSettingsConfig } from "@database/models/tempVoice.schema";
-import { Ticket } from "@database/models/tickets.schema";
+import { Ticket, TicketTranscript } from "@database/models/tickets.schema";
 import { TreasureConfig } from "@database/models/treasure.schema";
 import { TuningConfig } from "@database/models/tuning.schema";
 import { PendingVerify, VerifyConfig } from "@database/models/verification.schema";
@@ -107,6 +107,7 @@ export const ERASURE = {
 	tempvoicechannels: { ownerId: "anonymise" },
 	tempvoicesettings: { updatedBy: "anonymise" },
 	Ticket: { ownerId: "anonymise", memberIds: "remove", claimedById: "anonymise" },
+	TicketTranscript: { ownerId: "anonymise", claimedById: "anonymise", closedById: "anonymise" },
 	TreasureConfig: { createdBy: "anonymise", lastModifiedBy: "anonymise" },
 	UserLevel: { userId: "delete" },
 	verify: { verifiedIds: "remove" },
@@ -200,6 +201,9 @@ export async function eraseUserData(userId: string): Promise<ErasedPost[]> {
 		Ticket.updateMany({ ownerId: userId }, { $set: { ownerId: gone } }).exec(),
 		Ticket.updateMany({ claimedById: userId }, { $set: { claimedById: gone } }).exec(),
 		Ticket.updateMany({ memberIds: userId }, { $pull: { memberIds: userId } }).exec(),
+		TicketTranscript.updateMany({ ownerId: userId }, { $set: { ownerId: gone, ownerName: name } }).exec(),
+		TicketTranscript.updateMany({ claimedById: userId }, { $set: { claimedById: gone, claimedByName: name } }).exec(),
+		TicketTranscript.updateMany({ closedById: userId }, { $set: { closedById: gone, closedByName: name } }).exec(),
 		VerifyConfig.updateMany({ verifiedIds: userId }, { $pull: { verifiedIds: userId } }).exec(),
 		Giveaway.updateMany({ winnerIds: userId }, { $set: { "winnerIds.$": gone } }).exec(),
 		Giveaway.updateMany({ hostedBy: `<@${userId}>` }, { $unset: { hostedBy: 1 } }).exec(),

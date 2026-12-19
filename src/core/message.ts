@@ -5,7 +5,6 @@ import { toError } from "@core/errors";
 export interface MessageHandler {
 	name: string;
 	order?: number;
-	/** Set this to also see messages from bots. */
 	allowBots?: boolean;
 	/** Return true to stop the handlers after this one from running. */
 	run(message: Message, client: TestifyClient): Promise<boolean | void>;
@@ -18,7 +17,7 @@ export function defineMessageHandler(handler: MessageHandler): MessageHandler {
 }
 
 export async function runMessageHandlers(message: Message, client: TestifyClient): Promise<void> {
-	// Paused means paused: no XP, no counting, no automod, no prefix commands.
+	// A paused bot runs no handler: no XP, no counting, no automod, no prefix commands.
 	if (client.paused) return;
 
 	for (const handler of client.messageHandlers) {

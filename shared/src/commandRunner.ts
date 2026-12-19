@@ -28,7 +28,7 @@ export interface CommandRunResult {
 	degraded: boolean;
 }
 
-/** An argument value as it survives JSON. Everything is coerced against the command's own declared type. */
+/** An argument value as it survives JSON, coerced against the command's own declared type. */
 const argValue = z.union([z.string().max(RUN_LIMITS.maxStringArg), z.number(), z.boolean()]);
 
 export const commandRunRequest = z.object({

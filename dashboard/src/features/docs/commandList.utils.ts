@@ -34,7 +34,6 @@ function trimRow(row: string, off: ReadonlySet<BotFeature>): { row: string | nul
 	return { row: cells.join("|"), removed: { commands: 0, subcommands: subs.length - kept.length, aliases: 0 } };
 }
 
-/** The command list without what a switched-off feature owns, its counts lowered by what was taken out. */
 export function withoutSwitchedOff(markdown: string, off: ReadonlySet<BotFeature>): string {
 	if (off.size === 0) return markdown;
 
@@ -105,4 +104,10 @@ export function withoutSwitchedOff(markdown: string, off: ReadonlySet<BotFeature
 			const count = String(Number(value) - (lowerBy[label] ?? 0));
 			return `![${label}: ${count}](https://img.shields.io/badge/${encoded}-${count}-`;
 		});
+}
+
+/** Read from the list's badge, which `withoutSwitchedOff` keeps in step. */
+export function commandTotal(markdown: string): number | null {
+	const count = /!\[commands: (\d+)\]/.exec(markdown)?.[1];
+	return count === undefined ? null : Number(count);
 }

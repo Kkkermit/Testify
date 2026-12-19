@@ -154,7 +154,6 @@ describe("the audit panel", () => {
 			expect(saveOf(configured)?.disabled).toBe(true);
 		});
 
-		/** The panel says a draft is not applied until Save. */
 		it("says the changes are not applied yet", () => {
 			expect(textOf(dirty)).toMatch(/saved yet/i);
 			expect(textOf(dirty)).not.toMatch(/^Logging/m);

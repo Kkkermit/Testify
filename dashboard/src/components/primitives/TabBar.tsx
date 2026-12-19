@@ -1,8 +1,16 @@
-import { type LucideIcon } from "lucide-react";
+import { ChevronLeft, ChevronRight, type LucideIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Button } from "@/components/primitives/Button";
+import { prefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { type TranslationKey } from "@/i18n";
 import { cn } from "@/lib/cn";
+
+/** How far one press of a scroll button moves the strip, as a share of its width: the next tabs, with one still in sight. */
+const SCROLL_SHARE = 0.75;
+
+/** A wheel that counts in lines, as Firefox's does, moves this many pixels a line. */
+const LINE_HEIGHT_PX = 16;
 
 interface StripEdges {
 	start: boolean;
@@ -51,13 +59,23 @@ export function TabBar<Key extends string>({
 			setEdges(edgesOf(node));
 		};
 
+		// A mouse wheel moves the strip, whose scrollbar is hidden, and lets the page scroll once the strip is at its end.
+		const wheel = (event: WheelEvent): void => {
+			if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+			const before = node.scrollLeft;
+			node.scrollLeft += event.deltaMode === WheelEvent.DOM_DELTA_LINE ? event.deltaY * LINE_HEIGHT_PX : event.deltaY;
+			if (node.scrollLeft !== before) event.preventDefault();
+		};
+
 		measure();
 		node.addEventListener("scroll", measure, { passive: true });
+		node.addEventListener("wheel", wheel, { passive: false });
 		const observer = new ResizeObserver(measure);
 		observer.observe(node);
 
 		return () => {
 			node.removeEventListener("scroll", measure);
+			node.removeEventListener("wheel", wheel);
 			observer.disconnect();
 		};
 	}, [tabs.length]);
@@ -66,6 +84,15 @@ export function TabBar<Key extends string>({
 	useEffect(() => {
 		document.getElementById(tabIds(label, active).tabId)?.scrollIntoView({ block: "nearest", inline: "nearest" });
 	}, [label, active]);
+
+	function scrollStrip(direction: -1 | 1): void {
+		const node = strip.current;
+		if (node === null) return;
+		node.scrollBy({
+			left: direction * node.clientWidth * SCROLL_SHARE,
+			behavior: prefersReducedMotion() ? "auto" : "smooth",
+		});
+	}
 
 	function onKeyDown(event: React.KeyboardEvent): void {
 		const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
@@ -83,7 +110,7 @@ export function TabBar<Key extends string>({
 	}
 
 	return (
-		<div className="border-border border-b">
+		<div className="border-border relative border-b">
 			<div
 				ref={strip}
 				role="tablist"
@@ -91,8 +118,9 @@ export function TabBar<Key extends string>({
 				onKeyDown={onKeyDown}
 				className={cn(
 					"scrollbar-none flex gap-1 overflow-x-auto",
-					edges.end && "mask-r-from-[calc(100%-2rem)]",
-					edges.start && "mask-l-from-[calc(100%-2rem)]",
+					// Clear under each end's scroll button, with the tabs fading out just before it.
+					edges.end && "mask-r-from-[calc(100%-4rem)] mask-r-to-[calc(100%-2rem)]",
+					edges.start && "mask-l-from-[calc(100%-4rem)] mask-l-to-[calc(100%-2rem)]",
 				)}
 			>
 				{tabs.map(({ key, label: labelKey, icon: Icon }) => {
@@ -125,7 +153,50 @@ export function TabBar<Key extends string>({
 					);
 				})}
 			</div>
+			{edges.start && (
+				<ScrollButton
+					side="start"
+					label={t("common.scrollTabsBack")}
+					onClick={() => {
+						scrollStrip(-1);
+					}}
+				/>
+			)}
+			{edges.end && (
+				<ScrollButton
+					side="end"
+					label={t("common.scrollTabsForward")}
+					onClick={() => {
+						scrollStrip(1);
+					}}
+				/>
+			)}
 		</div>
+	);
+}
+
+/** Out of the tab order: the arrow keys already reach every tab and bring it into view. */
+function ScrollButton({
+	side,
+	label,
+	onClick,
+}: {
+	side: "start" | "end";
+	label: string;
+	onClick: () => void;
+}): React.JSX.Element {
+	const Icon = side === "start" ? ChevronLeft : ChevronRight;
+
+	return (
+		<Button
+			variant="ghost"
+			tabIndex={-1}
+			aria-label={label}
+			onClick={onClick}
+			className={cn("absolute top-1/2 size-8 min-h-0 -translate-y-1/2 p-0", side === "start" ? "left-0" : "right-0")}
+		>
+			<Icon size={16} aria-hidden="true" />
+		</Button>
 	);
 }
 

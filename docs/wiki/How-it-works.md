@@ -20,7 +20,7 @@ docs under **How it works**, and in the repository under
 - **Layers by job.** Commands and buttons answer people, `src/lib/` holds the rules, and
   `src/database/repositories/` holds every query.
 
-[How the code fits together](https://github.com/Kkkermit/Testify/blob/main/docs/contributing.md#️-how-the-code-fits-together) has the
+[How the code fits together](https://github.com/Kkkermit/Testify/blob/main/docs/contributing.md#how-the-code-fits-together) has the
 diagram, and [The codebase](https://testify.lol/docs/codebase) the full tour.
 
 ## Why it's built this way

@@ -35,7 +35,6 @@ describe("loadEverything", () => {
 		expect(counts.messageHandlers).toBeGreaterThan(0);
 	});
 
-	/** Every file in `events/` has to end up on the client. */
 	it("binds a listener for every event file", () => {
 		const root = resolve(__dirname, "../../src/events");
 
@@ -191,7 +190,6 @@ describe("every button", () => {
 	});
 });
 
-/** Every name on the runner's allowlist is a real command. */
 describe("the dashboard command allowlist", () => {
 	it("names only real commands", () => {
 		expect([...ALLOWED_IN_DASHBOARD].filter((name) => !client.commands.has(name))).toEqual([]);

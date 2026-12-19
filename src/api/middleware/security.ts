@@ -36,7 +36,7 @@ export function securityHeaders(env: Env): ReturnType<typeof createMiddleware<Ap
 		await next();
 
 		context.header("Content-Security-Policy", CSP);
-		// Belt and braces for browsers that predate frame-ancestors.
+		// For browsers that predate frame-ancestors.
 		context.header("X-Frame-Options", "DENY");
 		// Stops a JSON response being sniffed as HTML and executed.
 		context.header("X-Content-Type-Options", "nosniff");

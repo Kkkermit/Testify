@@ -124,7 +124,6 @@ export class TimerRegistry {
 		this.logger = logger;
 	}
 
-	/** Repeats forever. */
 	every(name: string, ms: number, task: () => Promise<void> | void): void {
 		this.stop(name);
 
@@ -138,7 +137,6 @@ export class TimerRegistry {
 		);
 	}
 
-	/** Runs once, then forgets itself. */
 	after(name: string, ms: number, task: () => Promise<void> | void): void {
 		this.stop(name);
 

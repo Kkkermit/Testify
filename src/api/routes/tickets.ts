@@ -2,13 +2,22 @@ import { PermissionFlagsBits } from "discord.js";
 import { Hono } from "hono";
 import { auditChange } from "@api/audit";
 import { actorOf, type ApiBindings, guildOf, readerOf } from "@api/context";
-import { badRequest, notFound } from "@api/errors";
-import { holdsPermission } from "@api/middleware/reach";
+import { badRequest, forbidden, notFound } from "@api/errors";
+import { holdsPermission, requirePermission } from "@api/middleware/reach";
 import { requireGuild } from "@api/middleware/session";
 import { parseBody, parseParams } from "@api/validate";
 import { deleteTicketSetup } from "@database/repositories/ticketRepository";
-import { applyTickets, closeTicketFrom, normaliseTicketSetup, readOpenTickets, readTickets } from "@lib/tickets";
-import { openTicketParams, ticketPatch } from "@testify/shared";
+import {
+	applyTickets,
+	closeTicketFrom,
+	deleteTranscriptFor,
+	lookUpTranscript,
+	normaliseTicketSetup,
+	readOpenTickets,
+	readTickets,
+	readTranscriptList,
+} from "@lib/tickets";
+import { openTicketParams, ticketPatch, transcriptParams, type TranscriptView } from "@testify/shared";
 
 export const tickets = new Hono<ApiBindings>();
 
@@ -62,4 +71,51 @@ tickets.post("/open/:channelId/close", async (context) => {
 	await auditChange(context, { action: "tickets.close", summary: "Closed a ticket", after: { channelId } });
 
 	return context.json(await readOpenTickets(client, guild, readerOf(context)));
+});
+
+/** Closed tickets whose transcript channel the reader can see, as Discord would show them the posts. */
+tickets.get("/transcripts", async (context) =>
+	context.json(await readTranscriptList(guildOf(context), readerOf(context))),
+);
+
+/** Read from the post in Discord, which is where the words are; the bot keeps only what lists it. */
+tickets.get("/transcripts/:transcriptId", async (context) => {
+	const guild = guildOf(context);
+	const { transcriptId } = parseParams(context, transcriptParams);
+	const found = await lookUpTranscript(context.get("client"), guild, transcriptId, readerOf(context));
+
+	if (found.status === "missing") throw notFound("transcript_not_found", "There is no such transcript here.");
+	if (!found.read.found) {
+		throw found.read.reason === "gone"
+			? notFound("transcript_gone", "The transcript's post has been deleted from Discord.")
+			: notFound("transcript_unreadable", "The transcript's file could not be read.");
+	}
+
+	const view: TranscriptView = {
+		summary: found.summary,
+		transcript: found.read.transcript,
+		images: found.read.images,
+		discordUrl: `https://discord.com/channels/${guild.id}/${found.record.channelId}/${found.record.messageId}`,
+		canDelete: found.canDelete,
+	};
+	return context.json(view);
+});
+
+/** Deleting the post in Discord asks Manage Messages in its channel; the server-wide permission is asked first. */
+tickets.delete("/transcripts/:transcriptId", requirePermission(PermissionFlagsBits.ManageMessages), async (context) => {
+	const guild = guildOf(context);
+	const { transcriptId } = parseParams(context, transcriptParams);
+	const outcome = await deleteTranscriptFor(context.get("client"), guild, transcriptId, readerOf(context));
+
+	if (outcome === "missing") throw notFound("transcript_not_found", "There is no such transcript here.");
+	if (outcome === "refused") {
+		throw forbidden("missing_permission", "You need the Manage Messages permission in the transcript channel.");
+	}
+
+	await auditChange(context, {
+		action: "tickets.transcriptDelete",
+		summary: "Deleted a ticket transcript",
+		after: { transcriptId },
+	});
+	return context.json(await readTranscriptList(guild, readerOf(context)));
 });

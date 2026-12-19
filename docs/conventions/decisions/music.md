@@ -6,7 +6,7 @@ not reached again:
 
 - **yt-dlp refuses DRM formats by design.** Its SoundCloud extractor marks only `ctr-`/`cbc-` protocols as
   protected and skips them, keeping `progressive`, `hls` and `hls-aes`. Nothing is decrypted, and nothing here
-  ever will be. The old stack simply asked for the wrong transcoding.
+  ever will be. The old stack asked for the wrong transcoding.
 - **The FFmpeg segfault is real and now irrelevant.** `ffmpeg-static` still dies with SIGSEGV on any hostname
   (re-verified on 5.3.0, glibc 2.39: loopback exits 183, a hostname exits 139). It only fires on DNS, so
   **yt-dlp owns every HTTP request and FFmpeg only ever reads `pipe:0`**. The old loopback `StreamRelay` is
@@ -23,7 +23,7 @@ modules.
 `optionalDependencies`, which is the whole trick: npm installs them on a normal machine and **skips them
 without failing** when the download cannot happen, so `npm ci` in CI is never hostage to GitHub being
 reachable. Proved rather than assumed — with them as ordinary dependencies a blocked download aborts the whole
-install; as optional ones the install succeeds and the packages are simply absent.
+install; as optional ones the install succeeds and the packages are absent.
 
 Lookup order is `MUSIC_*_PATH` → `PATH` → the npm package → `bin/`, resolved from `repoRoot()` rather than the
 working directory. **For yt-dlp that order is only the tie-break: the newest copy that runs wins, wherever it

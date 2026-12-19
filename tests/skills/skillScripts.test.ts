@@ -129,7 +129,7 @@ describe("lock-diff.mjs", () => {
 });
 
 describe("the i18n check", () => {
-	/** It mirrors the locale tests; it agreeing with them on the real dictionaries is what makes it worth running. */
+	/** It mirrors the locale tests, so it has to agree with them on the real dictionaries. */
 	it("finds nothing wrong in dictionaries the locale tests pass", () => {
 		const { status, out } = run("testify-i18n/scripts/check.mjs");
 

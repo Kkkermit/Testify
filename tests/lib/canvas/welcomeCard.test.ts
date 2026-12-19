@@ -1,7 +1,7 @@
 import { AttachmentBuilder } from "discord.js";
 import { coverRect, renderWelcomeCard, type WelcomeCardData } from "@lib/canvas/welcomeCard.util";
 
-/** Rendered for real through `@napi-rs/canvas` rather than against a mocked context. */
+/** Rendered for real through `@napi-rs/canvas`, with the avatar fetch pointed at a closed local port. */
 const UNREACHABLE = "http://127.0.0.1:1/avatar.png";
 
 function card(overrides: Partial<WelcomeCardData> = {}): WelcomeCardData {

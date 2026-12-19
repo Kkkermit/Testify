@@ -8,7 +8,6 @@ export function numberIn(raw: string, min: number, max: number): number | null {
 	return value >= min && value <= max ? value : null;
 }
 
-/** Minutes in each unit the age is picked in, largest last. */
 export const AGE_UNITS = { minutes: 1, hours: 60, days: 1_440 } as const;
 
 export type AgeUnit = keyof typeof AGE_UNITS;

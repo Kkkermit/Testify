@@ -1,16 +1,16 @@
 <div align="center">
 
-# 🐳 Running Testify in Docker
+# Running Testify in Docker
 
-**The bot and a MongoDB, brought up together with one command — the same on Linux, macOS and Windows.**
+The bot and a MongoDB, brought up together with one command — the same on Linux, macOS and Windows.
 
 [![Docker](https://img.shields.io/badge/Docker-ready-2496ED?style=for-the-badge&logo=docker&logoColor=white)](../Dockerfile)
 [![Compose](https://img.shields.io/badge/compose-bot_%2B_mongo-2496ED?style=for-the-badge&logo=docker&logoColor=white)](../docker-compose.yml)
 [![Base image](https://img.shields.io/badge/base-node_24_bookworm--slim-5FA04E?style=for-the-badge&logo=node.js&logoColor=white)](../Dockerfile)
-[![Railway](https://img.shields.io/badge/Railway-works-0B0D0E?style=for-the-badge&logo=railway&logoColor=white)](#️-hosting-it-somewhere-other-than-your-own-machine)
+[![Railway](https://img.shields.io/badge/Railway-works-0B0D0E?style=for-the-badge&logo=railway&logoColor=white)](#hosting-it-somewhere-other-than-your-own-machine)
 
-[Quick start](#-quick-start) · [Website and dashboard](#️-the-website-and-the-dashboard) · [The image](#-what-is-in-the-image) ·
-[Where to host](#️-hosting-it-somewhere-other-than-your-own-machine) · [Troubleshooting](#-troubleshooting)
+[Quick start](#quick-start) · [Website and dashboard](#the-website-and-the-dashboard) · [The image](#what-is-in-the-image) ·
+[Where to host](#hosting-it-somewhere-other-than-your-own-machine) · [Troubleshooting](#troubleshooting)
 
 </div>
 
@@ -25,9 +25,7 @@
   </picture>
 </p>
 
----
-
-## 🚀 Quick start
+## Quick start
 
 ```bash
 cp .env.example .env     # then fill it in, or run `npm run setup`
@@ -38,7 +36,7 @@ docker compose logs -f bot
 Your own links, who runs your copy and the default prefix go in `testify.config.json`, beside `.env`. It is
 optional: copy `testify.config.example.json` to start one, and [Make it your own](customising.md) explains each
 setting. The compose file mounts the folder it runs from into the container, read-only, and the bot reads the file
-from there, so a missing one simply means the defaults. It mounts the folder rather than the file because Docker,
+from there, so a missing one means the defaults. It mounts the folder rather than the file because Docker,
 asked to mount a file that does not exist, creates an empty folder in its place.
 
 Three variables have no sensible default and compose refuses to start without them, naming the one it wants:
@@ -62,7 +60,7 @@ docker compose build && docker compose up -d
 
 Every release is built for `amd64` and `arm64` and published as
 [`ghcr.io/kkkermit/testify`](https://github.com/Kkkermit/Testify/pkgs/container/testify), so nothing has to be
-built on the server, which a Raspberry Pi or a small cloud machine will thank you for. With the two compose files
+built on the server, which matters on a Raspberry Pi or a small cloud machine. With the two compose files
 and `.env` beside each other:
 
 ```bash
@@ -80,9 +78,7 @@ docker compose -f docker-compose.yml -f docker-compose.image.yml up -d
 Data lives in the `mongo-data` volume and survives `docker compose down`, the analytics included when
 `SHARDLENS_MONGODB=true` runs them inside the bot. `docker compose down -v` deletes it.
 
----
-
-## 🖥️ The website and the dashboard
+## The website and the dashboard
 
 The website — the landing page, the docs and the source browser — is on by default, here as elsewhere, and needs
 nothing set. It is what answers on the published port until the dashboard is turned on; `SITE_ENABLED=false` turns
@@ -109,7 +105,7 @@ Discord's end rather than yours.
 
 When you do put one in front, set `DASHBOARD_TRUST_PROXY=true` — without it every request looks like it comes
 from the proxy, and the rate limiter buckets them all together. With it and _no_ proxy, anyone can forge their
-own bucket by setting a header. Set it if and only if something is genuinely terminating TLS in front. The bot reads
+own bucket by setting a header. Set it if and only if something is terminating TLS in front. The bot reads
 the **last** address in `X-Forwarded-For`, the one the proxy nearest it added, because a proxy appends to whatever the
 caller sent. With two proxies in a row, have the inner one pass on the outer one's view (nginx's `real_ip` module), or
 every visitor is counted as the outer proxy.
@@ -122,9 +118,7 @@ and the owner console's Runtime tab lists the first 20 names it was refused unde
 `DASHBOARD_BASE_URL` is a local address while the dashboard listens on the network, or plain `http` on a public name,
 since sign-in then breaks for everybody else.
 
----
-
-## 📦 What is in the image
+## What is in the image
 
 Two stages. The first installs everything and builds the shared package, the bot and the SPA; the second keeps
 only what runs.
@@ -140,10 +134,11 @@ only what runs.
   `build:shared` is invoked explicitly instead.
 - **FFmpeg and yt-dlp are installed by the image, not by npm.** They have to be: the skipped install scripts
   are exactly what the optional `ffmpeg-static` and `youtube-dl-exec` packages use to fetch their binaries, so
-  in a container they would install and stay empty. FFmpeg comes from apt; yt-dlp is downloaded from its
-  releases, the build for the image's own architecture, because Debian's build is far too old to track YouTube,
-  and the build runs `yt-dlp --version` so a bad download fails the image rather than the first `/play`. This adds
-  roughly 100 MB.
+  in a container they would install and stay empty. FFmpeg comes from apt; yt-dlp is downloaded from its newest
+  release, the build for the image's own architecture, because Debian's build is far too old to track YouTube. The
+  download happens in a stage of its own, so curl never reaches the image, and is checked against the SHA-256 list
+  that same release publishes: a binary that does not match fails the build. The build then runs `yt-dlp --version`,
+  so one that cannot start fails the image rather than the first `/play`. This adds roughly 100 MB.
 - **The first stage runs on the builder's own platform.** Everything it hands on is JavaScript and CSS, so an
   `arm64` image only emulates the second stage, which installs and builds nothing.
 - **It runs as the `node` user**, not root.
@@ -158,23 +153,21 @@ only what runs.
 The layout of the final image matters: the API resolves the SPA at `../../dashboard/dist` relative to
 `dist/api`, so `dist/` and `dashboard/dist/` have to keep their positions beside each other.
 
----
-
-## ☁️ Hosting it somewhere other than your own machine
+## Hosting it somewhere other than your own machine
 
 **It has to be a host that runs a container or a long-lived process.** A Discord bot holds a gateway WebSocket
 open for its whole life, and a voice connection on top of that — so anything serverless is structurally out:
 
 | Host                                    | Works | Why                                                                                                      |
 | --------------------------------------- | :---: | -------------------------------------------------------------------------------------------------------- |
-| Railway, Fly.io, Render, a VPS, Docker  |  ✅   | Long-running container; the Dockerfile brings both binaries                                              |
-| Blip Host                               |  ✅   | Paid, and sets it up for you. Builds from source, with music off by default; see [Blip Host](#blip-host) |
-| **Vercel, Netlify, Cloudflare Workers** |  ❌   | Serverless. No persistent socket, and no voice at all                                                    |
+| Railway, Fly.io, Render, a VPS, Docker  |  Yes  | Long-running container; the Dockerfile brings both binaries                                              |
+| Blip Host                               |  Yes  | Paid, and sets it up for you. Builds from source, with music off by default; see [Blip Host](#blip-host) |
+| **Vercel, Netlify, Cloudflare Workers** |  No   | Serverless. No persistent socket, and no voice at all                                                    |
 
 On **Railway** and anything else that builds from a `Dockerfile`, point it at this repository and there is
 nothing else to do — FFmpeg and yt-dlp are in the image, so `MUSIC_YTDLP_PATH` and `MUSIC_FFMPEG_PATH` stay
 blank. If a host builds with Nixpacks instead of the `Dockerfile`, add `ffmpeg` to its packages and set
-`MUSIC_YTDLP_PATH` to wherever you put yt-dlp, or just force the Dockerfile build.
+`MUSIC_YTDLP_PATH` to wherever you put yt-dlp, or force the Dockerfile build.
 
 Vercel is worth being explicit about, because people ask: it can host Discord _HTTP interaction_ endpoints —
 webhook-delivered slash commands — but not a gateway client, and a serverless function cannot hold a voice
@@ -199,7 +192,7 @@ Without either, the bot runs with the built-in settings, exactly as a copy with 
 
 `SHARDLENS_MONGODB=true` runs the Shardlens collector inside the bot service and keeps everything in the bot's own
 MongoDB, so a push upgrades both at once and there is no volume to attach. The database must be MongoDB 7.0 or newer,
-which Atlas is. [The analytics guide](analytics.md#-on-railway) has the rest, and a collector of your own beside the
+which Atlas is. [The analytics guide](analytics.md#on-railway) has the rest, and a collector of your own beside the
 bot.
 
 ### Blip Host
@@ -238,9 +231,7 @@ What to check before you pay:
 The Blip Host buttons in the README and on testify.lol are affiliate links: Testify's author earns a share of your first
 payment if you buy through one. The links on this page carry no referral code.
 
----
-
-## 🩺 The health check
+## The health check
 
 The image carries a `HEALTHCHECK` that runs `dist/healthcheck.js` every 30 seconds. It asks the bot's own
 `/api/health` from inside the container and passes only when that answers `ok`: Discord is ready and the database
@@ -258,17 +249,13 @@ Two things about it are worth knowing:
 Docker records the result but does not act on it. `restart: unless-stopped` restarts a bot whose process ends, not
 one marked unhealthy; put something that watches health in front if you want that.
 
----
-
-## 🛑 Stopping it
+## Stopping it
 
 `docker compose stop` sends `SIGTERM`, which the bot handles: it closes the API listener, disconnects from
 Discord and closes the database connection before exiting. `init: true` is set so Node is not PID 1 with no one
 to reap orphaned processes.
 
----
-
-## 🔧 Troubleshooting
+## Troubleshooting
 
 | What you see                                         | What it is                                                                    |
 | ---------------------------------------------------- | ----------------------------------------------------------------------------- |
@@ -285,9 +272,7 @@ to reap orphaned processes.
 | `Database` fails with `localhost` in the address     | `localhost` is the bot's own container. Remove `MONGODB_URI` to use `mongo`   |
 | `Permission denied: '--Frag1.part'` playing music    | yt-dlp cannot write to `/tmp`. On a read-only container, add `tmpfs: /tmp`    |
 
----
-
-## ✅ What has been verified
+## What has been verified
 
 **The image has been built and run with Docker Desktop on Windows**, and the bot came up in it and served
 Discord. Separately, in a Linux sandbox:

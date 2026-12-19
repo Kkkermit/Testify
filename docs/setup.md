@@ -106,7 +106,7 @@ It asks one question at a time and checks each answer as you type it. You need f
 To copy an ID in Discord, turn on **Developer Mode** (User Settings, then **Advanced**), then right-click a user, server
 or channel and choose **Copy ID**.
 
-Everything else is optional, and a blank value just leaves that part off:
+Everything else is optional, and a blank value leaves that part off:
 
 | Setting                 | What it does                                                                                                                                        |
 | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |

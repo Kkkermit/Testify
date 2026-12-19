@@ -18,7 +18,6 @@ describe("the economy catalogues", () => {
 		expect(faulty.map(([name]) => name)).toEqual([]);
 	});
 
-	/** No job requires an item nobody can buy. */
 	it("only requires items that are actually purchasable", () => {
 		for (const job of JOBS) {
 			for (const requirement of job.requirements) {

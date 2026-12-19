@@ -39,8 +39,7 @@ describe("the usage sections' rules", () => {
 		expect(heatLevel(5, 0)).toBe(0);
 	});
 
-	/** The address is typed into, so anything that could not be a command never reaches the API. */
-	/** Picking the second step first once moved it into the first slot. */
+	/** An unknown step is left empty so it never reaches the API, and a second step picked first once moved into the first slot. */
 	it("keeps each step in its slot, a blank or unknown one as empty, and at most five", () => {
 		expect(stepsFrom(null)).toEqual([null, null]);
 		expect(stepsFrom(",work")).toEqual([null, "work"]);
@@ -83,7 +82,7 @@ describe("the usage sections", () => {
 		expect(screen.getByRole("button", { name: "People" })).toHaveAttribute("aria-pressed", "true");
 	});
 
-	/** The point of the languages panel: which of the eight translations people actually read the bot in. */
+	/** The point of the languages panel: which of the eight translations people read the bot in. */
 	it("names each Discord language and says whether the bot speaks it", async () => {
 		renderView("people");
 
@@ -175,7 +174,6 @@ describe("the usage sections", () => {
 		expect(within(table).getByText("Week 1")).toBeInTheDocument();
 	});
 
-	/** Each section is read on its own, so one Shardlens cannot answer leaves the others working. */
 	/** A shard that disconnects and reconnects within the same instant once gave two list rows one React key. */
 	it("lists two events of one shard at the same moment as two rows", async () => {
 		const at = "2026-08-05T10:00:00.000Z";

@@ -22,10 +22,7 @@ describe("the cooldown conversion", () => {
 describe("draftProblem", () => {
 	const draft = draftOf(SETTINGS);
 
-	/**
-	 * A range whose floor is above its ceiling picks no number at all, so the drop would never fire, and an emptied
-	 * number input reads as NaN, which is not a bound failure and must not save either.
-	 */
+	/** A backwards range picks no number, so the drop would never fire, and an emptied field reads as NaN, which must not save either. */
 	it("refuses a backwards range, a number out of bounds, an emptied field and a fraction", () => {
 		const refused: [Partial<typeof draft>, RegExp][] = [
 			[{ minMessages: 90 }, /fewest messages/i],

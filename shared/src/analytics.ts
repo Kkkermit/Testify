@@ -33,7 +33,7 @@ export interface GuildUsageRow {
 	count: number;
 }
 
-/** Answer times from Shardlens: how long Discord waited for the bot's first reply. Slash commands only. */
+/** How long Discord waited for the bot's first reply to a slash command, from Shardlens. */
 interface SlowCommandRow {
 	command: string;
 	category: string;
@@ -513,9 +513,9 @@ export interface CommandReport {
 	collector: string;
 }
 
-/** Bucket `i` of `CommandReport.latency` ends at this many milliseconds. */
 export const LATENCY_BUCKETS = 40;
 
+/** Where bucket `index` of `CommandReport.latency` ends, in milliseconds. */
 export const latencyBucketEnd = (index: number): number => 60_000 ** ((index + 1) / (LATENCY_BUCKETS - 1));
 
 /** How the collector is set up and whether the bot is reaching it, from the collector's side. */
@@ -647,7 +647,6 @@ export interface LiveNumbers {
 	at: string;
 	/** Runs in the last 60 seconds. */
 	perMinute: number;
-	/** Failed runs in the last 15 minutes. */
 	failed15m: number;
 	/** Runs in each of the last 60 seconds, oldest first. */
 	perSecond: number[];

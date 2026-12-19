@@ -1,5 +1,14 @@
 import { randomUUID } from "node:crypto";
-import { Ticket, type TicketRecord, TicketSetup, type TicketSetupRecord } from "@database/models/tickets.schema";
+import { isValidObjectId, Types } from "mongoose";
+import {
+	Ticket,
+	type TicketRecord,
+	TicketSetup,
+	type TicketSetupRecord,
+	TicketTranscript,
+	type TicketTranscriptRecord,
+} from "@database/models/tickets.schema";
+import { TRANSCRIPT_LIMITS } from "@testify/shared";
 
 const UPSERT = {
 	upsert: true as const,
@@ -95,4 +104,46 @@ export async function removeTicketMember(channelId: string, userId: string): Pro
 
 export async function deleteTicket(channelId: string): Promise<boolean> {
 	return (await Ticket.deleteOne({ channelId }).exec()).deletedCount > 0;
+}
+
+export type TranscriptRecord = TicketTranscriptRecord & { id: string };
+
+type StoredTranscript = TicketTranscriptRecord & { _id: Types.ObjectId };
+
+const withId = ({ _id, ...record }: StoredTranscript): TranscriptRecord => ({ ...record, id: _id.toHexString() });
+
+/** An id for a transcript before it is recorded, so the post in Discord can link to its page on the dashboard. */
+export function newTranscriptId(): string {
+	return new Types.ObjectId().toHexString();
+}
+
+/** Kept for `keepDays` from the close, so the dashboard lists it that long; the post in Discord is the server's. */
+export async function recordTranscript(
+	id: string,
+	fields: Omit<TicketTranscriptRecord, "expiresAt" | "createdAt" | "updatedAt">,
+): Promise<TranscriptRecord> {
+	const expiresAt = new Date(fields.closedAt.getTime() + TRANSCRIPT_LIMITS.keepDays * 24 * 60 * 60 * 1000);
+	const created = await TicketTranscript.create({ ...fields, _id: id, expiresAt });
+	return withId(created.toObject<StoredTranscript>());
+}
+
+export async function listTranscripts(guildId: string): Promise<TranscriptRecord[]> {
+	const rows = await TicketTranscript.find({ guildId })
+		.sort({ closedAt: -1 })
+		.limit(TRANSCRIPT_LIMITS.listed)
+		.lean<StoredTranscript[]>()
+		.exec();
+	return rows.map(withId);
+}
+
+/** By its id and its server together, so an id from another server reads as missing. */
+export async function getTranscript(guildId: string, transcriptId: string): Promise<TranscriptRecord | null> {
+	if (!isValidObjectId(transcriptId)) return null;
+	const row = await TicketTranscript.findOne({ _id: transcriptId, guildId }).lean<StoredTranscript>().exec();
+	return row === null ? null : withId(row);
+}
+
+export async function deleteTranscript(guildId: string, transcriptId: string): Promise<boolean> {
+	if (!isValidObjectId(transcriptId)) return false;
+	return (await TicketTranscript.deleteOne({ _id: transcriptId, guildId }).exec()).deletedCount > 0;
 }

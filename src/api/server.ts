@@ -37,7 +37,7 @@ import { botVersion, siteUrl } from "@lib/bot";
 import { GitHubReader, readLinkPreview } from "@lib/site";
 import { APPEAL_LIMITS, PARTNER_PATH } from "@testify/shared";
 
-/** Config patches, not uploads. Anything larger than this is a mistake or an attempt. */
+/** Bodies are config patches, never uploads. */
 const MAX_BODY_BYTES = 128 * 1024;
 
 /** Generous for a person clicking around, and nowhere near enough to scrape with. */

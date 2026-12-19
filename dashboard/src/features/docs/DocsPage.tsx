@@ -156,7 +156,6 @@ function DocView({ page, articleId }: { page: DocPage; articleId: string | undef
 				<SectionHeading>{t(GROUP_LABELS[page.group])}</SectionHeading>
 				<h1 className={PAGE_TITLE}>{t(page.titleKey)}</h1>
 				<p className="text-muted-foreground">{t(page.summaryKey)}</p>
-				{/* The page around a doc follows the reader's language; the doc itself is the repository's English. */}
 				{i18n.resolvedLanguage !== "en" && (
 					<p className="text-muted-foreground flex items-center gap-2 text-sm">
 						<Languages size={15} aria-hidden="true" className="shrink-0" />

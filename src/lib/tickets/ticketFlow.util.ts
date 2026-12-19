@@ -1,4 +1,14 @@
-import { ButtonStyle, ChannelType, type Guild, PermissionFlagsBits, type TextChannel, type User } from "discord.js";
+import {
+	AttachmentBuilder,
+	DiscordAPIError,
+	ButtonStyle,
+	ChannelType,
+	type Guild,
+	PermissionFlagsBits,
+	RESTJSONErrorCodes,
+	type TextChannel,
+	type User,
+} from "discord.js";
 import { TICKET } from "@config/constants";
 import { strings } from "@config/strings";
 import { customId } from "@core/button";
@@ -11,13 +21,19 @@ import {
 	createTicket,
 	deleteTicket,
 	findOpenTicket,
+	newTranscriptId,
+	recordTranscript,
 	removeTicketMember,
 	setTicketLocked,
 } from "@database/repositories/ticketRepository";
-import { button, row } from "@lib/discord/components.util";
+import { dashboardUrl } from "@lib/bot/dashboard.util";
+import { button, linkButton, row } from "@lib/discord/components.util";
 import { embed } from "@lib/discord/embeds.util";
 import { TICKET_ID } from "@lib/tickets/tickets.constants";
-import { ticketTranscript } from "@lib/tickets/transcript.util";
+import { captureTranscript, transcriptFileName } from "@lib/tickets/transcript.util";
+import { transcriptHtml } from "@lib/tickets/transcriptHtml.util";
+import { savePictures } from "@lib/tickets/transcriptImages.util";
+import { type TranscriptImages } from "@testify/shared";
 
 /** A ticket from opening to closing: its channel, its permissions, its record and its transcript. */
 
@@ -170,7 +186,10 @@ export async function toggleTicketMember(
 	return "added";
 }
 
-/** Returns without filing anything when the configured channel has gone or the bot can no longer post in it. */
+/**
+ * Posts the transcript file to the transcript channel and lists it for the dashboard. Returns without filing anything
+ * when that channel has gone or the bot can no longer post in it: the words live only in the post.
+ */
 async function fileTranscript(
 	client: TestifyClient,
 	setup: TicketSetupRecord,
@@ -179,28 +198,78 @@ async function fileTranscript(
 	closedBy: User,
 ): Promise<void> {
 	const destination = await client.channels.fetch(setup.transcriptChannelId).catch(() => null);
-	if (destination?.isTextBased() !== true || !destination.isSendable()) return;
+	if (destination?.isTextBased() !== true || !destination.isSendable() || destination.isDMBased()) return;
 
-	const transcript = await ticketTranscript(channel, ticket.ticketId);
+	const closedAt = new Date();
+	const transcript = await captureTranscript(channel, ticket, closedBy, closedAt);
+	const images = await savePictures(transcript);
+	const id = newTranscriptId();
+	const site = dashboardUrl(client.env);
+	const nameOf = (userId: string): string => transcript.people[userId]?.name ?? userId;
 
-	await destination.send({
-		embeds: [
-			embed({
-				category: "tickets",
-				title: `Ticket ${ticket.ticketId} closed`,
-				fields: [
-					{ name: strings.ticket.transcriptMember, value: `<@${ticket.ownerId}>`, inline: true },
-					{
-						name: strings.ticket.transcriptClaimed,
-						value: ticket.claimedById !== null ? `<@${ticket.claimedById}>` : "Nobody",
-						inline: true,
-					},
-					{ name: strings.ticket.transcriptModerator, value: closedBy.toString(), inline: true },
-				],
-			}),
-		],
-		files: [transcript],
+	const send = (pictures: TranscriptImages) =>
+		destination.send({
+			embeds: [
+				embed({
+					category: "tickets",
+					title: `Ticket ${ticket.ticketId} closed`,
+					fields: [
+						{ name: strings.ticket.transcriptMember, value: `<@${ticket.ownerId}>`, inline: true },
+						{
+							name: strings.ticket.transcriptClaimed,
+							value: ticket.claimedById !== null ? `<@${ticket.claimedById}>` : "Nobody",
+							inline: true,
+						},
+						{ name: strings.ticket.transcriptModerator, value: closedBy.toString(), inline: true },
+					],
+				}),
+			],
+			files: [
+				new AttachmentBuilder(Buffer.from(transcriptHtml(transcript, pictures)), {
+					name: transcriptFileName(ticket.ticketId),
+				}),
+			],
+			components:
+				site === null
+					? []
+					: [
+							row(
+								linkButton(
+									strings.ticket.transcriptOnline,
+									`${site}/guilds/${channel.guild.id}/tickets/transcripts/${id}`,
+								),
+							),
+						],
+			allowedMentions: { parse: [] },
+		});
+	// A server whose upload limit is below the file's size still gets the words, with the pictures left as links.
+	const post = await send(images).catch(async (error: unknown) => {
+		const tooLarge = error instanceof DiscordAPIError && error.code === RESTJSONErrorCodes.RequestEntityTooLarge;
+		if (tooLarge && Object.keys(images).length > 0) return send({});
+		throw error;
 	});
+
+	await recordTranscript(id, {
+		guildId: channel.guild.id,
+		ticketId: ticket.ticketId,
+		ownerId: ticket.ownerId,
+		ownerName: nameOf(ticket.ownerId),
+		claimedById: ticket.claimedById,
+		claimedByName: ticket.claimedById === null ? null : nameOf(ticket.claimedById),
+		closedById: closedBy.id,
+		closedByName: nameOf(closedBy.id),
+		channelId: destination.id,
+		messageId: post.id,
+		messageCount: transcript.messages.length,
+		closedAt,
+	});
+}
+
+/** Ticket channels being closed, so a second press of Close or a close from the dashboard cannot file it twice. */
+const closing = new Set<string>();
+
+export function ticketClosing(channelId: string): boolean {
+	return closing.has(channelId);
 }
 
 /** Files the transcript, forgets the ticket, and deletes its channel after a pause so the closing note can be read. */
@@ -211,8 +280,14 @@ export async function closeTicket(
 	channel: TextChannel,
 	closedBy: User,
 ): Promise<void> {
-	await fileTranscript(client, setup, ticket, channel, closedBy);
-	await deleteTicket(channel.id);
+	if (closing.has(channel.id)) throw new UserFacingError(strings.ticket.alreadyClosing);
+	closing.add(channel.id);
+	try {
+		await fileTranscript(client, setup, ticket, channel, closedBy);
+		await deleteTicket(channel.id);
+	} finally {
+		closing.delete(channel.id);
+	}
 
 	client.timers.after(`ticket:${channel.id}`, TICKET.closeDelayMs, async () => {
 		await channel.delete(`Ticket closed by ${closedBy.username}`).catch(() => null);

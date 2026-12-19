@@ -115,7 +115,6 @@ describe("the guild overview", () => {
 		expect(screen.queryByText(/missing permissions/i)).toBeNull();
 	});
 
-	/** Each change leads with what happened, which identifies the row better than when. */
 	it("leads each change with what happened, not when", async () => {
 		server.use(
 			http.get("/api/guilds/:guildId/overview", () =>

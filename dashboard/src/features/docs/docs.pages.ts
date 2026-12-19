@@ -354,7 +354,6 @@ export const PAGES_BY_SECTION: Readonly<Record<string, string>> = Object.fromEnt
 	),
 );
 
-/** A page's Markdown, one source per file it names: the website reads each through LOADERS, the build the same way. */
 export async function sourcesOf(
 	page: MarkdownPage,
 	load: (file: DocFile) => Promise<string> = (file) => LOADERS[file](),

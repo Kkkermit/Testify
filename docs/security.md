@@ -1,22 +1,20 @@
 <div align="center">
 
-# 🔒 Security policy
+# Security policy
 
-**How to report a vulnerability, and how Testify handles what it is trusted with.**
+How to report a vulnerability, and how Testify handles what it is trusted with.
 
 [![Report a vulnerability](https://img.shields.io/badge/report-privately-dc2626?style=for-the-badge&logo=github)](https://github.com/Kkkermit/Testify/security/advisories/new)
-[![Supported: 2.x](https://img.shields.io/badge/supported-2.x-16a34a?style=for-the-badge)](#️-supported-versions)
-[![npm audit: high](https://img.shields.io/badge/npm_audit-high-cb3837?style=for-the-badge&logo=npm&logoColor=white)](#-dependency-scanning)
+[![Supported: 2.x](https://img.shields.io/badge/supported-2.x-16a34a?style=for-the-badge)](#supported-versions)
+[![npm audit: high](https://img.shields.io/badge/npm_audit-high-cb3837?style=for-the-badge&logo=npm&logoColor=white)](#dependency-scanning)
 [![Snyk: nightly](https://img.shields.io/badge/Snyk-nightly-4C4A73?style=for-the-badge&logo=snyk&logoColor=white)](../.github/workflows/nightly.yml)
 
-[Reporting](#-reporting-a-vulnerability) · [Scope](#-scope) · [Data](#️-what-the-bot-does-with-sensitive-data) ·
-[Dashboard](#️-the-web-dashboard) · [Self-hosting](#️-self-hosting-checklist) · [Dependencies](#-dependency-scanning)
+[Reporting](#reporting-a-vulnerability) · [Scope](#scope) · [Data](#what-the-bot-does-with-sensitive-data) ·
+[Dashboard](#the-web-dashboard) · [Self-hosting](#self-hosting-checklist) · [Dependencies](#dependency-scanning)
 
 </div>
 
----
-
-## 📮 Reporting a vulnerability
+## Reporting a vulnerability
 
 > [!CAUTION]
 > **Please do not open a public issue for a security problem.** A public report is a public exploit until it is
@@ -32,14 +30,14 @@ on this repository, or to the maintainer directly on [Discord](https://discord.g
 You can expect a first response within a few days. Fixes land on `develop` and ship to `main` in the next release —
 sooner, in a release of their own, when the problem is serious.
 
-## 🗓️ Supported versions
+## Supported versions
 
 | Version | Supported | Notes                                       |
 | ------- | :-------: | ------------------------------------------- |
-| 2.x     |    ✅     | The TypeScript rewrite. Every fix goes here |
-| 1.x     |    ❌     | The original JavaScript bot. No longer kept |
+| 2.x     |    Yes    | The TypeScript rewrite. Every fix goes here |
+| 1.x     |    No     | The original JavaScript bot. No longer kept |
 
-## 🎯 Scope
+## Scope
 
 | In scope                                                                   | Out of scope                                                    |
 | -------------------------------------------------------------------------- | --------------------------------------------------------------- |
@@ -49,7 +47,7 @@ sooner, in a release of their own, when the problem is serious.
 | Leaking a token, secret, session or anybody's personal data                | Social engineering of maintainers or users                      |
 | A dependency advisory that is actually reachable from the running code     | An advisory reachable only from build tooling, already excepted |
 
-## 🗝️ What the bot does with sensitive data
+## What the bot does with sensitive data
 
 | What                   | How it is handled                                                                                                                                                                                                                                                                                                                                   |
 | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -82,7 +80,7 @@ channel. `/eval` checks ownership a second time inside the command, runs in a se
 five-second limit on synchronous code, posts every run with its full code, and is never reachable from the
 dashboard.
 
-## 🖥️ The web dashboard
+## The web dashboard
 
 The dashboard is **off by default**. Turned on, it is guarded in layers, each with a test that was seen to fail:
 
@@ -102,7 +100,7 @@ The dashboard is **off by default**. Turned on, it is guarded in layers, each wi
 The full model, and the rules that are easy to break silently, are in
 [`conventions/dashboard/security-layer.md`](conventions/dashboard/security-layer.md) and the files beside it.
 
-## 🛠️ Self-hosting checklist
+## Self-hosting checklist
 
 - [ ] **Give the bot only the permissions it needs.** It checks its own permissions before acting and reports what
       is missing.
@@ -114,7 +112,7 @@ The full model, and the rules that are easy to break silently, are in
 - [ ] **Never commit `.env`.** If a token leaks, reset it in the Developer Portal straight away; deleting the commit
       is not enough.
 
-## 🔍 Dependency scanning
+## Dependency scanning
 
 | When              | What runs                                                          | On failure                           |
 | ----------------- | ------------------------------------------------------------------ | ------------------------------------ |
@@ -143,14 +141,13 @@ Nothing is suppressed today. A fix that a pin in `overrides` can reach, below, i
 `overrides` in `package.json` pins transitive dependencies. npm does not allow comments there, so the reasons live
 here. Each one should be dropped the moment its parent updates — check when a dependency bump lands.
 
-| Pin                                                | Why                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `glob: $glob`                                      | test-exclude 7 asks for glob `^10`, inside the range (9.0.0–14.0.1) of the advisory about cancelling with an AbortSignal, and older parents still ask for v7, which warns on install. Pinned to the version this project already uses.                                                                                                                                                                                                                                                                                                                   |
-| `serialize-javascript: ^7.1.3`                     | Reached through discord-giveaways, which asks for `^6.0.0`. 7.1.3 fixes GHSA-m5mm-p8h7-m29v; older releases also carry a prototype-pollution advisory.                                                                                                                                                                                                                                                                                                                                                                                                   |
-| `brace-expansion: ^5.0.12`                         | Reached through minimatch, which glob, ESLint and jest all load and which asks for `^5.0.8`. 5.0.12 fixes GHSA-qhr7-859c-m2p7, GHSA-6j4f-fj2g-mc7p and GHSA-q2hr-2g5m-vwhr.                                                                                                                                                                                                                                                                                                                                                                              |
-| `ajv` → `fast-uri: ^3.1.9`                         | Reached through better-npm-audit → table → ajv, which asks for `^3.0.1`. 3.1.9 fixes GHSA-7p8r-x3mc-p8w7, GHSA-w74x-v6f9-j3xg, GHSA-xhq7-xmqj-769h, GHSA-wjr9-j795-jxcr and GHSA-333x-w4r6-6crp. Scoped to ajv, because fastify's ajv-compiler asks for fast-uri `^4` and a pin for everybody forced it back onto 3.                                                                                                                                                                                                                                     |
-| `js-yaml: ^4.3.2`                                  | Reached through commitlint → cosmiconfig. 4.3.1 fixes GHSA-5p4m-2wfm-xmqj, which the advisory's range ends before.                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `@istanbuljs/load-nyc-config` → `js-yaml: ^3.15.1` | The same advisory on the 3.x line, reached through jest's coverage plugin. Scoped, because 3.x and 4.x have different APIs.                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| `undici@^5: ^6.29.2`                               | discord-html-transcripts 3.2.0 pins undici v5, which has open advisories. v6 is API-compatible, and `^6.29.2` fixes GHSA-rfgv-xxqx-mfg5, GHSA-4qv8-2p9j-2685 and GHSA-xjj6-f33q-929c, and the certificate checks GHSA-fgj4-8x8v-fqhm and GHSA-5p8q-mfqp-v63m with the parser crash GHSA-h5rf-4xrf-76mc, which discord.js's own `^6.27.0` reaches too. Keyed on v5 so jsdom's v7 is left alone, and at the top level because npm 11.6, which Node 24.11 ships, reports a pin nested under a package with peers as a false peer conflict on every install. |
-| `jsdom: ^29.1.1`                                   | jest-environment-jsdom 30.5.2, its latest, still asks for jsdom 26, whose `whatwg-encoding` is deprecated and warns on every install. 29 is the newest that supports Node 24.11; 30 needs 24.15. Test-only.                                                                                                                                                                                                                                                                                                                                              |
-| `discord-giveaways` → `deepmerge-ts: ^8.0.1`       | Its latest release, 6.0.1, asks for `^4.2.1`. 8.0.0 fixes GHSA-ggr8-5vv4-36mx, and the `deepmerge` and `deepmergeCustom({ mergeArrays: false })` calls it makes give the same results on 8.                                                                                                                                                                                                                                                                                                                                                              |
+| Pin                                                | Why                                                                                                                                                                                                                                                                                                                  |
+| -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `glob: $glob`                                      | test-exclude 7 asks for glob `^10`, inside the range (9.0.0–14.0.1) of the advisory about cancelling with an AbortSignal, and older parents still ask for v7, which warns on install. Pinned to the version this project already uses.                                                                               |
+| `serialize-javascript: ^7.1.3`                     | Reached through discord-giveaways, which asks for `^6.0.0`. 7.1.3 fixes GHSA-m5mm-p8h7-m29v; older releases also carry a prototype-pollution advisory.                                                                                                                                                               |
+| `brace-expansion: ^5.0.12`                         | Reached through minimatch, which glob, ESLint and jest all load and which asks for `^5.0.8`. 5.0.12 fixes GHSA-qhr7-859c-m2p7, GHSA-6j4f-fj2g-mc7p and GHSA-q2hr-2g5m-vwhr.                                                                                                                                          |
+| `ajv` → `fast-uri: ^3.1.9`                         | Reached through better-npm-audit → table → ajv, which asks for `^3.0.1`. 3.1.9 fixes GHSA-7p8r-x3mc-p8w7, GHSA-w74x-v6f9-j3xg, GHSA-xhq7-xmqj-769h, GHSA-wjr9-j795-jxcr and GHSA-333x-w4r6-6crp. Scoped to ajv, because fastify's ajv-compiler asks for fast-uri `^4` and a pin for everybody forced it back onto 3. |
+| `js-yaml: ^4.3.2`                                  | Reached through commitlint → cosmiconfig. 4.3.1 fixes GHSA-5p4m-2wfm-xmqj, which the advisory's range ends before.                                                                                                                                                                                                   |
+| `@istanbuljs/load-nyc-config` → `js-yaml: ^3.15.1` | The same advisory on the 3.x line, reached through jest's coverage plugin. Scoped, because 3.x and 4.x have different APIs.                                                                                                                                                                                          |
+| `jsdom: ^29.1.1`                                   | jest-environment-jsdom 30.5.2, its latest, still asks for jsdom 26, whose `whatwg-encoding` is deprecated and warns on every install. 29 is the newest that supports Node 24.11; 30 needs 24.15. Test-only.                                                                                                          |
+| `discord-giveaways` → `deepmerge-ts: ^8.0.1`       | Its latest release, 6.0.1, asks for `^4.2.1`. 8.0.0 fixes GHSA-ggr8-5vv4-36mx, and the `deepmerge` and `deepmergeCustom({ mergeArrays: false })` calls it makes give the same results on 8.                                                                                                                          |

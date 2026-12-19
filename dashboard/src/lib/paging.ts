@@ -36,7 +36,6 @@ export interface CursorTrail {
 	ended: boolean;
 }
 
-/** A page of such a list, carrying the cursor for the page after it, or null at the end. */
 interface CursorPage {
 	next: string | null;
 }

@@ -77,7 +77,6 @@ export function GuildOverviewPage(): React.JSX.Element {
 
 const ROW = "hover:bg-muted/60 group flex items-center gap-3 px-4 py-3 transition-colors duration-150";
 
-/** Somebody given part of the server gets its figures and the way into each screen they were given. */
 function GrantedOverview({ guild, areas }: { guild: GuildOverview; areas: AccessArea[] }): React.JSX.Element {
 	const { t } = useTranslation();
 	const featuresOff = useFeaturesOff();

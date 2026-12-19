@@ -26,12 +26,10 @@ const readPath = (action: RestorableAction): string => {
 	return "read" in entry ? entry.read : entry.path;
 };
 
-/** Whether a section's route is served, since a switched-off feature's settings cannot be read or written. */
 export function sectionOn(action: RestorableAction, featuresOff: ReadonlySet<BotFeature>): boolean {
 	return routeIsOff(featuresOff, `/guilds/:guildId${RESTORABLE[action].path}`) === null;
 }
 
-/** Every setting the reader may read, each from the route its own screen reads it from. */
 export async function readServerSettings(
 	guildId: string,
 	featuresOff: ReadonlySet<BotFeature> = new Set(),
@@ -84,7 +82,7 @@ export function useApplyBackup(guildId: string): UseMutationResult<StepResult[],
 	});
 }
 
-/** Tells the server a program or a script was chosen, by its first bytes; the server judges them before telling the owners. */
+/** Sends only the chosen file's first bytes, which the server judges before telling the owners. */
 export function useReportProgram(guildId: string): UseMutationResult<void, Error, Uint8Array> {
 	return useMutation({
 		mutationFn: (bytes: Uint8Array) =>

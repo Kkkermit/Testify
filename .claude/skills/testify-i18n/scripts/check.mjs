@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Lists every translation problem the locale tests would fail on, in one pass and with the English to translate from:
-// the dashboard's dictionaries and the command menus'. Faster than the suites, and it prints the text, not just the key.
+// Lists every translation problem the locale tests would fail on, in the dashboard's dictionaries and the command
+// menus', with the English to translate from.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -75,7 +75,6 @@ function dashboardProblems(lang, english) {
 	];
 }
 
-/** Problems in one command-menu dictionary. */
 function commandProblems(lang, english) {
 	const translated = load(`assets/locales/commands/${lang}.json`);
 	const limit = (key) => (key.startsWith("menu: ") ? 32 : 100);
@@ -101,8 +100,6 @@ function commandProblems(lang, english) {
 		],
 	];
 }
-
-// ── Main ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 const args = process.argv.slice(2);
 if (args.includes("--help")) {

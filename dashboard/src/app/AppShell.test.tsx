@@ -92,7 +92,7 @@ describe("the app shell", () => {
 		});
 	});
 
-	/** A collapsed section that hid the page you are on would leave no way back to its siblings. */
+	/** A collapsed section that hid the current page would leave no way back to its siblings. */
 	it("starts open when the current page is inside it", async () => {
 		renderWithProviders(<AppShell />, {
 			path: "/guilds/:guildId/treasure",
@@ -228,7 +228,7 @@ describe("the mobile menu", () => {
 		});
 	});
 
-	/** Any tap inside the drawer used to close it, so a section could never be opened on a phone. */
+	/** A tap inside the drawer must not close it, or a section could never be opened on a phone. */
 	it("stays open when a section toggle inside it is pressed", async () => {
 		const user = userEvent.setup();
 		renderWithProviders(<AppShell />, { path: "/guilds/:guildId", route: `/guilds/${aGuild.id}` });

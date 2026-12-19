@@ -29,8 +29,8 @@ break the test run.
 
 `module` is `Preserve` and `moduleResolution` is `Bundler`, because `tsc` only type-checks here — `tsup`/esbuild
 does the emit. `Node` is deprecated, and `Node16` would be right if `tsc` emitted, but it rejects dual packages
-that ship a single `.d.ts` (`mathjs`) even though `require()` of them works. That was verified against the real
-build, not assumed.
+that ship a single `.d.ts` even though `require()` of them works. That was verified against the real build, not
+assumed.
 
 **`src/lib` has one import rule on each side of its barrels, and `no-restricted-imports` enforces both.**
 

@@ -13,7 +13,7 @@ export interface ApiBindings {
 		env: Env;
 		/** Null while the install is unfinished, which is a setup screen rather than an error. */
 		oauth: OauthConfig | null;
-		/** Set by the session middleware once one is proven. Absent means the caller is not signed in. */
+		/** Set by the session middleware once one is proven; absent means the caller is not signed in. */
 		session?: DashboardSession;
 		guild?: Guild;
 		/** Absent for a bot owner, who is not necessarily in the guild at all. */

@@ -20,3 +20,5 @@ Only the staff role can claim, lock or add members. The member who opened the ti
 
 ### On the dashboard
 Open your server, then **Tickets** under Moderation. Every open ticket is listed, oldest first, with who opened and who claimed it. **Close** files the transcript and deletes the channel, like the button, and asks for the staff role.
+
+Closed tickets are listed below, newest first, for {fact:ticket.transcriptKeep}. Each opens its transcript, read from its post in the transcripts channel, so you see only the ones in a channel you can see. **Delete transcript** deletes that post in Discord too, and asks for Manage Messages in that channel.

@@ -28,8 +28,6 @@ function runTests(label, tests) {
 	return run.status === 0;
 }
 
-// ── Main ────────────────────────────────────────────────────────────────────────────────────────────────────────────
-
 const [file, find, replace, ...tests] = process.argv.slice(2);
 if (file === "--help" || replace === undefined || tests.length === 0) {
 	console.log(USAGE);

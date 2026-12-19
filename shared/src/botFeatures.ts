@@ -275,12 +275,10 @@ export function switchedOff(asked: readonly BotFeature[]): {
 
 type PartKind = "commands" | "buttons" | "menus" | "messageHandlers" | "events" | "jobs" | "articles";
 
-/** The feature that owns a part, or null for a part no feature owns. */
 export function ownerOf(kind: PartKind, name: string): BotFeature | null {
 	return BOT_FEATURE_KEYS.find((feature) => BOT_FEATURES[feature][kind]?.includes(name) === true) ?? null;
 }
 
-/** Whether a part belongs to a feature that is off. */
 export function partIsOff(off: ReadonlySet<BotFeature>, kind: PartKind, name: string): boolean {
 	const owner = ownerOf(kind, name);
 	return owner !== null && off.has(owner);
@@ -321,7 +319,6 @@ export function screenIsOff(off: ReadonlySet<BotFeature>, path: string): BotFeat
 	);
 }
 
-/** Whether the overview's `key` belongs to a feature that is off. */
 export function overviewIsOff(off: ReadonlySet<BotFeature>, key: FeatureKey): boolean {
 	return BOT_FEATURE_KEYS.some((feature) => off.has(feature) && BOT_FEATURES[feature].overview?.includes(key) === true);
 }

@@ -63,10 +63,7 @@ describe.each(Object.entries(DICTIONARIES))("the %s dictionary", (_name, diction
 	});
 });
 
-/**
- * Russian picks `_few` for 1,234 and French `_many` for a round million, and i18next answers a form a dictionary lacks
- * from English rather than from `_other`.
- */
+/** Russian picks `_few` for 1,234 and French `_many` for a round million, and i18next answers a missing form from English, not `_other`. */
 describe.each(Object.entries({ en, ...DICTIONARIES }))("the %s plurals", (locale, dictionary) => {
 	it("spell every form the language chooses between", () => {
 		const forms = new Intl.PluralRules(locale).resolvedOptions().pluralCategories;

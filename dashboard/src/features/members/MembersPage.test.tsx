@@ -41,7 +41,6 @@ describe("the members page", () => {
 		expect(table.querySelector("caption")?.textContent).toContain("Richest");
 	});
 
-	/** The figure a board is named after stays visible at every width. */
 	it("keeps the figure the board is named after at every width", async () => {
 		renderPage();
 

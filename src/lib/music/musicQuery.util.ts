@@ -63,7 +63,6 @@ function asUrl(value: string): URL | null {
 	}
 }
 
-/** Whether an address names a whole playlist rather than one track. */
 export function isPlaylistUrl(url: string): boolean {
 	const parsed = asUrl(url);
 	if (parsed === null) return false;

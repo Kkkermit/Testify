@@ -4,8 +4,8 @@ Testify has about 4,200 tests. Every pull request runs them on Windows, with cov
 night they run on Windows, Linux and macOS. Windows is the one checked on every change because it is what most
 people clone the bot onto, and it is the system most open-source projects test least.
 
-The number is not the interesting part. The interesting part is the handful of ways a suite this size can report
-green while checking nothing, and what it took to stop each one.
+More interesting than the number is the handful of ways a suite this size can report green while checking
+nothing, and what it took to stop each one.
 
 ## A test that cannot run must skip, not pass
 
@@ -13,7 +13,7 @@ The repositories, the layer that talks to MongoDB, are tested against a real dat
 machine without one, those suites have to do something.
 
 They used to find out in `beforeAll` and return early from each test. Jest counted every one of those as a pass. A
-run without MongoDB reported **41 passing tests that asserted nothing**, and a deliberate mutation, replacing an
+run without MongoDB reported 41 passing tests that asserted nothing, and a deliberate mutation, replacing an
 atomic `$inc` with `$set` in the money code, survived all of them.
 
 Now the decision is made before the suite is built:

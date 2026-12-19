@@ -6,10 +6,7 @@ import { cn } from "@/lib/cn";
 
 const FOCUS = "focus-visible:outline-ring rounded-field focus-visible:outline-2 focus-visible:outline-offset-2";
 
-/**
- * The host's badge when this site carries its artwork, its name in words when it does not. It leads through the
- * site's counted redirect, which says where the click came from and sends the browser on to the host.
- */
+/** The host's badge when this site carries its artwork, otherwise its name, linked through the site's counted redirect. */
 export function PartnerLink({
 	partner,
 	placement,

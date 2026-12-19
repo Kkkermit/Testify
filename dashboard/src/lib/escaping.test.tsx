@@ -43,7 +43,6 @@ describe("the source tree", () => {
 	// This file names the very things it bans, so it cannot be one of the files it reads.
 	const files = sourceFiles(join(__dirname, "..")).filter((path) => !path.endsWith("escaping.test.tsx"));
 
-	/** The lint rule bans these; this states the intent where a reader of the tests will see it. */
 	it("contains no way of injecting HTML, anywhere", () => {
 		for (const file of files) {
 			const source = readFileSync(file, "utf8");
@@ -54,9 +53,9 @@ describe("the source tree", () => {
 		}
 	});
 
-	/** `javascript:` in an href is the one XSS React does not escape away on its own. */
+	/** `javascript:` in an href is the one XSS React does not escape; fixtures hold hostile text on purpose, so they are left out. */
 	it("never builds a link target out of a value", () => {
-		for (const file of files) {
+		for (const file of files.filter((path) => !path.includes(join("test", "fixtures")))) {
 			const source = readFileSync(file, "utf8");
 
 			expect({ file, has: source.includes("javascript:") }).toEqual({ file, has: false });

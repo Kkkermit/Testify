@@ -21,7 +21,6 @@ export function memberSummary(detail: MemberDetail, t: TFunction, now = Date.now
 		: t("members.summaryJoinedWarned", { date, count: warned });
 }
 
-/** How they joined, said only when invite tracking recorded it. */
 export function inviteLine(detail: Pick<MemberDetail, "invite">, t: TFunction): string | null {
 	const invite = detail.invite;
 	if (invite === null) return null;

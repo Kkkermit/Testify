@@ -7,7 +7,7 @@ import { WELCOME_PANEL_ID } from "@lib/welcome/welcome.constants";
 import { type WelcomeConfig } from "@lib/welcome/welcome.types";
 import { PLACEHOLDER_HELP, WELCOME_PLACEHOLDERS } from "@lib/welcome/welcome.util";
 
-/** Setting up the welcome system, as one screen you read and press. */
+/** Setting up the welcome system from one screen. */
 
 interface WelcomePanelState {
 	/** `null` before anything is configured. */

@@ -12,7 +12,6 @@ import { type TFunction } from "i18next";
 import { type TranslationKey } from "@/i18n";
 import { oneOf } from "@/lib/oneOf";
 
-/** The boards whose feature is on, in the order the switch lists them. */
 export function boardsOn(featuresOff: ReadonlySet<BotFeature>): MemberBoard[] {
 	return MEMBER_BOARDS.filter((board) => !featuresOff.has(board === "economy" ? "economy" : "levelling"));
 }

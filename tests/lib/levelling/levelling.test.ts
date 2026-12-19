@@ -67,9 +67,7 @@ describe("normaliseSettings", () => {
 		expect(normaliseSettings(stored({ levelUpChannelId: "current" })).levelUpChannelId).toBeNull();
 	});
 
-	/**
-	 * A document written before these fields existed arrives without them, since Mongoose applies defaults only on write.
-	 */
+	/** Mongoose applies defaults only on write, so a document from before these fields arrives without them. */
 	it("fills in fields a document written by the first version does not have", () => {
 		const partial = stored();
 		delete (partial as Partial<LevelSettings>).boosts;
@@ -99,7 +97,6 @@ describe("multiplierFor", () => {
 		],
 	});
 
-	/** The best multiplier wins rather than their product. */
 	it("takes the best multiplier rather than multiplying them together", () => {
 		expect(multiplierFor(boosted, [BOOSTER, VIP])).toBe(4);
 	});

@@ -108,7 +108,6 @@ describe("parseJsonLines", () => {
 	});
 });
 
-/** Rejects rather than resolving, so a race against it fails the test instead of passing quietly. */
 /** Polls rather than sleeping a fixed span, so a slow runner is not a flake and a fast one is not a wait. */
 async function waitUntil(done: () => boolean, timeoutMs: number): Promise<void> {
 	const until = Date.now() + timeoutMs;
@@ -118,6 +117,7 @@ async function waitUntil(done: () => boolean, timeoutMs: number): Promise<void> 
 	}
 }
 
+/** Rejects rather than resolving, so a race against it fails the test instead of passing quietly. */
 async function deadline(ms: number): Promise<never> {
 	return new Promise<never>((_, reject) => {
 		setTimeout(() => reject(new Error("the process was still running after the deadline")), ms).unref();
@@ -139,7 +139,6 @@ describe("openStream", () => {
 
 	const plan = { formatId: "251", shape: "webm-opus" } as const;
 
-	/** Closing a stream stops the processes it started. */
 	it("closing it stops the process it started", async () => {
 		// The byte proves the process runs; the grandchild holding the pipe is what survives a signal to the parent.
 		const slow = fakeBinary(
@@ -155,11 +154,9 @@ describe("openStream", () => {
 
 		opened.close();
 
-		// Wait on the event, not a fixed delay.
 		await expect(Promise.race([closed, deadline(5_000)])).resolves.toBeUndefined();
 	});
 
-	/** The downloader finishes into the buffer without waiting for the player. */
 	it("lets the downloader finish without waiting for the player to catch up", async () => {
 		const marker = join(directory, "finished");
 		// The marker is written only once the megabyte has left the process, which a full pipe would never allow.

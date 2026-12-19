@@ -80,7 +80,7 @@ measuring the rendered page rather than by looking at it.
 
 A margin between siblings is nearly always the wrong tool — a flex column with a `gap` is the right one, because
 it cannot leave a stray margin behind when a sibling is conditionally absent. **A grid of panels wants
-`items-start`** unless the cards genuinely should match heights: without it the shorter card stretches, and the
+`items-start`** unless the cards should match heights: without it the shorter card stretches, and the
 dead space inside its border is the "massive gap" that keeps getting reported. The one legitimate margin is
 inside a CSS `columns` layout, where `gap` does not apply between items at all (`EventGroup`'s `mb-5`).
 
@@ -91,7 +91,7 @@ the same way and neither can be reasoned around:
   the rest, source order decides how big the void is. It is the right tool with five panels of roughly one size
   — the audit log's event groups balance to within 80px — and the wrong one with two.
 - **A `grid` with an odd number of cards orphans the last one**, leaving half a row empty under it. Give it
-  `col-span-2` when it is genuinely the odd one out, as the usage tab's screens panel is.
+  `col-span-2` when it is the odd one out, as the usage tab's screens panel is.
 - **A grid item defaults to `min-width: auto`, so the widest card sets the whole track.** One guild card in the
   picker carried a `shrink-0` "No permission" badge, and its min-content pinned the page at 391px: at a 320px
   viewport every other card shrank and that one did not, so a phone got a horizontal scrollbar on the first
@@ -132,7 +132,7 @@ All of them write in the language the reader chose and never in the browser's ow
 `toLocaleString()` renders `7/30/2026` for one admin and `30/07/2026` for another, and the two are unreadable as
 each other. English is British (`formattingLocale` maps `en` to `en-GB`), so `30 Jul 2026` cannot be misread, and
 every other language gets its own month names, separators and unit symbols — `30. Juli 2026`, `7,2 ko`, `42 мс`.
-The month is always a word, which matters most on an audit trail, with one exception the owner asked for: each line
+The month is always a word, which matters most on an audit trail, with one exception: each line
 in the owner console's logs is stamped `30/11/2026 14:03:07` (`numericDateTime`), day first in every language. **A stored `YYYY-MM-DD` day goes through
 `calendarDate` or `dayAndMonth`, never `shortDate`**: read as a time it is UTC midnight, which every reader west of
 UTC sees as the day before — the status page, traffic, insights and the privacy notice's date all did. Formatters are cached per locale, so switching

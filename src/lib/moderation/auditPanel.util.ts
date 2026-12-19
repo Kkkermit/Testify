@@ -8,7 +8,7 @@ import { AUDIT_PANEL_ID } from "@lib/moderation/moderation.constants";
 import { type AuditDraft, type AuditPanelState } from "@lib/moderation/moderation.types";
 import { AUDIT_EVENTS, type AuditEvent, collapseEnabled, isAuditEvent, resolveEnabled } from "@testify/shared";
 
-/** Audit logging, as a panel you click rather than a list you type. */
+/** Audit logging, configured from one panel. */
 
 /** Stands in for "no channel yet", because a custom ID part cannot be empty. */
 const NO_CHANNEL = "-";
@@ -29,7 +29,6 @@ export function decodeEvents(token: string): AuditEvent[] {
 	return AUDIT_EVENTS.filter((_, index) => (mask & (1 << index)) !== 0);
 }
 
-/** Reads a draft back out of a custom ID's arguments. */
 export function decodeDraft(args: string[]): AuditDraft {
 	const [channelId = NO_CHANNEL, events = "0"] = args;
 	return { channelId: channelId === NO_CHANNEL ? null : channelId, events: decodeEvents(events) };

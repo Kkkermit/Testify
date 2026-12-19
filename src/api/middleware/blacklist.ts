@@ -4,8 +4,8 @@ import { forbidden } from "@api/errors";
 import { findBlacklistEntry } from "@database/repositories/blacklistRepository";
 
 /**
- * A blacklisted account may sign in to read why, sign out and delete its own data, as `/delete-my-data` still runs in
- * Discord; every other route refuses it. The public routes stay open, since anybody signed out can read them anyway.
+ * A blacklisted account may read the public routes, sign in to read why, sign out and delete its own data, as
+ * `/delete-my-data` still runs in Discord; every other route refuses it.
  */
 const OPEN: readonly { methods: readonly string[]; path: RegExp }[] = [
 	{ methods: ["GET", "HEAD"], path: /^\/api\/(?:health|bot|site|status)(?:\/[^?]*)?$/ },

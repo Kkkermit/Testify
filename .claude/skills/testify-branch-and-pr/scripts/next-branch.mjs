@@ -38,8 +38,6 @@ function usedNames() {
 	}
 }
 
-// ── Main ────────────────────────────────────────────────────────────────────────────────────────────────────────────
-
 const type = process.argv[2];
 if (!TYPES.includes(type ?? "")) {
 	console.log(USAGE);

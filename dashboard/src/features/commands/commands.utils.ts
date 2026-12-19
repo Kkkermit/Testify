@@ -13,7 +13,6 @@ const inServer = (screen: string, labelKey: TranslationKey): Screen => ({
 
 const anywhere = (path: string, labelKey: TranslationKey): Screen => ({ path: () => path, labelKey });
 
-/** Every command with a screen of its own here, named as that screen's title names it. */
 const CONFIGURABLE: Record<string, Screen> = {
 	levelling: inServer("levelling", "levelling.title"),
 	rank: inServer("levelling", "levelling.title"),

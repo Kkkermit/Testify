@@ -1,9 +1,9 @@
 <div align="center">
 
-# 🔭 Future features
+# Future features
 
-**What could come next: features the bot does not have, screens the dashboard is missing, checks nobody has run
-against a live Discord, and the upkeep waiting on dependencies.**
+What could come next: features the bot does not have, screens the dashboard is missing, checks nobody has run
+against a live Discord, and the upkeep waiting on dependencies.
 
 </div>
 
@@ -11,19 +11,15 @@ Nothing here is promised or scheduled. Each entry says what exists already to bu
 to respect, so whoever picks one up starts from the code rather than from a blank page. When an entry ships, delete
 it from this file in the same pull request.
 
-Checked against the code and the npm registry on **24 November 2026**.
+Checked against the code and the npm registry on 24 November 2026.
 
----
-
-## 🖥️ Dashboard screens still missing
+## Dashboard screens still missing
 
 None at the moment. `features/commands/commands.utils.ts` is the list that decides which commands have a screen, and
 the coverage tile on `/commands` counts it. `/clear` is left out on purpose: deleting a hundred messages from a browser
 tab is a worse tool than doing it in the channel, where you can see them.
 
----
-
-## ✨ Features worth adding
+## Features worth adding
 
 Added on 27 November 2026. Each one can be built from what the bot already has, works for a self-hoster with no account,
 key or paid service, and fits Discord's limit of 100 top-level commands, of which the bot registers 98: three of them
@@ -73,9 +69,7 @@ kept, the eight languages, a help article, `npm run docs:commands`, and tests pr
   **Where it lives:** an **Events** screen under Community and `/schedule events`, a panel listing the server's events
   with a reminder switch on each. Build on the scheduled messages screen and job, `pingProblem` and `readWeek`.
 
----
-
-## 🧭 Journeys that could be smoother
+## Journeys that could be smoother
 
 Found in the November 2026 audit. Each says what is awkward today, what would be better, and what to build on.
 
@@ -165,9 +159,7 @@ Found in the November 2026 audit. Each says what is awkward today, what would be
 - **One number field saved on blur.** Raid protection's `NumberField`, the starboard's `ThresholdField` and join to
   create's `LimitField` and `NameField` are one control written four times; it belongs in `components/form`.
 
----
-
-## 🧪 Checked by tests, never against a live Discord
+## Checked by tests, never against a live Discord
 
 Each of these passes its tests against mocks or an in-memory database. None has been watched working in a real
 server, and each should be before it is relied on.
@@ -175,6 +167,12 @@ server, and each should be before it is relied on.
 - **The ticket flow, after its move into `src/lib/tickets/`.** Open, lock and unlock, claim, add and remove a member,
   and close with a transcript. The behaviour was copied line for line and is covered by `ticketFlow.test.ts`, but
   only against mocked channels.
+- **Ticket transcripts written by Testify itself.** Capturing a channel is tested against messages discord.js builds
+  from Discord's own payloads, and posting the file, saving its pictures and the dashboard reading it back against a
+  mocked `fetch`. Two things are not yet seen against live Discord: that asking the media proxy for a scaled copy
+  (`width`, `height`, `format=webp` on a signed attachment address, as Discord's own client asks) answers with one, which
+  falls back to the original when it does not; and closing a real ticket with screenshots, a bot's card and a
+  Components V2 panel in it, then opening its page on the dashboard.
 - **The settings split into one schema and repository per feature.** Every model keeps its old name, so it reads
   the same collection, and the suite passes against `mongodb-memory-server`. Starting the bot on a database with
   real records in it, and seeing each feature still show its settings, is the proof that is missing.
@@ -214,16 +212,13 @@ server, and each should be before it is relied on.
   own write, `claimCooldown`, `fillSlot`, `emptySlot`, `updatePet` and `addBusiness`, `retrySoftbanAt`, and the
   settings caches on `ReadCache`.
 
----
-
-## 🔧 Upkeep
+## Upkeep
 
 ### Dependencies behind their latest release
 
-| Package                    | Here  | Latest | What it takes                                                                                                                                                                                                 |
-| -------------------------- | ----- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `discord-html-transcripts` | 3.2.0 | 3.3.0  | Not an option: its author has deprecated 3.3.0 as "broken due to a critical bug" and points back to 3.2.0. Wait for the release after it, which should also move to undici 7 and let the `undici` override go |
-| `typescript`               | 6.0.3 | 7.0.2  | The native compiler. It waits for typescript-eslint, whose 8.74 asks for TypeScript below 6.1, and it ships no compiler API, which `tests/core/untranslated.test.ts` parses the dashboard with                |
+| Package      | Here  | Latest | What it takes                                                                                                                                                                                  |
+| ------------ | ----- | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `typescript` | 6.0.3 | 7.0.2  | The native compiler. It waits for typescript-eslint, whose 8.74 asks for TypeScript below 6.1, and it ships no compiler API, which `tests/core/untranslated.test.ts` parses the dashboard with |
 
 `discord-giveaways` is at its latest, 6.0.1, but that was published in **August 2022** and nothing since. Replacing it
 with a giveaway system of the bot's own — records in MongoDB, a job that ends them, entries counted from a button —
@@ -238,8 +233,9 @@ before anything more is added to it. `npm run build` prints each chunk's gzipped
 
 ### Start-up
 
-`mathjs` and the transcript renderer now load on first use, which took start-up's module loading from about 2.1 s
-to about 1.2 s. The Anthropic SDK (about 0.1 s, used only with `SUPPORT_AI_API_KEY` set) is the next candidate; its
+`mathjs` and the transcript renderer loading on first use took start-up's module loading from about 2.1 s to about
+1.2 s; both have since been replaced by Testify's own code (`src/lib/math`, `src/lib/tickets/transcriptHtml.util.ts`),
+with nothing to load. The Anthropic SDK (about 0.1 s, used only with `SUPPORT_AI_API_KEY` set) is the next candidate; its
 `instanceof` check in `blamesAnthropic` is what keeps it loaded at start-up.
 
 ### Overrides to look at again
@@ -248,6 +244,6 @@ Each `overrides` pin in `package.json` exists because a parent asked for a versi
 is explained in [`security.md`](security.md); remove a pin once its parent asks for a fixed version by itself. On
 5 November 2026 none did: minimatch 10 still asks `brace-expansion` `^5.0.5` (only minimatch 11 asks `^5.0.12`),
 cosmiconfig 9 asks `js-yaml` `^4.1.0`, ajv asks `fast-uri` `^3.0.1`, `@istanbuljs/load-nyc-config` asks `js-yaml`
-`^3.13.1`, and `discord-html-transcripts` 3.2.0 still pins undici v5. On 19 November 2026 jest-environment-jsdom 30.5.2 still
+`^3.13.1`. On 19 November 2026 jest-environment-jsdom 30.5.2 still
 asked jsdom `^26.1.0`. On 10 November 2026 `discord-giveaways` 6.0.1
 still asked `deepmerge-ts` `^4.2.1`.

@@ -23,7 +23,6 @@ function rowOf(name: string): HTMLElement {
 }
 
 describe("the member directory", () => {
-	/** `?board=` links from before the directory existed still open the boards. */
 	it("opens on the directory, and on the boards for an old board link", async () => {
 		renderPage();
 		expect(await screen.findByRole("link", { name: "Kate" })).toBeInTheDocument();

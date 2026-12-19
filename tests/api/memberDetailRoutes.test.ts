@@ -458,7 +458,6 @@ describe("PATCH /members/:userId/level", () => {
 		expect(levelSet).not.toHaveBeenCalled();
 	});
 
-	/** Setting a level hands out its role rewards too. */
 	it("hands out the role rewards the new level earns", async () => {
 		await request("PATCH", "/level", { level: 10 });
 

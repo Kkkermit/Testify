@@ -10,7 +10,7 @@ export const AUTO_RESPONDER_LIMITS = {
 	answerEverySeconds: 10,
 } as const;
 
-/** Whole words anywhere, the whole message, or the start of it. Never a bare substring, or "hi" answers "this". */
+/** Whole words anywhere, the whole message, or the start of it; never a bare substring, or "hi" answers "this". */
 export const AUTO_RESPONDER_MATCHES = ["word", "exact", "starts"] as const;
 
 export type AutoResponderMatch = (typeof AUTO_RESPONDER_MATCHES)[number];

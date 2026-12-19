@@ -22,7 +22,6 @@ levelling.patch("/", async (context) => {
 	const before = await readLevelConfig(guildId);
 
 	await saveLevelSettings(guildId, {
-		// The stored field is the inverse.
 		...(patch.enabled === undefined ? {} : { isDisabled: !patch.enabled }),
 		...(patch.announce === undefined ? {} : { announce: patch.announce }),
 		...(patch.stackRewards === undefined ? {} : { stackRewards: patch.stackRewards }),

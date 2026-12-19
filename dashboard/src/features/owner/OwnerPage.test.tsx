@@ -157,10 +157,7 @@ describe("the owner console", () => {
 	});
 });
 
-/**
- * `TabContent` is a bare `<div>`, so every tab brings its own vertical rhythm; jsdom has no styles, so this pins the
- * class.
- */
+/** `TabContent` is a bare `<div>`, so each tab brings its own vertical rhythm; jsdom has no styles, so this pins the class. */
 describe("every owner console tab brings its own vertical rhythm", () => {
 	it.each(OWNER_TABS.map((tab) => tab.key))("%s", async (key) => {
 		useOwnerApi([row()]);

@@ -25,7 +25,7 @@ dashboard.</h3>
   <br><sub>The Blip Host button is an affiliate link: the author earns a share of your first payment if you buy through it.</sub>
 </p>
 
-<p align="center"><sub>⭐ If Testify saves you time, a star on GitHub is the easiest way to help other people find it.</sub></p>
+<p align="center"><sub>If Testify saves you time, a star on GitHub is the easiest way to help other people find it.</sub></p>
 
 <p align="center">
   <a href="#add-testify-to-your-server">Add it to your server</a> ·
@@ -37,7 +37,7 @@ dashboard.</h3>
 </p>
 
 > [!TIP]
-> ⭐ **If Testify is useful to you, or you have borrowed any of its code, please leave a star.** It tells us the
+> If Testify is useful to you, or you have borrowed any of its code, please leave a star. It tells us the
 > project is worth continuing.
 
 ## What is Testify?
@@ -109,7 +109,7 @@ npm run dev              # starts the bot, and restarts it when you change a fil
 
 Never share your `.env` files: they hold your bot's token and your database password.
 
-**Doing this for the first time?** [Setting up Testify](docs/setup.md) explains every step, from creating the bot in
+Doing this for the first time? [Setting up Testify](docs/setup.md) explains every step, from creating the bot in
 Discord to running it for your servers. To run it in Docker instead, see
 [Running it in Docker](docs/setup.md#running-it-in-docker).
 

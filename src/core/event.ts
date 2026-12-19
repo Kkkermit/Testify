@@ -3,7 +3,6 @@ import { type TestifyClient } from "@core/client";
 
 export interface Event<K extends keyof ClientEvents = keyof ClientEvents> {
 	name: K;
-	/** Run only the first time the event fires. */
 	once?: boolean;
 	run(client: TestifyClient, ...args: ClientEvents[K]): Promise<void> | void;
 }

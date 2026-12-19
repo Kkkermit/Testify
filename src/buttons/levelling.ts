@@ -56,7 +56,7 @@ export default recordsSettings(
 			const tab: LevelTab = first !== undefined && isLevelTab(first) ? first : "overview";
 			const config = await currentConfig(guildId);
 
-			/** A reward is handed to whoever reaches the level, so it asks what the dashboard does of whoever chooses it. */
+			// A reward is handed to whoever reaches the level, so whoever chooses it passes the dashboard's checks.
 			const refuseReward = async (roleId: string): Promise<void> => {
 				const guild = interaction.guild;
 				const member = guild === null ? null : await guild.members.fetch(ownerId).catch(() => null);

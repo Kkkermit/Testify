@@ -81,7 +81,6 @@ describeWithFfmpeg("the volume filter, against a real FFmpeg", () => {
 		expect(loudnessOf(run(ffmpegArgs({ volume: 150 }), source)) / base).toBeCloseTo(1.5, 2);
 	});
 
-	/** A re-opened track starts where it was told to. */
 	it("really starts where it was told to, rather than from the beginning", () => {
 		const whole = run(ffmpegArgs({}), source).length;
 		const skipped = run(ffmpegArgs({ seekMs: 6_000 }), source).length;

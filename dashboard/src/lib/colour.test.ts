@@ -11,7 +11,6 @@ import {
 } from "@/lib/colour";
 
 describe("parseColour", () => {
-	/** Each row is what somebody might type and the colour it should be read as, or null for a refusal. */
 	it("reads a hex code, RGB and HSL, and refuses anything else", () => {
 		const cases: [typed: string, expected: string | null][] = [
 			["#8b2c6b", "#8b2c6b"],

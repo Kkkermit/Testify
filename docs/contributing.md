@@ -1,16 +1,16 @@
 <div align="center">
 
-# 🤝 Contributing to Testify
+# Contributing to Testify
 
-**Issues and pull requests are both welcome — including from first-timers.**
+Issues and pull requests are both welcome — including from first-timers.
 
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-8b5cf6?style=for-the-badge&logo=github)](https://github.com/Kkkermit/Testify/pulls)
 [![Target branch: develop](https://img.shields.io/badge/target_branch-develop-0ea5e9?style=for-the-badge&logo=git&logoColor=white)](https://github.com/Kkkermit/Testify/tree/develop)
 [![Code style: Prettier](https://img.shields.io/badge/code_style-prettier-F7B93E?style=for-the-badge&logo=prettier&logoColor=black)](../.prettierrc)
 [![Commits: commitlint](https://img.shields.io/badge/commits-commitlint-000000?style=for-the-badge&logo=commitlint&logoColor=white)](../commitlint.config.mjs)
 
-[Getting set up](#-getting-set-up) · [Branches](#-branches-and-releases) · [Before a PR](#-before-you-open-a-pull-request) ·
-[House style](#-house-style) · [Commits](#-commits) · [Tests](#-tests)
+[Getting set up](#getting-set-up) · [Branches](#branches-and-releases) · [Before a PR](#before-you-open-a-pull-request) ·
+[House style](#house-style) · [Commits](#commits) · [Tests](#tests)
 
 </div>
 
@@ -19,9 +19,7 @@
 > [`conventions/`](conventions/README.md) the detail behind them, one file per topic — written for people and coding
 > agents alike — and they win wherever this page differs.
 
----
-
-## 🚀 Getting set up
+## Getting set up
 
 ```bash
 nvm use                  # Node 24.11 or newer, read from .nvmrc
@@ -33,7 +31,7 @@ npm run dev
 You need a MongoDB you can connect to. Set `DISCORD_DEV_GUILD_ID` to a test server, so whatever you are halfway
 through building is not live everywhere.
 
-## 🌿 Branches and releases
+## Branches and releases
 
 `main` is the released code — what is deployed to the bot — and it is protected. `develop` is where work is
 merged. Every few days a release pull request from `develop` into `main` ships what has gathered there.
@@ -70,7 +68,7 @@ git checkout -b testify/feature-02 origin/develop
 > [!IMPORTANT]
 > **Open pull requests against `develop`, never `main`.** Only the release pull request goes into `main`.
 
-## ✅ Before you open a pull request
+## Before you open a pull request
 
 ```bash
 npm run check
@@ -86,11 +84,11 @@ and none of them runs the tests.
 - [ ] Documentation updated if behaviour changed
 - [ ] The branch is cut from `develop`, and the pull request targets `develop`
 
-**Changed the loader, a file name or the build?** `npm run check` cannot see a broken glob — it compiles, passes
+Changed the loader, a file name or the build? `npm run check` cannot see a broken glob — it compiles, passes
 every test and registers nothing. Run the loader smoke test in
-[`conventions/verifying.md`](conventions/verifying.md#the-verification-discipline--this-part-matters) as well.
+[`conventions/verifying.md`](conventions/verifying.md#the-verification-discipline) as well.
 
-## 🎨 House style
+## House style
 
 - **No comments that restate the code.** Write one when the _why_ is not obvious from the _what_ — an ordering
   constraint, a Discord API quirk, a decision that looks wrong until you know the reason. One sentence.
@@ -102,7 +100,7 @@ every test and registers nothing. Run the loader smoke test in
 - **Build embeds with `embed()`** from `@lib/discord` so everything matches. The linter enforces this.
 - **Answer with `reply()`**, never `interaction.reply` directly — it picks reply, edit or follow-up for you.
 
-## 🏗️ How the code fits together
+## How the code fits together
 
 One command object serves both kinds of command. A slash command and a prefix command arrive by different routes, pass
 the same checks and run the same code. The dashboard reaches the same logic through the bot's web API.
@@ -116,7 +114,7 @@ the same checks and run the same code. The dashboard reaches the same logic thro
 
 [One command, two surfaces](articles/one-command-two-surfaces.md) explains how, with the code.
 
-## 🗺️ Where things go
+## Where things go
 
 | You are adding…            | Put it in                                     |
 | -------------------------- | --------------------------------------------- |
@@ -136,7 +134,7 @@ Nothing needs registering — the loader picks files up from these folders at st
 the bot refuses to start and names it. **The suffix is load-bearing:** a command without `.command.ts` is silently
 never loaded, which is why a test enforces it.
 
-## 📦 Imports
+## Imports
 
 Modules are imported by alias, never by a relative path that climbs:
 
@@ -161,7 +159,7 @@ barrel:
 A barrel inside the layers it is built from is how a cycle starts, so the linter enforces both rules. A new module
 needs one line in its folder's `index.ts`, and a test names it if that line is missing.
 
-## ⌨️ Slash and prefix
+## Slash and prefix
 
 Commands are written once, against the `CommandInput` contract in `src/core/command.ts`. A slash interaction
 satisfies it, and so does `PrefixInteraction` in `src/core/prefix.ts` — the only file in the codebase that knows
@@ -177,7 +175,7 @@ Two things to keep in mind when adding options:
 - **Put the free-text option last.** The final text option swallows the rest of the message, so
   `t?ban @someone being a nuisance` works without quotes.
 
-## 💯 Discord's limit of 100 commands
+## Discord's limit of 100 commands
 
 An application may publish 100 slash commands, and Discord rejects the whole batch if you go over — so one command
 too many stops the bot starting. There is a test for it, and start-up refuses with an explanation.
@@ -201,7 +199,7 @@ export default defineCommand({
 `subcommands/dadJoke.command.ts` stays an ordinary command file — nothing inside it changes. It keeps its own name
 as a prefix alias, so `t?dad-joke` still works alongside `/fun dad-joke`, and the second argument adds more.
 
-## 🌍 Translating the dashboard
+## Translating the dashboard
 
 Every string the dashboard renders lives in `dashboard/src/i18n/locales/`. English is the source, and Spanish,
 German, French, Italian, Russian, Dutch and Japanese are translated from it.
@@ -217,7 +215,7 @@ second person — and reads the dictionary directly.
 
 The bot's own replies inside Discord are **not** translated, and neither is anything a server has typed itself.
 
-## 🧪 Tests
+## Tests
 
 Tests live in `tests/` and mirror `src/`; the dashboard's sit beside its code. Anything with real logic in it —
 formatting, pagination, the levelling curve, a repository, a panel renderer — should have one.
@@ -235,7 +233,7 @@ CI. A new test should cover something no other test does, or pin what coverage c
 Discord limit — and a table of cases belongs in one test that names every failing row. Write paths with `join`, so
 the test passes on Windows too.
 
-## 📝 Commits
+## Commits
 
 `type: Capitalized subject` — no scopes, no bodies, no trailers. A `commit-msg` hook runs commitlint, so the
 convention holds whether or not you remember it.
@@ -256,7 +254,7 @@ fix: Stopped losing XP when two messages arrive together
 
 `npm run commit` walks you through it.
 
-## 🪝 Hooks
+## Hooks
 
 | Hook         | Runs                          | Why                                                              |
 | ------------ | ----------------------------- | ---------------------------------------------------------------- |
@@ -265,7 +263,7 @@ fix: Stopped losing XP when two messages arrive together
 
 lint-staged runs ESLint and Prettier on the staged files only. There is no `pre-push` hook: the tests run in CI.
 
-## 🐛 Reporting a bug or asking for a feature
+## Reporting a bug or asking for a feature
 
 Open an issue from the [templates](https://github.com/Kkkermit/Testify/issues/new/choose) — they ask for what is
 needed to act on it. For setup help, the [support server](https://discord.gg/xcMVwAVjSD) is quicker.

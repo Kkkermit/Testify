@@ -7,9 +7,8 @@ coverage
 **/coverage
 shardlens-data
 
-# The image is configured through the environment and reads no .env at all. The one template kept is what the
-# website's configuration page is drawn from, and it reaches only the build stage.
-# At any depth, since the build copies whole folders and Vite reads a dashboard/.env into the page it builds.
+# No .env at any depth: the image reads none, and Vite would build a dashboard/.env into the page.
+# The one template kept is what the website's configuration page is drawn from, in the build stage only.
 **/.env
 **/.env.*
 !.env.example

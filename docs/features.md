@@ -19,7 +19,7 @@ current. In Discord, `/help` shows the same list.
 - Right-click actions to warn or time out a member, report a message or add it to the starboard
 - Discord's own AutoMod filters for words, spam, mentions and links
 - Audit logging of 18 kinds of server event, each one switched on or off per server
-- Support tickets with panels, claiming, locking and saved transcripts
+- Support tickets with panels, claiming, locking, and transcripts kept in Discord and readable on the dashboard
 
 ### Economy and levelling
 

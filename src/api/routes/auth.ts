@@ -101,7 +101,7 @@ auth.get("/callback", async (context) => {
 	const query = parseQuery(context, callbackQuery);
 	const pending = readPending(context);
 
-	// One state, one use — cleared whether this succeeds or not. Only that, since anybody can link to a failing callback.
+	// One state, one use: only the flow cookie is cleared, either way, since anybody can link to a failing callback.
 	clearOauthCookie(context, env);
 
 	if (query.error !== undefined) return context.redirect("/sign-in?denied=1", 302);
@@ -182,7 +182,7 @@ auth.get("/me", requireAuth, async (context) => {
 	const blocked = await findBlacklistEntry(session.userId);
 	const body: MeResponse = {
 		user: { id: session.userId, username: session.username, avatarUrl: avatarUrl(session.userId, session.avatar) },
-		// Read from the env per request. Removing someone from it and restarting must lock them out immediately.
+		// Read from the env per request, so removing someone from it and restarting locks them out at once.
 		isOwner: client.isOwner(session.userId),
 		// A blocked account can open no server, so Discord is not asked for its list.
 		guilds: blocked === null ? await guildsFor(context, oauth, session) : [],

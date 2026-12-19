@@ -51,6 +51,7 @@ export const SCREEN_ROUTES = [
 	"/guilds/:guildId/music",
 	"/guilds/:guildId/casino",
 	"/guilds/:guildId/tickets",
+	"/guilds/:guildId/tickets/transcripts/:transcriptId",
 	"/guilds/:guildId/warnings",
 	"/guilds/:guildId/changes",
 	"/guilds/:guildId/bot-stats",

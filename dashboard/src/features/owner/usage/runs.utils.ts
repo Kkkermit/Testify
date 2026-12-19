@@ -65,10 +65,7 @@ export function runWhat(row: Pick<RunRow, "command" | "sub" | "handler">): strin
 	return row.handler;
 }
 
-/**
- * A failure in a server is found in the logs by the server's id, which every failure line carries; a person's id never
- * goes in the address, so a failure outside any server has no link.
- */
+/** A failure is found in the logs by its server's id; one outside any server has no link, since a person's id never goes in an address. */
 export function logsFor(row: Pick<RunRow, "outcome" | "guildId">): string | null {
 	if (row.outcome !== "error" || row.guildId === null) return null;
 	return `/owner?${new URLSearchParams({ tab: "logs", level: "error", q: row.guildId }).toString()}`;

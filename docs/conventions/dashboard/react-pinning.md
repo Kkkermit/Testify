@@ -1,7 +1,8 @@
 # Vite has to pin React too, and for a worse symptom
 
-The same hoisting breaks the browser. `discord-html-transcripts` needs React 18, so npm puts **18** at the root
-and leaves the dashboard's **19** in `dashboard/node_modules` — and `@tanstack/react-query` and `react-router`,
+The same hoisting breaks the browser. `discord-html-transcripts` needed React 18, so npm put **18** at the root and
+left the dashboard's **19** in `dashboard/node_modules`; the package is gone, but the lockfile keeps that layout until
+it is next resolved from scratch — and `@tanstack/react-query` and `react-router`,
 hoisted to the root beside it, then resolve React 18 while the app renders with 19. Every hook in those packages
 reads a null dispatcher: `Cannot read properties of null (reading 'useEffect')`, an "Invalid hook call" warning,
 and a blank page. It afflicted `npm run dev:all` and the production bundle alike.

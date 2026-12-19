@@ -17,6 +17,7 @@ export const strings = {
 	ticket: {
 		created: "Your ticket has been created.",
 		alreadyExists: "You already have a ticket open. Close the current one before opening another.",
+		alreadyClosing: "This ticket is already closing.",
 		noPermissions: "You do not have permission to do this.",
 		error: "Something went wrong, try again later.",
 		welcomeTitle: "Welcome, and thanks for opening a ticket. Please describe your problem in detail.",
@@ -45,6 +46,7 @@ export const strings = {
 		transcriptMember: "Member:",
 		transcriptClaimed: "Claimed:",
 		transcriptModerator: "Moderator:",
+		transcriptOnline: "Read it on the dashboard",
 		memberAdded: "has been added to the ticket.",
 		memberRemoved: "has been removed from the ticket.",
 	},

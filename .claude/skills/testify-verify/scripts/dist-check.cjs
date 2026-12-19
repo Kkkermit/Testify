@@ -53,8 +53,6 @@ function loadFromDist() {
 	return { counts: loadEverything(stub), stub };
 }
 
-// ── Main ────────────────────────────────────────────────────────────────────────────────────────────────────────────
-
 if (process.argv.includes("--help")) {
 	console.log(USAGE);
 	process.exit(0);

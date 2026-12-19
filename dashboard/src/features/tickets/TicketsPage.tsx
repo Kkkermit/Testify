@@ -23,6 +23,7 @@ import {
 import { Button, PageHeader, Skeleton, Summary } from "@/components/primitives";
 import { useGuildOverview } from "@/features/guild-overview/useGuildOverview";
 import { useChannels, useRoles } from "@/features/levelling/useLevelling";
+import { ClosedTicketsCard } from "@/features/tickets/ClosedTicketsCard";
 import { OpenTicketsCard } from "@/features/tickets/OpenTicketsCard";
 import {
 	type Draft,
@@ -104,6 +105,7 @@ export function TicketsPage(): React.JSX.Element {
 			</Summary>
 
 			{settings.enabled && <OpenTicketsCard guildId={guildId} />}
+			{settings.enabled && <ClosedTicketsCard guildId={guildId} />}
 
 			<SettingRows title={t("tickets.whereTitle")} description={t("tickets.whereBody")}>
 				<ChannelPicker
