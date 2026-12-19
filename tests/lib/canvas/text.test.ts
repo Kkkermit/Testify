@@ -1,6 +1,8 @@
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { brotliDecompressSync } from "node:zlib";
 import { createCanvas } from "@napi-rs/canvas";
+import { fontCharacters } from "../../../scripts/fallbackFonts";
 import {
 	cardFontStatus,
 	clusters,
@@ -151,7 +153,6 @@ describe("text on every card", () => {
 /** A host that builds from source has no emoji or Chinese, Japanese and Korean fonts, so cards drew boxes there. */
 describe("the bundled fallback fonts", () => {
 	const fonts = readFallback();
-	const ctx = createCanvas(8, 8).getContext("2d");
 
 	it("has one font for each language and one for emoji, each on disk", () => {
 		const files = readdirSync(resolve(__dirname, "../../../assets/fonts/fallback"));
@@ -188,23 +189,36 @@ describe("the bundled fallback fonts", () => {
 		expect(drawnBy("😀")).toBe("Card Emoji");
 	});
 
-	/** A font that does not exist only ever borrows, so a font measuring otherwise draws the character itself. */
-	it("draws each of those characters from the bundled font's own file, not one borrowed from the system", () => {
-		const shape = (family: string, text: string): string => {
-			ctx.font = `48px "${family}"`;
-			const metrics = ctx.measureText(text);
-			return [metrics.width, metrics.actualBoundingBoxAscent, metrics.actualBoundingBoxDescent]
-				.map((value) => value.toFixed(2))
-				.join(",");
+	/**
+	 * Read from each file's own character map, so the answer is the same on every host: measuring against a font that
+	 * does not exist agreed with the bundled one on macOS, whose own Chinese fonts drew the same character.
+	 */
+	it("draws each of those characters from a bundled font whose own file holds it", () => {
+		const manifest = JSON.parse(readFileSync(join(FALLBACK, "manifest.json"), "utf8")) as {
+			emoji: { family: string; file: string };
+			languages: { family: string; file: string }[];
 		};
-
-		const borrowed = (text: string): string[] =>
-			[...fallbackFamilies(text, fonts)].filter((family) => shape(family, text) === shape("No Such Font", text));
+		const files = new Map([manifest.emoji, ...manifest.languages].map(({ family, file }) => [family, file]));
 
 		for (const text of ["们", "日", "한", "😀", "丟", "★"]) {
 			const [family] = fallbackFamilies(text, fonts);
-			expect(family).toBeDefined();
-			expect(borrowed(text)).not.toContain(family);
+			const file = files.get(family ?? "");
+			expect(file).toBeDefined();
+			expect(woff2Characters(readFileSync(join(FALLBACK, file ?? ""))).has(text.codePointAt(0) ?? 0)).toBe(true);
+		}
+	});
+
+	it("reads every character a font's manifest claims from the font's own file", () => {
+		const manifest = JSON.parse(readFileSync(join(FALLBACK, "manifest.json"), "utf8")) as {
+			languages: { file: string; ranges: string }[];
+		};
+		for (const { file, ranges } of manifest.languages) {
+			const held = woff2Characters(readFileSync(join(FALLBACK, file)));
+			const claimed = ranges.split(",").flatMap((range) => {
+				const [start = 0, end = start] = range.split("-").map((hex) => Number.parseInt(hex, 16));
+				return Array.from({ length: end - start + 1 }, (_, index) => start + index);
+			});
+			expect(claimed.filter((code) => !held.has(code))).toEqual([]);
 		}
 	});
 
@@ -258,3 +272,50 @@ describe("missingFontsNote", () => {
 		expect(missingFontsNote({ emoji: "missing", cjk: "missing" })).toContain("emoji and Chinese, Japanese or Korean");
 	});
 });
+
+const FALLBACK = resolve(__dirname, "../../../assets/fonts/fallback");
+
+/** The characters a WOFF2 font maps to a glyph, from its own `cmap`, with no font installed on the host. */
+function woff2Characters(file: Buffer): Set<number> {
+	const base128 = (at: number): [number, number] => {
+		let value = 0;
+		for (let index = 0; index < 5; index++) {
+			const byte = file.readUInt8(at + index);
+			value = value * 128 + (byte & 0x7f);
+			if ((byte & 0x80) === 0) return [value, at + index + 1];
+		}
+		throw new Error("A WOFF2 length runs past five bytes");
+	};
+
+	// Known-table indices: 0 is cmap; glyf (10) and loca (11) are transformed at version 0, every other table above it.
+	const tables: { cmap: boolean; length: number }[] = [];
+	let at = 48;
+	for (let index = 0; index < file.readUInt16BE(12); index++) {
+		const flags = file.readUInt8(at);
+		at += 1;
+		const tag = flags & 0x3f;
+		if (tag === 63) at += 4;
+		const version = flags >> 6;
+		let length: number;
+		[length, at] = base128(at);
+		if ([10, 11].includes(tag) ? version === 0 : version !== 0) [length, at] = base128(at);
+		tables.push({ cmap: tag === 0, length });
+	}
+
+	const data = brotliDecompressSync(file.subarray(at, at + file.readUInt32BE(20)));
+	let offset = 0;
+	for (const table of tables) {
+		if (table.cmap) {
+			const font = Buffer.alloc(28 + table.length);
+			font.writeUInt32BE(0x00010000, 0);
+			font.writeUInt16BE(1, 4);
+			font.write("cmap", 12, "latin1");
+			font.writeUInt32BE(28, 20);
+			font.writeUInt32BE(table.length, 24);
+			data.copy(font, 28, offset, offset + table.length);
+			return fontCharacters(font);
+		}
+		offset += table.length;
+	}
+	throw new Error("The font has no cmap table");
+}
