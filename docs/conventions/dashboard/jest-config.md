@@ -4,8 +4,9 @@ Three things there are load-bearing and non-obvious, all commented in place:
 `jest-fixed-jsdom` (plain jsdom deletes the `fetch`/`Request`/stream globals MSW needs), a
 `transformIgnorePatterns` allowlist (MSW 3 and react-router 8 ship only ESM, as do several of their dependencies —
 and swc's optimizer replaces react-router's `import.meta.hot` with `undefined`, which CommonJS could not parse), and a
-`moduleNameMapper` pinning React to the workspace copy (`discord-html-transcripts` drags React 18 into the root
-`node_modules`, and elements built by 19 rendered by 18 fail with "Objects are not valid as a React child").
+`moduleNameMapper` pinning React to the workspace copy (the lockfile still holds a React 18 at the root that
+`discord-html-transcripts` once needed, and elements built by 19 rendered by 18 fail with "Objects are not valid as a
+React child").
 
 **jsdom loads no stylesheet, so `src/test/setup.ts` gives it the display rules an accessible name depends on.** A
 name is joined from its parts with a space only where a part is not `display: inline`. jsdom 26 called every element

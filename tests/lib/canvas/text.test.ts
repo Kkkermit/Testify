@@ -131,7 +131,12 @@ describe("text on every card", () => {
 			for (const entry of readdirSync(directory)) {
 				const path = join(directory, entry);
 				if (statSync(path).isDirectory()) walk(path);
-				else if (path.endsWith(".ts") && !path.endsWith(join("canvas", "text.util.ts"))) {
+				// The transcript page's stylesheet is read by the reader's browser, where a generic family is the fallback.
+				else if (
+					path.endsWith(".ts") &&
+					!path.endsWith(join("canvas", "text.util.ts")) &&
+					!path.endsWith(join("tickets", "transcriptHtml.util.ts"))
+				) {
 					const source = readFileSync(path, "utf8");
 					if (/\.(fillText|strokeText)\(|\.font\s*=|sans-serif/.test(source)) offenders.push(path);
 				}

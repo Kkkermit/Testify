@@ -12,6 +12,7 @@ import {
 	saveTicketSetup,
 } from "@database/repositories/ticketRepository";
 import { closeTicketFrom } from "@lib/tickets/openTickets.util";
+import { deleteTranscriptFor, lookUpTranscript } from "@lib/tickets/transcriptAccess.util";
 import { type TicketSettings } from "@testify/shared";
 
 jest.mock("@database/repositories/ticketRepository", () => ({
@@ -24,6 +25,11 @@ jest.mock("@database/repositories/dashboardAuditRepository", () => ({ recordAudi
 jest.mock("@lib/tickets/openTickets.util", () => ({
 	closeTicketFrom: jest.fn(() => Promise.resolve()),
 	readOpenTickets: jest.fn(() => Promise.resolve({ tickets: [], canClose: true })),
+}));
+jest.mock("@lib/tickets/transcriptAccess.util", () => ({
+	deleteTranscriptFor: jest.fn(() => Promise.resolve("deleted")),
+	lookUpTranscript: jest.fn(() => Promise.resolve({ status: "missing" })),
+	readTranscriptList: jest.fn(() => Promise.resolve({ transcripts: [], hidden: 0 })),
 }));
 
 const GUILD = "900000000000000001";
@@ -151,5 +157,76 @@ describe("open tickets", () => {
 	it("refuses a channel id that is not one", async () => {
 		expect((await app().request(`/guilds/${GUILD}/tickets/open/nope/close`, { method: "POST" })).status).toBe(400);
 		expect(closeTicketFrom).not.toHaveBeenCalled();
+	});
+});
+
+describe("closed tickets", () => {
+	const TRANSCRIPT = "65f0a1b2c3d4e5f6a7b8c9d0";
+	const at = (id: string) => `/guilds/${GUILD}/tickets/transcripts/${id}`;
+	const record = { channelId: "400000000000000002", messageId: "500000000000000099" };
+
+	it("refuses an id that is not one before looking anything up", async () => {
+		expect((await app().request(at("$where"))).status).toBe(400);
+		expect((await app().request(at("nope"), { method: "DELETE" })).status).toBe(400);
+		expect(lookUpTranscript).not.toHaveBeenCalled();
+		expect(deleteTranscriptFor).not.toHaveBeenCalled();
+	});
+
+	/** One in another server and one in a channel the reader cannot see answer alike, so neither says it exists. */
+	it("answers 404 for one the reader cannot reach", async () => {
+		const response = await app().request(at(TRANSCRIPT));
+
+		expect(response.status).toBe(404);
+		expect(await response.json()).toEqual({ error: expect.objectContaining({ code: "transcript_not_found" }) });
+	});
+
+	it("says when the post has been deleted from Discord", async () => {
+		jest.mocked(lookUpTranscript).mockResolvedValueOnce({
+			status: "read",
+			record,
+			summary: {},
+			read: { found: false, reason: "gone" },
+			canDelete: true,
+		} as never);
+
+		const response = await app().request(at(TRANSCRIPT));
+
+		expect(response.status).toBe(404);
+		expect(await response.json()).toEqual({ error: expect.objectContaining({ code: "transcript_gone" }) });
+	});
+
+	it("links the transcript to its post in Discord", async () => {
+		jest.mocked(lookUpTranscript).mockResolvedValueOnce({
+			status: "read",
+			record,
+			summary: {},
+			read: { found: true, transcript: { messages: [] } },
+			canDelete: false,
+		} as never);
+
+		const response = await app().request(at(TRANSCRIPT));
+
+		expect(await response.json()).toEqual(
+			expect.objectContaining({
+				discordUrl: `https://discord.com/channels/${GUILD}/400000000000000002/500000000000000099`,
+				canDelete: false,
+			}),
+		);
+	});
+
+	it("refuses to delete one without Manage Messages in its channel, and writes nothing down", async () => {
+		jest.mocked(deleteTranscriptFor).mockResolvedValueOnce("refused");
+
+		const response = await app().request(at(TRANSCRIPT), { method: "DELETE" });
+
+		expect(response.status).toBe(403);
+		expect(audited).not.toHaveBeenCalled();
+	});
+
+	it("writes a deletion down once it has happened", async () => {
+		const response = await app().request(at(TRANSCRIPT), { method: "DELETE" });
+
+		expect(response.status).toBe(200);
+		expect(audited).toHaveBeenCalledWith(expect.objectContaining({ action: "tickets.transcriptDelete" }));
 	});
 });

@@ -218,6 +218,10 @@ describe("the legal pages", () => {
 		const modmail = /keepDays: (\d+)/.exec(botSource("shared/src/modmail.ts"))?.[1];
 		expect(text).toContain(`Mod mail conversations: ${String(modmail)} days after they close`);
 
+		const transcripts = /TRANSCRIPT_LIMITS = \{[^}]*?keepDays: (\d+)/s.exec(botSource("shared/src/tickets.ts"))?.[1];
+		expect(text).toContain(`where its transcript was posted: ${String(transcripts)} days after it closes`);
+		expect(botSource("src/database/models/tickets.schema.ts")).toContain("expireAfterSeconds: 0");
+
 		const activity = botSource("shared/src/activity.ts");
 		const trail = /ACTIVITY_LIMITS = \{[^}]*?keepDays: (\d+)/s.exec(activity)?.[1];
 		const direct = /DIRECT_MESSAGE_LIMITS = \{[^}]*?keepDays: (\d+)/s.exec(activity)?.[1];

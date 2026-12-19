@@ -27,6 +27,7 @@ import {
 	STARBOARD_LIMITS,
 	STICKY_LIMITS,
 	TEMP_VOICE_LIMITS,
+	TRANSCRIPT_LIMITS,
 	TREASURE_DEFAULTS,
 	TREASURE_LIMITS,
 	WELCOME_LIMITS,
@@ -123,6 +124,7 @@ export const FACTS: Readonly<Record<string, string>> = {
 	"treasure.maxAmountLimit": formatNumber(TREASURE_LIMITS.maxAmount),
 
 	"ticket.closeDelay": formatDurationLong(TICKET.closeDelayMs),
+	"ticket.transcriptKeep": formatDurationLong(TRANSCRIPT_LIMITS.keepDays * DAY_MS),
 
 	"poll.minAnswers": formatNumber(POLL_LIMITS.minAnswers),
 	"poll.maxAnswers": formatNumber(POLL_LIMITS.maxAnswers),

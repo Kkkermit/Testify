@@ -45,6 +45,7 @@ export const strings = {
 		transcriptMember: "Member:",
 		transcriptClaimed: "Claimed:",
 		transcriptModerator: "Moderator:",
+		transcriptOnline: "Read it on the dashboard",
 		memberAdded: "has been added to the ticket.",
 		memberRemoved: "has been removed from the ticket.",
 	},

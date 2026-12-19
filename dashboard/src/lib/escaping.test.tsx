@@ -54,9 +54,12 @@ describe("the source tree", () => {
 		}
 	});
 
-	/** `javascript:` in an href is the one XSS React does not escape away on its own. */
+	/**
+	 * `javascript:` in an href is the one XSS React does not escape away on its own. Fixtures are left out: they hold
+	 * hostile text on purpose, for a screen to show as text.
+	 */
 	it("never builds a link target out of a value", () => {
-		for (const file of files) {
+		for (const file of files.filter((path) => !path.includes(join("test", "fixtures")))) {
 			const source = readFileSync(file, "utf8");
 
 			expect({ file, has: source.includes("javascript:") }).toEqual({ file, has: false });

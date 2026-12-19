@@ -175,6 +175,10 @@ server, and each should be before it is relied on.
 - **The ticket flow, after its move into `src/lib/tickets/`.** Open, lock and unlock, claim, add and remove a member,
   and close with a transcript. The behaviour was copied line for line and is covered by `ticketFlow.test.ts`, but
   only against mocked channels.
+- **Ticket transcripts written by Testify itself.** Capturing a channel, posting the file, and the dashboard
+  downloading it back from Discord's file host are covered against mocked channels and a mocked `fetch`. Closing a real
+  ticket with embeds, attachments and a Components V2 panel in it, then opening its page on the dashboard, is the proof
+  that is missing.
 - **The settings split into one schema and repository per feature.** Every model keeps its old name, so it reads
   the same collection, and the suite passes against `mongodb-memory-server`. Starting the bot on a database with
   real records in it, and seeing each feature still show its settings, is the proof that is missing.
@@ -220,10 +224,9 @@ server, and each should be before it is relied on.
 
 ### Dependencies behind their latest release
 
-| Package                    | Here  | Latest | What it takes                                                                                                                                                                                                 |
-| -------------------------- | ----- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `discord-html-transcripts` | 3.2.0 | 3.3.0  | Not an option: its author has deprecated 3.3.0 as "broken due to a critical bug" and points back to 3.2.0. Wait for the release after it, which should also move to undici 7 and let the `undici` override go |
-| `typescript`               | 6.0.3 | 7.0.2  | The native compiler. It waits for typescript-eslint, whose 8.74 asks for TypeScript below 6.1, and it ships no compiler API, which `tests/core/untranslated.test.ts` parses the dashboard with                |
+| Package      | Here  | Latest | What it takes                                                                                                                                                                                  |
+| ------------ | ----- | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `typescript` | 6.0.3 | 7.0.2  | The native compiler. It waits for typescript-eslint, whose 8.74 asks for TypeScript below 6.1, and it ships no compiler API, which `tests/core/untranslated.test.ts` parses the dashboard with |
 
 `discord-giveaways` is at its latest, 6.0.1, but that was published in **August 2022** and nothing since. Replacing it
 with a giveaway system of the bot's own — records in MongoDB, a job that ends them, entries counted from a button —
@@ -238,8 +241,9 @@ before anything more is added to it. `npm run build` prints each chunk's gzipped
 
 ### Start-up
 
-`mathjs` loading on first use, and the transcript renderer, took start-up's module loading from about 2.1 s to about
-1.2 s; `mathjs` has since been replaced by `src/lib/math`, a few hundred lines with nothing to load. The Anthropic SDK (about 0.1 s, used only with `SUPPORT_AI_API_KEY` set) is the next candidate; its
+`mathjs` and the transcript renderer loading on first use took start-up's module loading from about 2.1 s to about
+1.2 s; both have since been replaced by Testify's own code (`src/lib/math`, `src/lib/tickets/transcriptHtml.util.ts`),
+with nothing to load. The Anthropic SDK (about 0.1 s, used only with `SUPPORT_AI_API_KEY` set) is the next candidate; its
 `instanceof` check in `blamesAnthropic` is what keeps it loaded at start-up.
 
 ### Overrides to look at again
@@ -248,6 +252,6 @@ Each `overrides` pin in `package.json` exists because a parent asked for a versi
 is explained in [`security.md`](security.md); remove a pin once its parent asks for a fixed version by itself. On
 5 November 2026 none did: minimatch 10 still asks `brace-expansion` `^5.0.5` (only minimatch 11 asks `^5.0.12`),
 cosmiconfig 9 asks `js-yaml` `^4.1.0`, ajv asks `fast-uri` `^3.0.1`, `@istanbuljs/load-nyc-config` asks `js-yaml`
-`^3.13.1`, and `discord-html-transcripts` 3.2.0 still pins undici v5. On 19 November 2026 jest-environment-jsdom 30.5.2 still
+`^3.13.1`. On 19 November 2026 jest-environment-jsdom 30.5.2 still
 asked jsdom `^26.1.0`. On 10 November 2026 `discord-giveaways` 6.0.1
 still asked `deepmerge-ts` `^4.2.1`.

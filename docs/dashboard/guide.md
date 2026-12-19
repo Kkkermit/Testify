@@ -726,8 +726,9 @@ What good tests here look like:
 
 ## 17. Traps that have bitten before
 
-**React gets hoisted, and it breaks the browser silently.** `discord-html-transcripts` needs React 18, so npm
-puts **18** at the root and leaves the dashboard's **19** in `dashboard/node_modules`. `@tanstack/react-query`
+**React gets hoisted, and it breaks the browser silently.** `discord-html-transcripts` needed React 18, so npm
+put **18** at the root and left the dashboard's **19** in `dashboard/node_modules`; the package is gone, but the
+lockfile keeps that layout until it is next resolved from scratch. `@tanstack/react-query`
 and `react-router`, hoisted beside it, then resolve 18 while the app renders with 19. Every hook reads a null
 dispatcher: `Cannot read properties of null (reading 'useEffect')` and a blank page. It type-checks, it lints,
 and the tests pin React themselves — so everything passes against a page that cannot mount.

@@ -1,5 +1,13 @@
-import { createTranscript } from "discord-html-transcripts";
-import { type AttachmentBuilder, type Guild, type TextChannel, type User } from "discord.js";
+import {
+	type ActionRowBuilder,
+	type AttachmentBuilder,
+	type ButtonBuilder,
+	Collection,
+	type Guild,
+	MessageType,
+	type TextChannel,
+	type User,
+} from "discord.js";
 import { strings } from "@config/strings";
 import { type TicketRecord, type TicketSetupRecord } from "@database/models/tickets.schema";
 import {
@@ -8,22 +16,22 @@ import {
 	createTicket,
 	deleteTicket,
 	findOpenTicket,
+	recordTranscript,
 	removeTicketMember,
 	setTicketLocked,
 } from "@database/repositories/ticketRepository";
 import { claimTicketFor, closeTicket, lockTicket, openTicket, toggleTicketMember } from "@lib/tickets/ticketFlow.util";
+import { readTranscriptFile } from "@lib/tickets/transcript.util";
 import { createMockClient } from "@tests/helpers/mocks";
 
-jest.mock("discord-html-transcripts", () => ({
-	ExportReturnType: { String: "string" },
-	createTranscript: jest.fn(() => Promise.resolve('<a href="javascript:alert(1)">logs</a>')),
-}));
 jest.mock("@database/repositories/ticketRepository", () => ({
 	addTicketMember: jest.fn(() => Promise.resolve()),
 	claimTicket: jest.fn(() => Promise.resolve(true)),
 	createTicket: jest.fn(() => Promise.resolve({})),
 	deleteTicket: jest.fn(() => Promise.resolve()),
 	findOpenTicket: jest.fn(() => Promise.resolve(null)),
+	newTranscriptId: jest.fn(() => "65f0a1b2c3d4e5f6a7b8c9d0"),
+	recordTranscript: jest.fn(() => Promise.resolve()),
 	removeTicketMember: jest.fn(() => Promise.resolve()),
 	setTicketLocked: jest.fn(() => Promise.resolve()),
 }));
@@ -64,16 +72,47 @@ function ticket(overrides: Partial<TicketRecord> = {}): TicketRecord {
 	};
 }
 
-const owner = { id: OWNER, username: "sam", toString: () => `<@${OWNER}>` } as unknown as User;
+const owner = {
+	id: OWNER,
+	username: "sam",
+	displayAvatarURL: () => "https://cdn.discordapp.com/embed/avatars/0.png",
+	toString: () => `<@${OWNER}>`,
+} as unknown as User;
 const moderator = {
 	id: "100000000000000002",
 	username: "kit",
+	displayAvatarURL: () => "https://cdn.discordapp.com/embed/avatars/1.png",
 	toString: () => "<@100000000000000002>",
 } as unknown as User;
 
 function ticketChannel() {
+	const said = {
+		id: "500000000000000001",
+		type: MessageType.Default,
+		author: owner,
+		member: null,
+		content: "my level reset",
+		flags: { has: () => false },
+		components: [],
+		attachments: new Collection(),
+		embeds: [],
+		stickers: new Collection(),
+		reference: null,
+		channelId: CHANNEL,
+		createdAt: new Date("2026-10-25T10:01:00.000Z"),
+		editedAt: null,
+		mentions: { users: new Collection(), roles: new Collection(), channels: new Collection() },
+	};
 	return {
 		id: CHANNEL,
+		name: "ticket-0007",
+		guild: { id: GUILD, name: "Pixel Harbour", members: { cache: new Collection() } },
+		client: { users: { fetch: jest.fn(() => Promise.resolve(moderator)) } },
+		messages: {
+			fetch: jest.fn(({ before }: { before?: string }) =>
+				Promise.resolve(new Collection(before === undefined ? [[said.id, said]] : [])),
+			),
+		},
 		send: jest.fn(() => Promise.resolve({})),
 		delete: jest.fn(() => Promise.resolve()),
 		permissionOverwrites: { edit: jest.fn(() => Promise.resolve()), delete: jest.fn(() => Promise.resolve()) },
@@ -181,42 +220,101 @@ describe("toggleTicketMember", () => {
 });
 
 describe("closeTicket", () => {
-	function clientWith(destination: unknown) {
-		return createMockClient({ channels: { fetch: jest.fn(() => Promise.resolve(destination)) } } as never);
+	function clientWith(destination: unknown, env: Record<string, unknown> = {}) {
+		return createMockClient({
+			channels: { fetch: jest.fn(() => Promise.resolve(destination)) },
+			env: { DISCORD_OWNER_IDS: [], DISABLED_FEATURES: [], ...env },
+		} as never);
 	}
+
+	const postable = (send: jest.Mock) => ({
+		id: "400000000000000002",
+		isTextBased: () => true,
+		isSendable: () => true,
+		isDMBased: () => false,
+		send,
+	});
+
+	interface Sent {
+		files: AttachmentBuilder[];
+		components: ActionRowBuilder<ButtonBuilder>[];
+		allowedMentions: unknown;
+	}
+	const sent = (send: jest.Mock): Sent => (send.mock.calls[0] as [Sent])[0];
 
 	/** A transcript channel that has gone must not stop the ticket closing. */
 	it("still closes when the transcript channel cannot be posted in", async () => {
 		const channel = ticketChannel();
 
 		await closeTicket(
-			clientWith({ isTextBased: () => true, isSendable: () => false }),
+			clientWith({ isTextBased: () => true, isSendable: () => false, isDMBased: () => false }),
 			setup,
 			ticket(),
 			channel as unknown as TextChannel,
 			moderator,
 		);
 
-		expect(createTranscript).not.toHaveBeenCalled();
+		expect(channel.messages.fetch).not.toHaveBeenCalled();
+		expect(recordTranscript).not.toHaveBeenCalled();
 		expect(deleteTicket).toHaveBeenCalledWith(CHANNEL);
 	});
 
-	/** The transcript renderer is loaded when a ticket first closes rather than at start-up, so closing has to reach it. */
-	it("posts the ticket's transcript before closing it", async () => {
-		const send = jest.fn(() => Promise.resolve());
+	it("posts the ticket's words in a file the dashboard can read back, then lists it", async () => {
+		const send = jest.fn(() => Promise.resolve({ id: "500000000000000099" }));
 
 		await closeTicket(
-			clientWith({ isTextBased: () => true, isSendable: () => true, send }),
+			clientWith(postable(send)),
 			setup,
 			ticket(),
 			ticketChannel() as unknown as TextChannel,
 			moderator,
 		);
 
-		expect(createTranscript).toHaveBeenCalled();
-		const [file] = (send.mock.calls[0] as unknown as [{ files: AttachmentBuilder[] }])[0].files;
+		const [file] = sent(send).files;
 		expect(file?.name).toBe("ticket-0007.html");
-		expect((file?.attachment as Buffer).toString()).toBe('<a href="#">logs</a>');
+		const data = readTranscriptFile((file?.attachment as Buffer).toString());
+		expect(data?.messages.map((message) => message.content)).toEqual(["my level reset"]);
+		expect(data?.guildId).toBe(GUILD);
+		expect(sent(send).allowedMentions).toEqual({ parse: [] });
+		expect(recordTranscript).toHaveBeenCalledWith(
+			"65f0a1b2c3d4e5f6a7b8c9d0",
+			expect.objectContaining({
+				guildId: GUILD,
+				ticketId: "0007",
+				channelId: "400000000000000002",
+				messageId: "500000000000000099",
+				messageCount: 1,
+				closedById: moderator.id,
+			}),
+		);
 		expect(deleteTicket).toHaveBeenCalledWith(CHANNEL);
+	});
+
+	it("links the post to the transcript's dashboard page when there is a dashboard", async () => {
+		const withSite = jest.fn(() => Promise.resolve({ id: "500000000000000099" }));
+		const without = jest.fn(() => Promise.resolve({ id: "500000000000000099" }));
+
+		await closeTicket(
+			clientWith(postable(withSite), { DASHBOARD_ENABLED: true, DASHBOARD_BASE_URL: "https://testify.example" }),
+			setup,
+			ticket(),
+			ticketChannel() as unknown as TextChannel,
+			moderator,
+		);
+		await closeTicket(
+			clientWith(postable(without)),
+			setup,
+			ticket(),
+			ticketChannel() as unknown as TextChannel,
+			moderator,
+		);
+
+		const [link] = sent(withSite).components.flatMap((row) => row.toJSON().components);
+		expect(link).toEqual(
+			expect.objectContaining({
+				url: `https://testify.example/guilds/${GUILD}/tickets/transcripts/65f0a1b2c3d4e5f6a7b8c9d0`,
+			}),
+		);
+		expect(sent(without).components).toEqual([]);
 	});
 });

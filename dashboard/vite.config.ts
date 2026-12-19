@@ -18,7 +18,8 @@ export default defineConfig(({ command, mode }) => {
 		plugins: [react(), tailwind()],
 		define: { __DEV_ERRORS__: JSON.stringify(command === "serve") },
 		resolve: {
-			// discord-html-transcripts hoists React 18, so hoisted packages must resolve this workspace's React 19.
+			// The root can hold another React (18, which discord-html-transcripts once hoisted), so hoisted packages
+			// must resolve this workspace's React 19.
 			dedupe: ["react", "react-dom"],
 			alias: {
 				"@": fileURLToPath(new URL("./src", import.meta.url)),
