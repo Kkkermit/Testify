@@ -6,6 +6,7 @@ import { createMiddleware } from "hono/factory";
 import { type ApiBindings } from "@api/context";
 import { readAnyCookie, SESSION_COOKIE } from "@api/cookies";
 import { tooManyRequests } from "@api/errors";
+import { SECOND_MS } from "@config/constants";
 
 interface Window {
 	count: number;
@@ -131,7 +132,7 @@ export function rateLimit(
 
 		const refused = results.filter((result) => !result.allowed);
 		if (refused.length > 0) {
-			throw tooManyRequests(Math.max(1, Math.ceil(Math.max(...refused.map((one) => one.retryAfterMs)) / 1_000)));
+			throw tooManyRequests(Math.max(1, Math.ceil(Math.max(...refused.map((one) => one.retryAfterMs)) / SECOND_MS)));
 		}
 
 		await next();

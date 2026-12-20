@@ -7,6 +7,7 @@ import { holdsPermission, requireBotPermission, requirePermission } from "@api/m
 import { requireGuild } from "@api/middleware/session";
 import { directory } from "@api/routes/memberDirectory";
 import { parseBody, parseParams, parseQuery } from "@api/validate";
+import { MINUTE_MS } from "@config/constants";
 import { changeLevel, changeMoney, readBoard, readMemberDetail } from "@lib/economy";
 import { formatNumber, problemText } from "@lib/format";
 import {
@@ -246,7 +247,7 @@ members.post("/:userId/timeout", requirePermission(PermissionFlagsBits.ModerateM
 		guildOf(context),
 		member,
 		actorOf(context),
-		body.minutes * 60_000,
+		body.minutes * MINUTE_MS,
 		body.reason,
 	);
 	await auditChange(context, {

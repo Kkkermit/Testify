@@ -1,6 +1,9 @@
 // Docker's HEALTHCHECK: exits 0 while the bot's own health route says it is connected, and 1 otherwise.
+import { SECOND_MS } from "@config/constants";
 import { loadEnv } from "@config/env";
 import { healthUrl, isHealthy } from "@lib/bot/healthProbe.util";
+
+const PROBE_TIMEOUT_MS = 5 * SECOND_MS;
 
 async function probe(): Promise<boolean> {
 	const url = healthUrl(loadEnv());
@@ -8,7 +11,7 @@ async function probe(): Promise<boolean> {
 	if (url === null) return true;
 
 	try {
-		const answer = await fetch(url, { signal: AbortSignal.timeout(5_000) });
+		const answer = await fetch(url, { signal: AbortSignal.timeout(PROBE_TIMEOUT_MS) });
 		return answer.ok && isHealthy(await answer.json());
 	} catch {
 		return false;
