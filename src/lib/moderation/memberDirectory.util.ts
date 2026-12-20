@@ -1,6 +1,6 @@
 import { type Guild, type GuildMember } from "discord.js";
 import { warningCounts } from "@database/repositories/moderationRepository";
-import { moderationBlock } from "@lib/moderation/moderationActions.util";
+import { moderationBlock, timedOutUntil } from "@lib/moderation/moderationActions.util";
 import { grantableRoles } from "@lib/roles/memberRoles.util";
 import {
 	DIRECTORY_LIMITS,
@@ -112,11 +112,6 @@ function matchesFilters(
 	if (query.warned && (warned?.get(member.id) ?? 0) === 0) return false;
 
 	return true;
-}
-
-function timedOutUntil(member: GuildMember, now: number): string | null {
-	const until = member.communicationDisabledUntilTimestamp;
-	return until !== null && until > now ? new Date(until).toISOString() : null;
 }
 
 async function collect(

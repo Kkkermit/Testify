@@ -17,17 +17,11 @@ import { toInviteJoin } from "@lib/invites/inviteActions.util";
 import { type RewardOutcome } from "@lib/levelling/levelling.types";
 import { normaliseSettings } from "@lib/levelling/levelling.util";
 import { applyLevelRewards } from "@lib/levelling/levellingActions.util";
-import { blockText, moderationProblem } from "@lib/moderation/moderationActions.util";
+import { blockText, moderationProblem, timedOutUntil } from "@lib/moderation/moderationActions.util";
 import { memberWarningOf, readWarnLadder } from "@lib/moderation/warnActions.util";
 import { type MemberDetail, type MoneyPurse, problem } from "@testify/shared";
 
 /** One member's page on the dashboard: everything it shows, and the money and level changes made from it. */
-
-/** A timeout that has run out stays on the member until Discord next says otherwise, so the time decides. */
-function timedOutUntil(member: GuildMember | null, now: number = Date.now()): string | null {
-	const until = member?.communicationDisabledUntilTimestamp ?? null;
-	return until !== null && until > now ? new Date(until).toISOString() : null;
-}
 
 /** Everything one member's page shows, in one read; `member` is null once they leave, and every section survives it. */
 export async function readMemberDetail(options: {
