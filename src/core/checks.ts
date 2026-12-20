@@ -47,14 +47,6 @@ export interface Refusal {
 	reason: RefusalReason;
 }
 
-export async function runChecks(
-	interaction: CommandInput,
-	command: Command,
-	client: TestifyClient,
-): Promise<CheckFailure> {
-	return (await checkCommand(interaction, command, client))?.failure ?? null;
-}
-
 const refused = (reason: RefusalReason, failure: CheckFailure): Refusal | null =>
 	failure === null ? null : { failure, reason };
 

@@ -235,7 +235,7 @@ prefix. Four things about it are load-bearing:
   nobody holds and lock itself out. The switch is not like that: off is off, for the manager too, because a
   switch that quietly still works for one person is a worse thing to debug.
 - **`Subcommand.permissions` exists for this.** `/music` is open to everybody and `/music system` is not, and a
-  permission on the whole command would have locked the player to managers. `runChecks` merges the two lists.
+  permission on the whole command would have locked the player to managers. `checkCommand` merges the two lists.
 
 `/music system` takes an autocompleted `action`, and the autocomplete reads the current settings so the rows say
 what they will do **and** where things stand — "Turn the music system off (it is on)", "Choose who may use it

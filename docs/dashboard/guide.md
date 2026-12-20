@@ -834,7 +834,7 @@ precisely the screen you want when something is wrong.
   could lock every one of them out of their own bot.
 - **Leaving a server is confirmed by name, and the audit record is written before `guild.leave()`** — afterwards
   the name is no longer readable from the cache and the record would say only that something was left.
-- **There is no "start the bot".** Pause is a flag `runChecks` honours; shut down really ends the process behind
+- **There is no "start the bot".** Pause is a flag `checkCommand` honours; shut down really ends the process behind
   a typed confirmation.
 - **Testify never phones home.** The runtime tab reports its version and links the releases page; it does not
   check for a newer one.

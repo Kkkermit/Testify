@@ -207,7 +207,7 @@ readable from the cache and the record would say only that something was left.
 **There is no "start the bot", and that is structural.** The HTTP server lives inside the bot process, so a
 stopped bot has nothing left to serve a start button. What exists instead:
 
-- **Pause** sets `client.paused`, which `runChecks` and `runMessageHandlers` both honour, and drops the presence
+- **Pause** sets `client.paused`, which `checkCommand` and `runMessageHandlers` both honour, and drops the presence
   to invisible. Reversible from the same screen. A flag rather than `client.destroy()`, because destroy nulls
   the token and tears down the websocket workers, and whether the same instance can log back in is not a thing
   to find out on somebody's live bot.

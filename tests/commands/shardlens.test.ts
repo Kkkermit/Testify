@@ -1,5 +1,5 @@
 import shardlens, { sendNote, shardlensEmbed } from "@commands/owner/shardlens.command";
-import { runChecks } from "@core/checks";
+import { checkCommand } from "@core/checks";
 import { type ShardlensStatus } from "@testify/shared";
 import { createMockClient, createMockInteraction, createMockUser, OWNER_ID } from "@tests/helpers/mocks";
 
@@ -27,8 +27,7 @@ describe("/shardlens", () => {
 		expect(shardlens.private).toBe(true);
 
 		const stranger = createMockInteraction({ subcommand: "status" });
-		const client = createMockClient();
-		expect(await runChecks(stranger, shardlens, client)).not.toBeNull();
+		expect(await checkCommand(stranger, shardlens, createMockClient())).toMatchObject({ reason: "owner_only" });
 	});
 
 	/** The collector inside the bot listens on its own machine, so its address is said to open nowhere else. */

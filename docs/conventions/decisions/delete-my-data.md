@@ -33,7 +33,7 @@ it back, which both say before the button. Six things about it are load-bearing:
   form (`eraseConfirmForm`) saying it is the last step and asking for the username, and only a submit that matches
   calls `eraseAccount`. Discord's forms cannot hold buttons, which is why the warning with its buttons is a message
   and the form is the confirmation. `buttons/deleteMyData.ts` is `ownerOnly` and checks the presser again. The
-  command is in `ALWAYS_ENABLED`, so no server can switch it off, and it is the one command `runChecks` lets a
+  command is in `ALWAYS_ENABLED`, so no server can switch it off, and it is the one command `checkCommand` lets a
   blacklisted account run (`OPEN_TO_THE_BLACKLISTED`): the blacklist entry stays. Its refusal of every other command
   says so, and names the owners Discord can find (`ownerContacts`) as the people to ask.
   `deleteMyData.test.ts` pins every step, and Delete erasing straight away was proved to turn it red.
