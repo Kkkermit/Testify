@@ -173,8 +173,8 @@ and CI both do.
 - **`resolve.dedupe` plus explicit `react` / `react-dom` aliases**, resolved through
   `createRequire(import.meta.url)` so they find whichever copy the app itself imports rather than a hardcoded
   path that breaks the day the hoisting changes.
-- **`manualChunks`** gives the docs' Markdown renderer its own chunk and everything else from `node_modules` a
-  `vendor` chunk, so an app change does not invalidate the whole cache.
+- **`manualChunks`** gives the docs' Markdown renderer and React a chunk each and everything else from `node_modules`
+  a `vendor` chunk, so an app change does not invalidate the whole cache and no chunk passes Vite's 500 kB warning.
 - An alias from `@testify/shared` to its **source**, so no build step sits between editing shared and seeing it.
 
 ## 5. Directory layout
@@ -1562,7 +1562,7 @@ npm run test:coverage   # the 75/75/75/75 gates
 npm run build           # includes verify:bundle — fails on a second React copy or a compiled light-dark()
 ```
 
-The first load was held to **200 kB gzipped** and is now past it — `vendor` alone is about 208 kB after the
+The first load was held to **200 kB gzipped** and is now past it — `vendor` and `react` are about 209 kB after the
 react-router 8 and i18next 27 upgrades, with the English dictionary another 60 — so anything added to `vendor` needs a
 measurement rather than an assumption, and bringing it back down is on the upkeep list in `docs/future-feature.md`:
 

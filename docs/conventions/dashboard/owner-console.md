@@ -322,7 +322,7 @@ default, and the tab says so in as many words.
 
 **No chart library.** `DayBars` is a `<span>` per day with a height, read out through `ChartReadout`, and the numbers
 behind it are a real `<table>` in a `sr-only` `<figcaption>`. The first load is already past the 200 kB gzipped it
-was held to — the vendor chunk alone is about 208 kB, and the English dictionary another 60 — which is the reason,
+was held to — the vendor and React chunks are about 209 kB, and the English dictionary another 60 — which is the reason,
 and a bar is a div with a width.
 
 `UsageBars` puts its bar **behind** the row rather than beside it, so a long label is never squeezed by the
