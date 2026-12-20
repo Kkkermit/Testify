@@ -203,11 +203,7 @@ function versionsOf(publicUrl: string, page: PrerenderedPage | undefined): Langu
  * Every pre-rendered page at its public address, so a search engine finds each one without following links, and every
  * language's version of each, in the sitemap's own form of the links the page carries.
  */
-export function sitemapOf(
-	publicUrl: string,
-	paths: Iterable<string>,
-	pages: ReadonlyMap<string, PrerenderedPage> = new Map(),
-): string {
+function sitemapOf(publicUrl: string, paths: Iterable<string>, pages: ReadonlyMap<string, PrerenderedPage>): string {
 	const entries = [...paths].map((path) => {
 		const versions = versionsOf(publicUrl, pages.get(path)).map(
 			(version) =>

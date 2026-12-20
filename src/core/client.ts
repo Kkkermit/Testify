@@ -162,10 +162,6 @@ export class TimerRegistry {
 		for (const name of [...this.handles.keys()]) this.stop(name);
 	}
 
-	get size(): number {
-		return this.handles.size;
-	}
-
 	names(): string[] {
 		return [...this.handles.keys()];
 	}

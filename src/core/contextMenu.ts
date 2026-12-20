@@ -8,6 +8,7 @@ import {
 	type UserContextMenuCommandInteraction,
 } from "discord.js";
 import { type TestifyClient } from "@core/client";
+import { type Localise } from "@core/command";
 
 /** An action on a member's or a message's right-click menu, which works only in a server. */
 interface MenuBase {
@@ -43,10 +44,7 @@ export function menuKey(menu: Pick<ContextMenu, "name">): string {
 	return `menu: ${menu.name}`;
 }
 
-export function buildContextMenu(
-	menu: ContextMenu,
-	localise: (key: string) => Record<string, string> | undefined = () => undefined,
-): ContextMenuCommandBuilder {
+export function buildContextMenu(menu: ContextMenu, localise: Localise = () => undefined): ContextMenuCommandBuilder {
 	return new ContextMenuCommandBuilder()
 		.setName(menu.name)
 		.setNameLocalizations(localise(menuKey(menu)) ?? null)

@@ -132,8 +132,8 @@ async function ownerNames(client: TestifyClient): Promise<string[]> {
 
 function blacklistRefusal(
 	entry: { reason: string; createdAt: Date },
-	owners: readonly string[] = [],
-	language: BotLanguage = "en",
+	owners: readonly string[],
+	language: BotLanguage,
 ): TitledRefusal {
 	const since = Math.floor(new Date(entry.createdAt).getTime() / 1_000);
 	const names = eitherOf(

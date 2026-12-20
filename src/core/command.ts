@@ -353,7 +353,7 @@ export async function dispatch(interaction: CommandInput, command: Command, clie
 }
 
 /** Discord's localisation map for the string filed under a key, or undefined when nothing is translated. */
-type Localise = (key: string) => Record<string, string> | undefined;
+export type Localise = (key: string) => Record<string, string> | undefined;
 
 /** The key a description's translations are filed under: `warn`, `warn create` or `warn create --reason`. */
 export function stringKey(command: string, sub?: string, option?: string): string {

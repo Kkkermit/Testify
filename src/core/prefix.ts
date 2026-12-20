@@ -187,7 +187,7 @@ class PrefixOptions extends OptionReader implements CommandInputOptions {
 
 		await Promise.all(
 			ids.map(async (id) => {
-				// A member fetch also fills the user cache, and is what `getMember` reads afterwards.
+				// A member fetch also fills the user cache, and the member cache a command reads afterwards.
 				const member = guild === null ? null : await guild.members.fetch(id).catch(() => null);
 				if (member === null) await this.message.client.users.fetch(id).catch(() => null);
 			}),
@@ -256,11 +256,6 @@ class PrefixOptions extends OptionReader implements CommandInputOptions {
 		return this.require(name, byName?.user ?? null, required);
 	}
 
-	getMember(name: string): GuildMember | null {
-		const user = this.getUser(name);
-		return user === null ? null : (this.message.guild?.members.cache.get(user.id) ?? null);
-	}
-
 	getChannel(name: string, required: true): GuildBasedChannel;
 	getChannel(name: string, required?: boolean): GuildBasedChannel | null;
 	getChannel(name: string, required?: boolean): GuildBasedChannel | null {
@@ -295,11 +290,6 @@ class PrefixOptions extends OptionReader implements CommandInputOptions {
 	getAttachment(name: string, required?: boolean): Attachment | null;
 	getAttachment(name: string, required?: boolean): Attachment | null {
 		return this.require(name, this.message.attachments.first() ?? null, required);
-	}
-
-	/** Prefix commands have no autocomplete, so this is only here to complete the shape. */
-	getFocused(): string {
-		return "";
 	}
 }
 
@@ -405,10 +395,6 @@ export class PrefixInteraction implements CommandInput {
 		client.timers.after(`tidy:${message.id}`, Math.max(0, this.deadline - Date.now()), async () => {
 			await message.delete().catch(() => null);
 		});
-	}
-
-	respond(): Promise<void> {
-		return Promise.resolve();
 	}
 }
 
