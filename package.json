@@ -71,7 +71,7 @@
 		"test": "jest --projects jest.config.ts dashboard/jest.config.ts",
 		"test:coverage": "npm run test:coverage:bot && npm run test:coverage:dashboard",
 		"test:coverage:bot": "jest --coverage",
-		"test:coverage:dashboard": "jest --config dashboard/jest.config.ts --coverage",
+		"test:coverage:dashboard": "jest --config dashboard/jest.coverage.config.ts --coverage",
 		"typecheck": "tsc --noEmit --incremental --tsBuildInfoFile node_modules/.cache/tsc/bot.tsbuildinfo && npm run typecheck --workspace @testify/dashboard",
 		"verify:bundle": "tsx scripts/verifyBundle.ts"
 	},

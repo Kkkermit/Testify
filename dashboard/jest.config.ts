@@ -55,7 +55,6 @@ const config: Config = {
 		"\\.css$": "<rootDir>/src/test/styleMock.ts",
 	},
 	collectCoverageFrom: ["src/**/*.{ts,tsx}", "!src/components/ui/**", "!src/main.tsx", "!src/**/*.d.ts"],
-	coverageThreshold: { global: { statements: 75, branches: 75, functions: 75, lines: 75 } },
 };
 
 export default config;

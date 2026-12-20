@@ -6,6 +6,8 @@
 		"moduleResolution": "Bundler",
 		"jsx": "react-jsx",
 		"noEmit": true,
+		// Node loads the Jest configs with its own type stripping, which needs a relative import's extension.
+		"allowImportingTsExtensions": true,
 
 		"paths": {
 			"@/*": ["./src/*"],
