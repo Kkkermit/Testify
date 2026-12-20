@@ -3180,6 +3180,8 @@
 			"featuresSummary": "モデレーション、チケット、レベルから音楽、経済、カジノまで、ボットができることのすべて。",
 			"featuresOff": "機能をオフにする",
 			"featuresOffSummary": "音楽やカジノなど、使わない機能を外してボットを動かします。",
+			"compared": "MEE6、Dyno、Carl-bot との比較",
+			"comparedSummary": "ホスト型ボットに代わる無料のオープンソースの選択肢。できること、違い、どのボットにも確かめたいことをまとめています。",
 			"docker": "Docker",
 			"dockerSummary": "Docker Compose でボットとデータベースを動かす方法と、その他の実行場所。",
 			"analytics": "アナリティクス",

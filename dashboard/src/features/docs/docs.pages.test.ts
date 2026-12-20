@@ -49,5 +49,9 @@ describe("the docs pages", () => {
 			kind: "route",
 			to: "/docs/feature-switches#switching-features-off",
 		});
+		expect(destinationOf("docs/faq.md#how-is-testify-different-from-mee6-dyno-or-carl-bot", context)).toEqual({
+			kind: "route",
+			to: "/docs/faq#how-is-testify-different-from-mee6-dyno-or-carl-bot",
+		});
 	});
 });

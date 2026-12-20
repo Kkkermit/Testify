@@ -3264,6 +3264,8 @@
 			"featuresSummary": "Alles wat de bot doet, van moderatie, tickets en levels tot muziek, een economie en een casino.",
 			"featuresOff": "Functies uitzetten",
 			"featuresOffSummary": "Draai de bot zonder muziek, casino of iets anders dat je niet wilt.",
+			"compared": "Vergeleken met MEE6, Dyno en Carl-bot",
+			"comparedSummary": "Een gratis, opensource alternatief voor gehoste bots: wat het dekt, waarin het verschilt en wat je elke bot moet vragen.",
 			"docker": "Docker",
 			"dockerSummary": "De bot en zijn database met Docker Compose, en waar hij verder kan draaien.",
 			"analytics": "Analyses",

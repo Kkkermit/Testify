@@ -3348,6 +3348,8 @@
 			"featuresSummary": "Todo lo que hace el bot, desde la moderación, los tickets y los niveles hasta la música, la economía y el casino.",
 			"featuresOff": "Desactivar funciones",
 			"featuresOffSummary": "Ejecuta el bot sin música, sin casino o sin cualquier otra cosa que no quieras.",
+			"compared": "Comparado con MEE6, Dyno y Carl-bot",
+			"comparedSummary": "Una alternativa gratuita y de código abierto a los bots alojados: qué cubre, en qué se diferencia y qué preguntar a cualquier bot.",
 			"docker": "Docker",
 			"dockerSummary": "El bot y su base de datos con Docker Compose, y dónde más puede ejecutarse.",
 			"analytics": "Estadísticas",
