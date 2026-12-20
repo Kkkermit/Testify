@@ -58,6 +58,16 @@ describe("the insights page", () => {
 		expect(screen.queryByRole("rowheader", { name: /^20 Sept? 2026$/ })).toBeNull();
 	});
 
+	/** The table a screen reader reads under the hours chart printed a busy hour as 1234, unlike every other figure. */
+	it("groups the hourly counts the chart's table reads out", async () => {
+		const hours = insightsReport.hours.map((count, hour) => (hour === 20 ? 1234 : count));
+		server.use(http.get(`/api/guilds/${GUILD}/insights`, () => HttpResponse.json({ ...insightsReport, hours })));
+		renderPage();
+
+		const row = (await screen.findByRole("rowheader", { name: "20:00" })).closest("tr");
+		expect(row).toHaveTextContent("20:001,234");
+	});
+
 	it("has no automatically detectable accessibility violations", async () => {
 		const { container } = renderPage();
 		await screen.findByText("10 a day on average");
