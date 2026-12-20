@@ -1,14 +1,10 @@
 import mongoose from "mongoose";
 import { describeWithMongo } from "../helpers/mongo";
-import {
-	DIRECT_MESSAGE,
-	earlierDashboardViews,
-	earlierScreenViews,
-	earlierUses,
-} from "@database/repositories/earlierUsageRepository";
+import { earlierDashboardViews, earlierScreenViews, earlierUses } from "@database/repositories/earlierUsageRepository";
 
 const HERE = "900000000000000001";
 const THERE = "900000000000000002";
+const DIRECT_MESSAGE = "DIRECT_MESSAGE";
 const EXPIRES = new Date("2027-01-01T00:00:00.000Z");
 
 const raw = (name: string) => {
