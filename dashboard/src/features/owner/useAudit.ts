@@ -20,7 +20,7 @@ import { keys } from "@/lib/queries";
 /** What the Audit tab narrows to; `before` is the paging cursor, kept apart so a filter change starts again. */
 export type ActivityFilters = Omit<ActivityQuery, "before">;
 
-function search(values: Record<string, string | undefined>): string {
+function queryString(values: Record<string, string | undefined>): string {
 	const params = new URLSearchParams();
 	for (const [key, value] of Object.entries(values)) if (value !== undefined && value !== "") params.set(key, value);
 	const query = params.toString();
@@ -30,7 +30,8 @@ function search(values: Record<string, string | undefined>): string {
 export function useActivity(filters: ActivityFilters, before: string | null): UseQueryResult<ActivityPage> {
 	return useQuery({
 		queryKey: keys.owner.activity(JSON.stringify(filters), before ?? ""),
-		queryFn: () => api.get<ActivityPage>(`/owner/audit/activity${search({ ...filters, before: before ?? undefined })}`),
+		queryFn: () =>
+			api.get<ActivityPage>(`/owner/audit/activity${queryString({ ...filters, before: before ?? undefined })}`),
 		placeholderData: keepPreviousData,
 	});
 }
@@ -47,7 +48,7 @@ export function useDirectMessages(user: string | null, before: string | null): U
 		queryKey: keys.owner.directMessages(user ?? "", before ?? ""),
 		queryFn: () =>
 			api.get<DirectMessagePage>(
-				`/owner/audit/direct-messages${search({ user: user ?? undefined, before: before ?? undefined })}`,
+				`/owner/audit/direct-messages${queryString({ user: user ?? undefined, before: before ?? undefined })}`,
 			),
 		placeholderData: keepPreviousData,
 	});

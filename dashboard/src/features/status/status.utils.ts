@@ -55,7 +55,7 @@ export function averageUptime(days: StatusDay[]): number | null {
 }
 
 /** Two decimals, because 99.9% and 99.99% are eight hours a year apart. */
-export function percent(share: number): string {
+export function uptimePercent(share: number): string {
 	const value = Math.min(100, Math.max(0, share * 100));
 
 	return value === 100 ? formatPercent(1, 1) : formatPercent(Math.floor(value * 100) / 100, 100, { digits: 2 });

@@ -16,7 +16,7 @@ export const USE_SCREENS: Record<RoleUseKind, { path: string; labelKey: Translat
 	shop: { path: "/economy", labelKey: "nav.economyRates" },
 };
 
-export function useText(use: RoleUse, t: TFunction): string {
+export function roleUseText(use: RoleUse, t: TFunction): string {
 	switch (use.kind) {
 		case "levelReward":
 			return t("roles.levelReward", { level: use.level });
