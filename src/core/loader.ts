@@ -26,7 +26,6 @@ function find(pattern: string): string[] {
 
 function importFile(file: string): unknown {
 	// The one dynamic require, which is what lets a dropped-in file register itself.
-
 	const loaded: unknown = require(file);
 	if (typeof loaded === "object" && loaded !== null && "default" in loaded) {
 		return loaded.default;
@@ -205,6 +204,7 @@ function loadEvents(client: TestifyClient, off: ReadonlySet<BotFeature>): number
 export const MAX_COMMANDS = 100;
 
 export async function publishCommands(client: TestifyClient): Promise<number> {
+	// Right-click actions have their own limit of five of each kind, apart from the hundred slash commands.
 	if (client.commands.size > MAX_COMMANDS) {
 		throw new SetupError(
 			[
@@ -219,7 +219,6 @@ export async function publishCommands(client: TestifyClient): Promise<number> {
 		);
 	}
 
-	// Right-click actions have their own limit of five of each kind, apart from the hundred slash commands.
 	const localise = localiserFor(readCommandTranslations());
 	const body = [
 		...[...client.commands.values()].map((command) => buildSlashCommand(command, localise).toJSON()),

@@ -14,7 +14,7 @@ import { embed } from "@lib/discord/embeds.util";
 /** Anything the bot can answer privately: a command on either surface, a button or form, a right-click action. */
 type Answerable = CommandInput | ComponentInteraction | ContextMenuCommandInteraction;
 
-/** Throw this when the user needs to read the message — a bad argument, not enough money, a missing role. */
+/** Throw this when the user needs to read the message: a bad argument, not enough money, a missing role. */
 export class UserFacingError extends Error {
 	constructor(message: string) {
 		super(message);

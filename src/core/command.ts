@@ -227,7 +227,6 @@ export function asSubcommand(command: Command, aliases: string[] = []): Subcomma
 		name: command.name,
 		description: command.description,
 		...(command.options ? { options: command.options } : {}),
-		// The command keeps its own name as a prefix alias, so `t?meme` still works.
 		aliases: [command.name, ...(command.aliases ?? []), ...aliases],
 		...(command.private === true ? { private: true } : {}),
 		run: async (interaction, client) => command.run?.(interaction, client),
@@ -380,7 +379,7 @@ export function buildSlashCommand(
 	);
 
 	if (command.nsfw) builder.setNSFW(true);
-	// Zero hides it from everybody but a server's administrators; `runChecks` refuses them too.
+	// Zero hides it from everybody but a server's administrators; `checkCommand` refuses them too.
 	if (command.ownerOnly === true) builder.setDefaultMemberPermissions(0);
 	else if (command.permissions?.length) {
 		builder.setDefaultMemberPermissions(new PermissionsBitField(command.permissions).bitfield);

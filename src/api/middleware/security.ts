@@ -35,7 +35,6 @@ const INDEXABLE = new RegExp(`^/(?:docs(?:/guides/[\\w-]+|/[\\w-]+)?|terms|priva
 /** A search engine shows the site's icon beside a result only when it may fetch and keep it. */
 const ICONS = new Set(["/favicon.png", "/apple-touch-icon.png", "/icon-192.png", "/icon-512.png"]);
 
-/** Asks a crawler that fetched a page not to keep it, list it or follow its links. */
 export const NOINDEX = "noindex, nofollow, noarchive";
 
 export function indexable(path: string): boolean {

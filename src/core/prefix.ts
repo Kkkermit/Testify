@@ -110,9 +110,9 @@ interface ParsedMessage {
 
 export function parseMessage(content: string, prefix: string, botId: string): ParsedMessage | null {
 	const mention = new RegExp(`^<@!?${botId}>\\s+`);
-	// `T?help` reaches the same command as `t?help`, the way a phone's auto-capitalisation types it.
 	const mentioned = mention.exec(content)?.[0] ?? null;
 	const typed = content.slice(0, prefix.length);
+	// `T?help` reaches the same command as `t?help`, the way a phone's auto-capitalisation types it.
 	const used = mentioned ?? (typed.toLowerCase() === prefix.toLowerCase() ? typed : null);
 	if (used === null) return null;
 
@@ -135,7 +135,7 @@ class PrefixOptions extends OptionReader implements CommandInputOptions {
 		this.args = args;
 	}
 
-	/** Parsed on first use; a missing or unknown subcommand throws, which `runChecks` answers as a refusal. */
+	/** Parsed on first use; a missing or unknown subcommand throws, which `checkCommand` answers as a refusal. */
 	private get state(): { values: Map<string, string>; subcommand: string | null; declared: CommandOption[] } {
 		if (this.parsed !== null) return this.parsed;
 
