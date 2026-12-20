@@ -71,7 +71,7 @@ export class ActivityRecorder {
 		}
 		this.recorded += 1;
 		this.waiting.push({ entry, answersTo, order: this.recorded });
-		this.bound();
+		this.trimWaiting();
 	}
 
 	async flush(logger: Logger): Promise<void> {
@@ -106,7 +106,7 @@ export class ActivityRecorder {
 			this.dropped = 0;
 		} catch (error) {
 			this.waiting = [...batch.filter((item) => !this.erasedSince(item)), ...this.waiting];
-			this.bound();
+			this.trimWaiting();
 			if (!this.failing) {
 				logger.warn(
 					{ err: toError(error) },
@@ -162,7 +162,7 @@ export class ActivityRecorder {
 	 * Past the bound the oldest go, and how many is said when writing works again. What a switch governs goes before
 	 * what is kept whatever the switches say, so a flood of clicks cannot push an attempt at `/eval` out.
 	 */
-	private bound(): void {
+	private trimWaiting(): void {
 		let over = this.waiting.length - ACTIVITY_RECORDER.maxWaiting;
 		if (over <= 0) return;
 
