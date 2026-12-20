@@ -2,7 +2,7 @@ import { isValidObjectId, type Types } from "mongoose";
 import { isDuplicateKey } from "@database/duplicateKey.util";
 import { AutoResponderEntry, type AutoResponderRecord } from "@database/models/autoResponder.schema";
 import { ReadCache } from "@database/readCache.util";
-import { type AutoResponder, type AutoResponderInput, triggerKey } from "@testify/shared";
+import { AUTO_RESPONDER_LIMITS, type AutoResponder, type AutoResponderInput, triggerKey } from "@testify/shared";
 
 type Row = AutoResponderRecord & { _id: Types.ObjectId };
 
@@ -27,17 +27,22 @@ export async function findAutoResponder(guildId: string, id: string): Promise<Au
 	return row === null ? null : toResponder(row);
 }
 
-/** Null when the server already has a responder for the same words. */
+/** `duplicate` when the server already has a responder for the same words, `full` when it already keeps its limit. */
 export async function createAutoResponder(
 	guildId: string,
 	input: AutoResponderInput,
 	updatedBy: string | null,
-): Promise<AutoResponder | null> {
+): Promise<AutoResponder | "duplicate" | "full"> {
 	try {
 		const row = await AutoResponderEntry.create({ guildId, ...input, key: triggerKey(input.trigger), updatedBy });
+		// Counted after the insert, so two added at once cannot both fit under the limit.
+		if ((await AutoResponderEntry.countDocuments({ guildId }).exec()) > AUTO_RESPONDER_LIMITS.maxPerGuild) {
+			await AutoResponderEntry.deleteOne({ _id: row._id }).exec();
+			return "full";
+		}
 		return toResponder(row.toObject<Row>());
 	} catch (error) {
-		if (isDuplicateKey(error)) return null;
+		if (isDuplicateKey(error)) return "duplicate";
 		throw error;
 	} finally {
 		cache.forget(guildId);

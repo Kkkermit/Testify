@@ -7,7 +7,7 @@ import {
 	decideIdea,
 	deleteIdea,
 	getIdeaSettings,
-	lastIdeaAt,
+	ideaPauseEnds,
 	saveIdeaSettings,
 	setIdeaMessage,
 	type StoredIdea,
@@ -74,6 +74,11 @@ function ideaText(input: string): string {
 	return value;
 }
 
+function pauseError(until: Date): UserFacingError {
+	const ready = Math.ceil(until.getTime() / 1_000);
+	return new UserFacingError(`You posted an idea a moment ago. You can post another <t:${String(ready)}:R>.`);
+}
+
 export async function submitIdea(
 	guild: Guild,
 	author: { id: string; username: string },
@@ -84,25 +89,27 @@ export async function submitIdea(
 	const settings = await getIdeaSettings(guild.id);
 	if (settings?.enabled !== true || settings.channelId === null) throw new UserFacingError(NOT_SET_UP);
 
-	const last = await lastIdeaAt(guild.id, author.id);
-	if (last !== null && now.getTime() - last.getTime() < IDEA_PAUSE_MS) {
-		const ready = Math.ceil((last.getTime() + IDEA_PAUSE_MS) / 1_000);
-		throw new UserFacingError(`You posted an idea a moment ago. You can post another <t:${String(ready)}:R>.`);
-	}
+	const pausedUntil = await ideaPauseEnds(guild.id, author.id, now);
+	if (pausedUntil !== null) throw pauseError(pausedUntil);
 
 	const channel = await guild.channels.fetch(settings.channelId).catch(() => null);
 	if (channel?.isSendable() !== true) {
 		throw new UserFacingError("I cannot post in the idea channel any more. Ask a manager to check `/idea settings`.");
 	}
 
-	const idea = await createIdea({
-		guildId: guild.id,
-		number: await takeIdeaNumber(guild.id),
-		channelId: settings.channelId,
-		authorId: author.id,
-		authorName: author.username,
-		text,
-	});
+	const until = new Date(now.getTime() + IDEA_PAUSE_MS);
+	const idea = await createIdea(
+		{
+			guildId: guild.id,
+			number: await takeIdeaNumber(guild.id),
+			channelId: settings.channelId,
+			authorId: author.id,
+			authorName: author.username,
+			text,
+		},
+		{ now, until },
+	);
+	if (idea === null) throw pauseError(until);
 
 	try {
 		const sent = await channel.send(ideaPost(idea));

@@ -19,7 +19,7 @@ jest.mock("@database/repositories/autoResponderRepository", () => ({
 	),
 	createAutoResponder: jest.fn((guildId: string, input: Omit<AutoResponder, "id">) => {
 		if (rows(guildId).some((row) => triggerKey(row.trigger) === triggerKey(input.trigger)))
-			return Promise.resolve(null);
+			return Promise.resolve("duplicate");
 		nextId += 1;
 		const row = { id: nextId.toString(16).padStart(24, "0"), ...input };
 		stored.set(guildId, [...rows(guildId), row]);
