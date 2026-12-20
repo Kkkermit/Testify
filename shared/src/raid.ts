@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MINUTE_MS } from "./durations";
 import { snowflake } from "./schemas";
 
 export const RAID_LIMITS = {
@@ -60,5 +61,5 @@ export function raidHasWork(settings: Pick<RaidSettings, "minAccountAgeMinutes" 
 
 /** Whole minutes, rounded down, since a snowflake's timestamp. */
 export function accountAgeMinutes(createdAt: number, now: number): number {
-	return Math.max(0, Math.floor((now - createdAt) / 60_000));
+	return Math.max(0, Math.floor((now - createdAt) / MINUTE_MS));
 }

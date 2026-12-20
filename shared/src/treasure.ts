@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MINUTE_MS } from "./durations";
 import { type Problem, problem } from "./problems";
 
 export const TREASURE_LIMITS = {
@@ -42,8 +43,8 @@ export const treasurePatch = z
 		cooldownMs: z.coerce
 			.number()
 			.int()
-			.min(TREASURE_LIMITS.minCooldownMinutes * 60_000)
-			.max(TREASURE_LIMITS.maxCooldownMinutes * 60_000),
+			.min(TREASURE_LIMITS.minCooldownMinutes * MINUTE_MS)
+			.max(TREASURE_LIMITS.maxCooldownMinutes * MINUTE_MS),
 	})
 	.partial();
 

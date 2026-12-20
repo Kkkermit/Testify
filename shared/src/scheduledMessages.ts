@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { DAY_MS, MINUTE_MS } from "./durations";
 import { type Problem, problem } from "./problems";
 import { snowflake } from "./schemas";
 import { plainText } from "./text";
@@ -47,9 +48,6 @@ export const scheduledMessageParams = z.object({
 	messageId: z.string().regex(/^[a-f\d]{24}$/, "must be a scheduled message id"),
 });
 
-const MINUTE = 60_000;
-const DAY = 24 * 60 * MINUTE;
-
 export function scheduleContentBlocked(entry: { channelId: string | null; message: string }): Problem | null {
 	if (entry.channelId === null) return problem("schedule.channel");
 	if (entry.message.trim() === "") return problem("schedule.message");
@@ -61,8 +59,8 @@ export function scheduleTimeBlocked(nextAt: Date | null, now: Date): Problem | n
 	if (nextAt === null || Number.isNaN(nextAt.getTime())) return problem("schedule.time");
 
 	const ahead = nextAt.getTime() - now.getTime();
-	if (ahead < SCHEDULE_LIMITS.minAheadMinutes * MINUTE) return problem("schedule.past");
-	if (ahead > SCHEDULE_LIMITS.maxAheadDays * DAY)
+	if (ahead < SCHEDULE_LIMITS.minAheadMinutes * MINUTE_MS) return problem("schedule.past");
+	if (ahead > SCHEDULE_LIMITS.maxAheadDays * DAY_MS)
 		return problem("schedule.tooFar", { max: SCHEDULE_LIMITS.maxAheadDays });
 
 	return null;

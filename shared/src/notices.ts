@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { DAY_MS, MINUTE_MS } from "./durations";
 import { problem, type Problem } from "./problems";
 import { plainLine, plainText } from "./text";
 
@@ -67,9 +68,6 @@ export const noticeParams = z.object({
 	noticeId: z.string().regex(/^[a-f\d]{24}$/, "must be a notification id"),
 });
 
-const MINUTE = 60_000;
-const DAY = 24 * 60 * MINUTE;
-
 function isLive(notice: Pick<Notice, "publishedAt" | "endsAt">, now: Date): boolean {
 	const at = now.getTime();
 	return Date.parse(notice.publishedAt) <= at && (notice.endsAt === null || Date.parse(notice.endsAt) > at);
@@ -91,15 +89,15 @@ export function noticeTimingBlocked(
 	const start = timing.startsAt.getTime();
 	if (timing.rescheduled) {
 		const ahead = start - now.getTime();
-		if (Number.isNaN(ahead) || ahead < NOTICE_LIMITS.minAheadMinutes * MINUTE) return problem("notice.startPast");
-		if (ahead > NOTICE_LIMITS.maxAheadDays * DAY)
+		if (Number.isNaN(ahead) || ahead < NOTICE_LIMITS.minAheadMinutes * MINUTE_MS) return problem("notice.startPast");
+		if (ahead > NOTICE_LIMITS.maxAheadDays * DAY_MS)
 			return problem("notice.startTooFar", { max: NOTICE_LIMITS.maxAheadDays });
 	}
 
 	if (timing.endsAt === null) return null;
 	const end = timing.endsAt.getTime();
 	if (Number.isNaN(end) || end <= Math.max(start, now.getTime())) return problem("notice.endBeforeStart");
-	if (end - start > NOTICE_LIMITS.maxUpDays * DAY)
+	if (end - start > NOTICE_LIMITS.maxUpDays * DAY_MS)
 		return problem("notice.endTooLong", { max: NOTICE_LIMITS.maxUpDays });
 	return null;
 }

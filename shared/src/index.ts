@@ -25,6 +25,7 @@ export * from "./commands";
 export * from "./control";
 export * from "./directory";
 export * from "./discordMarkdown";
+export * from "./durations";
 export * from "./giveaways";
 export * from "./goodbye";
 export * from "./ideas";

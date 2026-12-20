@@ -1,10 +1,11 @@
 import { z } from "zod";
+import { DAY_MS, MINUTE_MS } from "./durations";
 import { plainText } from "./text";
 
 /** How far ahead a reminder may be set and how long it may be, for `/remind me` and the dashboard alike. */
 export const REMINDER_RULES = {
-	minMs: 60_000,
-	maxMs: 365 * 86_400_000,
+	minMs: MINUTE_MS,
+	maxMs: 365 * DAY_MS,
 	maxText: 500,
 } as const;
 

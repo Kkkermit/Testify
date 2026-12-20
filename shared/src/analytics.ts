@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MINUTE_MS } from "./durations";
 import { COMMAND_NAME, pagination, snowflake } from "./schemas";
 import { type ScreenTally } from "./screens";
 
@@ -514,7 +515,7 @@ export interface CommandReport {
 export const LATENCY_BUCKETS = 40;
 
 /** Where bucket `index` of `CommandReport.latency` ends, in milliseconds. */
-export const latencyBucketEnd = (index: number): number => 60_000 ** ((index + 1) / (LATENCY_BUCKETS - 1));
+export const latencyBucketEnd = (index: number): number => MINUTE_MS ** ((index + 1) / (LATENCY_BUCKETS - 1));
 
 /** How the collector is set up and whether the bot is reaching it, from the collector's side. */
 export interface CollectorSetup {

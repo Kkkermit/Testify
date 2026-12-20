@@ -1,3 +1,5 @@
+import { HOUR_MS } from "./durations";
+
 export const STATUS_LEVELS = ["operational", "degraded", "down", "unknown"] as const;
 
 export type StatusLevel = (typeof STATUS_LEVELS)[number];
@@ -20,7 +22,7 @@ export const STATUS_LIMITS = {
 	commandFailingShare: 0.25,
 	/** Fewer runs than this say nothing about a failure rate. */
 	commandMinimumRuns: 4,
-	windowMs: 3_600_000,
+	windowMs: HOUR_MS,
 	serviceDownAfter: 3,
 } as const;
 

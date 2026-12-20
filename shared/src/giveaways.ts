@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { DAY_MS, MINUTE_MS } from "./durations";
 import { type Problem, problem } from "./problems";
 import { snowflake } from "./schemas";
 import { plainLine } from "./text";
@@ -9,8 +10,8 @@ export const GIVEAWAY_LIMITS = {
 	maxPrize: 256,
 	minWinners: 1,
 	maxWinners: 20,
-	minDurationMs: 60_000,
-	maxDurationMs: 30 * 24 * 60 * 60 * 1000,
+	minDurationMs: MINUTE_MS,
+	maxDurationMs: 30 * DAY_MS,
 } as const;
 
 /** The copy every giveaway is posted with, here so the dashboard's preview shows the very words the bot sends. */

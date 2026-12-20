@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { DAY_MS } from "./durations";
 import { pagination, snowflake } from "./schemas";
 import { plainText } from "./text";
 
@@ -121,6 +122,6 @@ export function appealAgainAt(
 ): Date | null {
 	if (refusedAt === null) return null;
 
-	const again = new Date(new Date(refusedAt).getTime() + days * 86_400_000);
+	const again = new Date(new Date(refusedAt).getTime() + days * DAY_MS);
 	return again.getTime() > now ? again : null;
 }
