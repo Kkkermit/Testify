@@ -39,19 +39,8 @@ describe("/bot-notifications", () => {
 		expect(readNoticeFeed).toHaveBeenCalledWith(USER, { markRead: true });
 	});
 
-	it("draws the controls only for one of the bot's owners", async () => {
-		const owner = ran(true);
-		const member = ran(false);
-
-		await botNotifications.run?.(owner.input, owner.client);
-		await botNotifications.run?.(member.input, member.client);
-
-		expect(idsOf(owner.reply.mock.calls[0]?.[0] as never).length).toBeGreaterThan(0);
-		expect(idsOf(member.reply.mock.calls[0]?.[0] as never)).toEqual([]);
-	});
-
 	/** One waiting to go up is the owners' to manage, so only they are shown it before it does. */
-	it("shows an owner the ones still waiting to go up, and nobody else", async () => {
+	it("shows an owner the controls and the ones still waiting to go up, and nobody else", async () => {
 		const waiting = {
 			id: "w".repeat(24),
 			title: "Maintenance tonight",
@@ -68,6 +57,8 @@ describe("/bot-notifications", () => {
 		await botNotifications.run?.(owner.input, owner.client);
 		await botNotifications.run?.(member.input, member.client);
 
+		expect(idsOf(owner.reply.mock.calls[0]?.[0] as never).length).toBeGreaterThan(0);
+		expect(idsOf(member.reply.mock.calls[0]?.[0] as never)).toEqual([]);
 		expect(textOf(owner.reply.mock.calls[0]?.[0] as never)).toContain("Maintenance tonight");
 		expect(textOf(member.reply.mock.calls[0]?.[0] as never)).not.toContain("Maintenance tonight");
 	});
