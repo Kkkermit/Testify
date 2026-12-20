@@ -66,7 +66,7 @@ const SYSTEM_FONTS = [
 ];
 
 let registered = false;
-let installed: { emoji: string[]; other: string[] } | null = null;
+let hostFonts: { emoji: string[]; other: string[] } | null = null;
 
 /**
  * Emoji, Chinese, Japanese and Korean fonts for a host with none, as one built from source rather than the `Dockerfile`
@@ -197,11 +197,11 @@ function registerCardFonts(directory = assetPath("fonts")): void {
 }
 
 function systemFonts(): { emoji: string[]; other: string[] } {
-	installed ??= {
+	hostFonts ??= {
 		emoji: EMOJI_FONTS.filter((family) => GlobalFonts.has(family)),
 		other: SYSTEM_FONTS.filter((family) => GlobalFonts.has(family)),
 	};
-	return installed;
+	return hostFonts;
 }
 
 /** What a user sees as one character — a flag or a family emoji is one cluster of several code points. */

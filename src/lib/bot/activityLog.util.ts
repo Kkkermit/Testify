@@ -93,7 +93,7 @@ export class ActivityRecorder {
 		const settings = await this.switches(logger);
 		// Somebody erased while the switches were read is left out of this write as well as the queue.
 		const batch = queued.filter(
-			(queued) => !this.erasedSince(queued) && (queued.answersTo === null || settings[queued.answersTo]),
+			(item) => !this.erasedSince(item) && (item.answersTo === null || settings[item.answersTo]),
 		);
 		if (batch.length === 0) return;
 
@@ -105,7 +105,7 @@ export class ActivityRecorder {
 			this.failing = false;
 			this.dropped = 0;
 		} catch (error) {
-			this.waiting = [...batch.filter((queued) => !this.erasedSince(queued)), ...this.waiting];
+			this.waiting = [...batch.filter((item) => !this.erasedSince(item)), ...this.waiting];
 			this.bound();
 			if (!this.failing) {
 				logger.warn(

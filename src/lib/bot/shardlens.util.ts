@@ -53,7 +53,7 @@ interface LensEventProps {
 	[LENS_EVENTS.partnerClick]: { from: PartnerPlacement | "other" };
 }
 
-const context = (guildId: string | null | undefined): { guildId: string } | undefined =>
+const inGuild = (guildId: string | null | undefined): { guildId: string } | undefined =>
 	guildId === null || guildId === undefined ? undefined : { guildId };
 
 /** Counts one event in the server it happened in; no user is ever passed, so none is counted. */
@@ -65,11 +65,11 @@ export function recordEvent<N extends keyof LensEventProps>(
 ): void {
 	const event: string = name;
 	const values: Record<string, string> = props;
-	client.shardlens?.track(event, values, context(guildId));
+	client.shardlens?.track(event, values, inGuild(guildId));
 }
 
 export function recordAction(client: TestifyClient, action: AutomaticAction, guildId?: string | null): void {
-	client.shardlens?.track(action, {}, context(guildId));
+	client.shardlens?.track(action, {}, inGuild(guildId));
 }
 
 /** Discord counts a refused slash command as answered, so the refusal is counted apart with its reason. */
