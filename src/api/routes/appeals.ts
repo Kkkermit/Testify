@@ -1,6 +1,5 @@
 import { type Context, Hono } from "hono";
-import { type ApiBindings } from "@api/context";
-import { unauthorised } from "@api/errors";
+import { type ApiBindings, sessionOf } from "@api/context";
 import { requireAuth } from "@api/middleware/session";
 import { parseBody, parseParams } from "@api/validate";
 import { readOwnAppeals, submitAppeal } from "@lib/appeals";
@@ -12,10 +11,8 @@ export const appeals = new Hono<ApiBindings>();
 appeals.use("*", requireAuth);
 
 function signedIn(context: Context<ApiBindings>): { id: string; username: string } {
-	const session = context.get("session");
-	if (session === undefined) throw unauthorised();
-
-	return { id: session.userId, username: session.username };
+	const { userId, username } = sessionOf(context);
+	return { id: userId, username };
 }
 
 appeals.get("/", async (context) => context.json(await readOwnAppeals(context.get("client"), signedIn(context).id)));
