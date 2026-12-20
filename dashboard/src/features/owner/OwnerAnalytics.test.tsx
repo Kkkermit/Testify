@@ -365,9 +365,10 @@ describe("moving between the tabs", () => {
 
 describe("the analytics tabs accessibility", () => {
 	it.each(["usage", "logs", "runtime"])("has no automatically detectable violations on %s", async (tab) => {
-		const { container } = renderTab(tab);
+		const { container, settled } = renderTab(tab);
 		await screen.findByRole("tab", { name: "Runtime" });
 
+		await settled();
 		await expectNoViolations(container);
 	});
 });

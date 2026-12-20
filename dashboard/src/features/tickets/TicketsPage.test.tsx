@@ -108,9 +108,10 @@ describe("the tickets page", () => {
 	});
 
 	it("has no automatically detectable accessibility violations", async () => {
-		const { container } = renderPage();
+		const { container, settled } = renderPage();
 		await screen.findByLabelText(/button label/i);
 
+		await settled();
 		await expectNoViolations(container);
 	});
 });

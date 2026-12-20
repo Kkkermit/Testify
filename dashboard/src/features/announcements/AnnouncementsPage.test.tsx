@@ -26,11 +26,12 @@ async function writeAnnouncement(user: ReturnType<typeof userEvent.setup>, messa
 describe("the announcements page", () => {
 	/** An announcement goes to everybody, so the form starts pinging nobody and has to be told otherwise. */
 	it("starts pinging nobody, and says what is missing before it can post", async () => {
-		const { container } = renderPage();
+		const { container, settled } = renderPage();
 
 		expect(await screen.findByRole("radio", { name: /nobody/i })).toBeChecked();
 		expect(screen.getByRole("button", { name: "Post announcement" })).toBeDisabled();
 		expect(screen.getByText("Choose a channel first.")).toBeInTheDocument();
+		await settled();
 		await expectNoViolations(container);
 	});
 

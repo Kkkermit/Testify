@@ -215,9 +215,10 @@ describe("the settings page", () => {
 	});
 
 	it("has no automatically detectable accessibility violations", async () => {
-		const { container } = renderPage();
+		const { container, settled } = renderPage();
 		await screen.findByRole("heading", { name: "Command prefix" });
 
+		await settled();
 		await expectNoViolations(container);
 	});
 });

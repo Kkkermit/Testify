@@ -155,9 +155,10 @@ describe("the bot's own identity", () => {
 
 describe("SignInPage accessibility", () => {
 	it("has no automatically detectable violations", async () => {
-		const { container } = renderWithProviders(<SignInPage />, { path: "/sign-in" });
+		const { container, settled } = renderWithProviders(<SignInPage />, { path: "/sign-in" });
 		await screen.findByRole("button", { name: /sign in with discord/i });
 
+		await settled();
 		await expectNoViolations(container);
 	});
 });

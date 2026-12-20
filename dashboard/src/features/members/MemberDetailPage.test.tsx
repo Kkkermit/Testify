@@ -211,9 +211,10 @@ describe("the member detail page", () => {
 	});
 
 	it("has no accessibility violations", async () => {
-		const { container } = renderPage();
+		const { container, settled } = renderPage();
 		await screen.findByText("Spamming in general");
 
+		await settled();
 		await expectNoViolations(container);
 	});
 });
