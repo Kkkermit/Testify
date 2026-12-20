@@ -361,11 +361,11 @@ export function wrapLines(
 	if (lines.length < maxLines && current !== "") lines.push(current);
 
 	const clipped = lines.join(" ").length < words.join(" ").length;
-	const last = lines.length - 1;
-	if (last >= 0 && (clipped || measureText(ctx, lines[last]!, style) > maxWidth)) {
-		const shown = clipped ? `${lines[last]!}…` : lines[last]!;
-		lines[last] =
-			measureText(ctx, shown, style) <= maxWidth ? shown : ellipsize(ctx, lines[last]!, style, style.size, maxWidth);
+	const last = lines.at(-1);
+	if (last !== undefined && (clipped || measureText(ctx, last, style) > maxWidth)) {
+		const shown = clipped ? `${last}…` : last;
+		lines[lines.length - 1] =
+			measureText(ctx, shown, style) <= maxWidth ? shown : ellipsize(ctx, last, style, style.size, maxWidth);
 	}
 
 	return lines;

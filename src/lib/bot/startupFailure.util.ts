@@ -1,4 +1,4 @@
-import { type Client, DiscordAPIError, Events, HTTPError } from "discord.js";
+import { type Client, DiscordAPIError, Events, GatewayCloseCodes, HTTPError, RESTJSONErrorCodes } from "discord.js";
 import { EnvError, type EnvFile } from "@config/env";
 import { InstanceError } from "@config/instance";
 import { SetupError } from "@core/errors";
@@ -38,8 +38,8 @@ const TOKEN_REJECTED: StartupFailure = {
 
 /** Close codes after which Discord will never let this login in, and what to do about each. */
 export const FATAL_CLOSE_CODES: Record<number, StartupFailure> = {
-	4004: TOKEN_REJECTED,
-	4014: {
+	[GatewayCloseCodes.AuthenticationFailed]: TOKEN_REJECTED,
+	[GatewayCloseCodes.DisallowedIntents]: {
 		title: "Two privileged intents are switched off",
 		tone: "error",
 		lines: [
@@ -109,7 +109,7 @@ function instanceFailure(error: InstanceError, paint: Paint): StartupFailure {
 function discordFailure(error: DiscordAPIError): StartupFailure | null {
 	if (error.status === 401) return TOKEN_REJECTED;
 
-	if (error.code === 10002) {
+	if (error.code === RESTJSONErrorCodes.UnknownApplication) {
 		return {
 			title: "That application does not exist",
 			tone: "error",
@@ -122,7 +122,7 @@ function discordFailure(error: DiscordAPIError): StartupFailure | null {
 		};
 	}
 
-	if (error.code === 50001) {
+	if (error.code === RESTJSONErrorCodes.MissingAccess) {
 		return {
 			title: "The bot cannot add commands to your test server",
 			tone: "error",
