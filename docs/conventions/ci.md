@@ -63,6 +63,11 @@ needs:
   `Dockerfile`'s first stage runs on `$BUILDPLATFORM`, since everything it hands on is JavaScript and CSS, so only
   the second stage is emulated for `arm64`; the second picks yt-dlp's build for `$TARGETARCH`.
   `docker-compose.image.yml` runs the published image in place of a local build (`build: !reset null`).
+  **A copy on Docker Hub is optional**, because GHCR has no search and Docker Hub's pages are found by search engines
+  and `docker search`. With the repository variables `DOCKERHUB_IMAGE` (such as `kkkermit/testify`) and
+  `DOCKERHUB_USERNAME` and the secret `DOCKERHUB_TOKEN` set, the same build is also pushed there with the same tags,
+  and `docs/docker-hub.md` becomes its description. Without `DOCKERHUB_IMAGE` nothing about Docker Hub runs, so a fork
+  is unaffected. GHCR stays the default in the compose files: Docker Hub limits anonymous pulls.
 
 `.github/workflows/wiki.yml` — **the GitHub wiki is `docs/wiki/`, published.** A push to `main` that touches the
 folder, or a manual run, copies it into the repository's wiki with the job's own token and commits only when a page
