@@ -212,7 +212,7 @@ export async function publishCommands(client: TestifyClient): Promise<number> {
 				"",
 				"Group related ones under a shared parent rather than deleting them: move",
 				"the file into a `subcommands/` folder, then expose it with `asSubcommand()`",
-				"from the parent. `src/commands/fun/fun.ts` does exactly this.",
+				"from the parent. `src/commands/fun/fun.command.ts` does exactly this.",
 				"",
 				"Subcommands do not count towards the limit, so one parent can hold 25.",
 			].join("\n"),
