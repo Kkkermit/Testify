@@ -11,13 +11,7 @@ import { type Command, type CommandInput } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import { disabledGlobally, disabledInGuild } from "@database/repositories/commandToggleRepository";
 import { buildCatalogue, DashboardInteraction, runnableInDashboard, serialiseReply } from "@lib/bot";
-import {
-	type CommandRunResult,
-	commandNameParam,
-	commandRunRequest,
-	type RunOutput,
-	type CommandCatalogue,
-} from "@testify/shared";
+import { type CommandRunResult, commandNameParam, commandRunRequest, type CommandCatalogue } from "@testify/shared";
 
 export const commandRunner = new Hono<ApiBindings>();
 
@@ -70,7 +64,7 @@ commandRunner.post("/:name", async (context) => {
 		subcommand: request.subcommand ?? null,
 		ranAt: new Date().toISOString(),
 		outputs,
-		degraded: outputs.some((output: RunOutput) => output.kind === "dropped"),
+		degraded: outputs.some((output) => output.kind === "dropped"),
 	};
 
 	return context.json(body);
