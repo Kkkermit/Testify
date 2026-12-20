@@ -1,7 +1,7 @@
 import { type EmbedBuilder, embedLength } from "discord.js";
 import { theme } from "@config/theme";
 import { type TestifyClient } from "@core/client";
-import { chosenSubcommand, type Command, type CommandInput, type GivenOption, givenOptions } from "@core/command";
+import { type Command, type CommandInput, commandWithSubcommand, type GivenOption, givenOptions } from "@core/command";
 import { postToLogChannel } from "@lib/bot/logChannel.util";
 import {
 	loggedChannelText,
@@ -66,8 +66,7 @@ export function commandLogEntry(
 	run: CommandRun,
 	at = Date.now(),
 ): CommandLogEntry {
-	const subcommand = chosenSubcommand(input, command);
-	const name = subcommand === null ? command.name : `${command.name} ${subcommand}`;
+	const name = commandWithSubcommand(input, command);
 	const prefix = run.surface === "slash" ? "/" : (run.prefix ?? "");
 
 	return {

@@ -311,6 +311,12 @@ export function chosenSubcommand(input: CommandInput, command: Command): string 
 	}
 }
 
+/** The command as it was run, with its subcommand, e.g. `music play`. */
+export function commandWithSubcommand(input: CommandInput, command: Command): string {
+	const subcommand = chosenSubcommand(input, command);
+	return subcommand === null ? command.name : `${command.name} ${subcommand}`;
+}
+
 /** The options a run was given, for the operator's logs; one that cannot be read is left out. */
 export function givenOptions(input: CommandInput, command: Command): GivenOption[] {
 	const subcommands = subcommandsOf(command);

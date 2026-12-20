@@ -2,7 +2,7 @@ import { AttachmentBuilder, type EmbedBuilder, type MessageCreateOptions } from 
 import { MINUTE_MS } from "@config/constants";
 import { theme } from "@config/theme";
 import { type TestifyClient } from "@core/client";
-import { chosenSubcommand, type Command, type CommandInput, givenOptions } from "@core/command";
+import { type Command, type CommandInput, commandWithSubcommand, givenOptions } from "@core/command";
 import { postToLogChannel } from "@lib/bot/logChannel.util";
 import { logAuthor, loggedUser, loggedUserText, placeFields } from "@lib/bot/logFields.util";
 import { embed } from "@lib/discord/embeds.util";
@@ -46,11 +46,6 @@ export class AttemptThrottle {
 
 const attempts = new AttemptThrottle();
 
-function commandName(input: CommandInput, command: Command): string {
-	const subcommand = chosenSubcommand(input, command);
-	return subcommand === null ? command.name : `${command.name} ${subcommand}`;
-}
-
 // A backtick run inside the code would close the block early.
 function codeBlock(code: string, max: number): string {
 	return `\`\`\`js\n${truncate(code.replaceAll("```", "`​``"), max)}\n\`\`\``;
@@ -76,7 +71,7 @@ function ownerAttemptEmbed(input: CommandInput, command: Command, held: number):
 	return embed({
 		colour: theme.colours.severe,
 		author: logAuthor(user),
-		title: `🚨 Owner-only command refused · /${commandName(input, command)}`,
+		title: `🚨 Owner-only command refused · /${commandWithSubcommand(input, command)}`,
 		description: `Somebody who is not in \`DISCORD_OWNER_IDS\` tried to run it. Nothing ran.${tried === "" ? "" : `\n\n${tried}`}`,
 		fields,
 		thumbnail: user.avatarUrl,
@@ -93,7 +88,7 @@ export async function reportOwnerAttempt(
 ): Promise<void> {
 	client.logger.warn(
 		{
-			command: commandName(input, command),
+			command: commandWithSubcommand(input, command),
 			userId: input.user.id,
 			username: input.user.username,
 			guildId: input.guildId,

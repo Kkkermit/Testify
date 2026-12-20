@@ -19,7 +19,7 @@ import { type TestifyClient } from "@core/client";
 import { type Command, subcommandsOf } from "@core/command";
 import { dashboardUrl } from "@lib/bot/dashboard.util";
 import { partnerButton, partnerLink, partnerNote, projectLinkButtons } from "@lib/bot/projectLinks.util";
-import { button, option, row, select, selectRow } from "@lib/discord/components.util";
+import { button, option, row, select } from "@lib/discord/components.util";
 import { embed } from "@lib/discord/embeds.util";
 import { formatDuration, truncate } from "@lib/format/format.util";
 import { HELP_HOME } from "@lib/info/info.constants";
@@ -211,9 +211,7 @@ export function categoryMenu(client: TestifyClient, surface: Surface, chosen: Ca
 		),
 	];
 
-	return selectRow(
-		select({ id: customId("help", "pick", surface, ownerId), placeholder: "📚 Choose a category", options }),
-	);
+	return row(select({ id: customId("help", "pick", surface, ownerId), placeholder: "📚 Choose a category", options }));
 }
 
 export function categoryControls(

@@ -1,6 +1,6 @@
 import { ButtonStyle } from "discord.js";
 import { customId } from "@core/button";
-import { button, channelSelect, option, row, select, selectRow } from "@lib/discord/components.util";
+import { button, channelSelect, option, row, select } from "@lib/discord/components.util";
 import { container, containerMessage, divider, text } from "@lib/discord/containers.util";
 import { type ContainerMessage, type ContainerPart } from "@lib/discord/discord.types";
 import { AUDIT_EVENT_LABELS } from "@lib/moderation/auditLabels.util";
@@ -95,7 +95,7 @@ export function auditPanel(state: AuditPanelState, ownerId: string): ContainerMe
 						placeholder: noChannel ? "Choose a log channel…" : "Move the log somewhere else…",
 					}),
 				),
-				selectRow(
+				row(
 					select({
 						id: controlId("events", state, ownerId),
 						placeholder: "Choose which events to log…",

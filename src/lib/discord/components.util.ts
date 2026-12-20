@@ -55,10 +55,6 @@ export function row(
 	return new ActionRowBuilder<MessageActionRowComponentBuilder>().addComponents(...components);
 }
 
-export function selectRow(menu: StringSelectMenuBuilder): ActionRowBuilder<MessageActionRowComponentBuilder> {
-	return new ActionRowBuilder<MessageActionRowComponentBuilder>().addComponents(menu);
-}
-
 export function select(options: {
 	id: string;
 	placeholder?: string;

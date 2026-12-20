@@ -1,5 +1,5 @@
 import { customId } from "@core/button";
-import { option, select, selectRow } from "@lib/discord/components.util";
+import { option, row, select } from "@lib/discord/components.util";
 import { type ContainerMessage } from "@lib/discord/discord.types";
 import { humanisePermission } from "@lib/format/format.util";
 import { ANTILINK_PANEL_ID } from "@lib/moderation/moderation.constants";
@@ -26,7 +26,7 @@ export function antiLinkPanel(state: AntiLinkPanelState, ownerId: string): Conta
 			{
 				label: "Bypass permission",
 				hint: "Members holding this may post links. Everyone else has theirs removed.",
-				control: selectRow(
+				control: row(
 					select({
 						id: customId(ANTILINK_PANEL_ID, "bypass", ownerId),
 						placeholder: "Who may still post links…",

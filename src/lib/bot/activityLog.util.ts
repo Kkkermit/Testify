@@ -2,7 +2,7 @@ import { type ContextMenuCommandInteraction } from "discord.js";
 import { MINUTE_MS, SECOND_MS } from "@config/constants";
 import { type ComponentInteraction } from "@core/button";
 import { type TestifyClient } from "@core/client";
-import { chosenSubcommand, type Command, type CommandInput, givenOptions } from "@core/command";
+import { type Command, type CommandInput, commandWithSubcommand, givenOptions } from "@core/command";
 import { toError } from "@core/errors";
 import { type Logger } from "@core/logger";
 import { type ActivityRecord } from "@database/models/activityLog.schema";
@@ -180,11 +180,6 @@ export class ActivityRecorder {
 
 export const activityRecorder = new ActivityRecorder();
 
-function commandName(input: CommandInput, command: Command): string {
-	const subcommand = chosenSubcommand(input, command);
-	return subcommand === null ? command.name : `${command.name} ${subcommand}`;
-}
-
 /** What a command was given, each value cut to a length a page can show; `/eval`'s code keeps more of itself. */
 function optionsOf(input: CommandInput, command: Command): ActivityRecord["options"] {
 	const max = command.ownerOnly === true ? ACTIVITY_LIMITS.maxCode : ACTIVITY_LIMITS.maxValue;
@@ -219,7 +214,7 @@ export function recordCommandActivity(
 			guildId: input.guildId,
 			channelId: run.channelId,
 			surface: run.surface,
-			name: commandName(input, command),
+			name: commandWithSubcommand(input, command),
 			options: optionsOf(input, command),
 			summary: null,
 			durationMs: run.durationMs ?? null,

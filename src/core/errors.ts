@@ -3,7 +3,7 @@ import { type ContextMenuCommandInteraction, EmbedBuilder, MessageFlags } from "
 import { theme } from "@config/theme";
 import { type ComponentInteraction } from "@core/button";
 import { type TestifyClient } from "@core/client";
-import { type Command, type CommandInput, chosenSubcommand, dispatch, givenOptions } from "@core/command";
+import { type Command, type CommandInput, commandWithSubcommand, dispatch, givenOptions } from "@core/command";
 import { readerLanguage, say } from "@core/language";
 import { scrubSecrets } from "@core/logRing";
 import { triageRow } from "@lib/bot/errorTriage.util";
@@ -185,8 +185,7 @@ function errorLogEmbed(report: FailureReport): EmbedBuilder {
 	// Only `runCommand` passes a command, and it only ever has a command's input.
 	if (command !== undefined) {
 		const input = interaction as CommandInput;
-		const subcommand = chosenSubcommand(input, command);
-		title = `Command failed · /${command.name}${subcommand === null ? "" : ` ${subcommand}`}`;
+		title = `Command failed · /${commandWithSubcommand(input, command)}`;
 
 		const options = givenOptions(input, command);
 		if (options.length > 0) fields.push({ name: "Options", value: loggedOptionsText(options), inline: false });
