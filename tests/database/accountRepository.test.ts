@@ -1,7 +1,6 @@
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import mongoose from "mongoose";
-import { describeWithMongo } from "../helpers/mongo";
 import { AfkStatus } from "@database/models/afk.schema";
 import { AnalyticsOptOut } from "@database/models/analyticsOptOut.schema";
 import { Appeal, AppealSettingsConfig } from "@database/models/appeal.schema";
@@ -45,6 +44,7 @@ import { TuningConfig } from "@database/models/tuning.schema";
 import { PendingVerify, VerifyConfig } from "@database/models/verification.schema";
 import { ERASURE, eraseUserData } from "@database/repositories/accountRepository";
 import { DELETED_USER_ID, DELETED_USER_NAME } from "@testify/shared";
+import { describeWithMongo } from "@tests/helpers/mongo";
 
 const PERSON = "100000000000000001";
 const OTHER = "100000000000000002";

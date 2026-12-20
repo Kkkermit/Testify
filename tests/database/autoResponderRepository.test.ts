@@ -1,4 +1,3 @@
-import { describeWithMongo } from "../helpers/mongo";
 import { AutoResponderEntry } from "@database/models/autoResponder.schema";
 import {
 	createAutoResponder,
@@ -8,6 +7,7 @@ import {
 	purgeAutoResponders,
 	updateAutoResponder,
 } from "@database/repositories/autoResponderRepository";
+import { describeWithMongo } from "@tests/helpers/mongo";
 
 const GUILD = "900000000000000001";
 const OTHER = "900000000000000002";

@@ -1,4 +1,3 @@
-import { describeWithMongo } from "../helpers/mongo";
 import { Appeal } from "@database/models/appeal.schema";
 import {
 	appealGuildIds,
@@ -10,6 +9,7 @@ import {
 	saveAppealSettings,
 } from "@database/repositories/appealRepository";
 import { purgeGuild } from "@database/repositories/guildRepository";
+import { describeWithMongo } from "@tests/helpers/mongo";
 
 const GUILD = "900000000000000001";
 const OTHER = "900000000000000002";

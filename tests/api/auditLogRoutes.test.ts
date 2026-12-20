@@ -1,12 +1,12 @@
 import { Collection } from "discord.js";
 import { Hono } from "hono";
-import { answerLikeTheApp, withSession } from "../helpers/apiHarness";
 import { type ApiBindings } from "@api/context";
 import { auditLog } from "@api/routes/auditLog";
 import { type TestifyClient } from "@core/client";
 import { getAuditLogConfig, setAuditLogConfig } from "@database/repositories/auditLogRepository";
 import { recordAudit } from "@database/repositories/dashboardAuditRepository";
 import { AUDIT_EVENTS, type AuditLogConfigResponse } from "@testify/shared";
+import { answerLikeTheApp, withSession } from "@tests/helpers/apiHarness";
 
 jest.mock("@database/repositories/auditLogRepository", () => ({
 	disableAuditLog: jest.fn(() => Promise.resolve(true)),

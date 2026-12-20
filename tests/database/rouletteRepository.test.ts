@@ -1,4 +1,3 @@
-import { describeWithMongo } from "../helpers/mongo";
 import {
 	addBets,
 	claimRound,
@@ -11,6 +10,7 @@ import {
 	setSeatChip,
 	startClock,
 } from "@database/repositories/rouletteRepository";
+import { describeWithMongo } from "@tests/helpers/mongo";
 
 const GUILD = "111111111111111111";
 const ALICE = { userId: "222222222222222222", name: "alice" };

@@ -1,8 +1,8 @@
-import { buttonsOf, idsOf, textOf } from "../../helpers/containers";
 import { parseCustomId } from "@core/button";
 import { type StoredAppeal } from "@database/repositories/appealRepository";
 import { appealDecisionText, appealPost, appealSettingsPanel } from "@lib/appeals/appealPanel.util";
 import { type AppealSettings } from "@testify/shared";
+import { buttonsOf, idsOf, textOf } from "@tests/helpers/containers";
 
 const OWNER = "100000000000000001";
 

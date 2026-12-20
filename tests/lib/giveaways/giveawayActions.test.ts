@@ -1,5 +1,4 @@
 import { type Guild, type User } from "discord.js";
-import { describeWithMongo } from "../../helpers/mongo";
 import { type TestifyClient } from "@core/client";
 import { UserFacingError } from "@core/errors";
 import { Giveaway } from "@database/models/giveaway.schema";
@@ -12,6 +11,7 @@ import {
 	rerollGiveaway,
 	startGiveaway,
 } from "@lib/giveaways/giveawayActions.util";
+import { describeWithMongo } from "@tests/helpers/mongo";
 
 const manager = {
 	giveaways: [] as { messageId: string; guildId: string }[],

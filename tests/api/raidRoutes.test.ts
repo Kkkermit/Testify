@@ -1,11 +1,11 @@
 import { Collection, PermissionFlagsBits, PermissionsBitField } from "discord.js";
 import { Hono } from "hono";
-import { answerLikeTheApp, withSession } from "../helpers/apiHarness";
 import { type ApiBindings } from "@api/context";
 import { raid } from "@api/routes/raid";
 import { type TestifyClient } from "@core/client";
 import { recordAudit } from "@database/repositories/dashboardAuditRepository";
 import { getRaidSettings, saveRaidSettings } from "@database/repositories/raidRepository";
+import { answerLikeTheApp, withSession } from "@tests/helpers/apiHarness";
 
 jest.mock("@database/repositories/raidRepository", () => ({
 	getRaidSettings: jest.fn(() => Promise.resolve(null)),

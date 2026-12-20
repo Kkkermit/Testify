@@ -1,6 +1,5 @@
 import { Collection } from "discord.js";
 import { Hono } from "hono";
-import { answerLikeTheApp, withSession } from "../helpers/apiHarness";
 import { type ApiBindings } from "@api/context";
 import { tickets } from "@api/routes/tickets";
 import { type TestifyClient } from "@core/client";
@@ -14,6 +13,7 @@ import {
 import { closeTicketFrom } from "@lib/tickets/openTickets.util";
 import { deleteTranscriptFor, lookUpTranscript } from "@lib/tickets/transcriptAccess.util";
 import { type TicketSettings } from "@testify/shared";
+import { answerLikeTheApp, withSession } from "@tests/helpers/apiHarness";
 
 jest.mock("@database/repositories/ticketRepository", () => ({
 	countOpenTickets: jest.fn(() => Promise.resolve(0)),

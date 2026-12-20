@@ -1,6 +1,5 @@
 import { PermissionFlagsBits } from "discord.js";
 import { Hono } from "hono";
-import { answerLikeTheApp } from "../helpers/apiHarness";
 import { type ApiBindings } from "@api/context";
 import type * as discord from "@api/discord";
 import { exchangeCode, fetchGuilds, refreshTokens } from "@api/discord";
@@ -20,6 +19,7 @@ import {
 } from "@database/repositories/dashboardSessionRepository";
 import { eraseAccount } from "@lib/account";
 import { type SetupStatus } from "@testify/shared";
+import { answerLikeTheApp } from "@tests/helpers/apiHarness";
 
 jest.mock("@database/repositories/dashboardAccessRepository", () => ({
 	findAccess: jest.fn(() => Promise.resolve(null)),

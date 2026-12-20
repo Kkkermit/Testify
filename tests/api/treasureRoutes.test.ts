@@ -1,11 +1,11 @@
 import { Collection } from "discord.js";
 import { Hono } from "hono";
-import { answerLikeTheApp, withSession } from "../helpers/apiHarness";
 import { type ApiBindings } from "@api/context";
 import { treasure } from "@api/routes/treasure";
 import { type TestifyClient } from "@core/client";
 import { getTreasureConfig, saveTreasureConfig } from "@database/repositories/treasureRepository";
 import { TREASURE_DEFAULTS, type TreasureSettings } from "@testify/shared";
+import { answerLikeTheApp, withSession } from "@tests/helpers/apiHarness";
 
 jest.mock("@database/repositories/treasureRepository", () => ({
 	getTreasureConfig: jest.fn(() => Promise.resolve(null)),

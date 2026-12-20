@@ -1,8 +1,8 @@
 import { Hono } from "hono";
 import { z } from "zod";
-import { answerLikeTheApp } from "../helpers/apiHarness";
 import { parseBody, parseParams, parseQuery } from "@api/validate";
 import { guildIdParam, pagination, snowflake } from "@testify/shared";
+import { answerLikeTheApp } from "@tests/helpers/apiHarness";
 
 /** Mirrors how `createApi` maps a thrown problem, so these tests exercise the real refusal path. */
 function appWith(register: (app: Hono) => void): Hono {

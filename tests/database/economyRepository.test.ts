@@ -1,4 +1,3 @@
-import { describeWithMongo } from "../helpers/mongo";
 import { ECONOMY } from "@config/constants";
 import {
 	addBusiness,
@@ -23,6 +22,7 @@ import {
 	updatePet,
 	withdraw,
 } from "@database/repositories/economyRepository";
+import { describeWithMongo } from "@tests/helpers/mongo";
 
 const GUILD = "111111111111111111";
 const ALICE = "222222222222222222";

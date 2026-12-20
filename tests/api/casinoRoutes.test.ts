@@ -1,11 +1,11 @@
 import { Collection } from "discord.js";
 import { Hono } from "hono";
-import { answerLikeTheApp, withSession } from "../helpers/apiHarness";
 import { type ApiBindings } from "@api/context";
 import { casino } from "@api/routes/casino";
 import { type TestifyClient } from "@core/client";
 import { getCasinoSettings, saveCasinoSettings } from "@database/repositories/casinoRepository";
 import { type CasinoSettings } from "@testify/shared";
+import { answerLikeTheApp, withSession } from "@tests/helpers/apiHarness";
 
 jest.mock("@database/repositories/casinoRepository", () => ({
 	getCasinoSettings: jest.fn(() => Promise.resolve(null)),

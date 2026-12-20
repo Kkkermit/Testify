@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
-import { describeWithMongo } from "../helpers/mongo";
 import { earlierDashboardViews, earlierScreenViews, earlierUses } from "@database/repositories/earlierUsageRepository";
+import { describeWithMongo } from "@tests/helpers/mongo";
 
 const HERE = "900000000000000001";
 const THERE = "900000000000000002";

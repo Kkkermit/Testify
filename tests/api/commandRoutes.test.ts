@@ -1,12 +1,12 @@
 import { Collection } from "discord.js";
 import { Hono } from "hono";
-import { answerLikeTheApp } from "../helpers/apiHarness";
 import { type ApiBindings } from "@api/context";
 import { commands as commandRoutes } from "@api/routes/commands";
 import { type Env } from "@config/env";
 import { type TestifyClient } from "@core/client";
 import { type Command } from "@core/command";
 import { type CommandCatalogue } from "@testify/shared";
+import { answerLikeTheApp } from "@tests/helpers/apiHarness";
 
 const OWNER = "100000000000000001";
 const MANAGER = "100000000000000002";

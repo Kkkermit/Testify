@@ -1,6 +1,5 @@
 import { Collection, DiscordAPIError } from "discord.js";
 import { Hono } from "hono";
-import { answerLikeTheApp, withSession } from "../helpers/apiHarness";
 import { type ApiBindings } from "@api/context";
 import { settings } from "@api/routes/settings";
 import { type TestifyClient } from "@core/client";
@@ -11,6 +10,7 @@ import { recordAudit } from "@database/repositories/dashboardAuditRepository";
 import { getPrefixConfig, setPrefix } from "@database/repositories/prefixRepository";
 import { getVoiceCounter, setVoiceCounter } from "@database/repositories/voiceCounterRepository";
 import { type ServerSettings } from "@testify/shared";
+import { answerLikeTheApp, withSession } from "@tests/helpers/apiHarness";
 import { BOT_ABOVE_ROLES, grantableRoles } from "@tests/helpers/mocks";
 
 jest.mock("@database/repositories/prefixRepository", () => ({

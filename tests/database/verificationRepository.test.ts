@@ -1,6 +1,6 @@
-import { describeWithMongo } from "../helpers/mongo";
 import { PendingVerify } from "@database/models/verification.schema";
 import { getPendingCode, issueCode } from "@database/repositories/verificationRepository";
+import { describeWithMongo } from "@tests/helpers/mongo";
 
 const GUILD = "900000000000000001";
 const MEMBER = "100000000000000001";

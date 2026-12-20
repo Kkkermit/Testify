@@ -1,5 +1,4 @@
 import { mongo } from "mongoose";
-import { describeWithMongo } from "../helpers/mongo";
 import { ChannelDays, MemberDays, ServerDays } from "@database/models/insights.schema";
 import {
 	readInsightRows,
@@ -8,6 +7,7 @@ import {
 	saveActivity,
 	UnsavedActivity,
 } from "@database/repositories/insightsRepository";
+import { describeWithMongo } from "@tests/helpers/mongo";
 
 const GUILD = "111111111111111111";
 const NOW = new Date("2026-09-27T20:00:00.000Z");

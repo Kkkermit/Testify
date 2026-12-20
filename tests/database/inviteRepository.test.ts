@@ -1,4 +1,3 @@
-import { describeWithMongo } from "../helpers/mongo";
 import { purgeGuild } from "@database/repositories/guildRepository";
 import {
 	getInviteSettings,
@@ -9,6 +8,7 @@ import {
 	topInviters,
 } from "@database/repositories/inviteRepository";
 import { DELETED_USER_ID } from "@testify/shared";
+import { describeWithMongo } from "@tests/helpers/mongo";
 
 const GUILD = "900000000000000001";
 const KERMIT = "100000000000000001";

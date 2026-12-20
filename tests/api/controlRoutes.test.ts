@@ -1,6 +1,5 @@
 import { Collection, DiscordAPIError } from "discord.js";
 import { Hono } from "hono";
-import { answerLikeTheApp, withSession } from "../helpers/apiHarness";
 import { type ApiBindings } from "@api/context";
 import { control } from "@api/routes/control";
 import { type Env } from "@config/env";
@@ -17,6 +16,7 @@ import { getWelcome } from "@database/repositories/welcomeRepository";
 import { AnalyticsUnavailable } from "@lib/bot/shardlensReader.util";
 import { oneGuildActivity } from "@lib/bot/usageReport.util";
 import { type OwnerGuildDetail } from "@testify/shared";
+import { answerLikeTheApp, withSession } from "@tests/helpers/apiHarness";
 
 jest.mock("@core/shutdown", () => ({ shutdown: jest.fn(() => Promise.resolve()) }));
 jest.mock("@database/repositories/botSettingsRepository", () => ({

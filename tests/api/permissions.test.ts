@@ -1,10 +1,10 @@
 import { Collection, PermissionFlagsBits } from "discord.js";
 import { Hono } from "hono";
-import { answerLikeTheApp } from "../helpers/apiHarness";
 import { type ApiBindings } from "@api/context";
 import { requireGuild, requireOwner } from "@api/middleware/session";
 import { type Env } from "@config/env";
 import { TestifyClient } from "@core/client";
+import { answerLikeTheApp } from "@tests/helpers/apiHarness";
 
 jest.mock("@database/repositories/dashboardAccessRepository", () => ({
 	findAccess: jest.fn(() => Promise.resolve(null)),

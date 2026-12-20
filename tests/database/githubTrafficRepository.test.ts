@@ -1,5 +1,5 @@
-import { describeWithMongo } from "../helpers/mongo";
 import { keepTrafficDays, readTrafficDays } from "@database/repositories/githubTrafficRepository";
+import { describeWithMongo } from "@tests/helpers/mongo";
 
 const day = (date: string, views: number) => ({ date, views, uniqueViews: 1, clones: 0, uniqueClones: 0 });
 

@@ -1,11 +1,11 @@
 import { Collection, DiscordAPIError, RESTJSONErrorCodes } from "discord.js";
 import { Hono } from "hono";
-import { answerLikeTheApp, withSession } from "../helpers/apiHarness";
 import { type ApiBindings } from "@api/context";
 import { testPost, testPostLimiter } from "@api/routes/testPost";
 import { type TestifyClient } from "@core/client";
 import { findAccess } from "@database/repositories/dashboardAccessRepository";
 import { recordAudit } from "@database/repositories/dashboardAuditRepository";
+import { answerLikeTheApp, withSession } from "@tests/helpers/apiHarness";
 
 jest.mock("@database/repositories/dashboardAuditRepository", () => ({ recordAudit: jest.fn(() => Promise.resolve()) }));
 jest.mock("@database/repositories/dashboardAccessRepository", () => ({

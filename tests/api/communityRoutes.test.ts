@@ -1,6 +1,5 @@
 import { Collection, type Guild, PermissionFlagsBits } from "discord.js";
 import { Hono } from "hono";
-import { answerLikeTheApp, withSession } from "../helpers/apiHarness";
 import { type ApiBindings } from "@api/context";
 import { starboard } from "@api/routes/starboard";
 import { tempVoice } from "@api/routes/tempVoice";
@@ -8,6 +7,7 @@ import { type TestifyClient } from "@core/client";
 import { recordAudit } from "@database/repositories/dashboardAuditRepository";
 import { applyStarboardSettings, readStarboardSettings } from "@lib/starboard";
 import { applyTempVoiceSettings, makeLobby, readTempVoiceSettings } from "@lib/tempVoice";
+import { answerLikeTheApp, withSession } from "@tests/helpers/apiHarness";
 
 jest.mock("@lib/starboard", () => ({
 	applyStarboardSettings: jest.fn(() => Promise.resolve({ enabled: true })),

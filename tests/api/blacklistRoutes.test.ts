@@ -1,6 +1,5 @@
 import { Collection } from "discord.js";
 import { Hono } from "hono";
-import { answerLikeTheApp, withSession } from "../helpers/apiHarness";
 import { type ApiBindings } from "@api/context";
 import { blacklist } from "@api/routes/blacklist";
 import { type TestifyClient } from "@core/client";
@@ -12,6 +11,7 @@ import {
 } from "@database/repositories/blacklistRepository";
 import { recordAudit } from "@database/repositories/dashboardAuditRepository";
 import { type BlacklistRow } from "@testify/shared";
+import { answerLikeTheApp, withSession } from "@tests/helpers/apiHarness";
 
 jest.mock("@database/repositories/dashboardAuditRepository", () => ({ recordAudit: jest.fn(() => Promise.resolve()) }));
 jest.mock("@database/repositories/blacklistRepository", () => ({

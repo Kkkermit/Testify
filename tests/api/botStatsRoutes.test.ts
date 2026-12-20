@@ -1,5 +1,4 @@
 import { Hono } from "hono";
-import { answerLikeTheApp, withSession } from "../helpers/apiHarness";
 import { type ApiBindings } from "@api/context";
 import { botStats } from "@api/routes/botStats";
 import { memberCount } from "@api/routes/memberCount";
@@ -8,6 +7,7 @@ import { UserFacingError } from "@core/errors";
 import { recordAudit } from "@database/repositories/dashboardAuditRepository";
 import type * as Info from "@lib/info";
 import { postBotStats, readMemberCounts, removeBotStats } from "@lib/info";
+import { answerLikeTheApp, withSession } from "@tests/helpers/apiHarness";
 
 jest.mock("@lib/info", () => ({
 	...jest.requireActual<typeof Info>("@lib/info"),

@@ -1,11 +1,11 @@
 import { Collection } from "discord.js";
 import { Hono } from "hono";
-import { answerLikeTheApp, withSession } from "../helpers/apiHarness";
 import { type ApiBindings } from "@api/context";
 import { roleMenus } from "@api/routes/roleMenus";
 import { type TestifyClient } from "@core/client";
 import { countRoleMenus, createRoleMenu, findRoleMenu } from "@database/repositories/roleMenuRepository";
 import { changeRoleMenu } from "@lib/roles/roleMenuActions.util";
+import { answerLikeTheApp, withSession } from "@tests/helpers/apiHarness";
 import { BOT_ABOVE_ROLES, grantableRoles } from "@tests/helpers/mocks";
 
 jest.mock("@database/repositories/roleMenuRepository", () => ({

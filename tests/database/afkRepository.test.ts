@@ -1,5 +1,5 @@
-import { describeWithMongo } from "../helpers/mongo";
 import { clearAfk, clearAfkCache, findAway, purgeAfk, setAfk } from "@database/repositories/afkRepository";
+import { describeWithMongo } from "@tests/helpers/mongo";
 
 const GUILD = "900000000000000001";
 const OTHER = "900000000000000002";

@@ -1,6 +1,5 @@
 import { AuditLogEvent, ChannelType, Collection, PermissionFlagsBits, PermissionsBitField } from "discord.js";
 import { Hono } from "hono";
-import { answerLikeTheApp, withSession } from "../helpers/apiHarness";
 import { type ApiBindings } from "@api/context";
 import { guilds } from "@api/routes/guilds";
 import { type TestifyClient } from "@core/client";
@@ -18,6 +17,7 @@ import {
 	type RoleSummary,
 	type ServerChangesPage,
 } from "@testify/shared";
+import { answerLikeTheApp, withSession } from "@tests/helpers/apiHarness";
 
 jest.mock("@database/repositories/levelRepository", () => ({ getLevelSettings: jest.fn(() => Promise.resolve(null)) }));
 jest.mock("@database/repositories/dashboardAccessRepository", () => ({

@@ -1,6 +1,5 @@
 import { Collection } from "discord.js";
 import { Hono } from "hono";
-import { answerLikeTheApp, withSession } from "../helpers/apiHarness";
 import { type ApiBindings } from "@api/context";
 import { globalCommandToggles, guildCommandToggles } from "@api/routes/commandToggles";
 import { type TestifyClient } from "@core/client";
@@ -12,6 +11,7 @@ import {
 } from "@database/repositories/commandToggleRepository";
 import { recordAudit } from "@database/repositories/dashboardAuditRepository";
 import { type CommandToggleState } from "@testify/shared";
+import { answerLikeTheApp, withSession } from "@tests/helpers/apiHarness";
 
 jest.mock("@database/repositories/commandToggleRepository", () => ({
 	GLOBAL_SCOPE: "GLOBAL",

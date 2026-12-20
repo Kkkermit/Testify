@@ -1,6 +1,5 @@
 import { Collection, PermissionFlagsBits, PermissionsBitField } from "discord.js";
 import { Hono } from "hono";
-import { answerLikeTheApp, withSession } from "../helpers/apiHarness";
 import { type ApiBindings } from "@api/context";
 import { access } from "@api/routes/access";
 import { type TestifyClient } from "@core/client";
@@ -15,6 +14,7 @@ import {
 } from "@database/repositories/dashboardAccessRepository";
 import { auditsBy, changesBy, recordAudit } from "@database/repositories/dashboardAuditRepository";
 import { ACCESS_LIMITS, type AccessPerson } from "@testify/shared";
+import { answerLikeTheApp, withSession } from "@tests/helpers/apiHarness";
 
 jest.mock("@database/repositories/dashboardAccessRepository", () => ({
 	addAccess: jest.fn(),

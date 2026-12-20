@@ -1,5 +1,4 @@
 import { Hono } from "hono";
-import { answerLikeTheApp } from "../helpers/apiHarness";
 import { type ApiBindings } from "@api/context";
 import { notices } from "@api/routes/notices";
 import { ownerNotices } from "@api/routes/ownerNotices";
@@ -16,6 +15,7 @@ import {
 	updateNotice,
 } from "@database/repositories/noticeRepository";
 import { type Notice, type NoticeFeed } from "@testify/shared";
+import { answerLikeTheApp } from "@tests/helpers/apiHarness";
 
 jest.mock("@database/repositories/dashboardAuditRepository", () => ({ recordAudit: jest.fn(() => Promise.resolve()) }));
 jest.mock("@database/repositories/noticeRepository", () => ({

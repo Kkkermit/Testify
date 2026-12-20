@@ -1,6 +1,5 @@
 import { Collection } from "discord.js";
 import { Hono } from "hono";
-import { answerLikeTheApp, withSession } from "../helpers/apiHarness";
 import { type ApiBindings } from "@api/context";
 import { owner } from "@api/routes/owner";
 import { type TestifyClient } from "@core/client";
@@ -11,6 +10,7 @@ import { getLevelSettings } from "@database/repositories/levelRepository";
 import { getWelcome } from "@database/repositories/welcomeRepository";
 import { AnalyticsUnavailable, guildActivity } from "@lib/bot";
 import { type OwnerGuildPage } from "@testify/shared";
+import { answerLikeTheApp, withSession } from "@tests/helpers/apiHarness";
 
 jest.mock("@database/connection", () => ({ databaseConnected: jest.fn(() => true) }));
 jest.mock("@database/repositories/levelRepository", () => ({ getLevelSettings: jest.fn(() => Promise.resolve(null)) }));

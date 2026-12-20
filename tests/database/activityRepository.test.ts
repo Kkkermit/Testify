@@ -1,5 +1,4 @@
 import { mongo } from "mongoose";
-import { describeWithMongo } from "../helpers/mongo";
 import { ActivityLog, type ActivityRecord } from "@database/models/activityLog.schema";
 import { DmLog } from "@database/models/moderation.schema";
 import { activityPage, activitySummary, appendActivity } from "@database/repositories/activityRepository";
@@ -11,6 +10,7 @@ import {
 	findDirectMessageById,
 	recordDirectMessage,
 } from "@database/repositories/profileRepository";
+import { describeWithMongo } from "@tests/helpers/mongo";
 
 const KERMIT = "100000000000000001";
 const SAM = "100000000000000003";
