@@ -36,13 +36,9 @@ beforeEach(() => {
 });
 
 describe("normaliseTreasure", () => {
-	/** An unconfigured guild still renders a full page rather than a half-empty one. */
-	it("falls back to the defaults when nothing is saved", () => {
+	/** An unconfigured guild still renders a full page, and drops never start without being asked for. */
+	it("falls back to the defaults, switched off, when nothing is saved", () => {
 		expect(normaliseTreasure(null)).toEqual({ ...TREASURE_DEFAULTS, enabled: false, configured: false });
-	});
-
-	it("defaults to off, so drops never start without being asked for", () => {
-		expect(normaliseTreasure(null).enabled).toBe(false);
 	});
 });
 

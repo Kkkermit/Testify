@@ -62,13 +62,6 @@ describe("shortDay", () => {
 });
 
 describe("the usage tab", () => {
-	/** The point of the least-used list: a command nobody has run is a zero, not an absence. */
-	it("shows a command that has never been run", async () => {
-		renderTab("usage");
-
-		expect(await screen.findByText("/flush")).toBeInTheDocument();
-	});
-
 	/** A right-click action has no slash and no page of its own, so a link to one opened a refusal. */
 	it("names a right-click action as Discord does, and links only commands", async () => {
 		renderTab("usage");
@@ -103,6 +96,7 @@ describe("the usage tab", () => {
 
 		server.resetHandlers();
 		renderTab("usage");
+		// A command nobody has run is a zero on the least-used list, not an absence.
 		expect(await screen.findByText("/flush")).toBeInTheDocument();
 		expect(screen.queryByText(/before Shardlens/)).not.toBeInTheDocument();
 	});

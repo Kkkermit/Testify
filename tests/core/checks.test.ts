@@ -1,6 +1,7 @@
 import { PermissionFlagsBits, PermissionsBitField } from "discord.js";
 import economy from "@commands/economy/create.command";
 import lottery from "@commands/economy/lottery.command";
+import realMusic from "@commands/music/music.command";
 import {
 	checkCasinoPlay,
 	checkCommand,
@@ -413,14 +414,14 @@ describe("the music system's own switch", () => {
 	const skipping = { subcommand: "skip" } as const;
 
 	/** Turning it off has to be reversible from inside Discord, or the server has no way back. */
-	it("still lets `/music system` through while the system is off", async () => {
+	it("still lets the real `/music system` through while the system is off", async () => {
 		musicSettings.mockResolvedValue({ enabled: false, djRoleIds: [] });
 		const interaction = createMockInteraction({
 			subcommand: "system",
 			overrides: memberWith(PermissionsBitField.All),
 		});
 
-		expect(await refusalFor(interaction, music)).toBeNull();
+		expect(await refusalFor(interaction, realMusic)).toBeNull();
 	});
 
 	it("refuses somebody holding none of the DJ roles", async () => {
