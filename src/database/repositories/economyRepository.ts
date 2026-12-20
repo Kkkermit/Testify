@@ -387,7 +387,7 @@ export async function removeInventoryItem(
 	return findAccount(guildId, userId);
 }
 
-export async function setFields(
+export async function setAccountFields(
 	guildId: string,
 	userId: string,
 	fields: Partial<EconomyAccount>,
@@ -460,7 +460,7 @@ export async function claimDailySlot(
 	return result.modifiedCount === 1;
 }
 
-export async function resetGuild(guildId: string): Promise<number> {
+export async function resetGuildEconomy(guildId: string): Promise<number> {
 	const result = await Economy.deleteMany({ guildId }).exec();
 	return result.deletedCount;
 }

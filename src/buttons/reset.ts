@@ -1,7 +1,7 @@
 import { PermissionFlagsBits } from "discord.js";
 import { defineButton } from "@core/button";
 import { UserFacingError } from "@core/errors";
-import { resetGuild } from "@database/repositories/economyRepository";
+import { resetGuildEconomy } from "@database/repositories/economyRepository";
 import { resetGuildLevels } from "@database/repositories/levelRepository";
 import { successEmbed } from "@lib/discord";
 import { formatNumber } from "@lib/format";
@@ -30,7 +30,7 @@ export default defineButton({
 		}
 
 		if (context.action === "economy-yes") {
-			const removed = await resetGuild(guildId);
+			const removed = await resetGuildEconomy(guildId);
 			await interaction.update({
 				embeds: [successEmbed(`Deleted ${counted(removed, "economy account", "economy accounts")}.`)],
 				components: [],

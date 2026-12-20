@@ -18,7 +18,7 @@ import {
 	getGlobalStanding,
 	getLeaderboard,
 	getOrCreateAccount,
-	resetGuild,
+	resetGuildEconomy,
 	transfer,
 	updatePet,
 	withdraw,
@@ -100,7 +100,7 @@ describeWithMongo("economyRepository", () => {
 		await getOrCreateAccount(GUILD, ALICE);
 		await getOrCreateAccount("444444444444444444", ALICE);
 
-		expect(await resetGuild(GUILD)).toBe(1);
+		expect(await resetGuildEconomy(GUILD)).toBe(1);
 		expect(await findAccount("444444444444444444", ALICE)).not.toBeNull();
 	});
 

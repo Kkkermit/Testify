@@ -20,10 +20,10 @@ jest.mock("@database/repositories/economyRepository", () => ({
 	emptySlot: jest.fn(() => Promise.resolve(false)),
 	addBusiness: jest.fn(() => Promise.resolve(false)),
 	addInventoryItem: jest.fn(),
-	setFields: jest.fn(),
+	setAccountFields: jest.fn(),
 	setCooldown: jest.fn(() => Promise.resolve()),
 	incrementCounters: jest.fn(() => Promise.resolve()),
-	resetGuild: jest.fn(() => Promise.resolve(3)),
+	resetGuildEconomy: jest.fn(() => Promise.resolve(3)),
 }));
 jest.mock("@database/repositories/levelRepository", () => ({ resetGuildLevels: jest.fn(() => Promise.resolve(3)) }));
 jest.mock("@lib/economy/shopRoles.util", () => ({
@@ -185,8 +185,8 @@ it("wipes nothing for somebody who is no longer an administrator", async () => {
 	await expect(reset.run(demoted as never, { client: {} as never, action: "economy-yes", args: [] })).rejects.toThrow(
 		UserFacingError,
 	);
-	expect(repository.resetGuild).not.toHaveBeenCalled();
+	expect(repository.resetGuildEconomy).not.toHaveBeenCalled();
 
 	await reset.run(pressed() as never, { client: {} as never, action: "economy-yes", args: [] });
-	expect(repository.resetGuild).toHaveBeenCalledTimes(1);
+	expect(repository.resetGuildEconomy).toHaveBeenCalledTimes(1);
 });
