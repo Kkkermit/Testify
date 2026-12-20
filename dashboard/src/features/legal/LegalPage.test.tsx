@@ -250,11 +250,11 @@ describe("the legal pages", () => {
 			`Log lines: the bot’s last ${String(starts)} starts, at most ${perRun.toLocaleString("en-GB")} lines`,
 		);
 
-		// Written as a number or a product such as `15 * 60`.
-		const expiry = /expireAfterSeconds: ([\d\s*]+)\b/.exec(
-			botSource("src/database/models/verification.schema.ts"),
-		)?.[1];
-		const seconds = (expiry ?? "").split("*").reduce((product, factor) => product * Number(factor.trim()), 1);
+		const seconds = (
+			/expireAfterSeconds: ([\d *]+)/.exec(botSource("src/database/models/verification.schema.ts"))?.[1] ?? ""
+		)
+			.split("*")
+			.reduce((product, factor) => product * Number(factor), 1);
 		expect(text).toContain(`Verification codes: ${String(seconds / 60)} minutes`);
 
 		const maxDays = /DASHBOARD_SESSION_TTL_DAYS: .*\.max\((\d+)\)/.exec(botSource("src/config/env.ts"))?.[1];
