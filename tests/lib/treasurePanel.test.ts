@@ -1,5 +1,5 @@
-import { settingsOf, treasurePanel } from "@buttons/treasure";
-import { TREASURE_DEFAULTS } from "@config/constants";
+import { treasurePanel } from "@buttons/treasure";
+import { normaliseTreasure } from "@lib/economy/treasureActions.util";
 
 const CONFIGURED = {
 	guildId: "g1",
@@ -12,28 +12,20 @@ const CONFIGURED = {
 	lastModifiedBy: "u1",
 } as never;
 
-describe("settingsOf", () => {
-	/** An unconfigured guild still gets a full panel rather than a half-empty one. */
-	it("falls back to the defaults when nothing is saved", () => {
-		expect(settingsOf(null)).toEqual({
-			enabled: false,
-			configured: false,
-			minMessages: TREASURE_DEFAULTS.minMessages,
-			maxMessages: TREASURE_DEFAULTS.maxMessages,
-			minAmount: TREASURE_DEFAULTS.minAmount,
-			maxAmount: TREASURE_DEFAULTS.maxAmount,
-			cooldownMs: TREASURE_DEFAULTS.cooldownMs,
-		});
-	});
-
-	it("defaults to disabled, so drops never start without being asked for", () => {
-		expect(settingsOf(null).enabled).toBe(false);
-	});
-});
-
 describe("treasurePanel", () => {
+	/** It told an unconfigured server to press Toggle, a button the panel does not have. */
+	it("names the button that switches drops on when nothing is set up", () => {
+		const panel = treasurePanel(normaliseTreasure(null));
+		const named = /\*\*(.+?)\*\*/.exec(panel.embeds[0]?.data.description ?? "")?.[1];
+		const labels = panel.components.flatMap((row) =>
+			row.components.map((component) => ("label" in component.data ? component.data.label : undefined)),
+		);
+
+		expect(labels).toContain(named);
+	});
+
 	it("stays inside Discord's five-buttons-per-row limit", () => {
-		for (const row of treasurePanel(settingsOf(CONFIGURED), true).components) {
+		for (const row of treasurePanel(normaliseTreasure(CONFIGURED)).components) {
 			expect(row.components.length).toBeLessThanOrEqual(5);
 		}
 	});
