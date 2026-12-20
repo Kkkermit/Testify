@@ -1,6 +1,7 @@
 import { createMiddleware } from "hono/factory";
 import { type ApiBindings } from "@api/context";
 import { type Env } from "@config/env";
+import { BOT_LANGUAGES } from "@config/languages";
 
 /**
  * The Content-Security-Policy; `script-src 'self'` with no `'unsafe-inline'` or `'unsafe-eval'` is what stops injected
@@ -22,11 +23,14 @@ const CSP = [
 	"form-action 'self'",
 ].join("; ");
 
+/** Each language's home page besides English, which is the root. */
+const LANGUAGE_HOMES = BOT_LANGUAGES.filter((language) => language !== "en").join("|");
+
 /**
  * The website's own pages, which are there to be found; the source browser is not, since a crawler sees an empty shell
  * there and would walk GitHub through the bot.
  */
-const INDEXABLE = /^\/(?:docs(?:\/guides\/[\w-]+|\/[\w-]+)?|terms|privacy)?\/?$/;
+const INDEXABLE = new RegExp(`^/(?:docs(?:/guides/[\\w-]+|/[\\w-]+)?|terms|privacy|${LANGUAGE_HOMES})?/?$`);
 
 /** A search engine shows the site's icon beside a result only when it may fetch and keep it. */
 const ICONS = new Set(["/favicon.png", "/apple-touch-icon.png", "/icon-192.png", "/icon-512.png"]);

@@ -62,12 +62,15 @@ describe("security headers", () => {
 	});
 
 	/**
-	 * The landing page, the docs, the help articles and the icons a result shows are there to be found; a server's
-	 * screens and the source browser, which a crawler sees as an empty shell titled like the home page, are not.
+	 * The home page in each language, the docs, the help articles and the icons a result shows are there to be found; a
+	 * server's screens and the source browser, which a crawler sees as an empty shell titled like the home page, are not.
 	 */
 	it("lets the website's own pages and icons be indexed and nothing else", () => {
 		const pages = [
 			"/",
+			"/de",
+			"/ja/",
+			"/ru",
 			"/docs",
 			"/docs/hosting",
 			"/docs/guides/add-the-bot",
@@ -82,6 +85,9 @@ describe("security headers", () => {
 			"/owner",
 			"/source-code",
 			"/source-code/src/index.ts",
+			"/en",
+			"/fr/docs",
+			"/xx",
 			"/docs/a/b",
 			"/docs/guides/a/b",
 			"/docs/setup.md",

@@ -3158,6 +3158,7 @@
 	},
 	"landing": {
 		"pageTitle": "Free, open-source Discord bot",
+		"description": "{{bot}} is a free, open-source Discord bot: moderation, levels, music, tickets, giveaways and more, with a web dashboard in eight languages.",
 		"eyebrow": "Open-source Discord bot",
 		"title": "Run your server from the message box.",
 		"lede": "{{bot}} brings moderation, levels, music, tickets and a casino to Discord. Type a command, or set the same things up here in your browser.",

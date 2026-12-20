@@ -3158,6 +3158,7 @@
 	},
 	"landing": {
 		"pageTitle": "Gratis opensource-Discordbot",
+		"description": "{{bot}} is een gratis opensource-Discordbot: moderatie, levels, muziek, tickets, giveaways en meer, met een webdashboard in acht talen.",
 		"eyebrow": "Opensource Discord-bot",
 		"title": "Beheer je server vanuit het berichtvak.",
 		"lede": "{{bot}} brengt moderatie, levels, muziek, tickets en een casino naar Discord. Typ een commando, of stel hier in je browser hetzelfde in.",

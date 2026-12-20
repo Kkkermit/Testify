@@ -1,4 +1,5 @@
 import { type DataRouter, type Location, NavigationType } from "react-router";
+import { languageOfAddress } from "@/i18n/languages";
 
 interface Trail {
 	pathname: string;
@@ -16,7 +17,11 @@ function leadsOn(pathname: string): boolean {
 
 /** These pages never write their own address, so returning to the top on arrival cannot undo a filter or a tab. */
 export function remembersScroll(pathname: string): boolean {
-	return leadsOn(pathname) || ["/", "/appearance", "/terms", "/privacy"].includes(pathname);
+	return (
+		leadsOn(pathname) ||
+		languageOfAddress(pathname) !== null ||
+		["/", "/appearance", "/terms", "/privacy"].includes(pathname)
+	);
 }
 
 /** Records the trail before React renders the page it leads to, so the page can show it on its first render. */

@@ -3158,6 +3158,7 @@
 	},
 	"landing": {
 		"pageTitle": "Kostenloser Open-Source-Discord-Bot",
+		"description": "{{bot}} ist ein kostenloser Open-Source-Bot für Discord: Moderation, Level, Musik, Tickets, Verlosungen und mehr, mit einem Web-Dashboard in acht Sprachen.",
 		"eyebrow": "Open-Source-Bot für Discord",
 		"title": "Steuere deinen Server aus dem Nachrichtenfeld.",
 		"lede": "{{bot}} bringt Moderation, Level, Musik, Tickets und ein Casino zu Discord. Tippe einen Befehl oder richte dasselbe hier im Browser ein.",

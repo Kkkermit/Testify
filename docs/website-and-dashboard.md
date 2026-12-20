@@ -33,6 +33,10 @@ JavaScript can read it. With `DASHBOARD_BASE_URL` set to the site's public addre
 `/sitemap.xml`, names it in `robots.txt`, and gives each page a canonical address. [`/llms.txt`](https://llmstxt.org)
 lists the docs for AI tools, and each docs page is also available as Markdown at `/docs/<page>.md`.
 
+The home page has its own address in each of the eight languages: `/` in English, and `/de`, `/es`, `/fr`, `/it`,
+`/ja`, `/nl` and `/ru`. Each version tells search engines about the others, so a search in French can show the French
+page.
+
 The home page also tells search engines, in structured data, the bot's name, what it is, the release it runs, its
 invite link and its logo. List your bot's other pages, such as a bot directory listing, in `profiles` in
 `testify.config.json` ([Make it your own](customising.md#your-bots-other-pages)) and they are named as the same bot.

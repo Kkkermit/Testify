@@ -11,19 +11,24 @@ import { botVersion } from "@lib/bot";
 import {
 	type Crumb,
 	escapeHtml,
+	filledIn,
 	GUIDES_PATH,
 	guideAt,
 	guidePaths,
 	type GuideSource,
+	type LanguageVersion,
 	type LinkPreview,
 	type PrerenderedPage,
 	publicAddress,
+	withAlternates,
 	withBreadcrumbs,
 	withCanonical,
 	withContent,
+	withLanguage,
 	withPreview,
 	withStructuredData,
 } from "@lib/site";
+import { inviteUrl } from "@testify/shared";
 
 const TYPES: Record<string, string> = {
 	".html": "text/html; charset=utf-8",
@@ -125,6 +130,11 @@ function crumbsOf(
 	});
 }
 
+/** The home page and each language's version of it, which the home page names as its alternates. */
+function isHome(path: string, pages: ReadonlyMap<string, PrerenderedPage>): boolean {
+	return path === "/" || Object.values(pages.get("/")?.alternates ?? {}).includes(path);
+}
+
 /** The head a page is sent with: its own title on the card, and what it is in structured data. */
 function headed(
 	index: string,
@@ -138,17 +148,28 @@ function headed(
 	try {
 		if (page === undefined) return withPreview(index, card);
 
-		const description = page.description?.replaceAll("{bot}", card.name) ?? card.description;
-		const shown = withPreview(index, { ...card, description }, page.title.replaceAll("{bot}", card.name));
-		if (path === "/") {
+		const described = { ...card, description: page.description?.replaceAll("{bot}", card.name) ?? card.description };
+		const shown = withPreview(index, described, page.title.replaceAll("{bot}", card.name));
+		// A language's home is not a page under the English one, so it gets the home page's data rather than a trail.
+		if (isHome(path, pages)) {
 			const { repository, profiles } = instanceConfig();
-			return withStructuredData(shown, card, { base: publicUrl, repository, profiles, version: releaseVersion() });
+			return withStructuredData(shown, described, {
+				base: publicUrl,
+				repository,
+				profiles,
+				version: releaseVersion(),
+				language: page.lang ?? "en",
+			});
 		}
 		return publicUrl === null ? shown : withBreadcrumbs(shown, crumbsOf(path, page, pages, publicUrl, card.name));
 	} catch {
 		return index;
 	}
 }
+
+const isText = (value: unknown): value is string => typeof value === "string";
+const isTextRecord = (value: unknown): boolean =>
+	typeof value === "object" && value !== null && Object.values(value).every(isText);
 
 /** The public pages the build wrote as HTML, by path; a build without them serves the app alone. */
 function readPrerendered(root: string): Map<string, PrerenderedPage> {
@@ -157,7 +178,12 @@ function readPrerendered(root: string): Map<string, PrerenderedPage> {
 		return new Map(
 			Object.entries(pages).filter((entry): entry is [string, PrerenderedPage] => {
 				const page = entry[1] as Partial<PrerenderedPage> | null;
-				return typeof page?.title === "string" && typeof page.html === "string";
+				return (
+					isText(page?.title) &&
+					isText(page.html) &&
+					(page.lang === undefined || isText(page.lang)) &&
+					(page.alternates === undefined || isTextRecord(page.alternates))
+				);
 			}),
 		);
 	} catch {
@@ -165,10 +191,31 @@ function readPrerendered(root: string): Map<string, PrerenderedPage> {
 	}
 }
 
-/** Every pre-rendered page at its public address, so a search engine finds each one without following links. */
-export function sitemapOf(publicUrl: string, paths: Iterable<string>): string {
-	const entries = [...paths].map((path) => `\t<url><loc>${publicAddress(publicUrl, path)}</loc></url>`);
-	return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${entries.join("\n")}\n</urlset>\n`;
+/** Every language's version of a page at its public address. */
+function versionsOf(publicUrl: string, page: PrerenderedPage | undefined): LanguageVersion[] {
+	return Object.entries(page?.alternates ?? {}).map(([language, path]) => ({
+		language,
+		url: publicAddress(publicUrl, path),
+	}));
+}
+
+/**
+ * Every pre-rendered page at its public address, so a search engine finds each one without following links, and every
+ * language's version of each, in the sitemap's own form of the links the page carries.
+ */
+export function sitemapOf(
+	publicUrl: string,
+	paths: Iterable<string>,
+	pages: ReadonlyMap<string, PrerenderedPage> = new Map(),
+): string {
+	const entries = [...paths].map((path) => {
+		const versions = versionsOf(publicUrl, pages.get(path)).map(
+			(version) =>
+				`\n\t\t<xhtml:link rel="alternate" hreflang="${escapeHtml(version.language)}" href="${escapeHtml(version.url)}" />`,
+		);
+		return `\t<url><loc>${publicAddress(publicUrl, path)}</loc>${versions.length === 0 ? "" : `${versions.join("")}\n\t`}</url>`;
+	});
+	return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${entries.join("\n")}\n</urlset>\n`;
 }
 
 /** The same for every missing file and every refused one, and never stored, so no cache hands a refusal to the owner. */
@@ -208,7 +255,7 @@ export function serveDashboard(
 			if (publicUrl === null || pages.size === 0) return missing(context);
 			context.header("Content-Type", TYPES[".xml"] ?? "application/xml");
 			context.header("Cache-Control", "public, max-age=86400");
-			return context.body(sitemapOf(publicUrl, published()));
+			return context.body(sitemapOf(publicUrl, published(), pages));
 		}
 
 		const asset = resolveAsset(root, context.req.path, files);
@@ -266,9 +313,18 @@ export function serveDashboard(
 		}
 		if (page === undefined) return context.html(html);
 
-		const canonical = publicUrl === null ? html : withCanonical(html, publicAddress(publicUrl, path));
-		const bot = escapeHtml(card?.name ?? botName());
-		return context.html(withContent(canonical, page.html.replaceAll("{bot}", bot)));
+		const placed =
+			publicUrl === null
+				? html
+				: withAlternates(withCanonical(html, publicAddress(publicUrl, path)), versionsOf(publicUrl, page));
+		const written = page.lang === undefined ? placed : withLanguage(placed, page.lang);
+		const clientId = card?.clientId ?? null;
+		const facts = {
+			bot: card?.name ?? botName(),
+			prefix: instanceConfig().defaultPrefix,
+			invite: clientId === null ? null : inviteUrl(clientId),
+		};
+		return context.html(withContent(written, filledIn(page.html, facts)));
 	});
 
 	return published;

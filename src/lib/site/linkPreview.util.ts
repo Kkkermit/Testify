@@ -106,6 +106,10 @@ export interface PrerenderedPage {
 	html: string;
 	/** What the page is called in a trail of pages, such as "Setup" for a title of "Setup · Docs · {bot}". */
 	name?: string;
+	/** The language the page is written in; English when absent. */
+	lang?: string;
+	/** The path of each language's version of the page, by `hreflang` code, `x-default` included. */
+	alternates?: Record<string, string>;
 }
 
 /** A page's address under the site's own, as the sitemap, the canonical link and IndexNow all write it. */
@@ -122,6 +126,48 @@ export function withCanonical(index: string, url: string): string {
 /** The page's text inside the app's root, for a reader that runs no script; React replaces it when it mounts. */
 export function withContent(index: string, html: string): string {
 	return index.replace(/<div id="?root"?><\/div>/, () => `<div id="root">${html}</div>`);
+}
+
+/** The language a page is written in, which the shell otherwise gives as English. */
+export function withLanguage(index: string, language: string): string {
+	return index.replace(/<html lang="[^"]*"/, () => `<html lang="${escapeHtml(language)}"`);
+}
+
+export interface LanguageVersion {
+	/** An `hreflang` code, or `x-default` for the version shown to a reader of any other language. */
+	language: string;
+	url: string;
+}
+
+/** Every language's version of the page, so a search engine shows each reader the one in their language. */
+export function withAlternates(index: string, versions: readonly LanguageVersion[]): string {
+	if (!index.includes("</head>") || versions.length === 0) return index;
+	const links = versions.map(
+		(version) =>
+			`<link rel="alternate" hreflang="${escapeHtml(version.language)}" href="${escapeHtml(version.url)}" />`,
+	);
+	return index.replace("</head>", () => `\t${links.join("\n\t")}\n\t</head>`);
+}
+
+/** What only the running bot knows, which the build leaves a place for. */
+export interface CopyFacts {
+	bot: string;
+	prefix: string;
+	/** Null until Discord has said which application the bot is, which leaves the invite link out. */
+	invite: string | null;
+}
+
+const PLACEHOLDER = /\{(bot|prefix)\}/g;
+const INVITE_LINK = /<!--invite-->([\s\S]*?)<!--\/invite-->/g;
+
+/** A pre-rendered page's HTML with this copy's name, prefix and invite written in, each escaped. */
+export function filledIn(html: string, facts: CopyFacts): string {
+	const values: Record<string, string> = { bot: escapeHtml(facts.bot), prefix: escapeHtml(facts.prefix) };
+	return html
+		.replace(INVITE_LINK, (_link, inner: string) =>
+			facts.invite === null ? "" : inner.replaceAll("{invite}", escapeHtml(facts.invite)),
+		)
+		.replace(PLACEHOLDER, (_placeholder, name: string) => values[name] ?? "");
 }
 
 /** A block of structured data, with `<` escaped so no name can close the tag it sits in. */
@@ -143,6 +189,8 @@ export interface SiteFacts {
 	profiles: readonly string[];
 	/** The running release, or null when it cannot be read. */
 	version: string | null;
+	/** The language the page describing the software is written in. */
+	language: string;
 }
 
 /** What the landing page is, in the vocabulary search engines read: the software, the site and who it belongs to. */
@@ -155,6 +203,7 @@ export function withStructuredData(index: string, preview: LinkPreview, site: Si
 		applicationCategory: "CommunicationApplication",
 		operatingSystem: "Windows, macOS, Linux",
 		license: "https://opensource.org/licenses/MIT",
+		inLanguage: site.language,
 		offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
 		...(preview.url === null ? {} : { url: preview.url }),
 		...(preview.imageUrl === null ? {} : { image: preview.imageUrl }),

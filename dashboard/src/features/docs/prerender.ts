@@ -19,6 +19,7 @@ import {
 } from "@/features/docs/markdown.utils";
 import { headingLevel, type MarkdownSource, prepareDoc } from "@/features/docs/markdownDoc.utils";
 import { prerenderLegal } from "@/features/legal/prerender";
+import { prerenderHomes } from "@/features/site/prerender";
 import en from "@/i18n/locales/en.json";
 import { escapeHtml } from "@/lib/html";
 import { titleOf } from "@/lib/title";
@@ -30,6 +31,10 @@ export interface PrerenderedPage {
 	html: string;
 	/** What the page is called in a trail of pages down to it. */
 	name?: string;
+	/** The language the page is written in, which the server puts on `<html lang>`; English when absent. */
+	lang?: string;
+	/** The address of each language's version of the page, by `hreflang` code, `x-default` included. */
+	alternates?: Record<string, string>;
 }
 
 export interface PrerenderedSite {
@@ -42,6 +47,9 @@ export interface PrerenderedSite {
 
 /** Where the server writes the running bot's name, which the build cannot know. */
 const BOT = "{bot}";
+
+/** What the server fills in on every page, which a docs page writing about it must keep. */
+const FILLED = /\{(bot|prefix)\}/g;
 
 /** The English for a key the pages name, such as `docs.pages.setup`, with `{{bot}}` written as the project's name. */
 function english(key: string): string {
@@ -112,7 +120,7 @@ export function renderSources(
 			return marked.parser(block.tokens);
 		})
 		.join("\n");
-	return html.replaceAll(BOT, "&#123;bot}");
+	return html.replace(FILLED, "&#123;$1}");
 }
 
 /** The configuration page is a table read from `.env.example`, so a crawler gets the same table. */
@@ -149,10 +157,10 @@ function pageMarkdown(page: DocPage, sources: readonly MarkdownSource[], templat
 	return [head, ...sources.map((source) => source.markdown.trim())].join("\n\n") + "\n";
 }
 
-export async function prerenderSite(repository: string): Promise<PrerenderedSite> {
-	// The landing page and the index first, so a sitemap read top-down starts where a visitor would.
+export async function prerenderSite(repository: string, version: string): Promise<PrerenderedSite> {
+	// The home pages and the index first, so a sitemap read top-down starts where a visitor would.
 	const pages: Record<string, PrerenderedPage> = {
-		"/": { title: "", description: null, html: "" },
+		...prerenderHomes({ repository, version }),
 		"/docs": { title: "", description: null, html: "" },
 	};
 	const markdown: Record<string, string> = {};
@@ -184,20 +192,9 @@ export async function prerenderSite(repository: string): Promise<PrerenderedSite
 		name: english("docs.title"),
 	};
 
-	const [about = "", features = ""] = sectionsOf(readme, [`What is ${DEFAULT_BOT_NAME}?`, "Features"]).map(
-		(section) => section ?? "",
-	);
-	pages["/"] = {
-		// The same title the landing page gives itself once its script runs, so the two never disagree.
-		title: titleOf(english("landing.pageTitle"), BOT),
-		description: null,
-		html: article(
-			DEFAULT_BOT_NAME,
-			english("landing.pageTitle"),
-			renderSources([{ file: "README.md", markdown: `${about}\n\n${features}` }], repository, headings),
-		),
-	};
 	Object.assign(pages, prerenderLegal());
+
+	const about = sectionsOf(readme, [`What is ${DEFAULT_BOT_NAME}?`])[0] ?? "";
 
 	// A relative link in the README points into the repository, which is not where llms.txt is read from.
 	const summary = about

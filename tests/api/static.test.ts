@@ -400,6 +400,131 @@ describe("the pre-rendered pages", () => {
 	});
 });
 
+describe("the home page in every language", () => {
+	const SHELL =
+		'<!doctype html><html lang="en"><head><title>Dashboard</title></head><body><div id="root"></div></body></html>';
+	const VERSIONS = { en: "/", fr: "/fr", ja: "/ja", "x-default": "/" };
+	const hero = (lede: string): string =>
+		`<main><h1>${lede}</h1><p>{bot} <code>{prefix}rank</code></p><p><!--invite--><a href="{invite}">Add</a><!--/invite--> <a href="/docs">Docs</a></p></main>`;
+	const PAGES = {
+		"/": {
+			title: "Free Discord bot · {bot}",
+			description: "{bot} is a free Discord bot.",
+			html: hero("Run your server"),
+			lang: "en",
+			alternates: VERSIONS,
+		},
+		"/fr": {
+			title: "Bot Discord gratuit · {bot}",
+			description: "{bot} est un bot Discord gratuit.",
+			html: hero("Gérez votre serveur"),
+			lang: "fr",
+			alternates: VERSIONS,
+		},
+		"/docs": { title: "Docs · {bot}", description: "The docs.", html: "<main><h1>Docs</h1></main>", name: "Docs" },
+	};
+	const card = (clientId: string | null = "123456789012345678"): Promise<LinkPreview> =>
+		Promise.resolve({ name: "Helper", description: "Hi.", imageUrl: null, wide: false, url: null, clientId });
+
+	function appWith(publicUrl: string | null, clientId?: string | null): Hono<ApiBindings> {
+		writeFileSync(join(root, "index.html"), SHELL);
+		mkdirSync(join(root, "prerender"), { recursive: true });
+		writeFileSync(join(root, "prerender", "pages.json"), JSON.stringify(PAGES));
+		const app = new Hono<ApiBindings>();
+		serveDashboard(app, root, () => card(clientId), publicUrl);
+		return app;
+	}
+
+	const alternatesOf = (page: string): string[] =>
+		[...page.matchAll(/<link rel="alternate" hreflang="([^"]+)" href="([^"]+)" \/>/g)].map(
+			([, language, url]) => `${String(language)} ${String(url)}`,
+		);
+
+	afterEach(() => resetInstance());
+
+	/** Without its own language on `<html>`, a search engine and a screen reader both take the French page for English. */
+	it("serves a language's home in that language, with its own title, description and address", async () => {
+		const response = await appWith("https://bot.example").request("/fr");
+		const page = await response.text();
+
+		expect(response.status).toBe(200);
+		expect(response.headers.get("x-robots-tag")).toBeNull();
+		expect(page).toContain('<html lang="fr">');
+		expect(page).toContain("<title>Bot Discord gratuit · Helper</title>");
+		expect(page).toContain('<meta name="description" content="Helper est un bot Discord gratuit." />');
+		expect(page).toContain('<link rel="canonical" href="https://bot.example/fr" />');
+		expect(page).toContain("<h1>Gérez votre serveur</h1>");
+		expect(await (await appWith("https://bot.example").request("/docs")).text()).toContain('<html lang="en">');
+	});
+
+	/** Each version names every other, itself included, or a search engine ignores the set; only at a public address. */
+	it("names every language's version of a home at its public address, and none without one", async () => {
+		const app = appWith("https://bot.example/");
+		const expected = ["en https://bot.example/", "fr https://bot.example/fr", "ja https://bot.example/ja"];
+
+		expect(alternatesOf(await (await app.request("/")).text())).toEqual([
+			...expected,
+			"x-default https://bot.example/",
+		]);
+		expect(alternatesOf(await (await app.request("/fr")).text())).toEqual([
+			...expected,
+			"x-default https://bot.example/",
+		]);
+		expect(alternatesOf(await (await app.request("/docs")).text())).toEqual([]);
+
+		const local = await (await appWith(null).request("/fr")).text();
+		expect(alternatesOf(local)).toEqual([]);
+		expect(local).toContain('<html lang="fr">');
+	});
+
+	/** The invite needs the bot's application id, so a link the build wrote must never reach the page with no address. */
+	it("writes this copy's name, prefix and invite into a home, and drops the invite until Discord has said who the bot is", async () => {
+		useInstance({ ...INSTANCE_DEFAULTS, defaultPrefix: "!" });
+		const known = await (await appWith(null).request("/fr")).text();
+		const unknown = await (await appWith(null, null).request("/fr")).text();
+
+		expect(known).toContain(
+			`<p>Helper <code>!rank</code></p><p><a href="${inviteUrl("123456789012345678").replaceAll("&", "&amp;")}">Add</a> <a href="/docs">Docs</a></p>`,
+		);
+		expect(unknown).toContain('<p>Helper <code>!rank</code></p><p> <a href="/docs">Docs</a></p>');
+		expect(`${known}${unknown}`).not.toMatch(/\{(?:bot|prefix|invite)\}|<!--\/?invite-->/);
+	});
+
+	/** A language's home is the home page in another language, not a page beneath the English one. */
+	it("describes a language's home as the software, in its language, with no trail under the English home", async () => {
+		const page = await (await appWith("https://bot.example").request("/fr")).text();
+		const blocks = [...page.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)].map(
+			(match) => JSON.parse(match[1] ?? "") as Record<string, unknown>,
+		);
+		const graph = blocks[0]?.["@graph"] as Record<string, unknown>[] | undefined;
+
+		expect(blocks).toHaveLength(1);
+		expect(graph?.[0]).toEqual(
+			expect.objectContaining({
+				"@type": "SoftwareApplication",
+				description: "Helper est un bot Discord gratuit.",
+				inLanguage: "fr",
+			}),
+		);
+		expect(page).not.toContain("BreadcrumbList");
+	});
+
+	it("lists every language's version beside each home in the sitemap, and none beside a page with no versions", async () => {
+		const sitemap = await (await appWith("https://bot.example").request("/sitemap.xml")).text();
+		const versions = [
+			'<xhtml:link rel="alternate" hreflang="en" href="https://bot.example/" />',
+			'<xhtml:link rel="alternate" hreflang="fr" href="https://bot.example/fr" />',
+			'<xhtml:link rel="alternate" hreflang="ja" href="https://bot.example/ja" />',
+			'<xhtml:link rel="alternate" hreflang="x-default" href="https://bot.example/" />',
+		].join("\n\t\t");
+
+		expect(sitemap).toContain('xmlns:xhtml="http://www.w3.org/1999/xhtml"');
+		expect(sitemap).toContain(`<url><loc>https://bot.example/fr</loc>\n\t\t${versions}\n\t</url>`);
+		expect(sitemap).toContain(`<url><loc>https://bot.example/</loc>\n\t\t${versions}\n\t</url>`);
+		expect(sitemap).toContain("<url><loc>https://bot.example/docs</loc></url>");
+	});
+});
+
 describe("the help articles as pages", () => {
 	const SHELL = '<!doctype html><head><title>Dashboard</title></head><body><div id="root"></div></body>';
 	const NAV = '<nav aria-label="Docs"><h2>Docs</h2><ul><li><a href="/docs/setup">Setup</a></li></ul></nav>';

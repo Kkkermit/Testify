@@ -103,6 +103,13 @@ export const routes = [
 		element: <SiteShell />,
 		children: [
 			{ path: "/", element: lazily(<LandingPage />) },
+			{ path: "/de", element: lazily(<LandingPage locale="de" />) },
+			{ path: "/es", element: lazily(<LandingPage locale="es" />) },
+			{ path: "/fr", element: lazily(<LandingPage locale="fr" />) },
+			{ path: "/it", element: lazily(<LandingPage locale="it" />) },
+			{ path: "/ja", element: lazily(<LandingPage locale="ja" />) },
+			{ path: "/nl", element: lazily(<LandingPage locale="nl" />) },
+			{ path: "/ru", element: lazily(<LandingPage locale="ru" />) },
 			{ path: "/docs", element: lazily(<DocsPage />) },
 			{ path: "/docs/:slug", element: lazily(<DocsPage />) },
 			{ path: "/docs/guides/:articleId", element: lazily(<DocsPage />) },

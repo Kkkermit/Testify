@@ -54,4 +54,17 @@ describe("well-known paths", () => {
 		expect(allowed.filter((path) => path.startsWith("/source-code"))).toEqual([]);
 		expect(allowed.filter((path) => !readOnly.includes(path) && !indexable(path))).toEqual([]);
 	});
+
+	/** The website's languages are the dashboard's, so a language it adds has a home a crawler may reach and keep. */
+	it("lets a crawler fetch and keep the home page in every language the website has, at its own address", () => {
+		const languages = readFileSync(resolve(__dirname, "../..", "dashboard/src/i18n/languages.ts"), "utf8");
+		const locales = [...(/LOCALES = \[([^\]]*)\]/.exec(languages)?.[1] ?? "").matchAll(/"(\w+)"/g)].map(
+			(match) => match[1] ?? "",
+		);
+		const homes = locales.map((locale) => (locale === "en" ? "/" : `/${locale}`));
+		const robots = readFileSync(join(PUBLIC, "robots.txt"), "utf8");
+
+		expect(homes).toHaveLength(8);
+		expect(homes.filter((path) => !indexable(path) || !robots.includes(`\nAllow: ${path}$\n`))).toEqual([]);
+	});
 });
