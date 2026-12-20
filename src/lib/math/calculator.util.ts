@@ -26,7 +26,7 @@ const isDecimalMark = (character: string, next: string): boolean =>
 const unreadable = (): UserFacingError =>
 	new UserFacingError("I could not work that out. Check the syntax and try again.");
 
-export function tokenize(expression: string): Token[] {
+function tokenize(expression: string): Token[] {
 	const tokens: Token[] = [];
 	const characters = [...expression];
 	let index = 0;
@@ -84,7 +84,7 @@ export function tokenize(expression: string): Token[] {
 	return tokens;
 }
 
-export type CalculatorNode =
+type CalculatorNode =
 	| { kind: "number"; value: number }
 	| { kind: "name"; name: string }
 	| { kind: "group"; inner: CalculatorNode }
@@ -295,7 +295,7 @@ const isOperation = (node: CalculatorNode): boolean =>
 const isSignedNumber = (node: CalculatorNode): boolean =>
 	node.kind === "number" || ((node.kind === "negate" || node.kind === "plus") && node.argument.kind === "number");
 
-export function parseExpression(expression: string): CalculatorNode {
+function parseExpression(expression: string): CalculatorNode {
 	return new Parser(tokenize(expression)).parse();
 }
 
@@ -304,7 +304,7 @@ const RELATIVE_TOLERANCE = 1e-12;
 const ABSOLUTE_TOLERANCE = 1e-15;
 
 /** Combinations and permutations are counted out a step at a time, on the thread every shard shares. */
-export const COUNTING_LIMIT = 100_000;
+const COUNTING_LIMIT = 100_000;
 
 const isInteger = (value: number): boolean => Number.isFinite(value) && value === Math.round(value);
 

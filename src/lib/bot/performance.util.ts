@@ -64,7 +64,7 @@ export interface CommandTimes {
 }
 
 /** Nearest-rank, which never invents a value no command actually took. */
-export function percentile(sorted: number[], share: number): number | null {
+function percentile(sorted: number[], share: number): number | null {
 	if (sorted.length === 0) return null;
 	const rank = Math.max(1, Math.ceil(share * sorted.length));
 

@@ -33,7 +33,7 @@ export const HEARTBEAT_GRACE_MS = STATUS_LIMITS.sampleEveryMs * 1.5;
 
 const SEVERITY: Record<StatusLevel, number> = { unknown: 0, operational: 0, degraded: 1, down: 2 };
 
-export function worst(levels: StatusLevel[]): StatusLevel {
+function worst(levels: StatusLevel[]): StatusLevel {
 	return levels.reduce<StatusLevel>(
 		(current, level) => (SEVERITY[level] > SEVERITY[current] ? level : current),
 		"operational",

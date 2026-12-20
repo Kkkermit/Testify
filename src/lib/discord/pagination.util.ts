@@ -1,7 +1,8 @@
-import { type ActionRowBuilder, type EmbedBuilder, type MessageActionRowComponentBuilder } from "discord.js";
+import { type EmbedBuilder } from "discord.js";
 import { type Button, defineButton } from "@core/button";
 import { type TestifyClient } from "@core/client";
 import { navRow } from "@lib/discord/components.util";
+import { type RenderedScreen } from "@lib/discord/discord.types";
 import { withPageFooter } from "@lib/discord/embeds.util";
 
 interface PageOptions<T> {
@@ -14,16 +15,11 @@ interface PageOptions<T> {
 	render(pageItems: T[], page: number, totalPages: number): EmbedBuilder;
 }
 
-interface RenderedPage {
-	embeds: EmbedBuilder[];
-	components: ActionRowBuilder<MessageActionRowComponentBuilder>[];
-}
-
 export function pageCount(total: number, pageSize: number): number {
 	return Math.max(1, Math.ceil(total / Math.max(1, pageSize)));
 }
 
-export function buildPage<T>(options: PageOptions<T>, page = 0): RenderedPage {
+export function buildPage<T>(options: PageOptions<T>, page = 0): RenderedScreen {
 	const total = pageCount(options.items.length, options.pageSize);
 	const current = Math.min(Math.max(0, page), total - 1);
 	const start = current * options.pageSize;

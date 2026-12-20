@@ -1,10 +1,10 @@
 import { type ContextMenuCommandInteraction } from "discord.js";
-import { type Logger } from "pino";
 import { MINUTE_MS, SECOND_MS } from "@config/constants";
 import { type ComponentInteraction } from "@core/button";
 import { type TestifyClient } from "@core/client";
 import { chosenSubcommand, type Command, type CommandInput, givenOptions } from "@core/command";
 import { toError } from "@core/errors";
+import { type Logger } from "@core/logger";
 import { type ActivityRecord } from "@database/models/activityLog.schema";
 import { appendActivity } from "@database/repositories/activityRepository";
 import { getActivitySettings } from "@database/repositories/botSettingsRepository";
