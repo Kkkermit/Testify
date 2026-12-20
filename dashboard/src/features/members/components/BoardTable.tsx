@@ -45,7 +45,7 @@ export function BoardTable({
 		>
 			{page.rows.map((row) => (
 				<tr key={row.userId} className={cn(row.userId === youId && "bg-muted/60")}>
-					<td className={CELL_NUM}>{row.rank}</td>
+					<td className={CELL_NUM}>{formatNumber(row.rank)}</td>
 					<th scope="row" className={cn(CELL, "text-left font-normal")}>
 						{opensMember(page, row) ? (
 							<Link
