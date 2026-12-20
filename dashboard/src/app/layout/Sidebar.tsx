@@ -258,7 +258,7 @@ function SidebarPartner({ expanded }: { expanded: boolean }): React.JSX.Element 
 	);
 }
 
-/** Capped to the viewport in the rail — a flex child otherwise stretches to a container that grows with the page. */
+/** Capped to the viewport in the rail, or as a flex child it stretches to a container that grows with the page. */
 function cnSidebar(expanded: boolean): string {
 	const base = "border-border flex shrink-0 flex-col p-3";
 	return expanded

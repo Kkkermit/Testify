@@ -22,7 +22,6 @@ export function RecentChanges({ changes }: { changes: GuildOverview["recentChang
 	return (
 		<Card padding="none">
 			<ul className="divide-border divide-y">
-				{/* The change is what identifies the row, so it takes the left column and the stamp goes right. */}
 				{changes.map((change) => (
 					<li
 						key={`${change.at}-${change.action}`}

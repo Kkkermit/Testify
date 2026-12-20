@@ -20,7 +20,6 @@ export function MembersPage(): React.JSX.Element {
 	const { guildId = "" } = useParams();
 	const [params, setParams] = useSearchParams();
 	const boards = boardsOn(useFeaturesOff());
-	// With economy and levelling both switched off there is no board to show.
 	const tabs = boards.length === 0 ? TABS.filter((entry) => entry.key !== "boards") : TABS;
 	const tab = boards.length === 0 ? "directory" : tabFrom(params.get("tab"), params.get("board"));
 	const overview = useGuildOverview(guildId);

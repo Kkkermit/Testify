@@ -37,7 +37,6 @@ export function PageHeader({
 				)}
 				<h1 className={PAGE_TITLE}>{title}</h1>
 				{subtitle !== undefined && <p className="text-muted-foreground max-w-prose text-sm">{subtitle}</p>}
-				{/* `min-h-6` carries it past the 24px WCAG 2.2 target minimum. */}
 				{back !== undefined && (
 					<Link
 						to={back.to}
