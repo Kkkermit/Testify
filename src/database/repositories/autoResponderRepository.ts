@@ -77,7 +77,6 @@ export async function deleteAutoResponder(guildId: string, id: string): Promise<
 	return deletedCount > 0;
 }
 
-/** Used by the tests, so no suite inherits another's responders. */
 export function clearAutoResponderCache(): void {
 	cache.clear();
 }

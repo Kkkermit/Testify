@@ -43,7 +43,7 @@ const pendingSchema = new Schema<PendingVerification>(
 );
 
 pendingSchema.index({ guildId: 1, userId: 1 }, { unique: true });
-// Pending codes are short-lived; Mongo evicts them so stale rows cannot accumulate.
-pendingSchema.index({ createdAt: 1 }, { expireAfterSeconds: 900 });
+// A code lasts fifteen minutes, after which MongoDB deletes it.
+pendingSchema.index({ createdAt: 1 }, { expireAfterSeconds: 15 * 60 });
 
 export const PendingVerify = model<PendingVerification>("verifyusers", pendingSchema);
