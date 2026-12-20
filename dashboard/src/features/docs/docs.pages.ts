@@ -96,7 +96,12 @@ interface PageBase {
 
 export interface MarkdownPage extends PageBase {
 	kind: "markdown";
-	sources: readonly { file: DocFile; sections?: readonly string[] }[];
+	sources: readonly {
+		file: DocFile;
+		sections?: readonly string[];
+		/** A link to the whole file lands here, though the page shows only these sections of it. */
+		home?: true;
+	}[];
 }
 
 interface ConfigurationPage extends PageBase {
@@ -142,11 +147,11 @@ export const DOC_PAGES: readonly DocPage[] = [
 		summaryKey: "docs.pages.configurationSummary",
 	},
 	{
-		slug: "features",
+		slug: "feature-switches",
 		group: "run",
 		kind: "markdown",
-		titleKey: "docs.pages.features",
-		summaryKey: "docs.pages.featuresSummary",
+		titleKey: "docs.pages.featuresOff",
+		summaryKey: "docs.pages.featuresOffSummary",
 		sources: [{ file: "docs/features.md", sections: ["Switching features off"] }],
 	},
 	{
@@ -188,6 +193,14 @@ export const DOC_PAGES: readonly DocPage[] = [
 		titleKey: "docs.pages.scripts",
 		summaryKey: "docs.pages.scriptsSummary",
 		sources: [{ file: "docs/setup.md", sections: ["The npm scripts"] }],
+	},
+	{
+		slug: "features",
+		group: "use",
+		kind: "markdown",
+		titleKey: "docs.pages.features",
+		summaryKey: "docs.pages.featuresSummary",
+		sources: [{ file: "docs/features.md", sections: ["Features"], home: true }],
 	},
 	{
 		slug: "commands",
@@ -339,7 +352,9 @@ export function docPage(slug: string | undefined): DocPage | undefined {
 export const PAGES_BY_FILE: Readonly<Record<string, string>> = Object.fromEntries(
 	DOC_PAGES.flatMap((page) =>
 		page.kind === "markdown"
-			? page.sources.filter((source) => source.sections === undefined).map((source) => [source.file, page.slug])
+			? page.sources
+					.filter((source) => source.sections === undefined || source.home === true)
+					.map((source) => [source.file, page.slug])
 			: [],
 	),
 );

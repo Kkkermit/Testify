@@ -15,8 +15,10 @@ listener. Five things about it are load-bearing:
 - **The docs are the repository's own Markdown, bundled at build time.** `docs.pages.ts` names a file, or sections
   of one by heading, per page, and `?raw` imports through the `@repo` alias pull them in as their own chunks — so a
   copy's docs describe the code it runs, and nothing is fetched to read them. `docs.pages.test.ts` fails on a section
-  that no longer exists, which is what catches a renamed heading. The Dockerfile copies `README.md`,
-  `docs/` and `.env.example` into the build stage for this, and `.dockerignore` keeps only the pictures out.
+  that no longer exists, which is what catches a renamed heading. A link to a file goes to the page showing it whole,
+  or to the one source marked `home` when pages show only sections of it, as `/docs/features` is for `features.md`.
+  The Dockerfile copies `README.md`, `docs/` and `.env.example` into the build stage for this, and `.dockerignore`
+  keeps only the pictures out.
 - **Markdown is lexed by marked and drawn as React elements, never as HTML.** A raw HTML token is dropped and its
   entities decoded; `dangerouslySetInnerHTML` stays banned, and a link with any scheme but `http`, `https` or `mailto`
   is drawn as its text (`SAFE_SCHEME`). A link to a file a docs page shows goes to that page, any

@@ -1,12 +1,12 @@
 # What Testify does
 
+## Features
+
 Testify is one bot that covers what most servers add several bots for. Every command works as a slash command and with a
 prefix (`/ban` and `t?ban`), and a server can switch off anything it doesn't want.
 
 [`commands.md`](commands.md) lists every command, subcommand and alias, and is generated from the code, so it is always
 current. In Discord, `/help` shows the same list.
-
-## Features
 
 ### Moderation
 
