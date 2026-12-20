@@ -34,7 +34,12 @@ function world(uses: { abc: number; def: number }[]) {
 		},
 		channels: { fetch: jest.fn(() => Promise.resolve(channel)) },
 	};
-	const member = { id: "100000000000000002", guild, user: { username: "kate", bot: false }, toString: () => "<@2>" };
+	const member = {
+		id: "100000000000000002",
+		guild,
+		user: { username: "__kate__", bot: false },
+		toString: () => "<@2>",
+	};
 	const client = { logger: { warn: jest.fn(), debug: jest.fn() } };
 
 	return { guild: guild as never, member: member as never, client: client as never, channel };
@@ -46,7 +51,7 @@ beforeEach(() => {
 });
 
 describe("trackJoin", () => {
-	it("credits the invite whose uses went up, and announces it without pinging", async () => {
+	it("credits the invite whose uses went up, and announces it without pinging or formatting the name", async () => {
 		const { guild, member, client, channel } = world([
 			{ abc: 3, def: 1 },
 			{ abc: 4, def: 1 },
@@ -58,7 +63,12 @@ describe("trackJoin", () => {
 		expect(recordJoin).toHaveBeenCalledWith(
 			expect.objectContaining({ memberId: "100000000000000002", inviterId: "100000000000000001", code: "abc" }),
 		);
-		expect(channel.send).toHaveBeenCalledWith(expect.objectContaining({ allowedMentions: { parse: [] } }));
+		expect(channel.send).toHaveBeenCalledWith(
+			expect.objectContaining({
+				content: expect.stringContaining("(\\_\\_kate\\_\\_)"),
+				allowedMentions: { parse: [] },
+			}),
+		);
 	});
 
 	/** After a restart nothing has been seen to compare with, so the join is recorded as unknown rather than guessed. */

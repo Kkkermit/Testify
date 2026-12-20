@@ -1,7 +1,7 @@
 import { buttonsOf, idsOf, textOf } from "../../helpers/containers";
 import { parseCustomId } from "@core/button";
 import { type StoredAppeal } from "@database/repositories/appealRepository";
-import { appealPost, appealSettingsPanel } from "@lib/appeals/appealPanel.util";
+import { appealDecisionText, appealPost, appealSettingsPanel } from "@lib/appeals/appealPanel.util";
 import { type AppealSettings } from "@testify/shared";
 
 const OWNER = "100000000000000001";
@@ -44,6 +44,14 @@ describe("appealPost", () => {
 		expect(idsOf(appealPost(APPEAL))).toHaveLength(2);
 		expect(idsOf(refused)).toEqual([]);
 		expect(textOf(refused)).toMatch(/Refused.*mod[\s\S]*Not yet\./);
+	});
+
+	/** A server named `**VIP**` closed the bold early, and underscores in a name turned it italic. */
+	it("shows the server's and the people's names as typed, not as formatting", () => {
+		const decided = { ...APPEAL, username: "__kate__", status: "refused" as const, decidedByName: "_mod_" };
+
+		expect(appealDecisionText(decided, "**VIP**")).toContain("**\\*\\*VIP\\*\\***");
+		expect(textOf(appealPost(decided))).toMatch(/\(\\_\\_kate\\_\\_\)[\s\S]*by \\_mod\\_/);
 	});
 });
 
