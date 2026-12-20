@@ -187,9 +187,7 @@ export interface SiteFacts {
 	repository: string;
 	/** The bot's own pages elsewhere, from `testify.config.json`, so a copy names only its own. */
 	profiles: readonly string[];
-	/** The running release, or null when it cannot be read. */
 	version: string | null;
-	/** The language the page describing the software is written in. */
 	language: string;
 }
 

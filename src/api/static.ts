@@ -228,7 +228,7 @@ function missing(context: Context<ApiBindings>): Response | Promise<Response> {
 /** An address under `/docs` naming no page; the guides own their own addresses. */
 const UNKNOWN_DOC = /^\/docs\/(?!guides$)[^/]+$/;
 
-/** Serves the built app and its pages, and returns what reads the addresses the sitemap lists. */
+/** Serves the built app and its pages; what it returns lists the addresses the sitemap and IndexNow announce. */
 export function serveDashboard(
 	app: Hono<ApiBindings>,
 	root = dashboardRoot(),
