@@ -61,7 +61,6 @@ describe("readNoticeFeed", () => {
 		expect(markNoticesSeen).not.toHaveBeenCalled();
 	});
 
-	/** Somebody who has never looked has every notification still to read. */
 	it("counts every one for somebody who has never looked, and none once they have read them", async () => {
 		expect((await readNoticeFeed(USER)).unread).toBe(2);
 		expect(await readNoticeFeed(USER, { markRead: true })).toEqual({ notices: [NEWER, OLDER], unread: 0 });

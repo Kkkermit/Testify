@@ -157,22 +157,18 @@ describe("deleting logs", () => {
 });
 
 describe("pausing and resuming", () => {
-	it("resumes", async () => {
+	it("resumes a paused bot, and records both in the audit log", async () => {
 		const client = clientFor({ paused: true, pausedAt: Date.now() });
 		await send("/gateway", { method: "POST", body: { action: "resume" }, client });
+		await send("/gateway", { method: "POST", body: { action: "pause" } });
 
 		expect(client.paused).toBe(false);
 		expect(client.pausedAt).toBeNull();
+		expect(jest.mocked(recordAudit).mock.calls.map(([entry]) => entry.action)).toEqual(["bot.resume", "bot.pause"]);
 	});
 
 	it("refuses an action it does not have", async () => {
 		expect((await send("/gateway", { method: "POST", body: { action: "restart" } })).status).toBe(400);
-	});
-
-	it("records both in the audit log", async () => {
-		await send("/gateway", { method: "POST", body: { action: "pause" } });
-
-		expect(recordAudit).toHaveBeenCalledWith(expect.objectContaining({ action: "bot.pause" }));
 	});
 });
 
@@ -363,10 +359,13 @@ describe("music sources", () => {
 		);
 	});
 
-	it.each([{}, { sources: "spotify" }, { sources: null }])("refuses %p", async (body) => {
-		const response = await send("/music", { method: "PUT", body });
+	it("refuses a body that names no source it offers", async () => {
+		const bodies = [{}, { sources: "spotify" }, { sources: null }];
+		const statuses = await Promise.all(
+			bodies.map(async (body) => (await send("/music", { method: "PUT", body })).status),
+		);
 
-		expect(response.status).toBe(400);
+		expect(statuses).toEqual([400, 400, 400]);
 		expect(saveBotSettings).not.toHaveBeenCalled();
 	});
 

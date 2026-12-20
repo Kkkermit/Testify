@@ -53,41 +53,36 @@ function scene(options: {
 }
 
 describe("assertModeratable", () => {
-	it("refuses self-moderation", () => {
-		const { ctx, target } = scene({ targetId: USER_ID });
-		expect(() => assertModeratable(ctx, target)).toThrow(UserFacingError);
-	});
+	/** Skipping the bot's own height hands the user Discord's raw API error, and Discord refuses an equal role too. */
+	it("refuses the moderator themselves, the bot, the server owner, and anybody at or above the moderator or the bot", () => {
+		const cases: Record<string, Parameters<typeof scene>[0]> = {
+			themselves: { targetId: USER_ID },
+			"the bot": { targetId: BOT_ID },
+			"the server owner": { targetId: GUILD_ID, guildOwnerId: GUILD_ID },
+			"somebody above the moderator": { moderatorPosition: 3, targetPosition: 9 },
+			"somebody level with the moderator": { moderatorPosition: 5, targetPosition: 5 },
+			"somebody above the bot": { moderatorPosition: 30, targetPosition: 20, botPosition: 10 },
+		};
 
-	it("refuses to moderate the bot itself", () => {
-		const { ctx, target } = scene({ targetId: BOT_ID });
-		expect(() => assertModeratable(ctx, target)).toThrow(UserFacingError);
-	});
+		const allowed = Object.entries(cases).filter(([, options]) => {
+			const { ctx, target } = scene(options);
+			try {
+				assertModeratable(ctx, target);
+				return true;
+			} catch (error) {
+				return !(error instanceof UserFacingError);
+			}
+		});
 
-	it("refuses to moderate the server owner", () => {
-		const { ctx, target } = scene({ targetId: GUILD_ID, guildOwnerId: GUILD_ID });
-		expect(() => assertModeratable(ctx, target)).toThrow(/server owner/i);
-	});
-
-	it("refuses when the target outranks the moderator", () => {
-		const { ctx, target } = scene({ moderatorPosition: 3, targetPosition: 9 });
-		expect(() => assertModeratable(ctx, target)).toThrow(UserFacingError);
-	});
-
-	it("refuses on an equal role, since Discord will not allow it either", () => {
-		const { ctx, target } = scene({ moderatorPosition: 5, targetPosition: 5 });
-		expect(() => assertModeratable(ctx, target)).toThrow(UserFacingError);
+		expect(allowed.map(([name]) => name)).toEqual([]);
+		const owner = scene(cases["the server owner"] ?? {});
+		expect(() => assertModeratable(owner.ctx, owner.target)).toThrow(/server owner/i);
 	});
 
 	/** The owner outranks everyone regardless of where their role sits. */
 	it("lets the server owner moderate someone above them", () => {
 		const { ctx, target } = scene({ moderatorId: OWNER_ID, moderatorPosition: 1, targetPosition: 9 });
 		expect(() => assertModeratable(ctx, target)).not.toThrow();
-	});
-
-	/** Skipping this check hands the user Discord's raw API error. */
-	it("refuses when the bot itself is not high enough", () => {
-		const { ctx, target } = scene({ moderatorPosition: 30, targetPosition: 20, botPosition: 10 });
-		expect(() => assertModeratable(ctx, target)).toThrow(UserFacingError);
 	});
 });
 

@@ -21,25 +21,11 @@ describe("stopping a child", () => {
 	}
 
 	/** Signalling a pid that has been reused by the operating system would kill somebody else's process. */
-	it("does nothing for a child that already exited", () => {
-		const child = fake({ exitCode: 0 });
-		stopTree(child);
+	it("does nothing for a child that already exited, was killed by a signal or never started", () => {
+		const children = [fake({ exitCode: 0 }), fake({ signalCode: "SIGTERM" }), fake({ pid: undefined })];
+		for (const child of children) stopTree(child);
 
-		expect(child.kill).not.toHaveBeenCalled();
-	});
-
-	it("does nothing for a child already killed by a signal", () => {
-		const child = fake({ signalCode: "SIGTERM" });
-		stopTree(child);
-
-		expect(child.kill).not.toHaveBeenCalled();
-	});
-
-	it("does nothing for a child that never started", () => {
-		const child = fake({ pid: undefined });
-		stopTree(child);
-
-		expect(child.kill).not.toHaveBeenCalled();
+		expect(children.map((child) => jest.mocked(child.kill).mock.calls.length)).toEqual([0, 0, 0]);
 	});
 
 	/** The whole process group is signalled, since the real work runs in a grandchild. */

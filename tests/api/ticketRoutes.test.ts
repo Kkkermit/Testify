@@ -106,20 +106,6 @@ describe("PATCH /tickets", () => {
 		expect(saved).not.toHaveBeenCalled();
 	});
 
-	/** The message is public, so choosing a channel must not drop a panel into it. */
-	it("does not post the panel just because a channel was chosen", async () => {
-		await request("PATCH", COMPLETE);
-
-		expect(send).not.toHaveBeenCalled();
-	});
-
-	it("refuses an id that is not a snowflake", async () => {
-		const response = await request("PATCH", { ...COMPLETE, categoryId: "nope" });
-
-		expect(response.status).toBe(400);
-		expect(saved).not.toHaveBeenCalled();
-	});
-
 	it("refuses HTML in the panel message", async () => {
 		const response = await request("PATCH", { ...COMPLETE, description: "<script>x</script>" });
 

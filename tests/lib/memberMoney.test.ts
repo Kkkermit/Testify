@@ -34,11 +34,8 @@ describe("moneyBody", () => {
 
 describe("levelBody", () => {
 	/** Setting a level rewrites the XP, so accepting both would silently discard one of them. */
-	it("refuses both at once", () => {
+	it("takes a level or XP, refusing both at once and neither", () => {
 		expect(levelBody.safeParse({ level: 10, xp: 400 }).success).toBe(false);
-	});
-
-	it("refuses neither", () => {
 		expect(levelBody.safeParse({}).success).toBe(false);
 	});
 
