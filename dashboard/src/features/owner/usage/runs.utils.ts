@@ -1,13 +1,12 @@
 import { type RunOutcome, type RunRow, type RunsFilters } from "@testify/shared";
 import { type BadgeTone } from "@/components/primitives/Badge";
+import { isSnowflake } from "@/features/owner/owner.utils";
 import { type TranslationKey } from "@/i18n";
-
-const SNOWFLAKE = /^\d{17,20}$/;
 
 /** Only an exact id looks a person up: nothing here searches by name or by part of an id. */
 export function idFromLookup(text: string): string | null {
 	const trimmed = text.trim();
-	return SNOWFLAKE.test(trimmed) ? trimmed : null;
+	return isSnowflake(trimmed) ? trimmed : null;
 }
 
 export const OUTCOME_CHOICES = ["all", "failed", "ok"] as const;
@@ -82,6 +81,6 @@ export function runsInFrom(state: unknown): RunsIn | null {
 	const given: unknown = state.runsIn;
 	if (typeof given !== "object" || given === null || !("guildId" in given) || !("name" in given)) return null;
 	const { guildId, name } = given;
-	if (typeof guildId !== "string" || !SNOWFLAKE.test(guildId) || typeof name !== "string") return null;
+	if (typeof guildId !== "string" || !isSnowflake(guildId) || typeof name !== "string") return null;
 	return { guildId, name: name.slice(0, 100) };
 }

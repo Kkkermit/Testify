@@ -150,5 +150,3 @@ export const directMessageParams = z.object({ id: entryId });
 export const directMessageReply = z.object({
 	content: z.string().trim().min(1, "must say something").max(DIRECT_MESSAGE_LIMITS.maxReply),
 });
-
-export type DirectMessageReply = z.infer<typeof directMessageReply>;

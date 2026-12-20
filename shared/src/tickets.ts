@@ -1,10 +1,11 @@
 import { z } from "zod";
 import { type Problem, problem } from "./problems";
+import { guildIdParam, snowflake } from "./schemas";
 import { plainLine, plainText } from "./text";
 
 export const TICKET_LIMITS = { maxDescription: 1_000, maxButtonLabel: 40 } as const;
 
-const snowflake = z.string().regex(/^\d{17,20}$/, "is not an ID");
+const settingId = z.string().regex(/^\d{17,20}$/, "is not an ID");
 
 export interface TicketSettings {
 	enabled: boolean;
@@ -20,10 +21,10 @@ export interface TicketSettings {
 
 export const ticketPatch = z
 	.object({
-		panelChannelId: snowflake,
-		categoryId: snowflake,
-		transcriptChannelId: snowflake,
-		staffRoleId: snowflake,
+		panelChannelId: settingId,
+		categoryId: settingId,
+		transcriptChannelId: settingId,
+		staffRoleId: settingId,
 		description: plainText(1, TICKET_LIMITS.maxDescription),
 		buttonLabel: plainLine(1, TICKET_LIMITS.maxButtonLabel),
 		/** Posting is its own decision: choosing a channel must not drop a panel into it. */
@@ -72,7 +73,4 @@ export interface OpenTicketList {
 	canClose: boolean;
 }
 
-export const openTicketParams = z.object({
-	guildId: z.string().regex(/^\d{17,20}$/, "must be a Discord ID"),
-	channelId: z.string().regex(/^\d{17,20}$/, "must be a Discord ID"),
-});
+export const openTicketParams = guildIdParam.extend({ channelId: snowflake });

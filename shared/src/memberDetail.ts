@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { type InviteJoin } from "./invites";
 import { type Problem, problem } from "./problems";
+import { snowflake } from "./schemas";
 import { plainLine } from "./text";
 import { type WarnProblem, type WarnStep } from "./warnings";
 
@@ -52,11 +53,9 @@ export interface MemberDetail {
 	moderationProblem: string | null;
 }
 
-const snowflakeParam = z.string().regex(/^\d{17,20}$/, "must be a Discord ID");
+export const memberParams = z.object({ guildId: snowflake, userId: snowflake });
 
-export const memberParams = z.object({ guildId: snowflakeParam, userId: snowflakeParam });
-
-/** `randomUUID().slice(0, 8)` — bounded here so an unvalidated id cannot reach a Mongo filter. */
+/** `randomUUID().slice(0, 8)`, bounded so an unvalidated id cannot reach a Mongo filter. */
 export const warningParams = memberParams.extend({
 	warnId: z.string().regex(/^[a-f0-9-]{4,36}$/, "is not a warning ID"),
 });

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { snowflake } from "./schemas";
 
 /**
  * A closed ticket's transcript: the data in the file the bot posts to the server's transcript channel, which the
@@ -156,7 +157,6 @@ export type TranscriptAttachment = TranscriptMessage["attachments"][number];
 export type TranscriptComponent = TranscriptMessage["components"][number];
 export type TranscriptButton = z.infer<typeof button>;
 export type TranscriptEmoji = z.infer<typeof emoji>;
-export type TranscriptPerson = TicketTranscript["people"][string];
 
 /** Pictures saved into a transcript file, as data URIs keyed by `imageKey` of the address they were saved from. */
 export type TranscriptImages = Record<string, string>;
@@ -249,6 +249,6 @@ export interface TranscriptView {
 }
 
 export const transcriptParams = z.object({
-	guildId: z.string().regex(/^\d{17,20}$/, "must be a Discord ID"),
+	guildId: snowflake,
 	transcriptId: z.string().regex(/^[a-f\d]{24}$/, "is not a transcript"),
 });
