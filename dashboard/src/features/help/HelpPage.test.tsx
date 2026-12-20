@@ -1,6 +1,7 @@
+import { articlesByTopic } from "@testify/shared";
 import { screen } from "@testing-library/react";
 import { allNavItems, navigationFor } from "@/config/navigation";
-import { articlesByTopic, helpAreas } from "@/features/help/help.utils";
+import { helpAreas } from "@/features/help/help.utils";
 import { HelpPage } from "@/features/help/HelpPage";
 import { expectNoViolations } from "@/test/axe";
 import { supportIndex } from "@/test/fixtures/bot";

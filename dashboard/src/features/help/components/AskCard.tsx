@@ -1,4 +1,5 @@
 import {
+	articlesByTopic,
 	type SupportArticleLink,
 	type SupportCatalogueEntry,
 	type SupportReply,
@@ -13,7 +14,7 @@ import { FIELD, LABEL, Warning } from "@/components/form";
 import { Button, Card, CARD_HEADING, Disclosure, SectionHeading, Skeleton } from "@/components/primitives";
 import { ArticleBody } from "@/features/help/components/ArticleBody";
 import { TOPIC_LABELS } from "@/features/help/help.labels";
-import { articlesByTopic, suggestionsFor } from "@/features/help/help.utils";
+import { suggestionsFor } from "@/features/help/help.utils";
 import { useAskSupport, useSupportArticle, useSupportSearch } from "@/features/help/useSupport";
 import { cn } from "@/lib/cn";
 

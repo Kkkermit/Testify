@@ -306,7 +306,7 @@ describe("startApi", () => {
 			await running.ready;
 			await waitFor(() => jest.mocked(announcePages).mock.calls.length > 0);
 			expect(announcePages).toHaveBeenCalledTimes(1);
-			expect(announcePages).toHaveBeenCalledWith(env, expect.any(Array), client.logger);
+			expect(announcePages).toHaveBeenCalledWith(env, expect.any(Function), client.logger);
 		} finally {
 			await running.close();
 		}

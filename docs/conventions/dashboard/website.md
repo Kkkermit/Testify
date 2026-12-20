@@ -55,16 +55,16 @@ page waits at most `PREVIEW_WAIT_MS` for Discord, then goes out with the name al
 the card and never the page.
 
 **Only the website is indexable.** `security.ts` sends `X-Robots-Tag: noindex` on every path but `/`, `/docs`, a
-docs page, `/terms`, `/privacy` and the four icons a search result shows beside the site (`indexable`), and
-`robots.txt` says the same, which `wellKnown.test.ts` holds it to. The source browser is not indexed: a crawler sees an
-empty shell titled like the home page there, and a source file is GitHub's to be found by, not this copy's.
-`serveDashboard` answers a path with a file extension under `/source-code/` with the page rather than a 404, because
-`src/core/loader.ts` is a route there, not an asset. A `/docs/<slug>` that names no pre-rendered page gets the app,
-which draws its own not-found, with a 404 and `noindex`, so a mistyped address is never a page a search engine keeps;
-`/docs/guides` and its articles are left to the app.
+docs page, a help article (`/docs/guides/<id>`), `/terms`, `/privacy` and the four icons a search result shows beside
+the site (`indexable`), and `robots.txt` says the same, which `wellKnown.test.ts` holds it to. The source browser is
+not indexed: a crawler sees an empty shell titled like the home page there, and a source file is GitHub's to be found
+by, not this copy's. `serveDashboard` answers a path with a file extension under `/source-code/` with the page rather
+than a 404, because `src/core/loader.ts` is a route there, not an asset. A `/docs/<slug>` that names no pre-rendered
+page, and a help article this copy hides or never had, gets the app, which draws its own not-found, with a 404 and
+`noindex`, so a mistyped address is never a page a search engine keeps.
 
 **Every public page is also plain HTML, for a reader that runs no script.** Most AI crawlers and some search engines
-never run the app, so they used to see an empty `<div id="root">`. Three things about it are load-bearing:
+never run the app, so they used to see an empty `<div id="root">`. Four things about it are load-bearing:
 
 - **It is written at build time, from the website's own code.** `npm run build` runs `dashboard/scripts/prerender.ts`
   after `vite build`. It loads `features/docs/prerender.ts` through Vite, so the page list, `sourcesOf`, the heading
@@ -80,13 +80,20 @@ never run the app, so they used to see an empty `<div id="root">`. Three things 
   serves them; the docs' own `{bot}` is written `&#123;bot}` so it is shown, not filled. The landing page carries
   `SoftwareApplication`, `WebSite` and `Organization` structured data, its `sameAs` the repository and `profiles`
   from `testify.config.json`, which is empty unless a copy names its own listings; every other page carries a
-  `BreadcrumbList` of the pre-rendered pages above it. Every block has `<` escaped so no bot name can end it. The
-  build's `pages.json` itself answers 404.
+  `BreadcrumbList` of the pages above it. Every block has `<` escaped so no bot name can end it. The build's
+  `pages.json` itself answers 404.
+- **The help articles are written by the server, not the build**, because which ones exist and what they say
+  depends on the copy: its name, prefix, facts and switched-off features. `guideAt` in `src/lib/site/` reads them
+  from `supportDesk`, the same desk `/api/support` answers from, and draws each from `articleBlocks`, the blocks the
+  website draws, so a link the website would not follow is text here too. Each goes inside the guides page the build
+  wrote, which keeps the docs navigation, with the article's own title, its first paragraph as the description and
+  its related guides; `/docs/guides` lists every written article by topic (`articlesByTopic`, which the website groups
+  by too), and the sitemap names each.
 - **Only a public address is ever published.** The canonical link, the structured data's addresses, `/sitemap.xml`
   and the `Sitemap:` line added to `robots.txt` all need `DASHBOARD_BASE_URL`; without it there is no sitemap, rather
   than one full of `localhost`. With an `https` address and `INDEXNOW_KEY`, the bot serves `/<key>.txt` and, once the
-  website is listening, posts the sitemap's own list (`publishedPaths`) to IndexNow once per start; a refusal is one
-  `[WEBSITE]` warning and nothing else, and the call is not recorded on the status page.
+  website is listening, posts the sitemap's own list, help articles included, to IndexNow once per start; a failure
+  is one `[WEBSITE]` warning and nothing else, and the call is not recorded on the status page.
 
 **The language is chosen on the site and kept through sign-in.** `LanguageSelect` sits in the site's header and on
 `/sign-in`, and writes the same `testify:locale` the Appearance screen does, so somebody who picks German on the

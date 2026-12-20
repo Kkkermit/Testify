@@ -26,7 +26,7 @@ const CSP = [
  * The website's own pages, which are there to be found; the source browser is not, since a crawler sees an empty shell
  * there and would walk GitHub through the bot.
  */
-const INDEXABLE = /^\/(?:docs(?:\/[\w-]+)?|terms|privacy)?\/?$/;
+const INDEXABLE = /^\/(?:docs(?:\/guides\/[\w-]+|\/[\w-]+)?|terms|privacy)?\/?$/;
 
 /** A search engine shows the site's icon beside a result only when it may fetch and keep it. */
 const ICONS = new Set(["/favicon.png", "/apple-touch-icon.png", "/icon-192.png", "/icon-512.png"]);

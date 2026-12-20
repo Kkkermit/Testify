@@ -62,11 +62,20 @@ describe("security headers", () => {
 	});
 
 	/**
-	 * The landing page, the docs and the icons a result shows are there to be found; a server's screens and the source
-	 * browser, which a crawler sees as an empty shell titled like the home page, are not.
+	 * The landing page, the docs, the help articles and the icons a result shows are there to be found; a server's
+	 * screens and the source browser, which a crawler sees as an empty shell titled like the home page, are not.
 	 */
 	it("lets the website's own pages and icons be indexed and nothing else", () => {
-		const pages = ["/", "/docs", "/docs/hosting", "/terms", "/privacy", "/favicon.png", "/icon-512.png"];
+		const pages = [
+			"/",
+			"/docs",
+			"/docs/hosting",
+			"/docs/guides/add-the-bot",
+			"/terms",
+			"/privacy",
+			"/favicon.png",
+			"/icon-512.png",
+		];
 		const hidden = [
 			"/guilds",
 			"/sign-in",
@@ -74,6 +83,8 @@ describe("security headers", () => {
 			"/source-code",
 			"/source-code/src/index.ts",
 			"/docs/a/b",
+			"/docs/guides/a/b",
+			"/docs/setup.md",
 			"/api/site",
 			"/status",
 			"/favicon.png.map",

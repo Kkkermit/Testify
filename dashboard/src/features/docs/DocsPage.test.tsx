@@ -57,6 +57,14 @@ describe("the docs", () => {
 		expect(screen.getByRole("link", { name: /all guides/i })).toHaveAttribute("href", "/docs/guides");
 	});
 
+	/** The server titles each guide by itself, and the page used to retitle every one of them "Guides" once it ran. */
+	it("titles a guide by the guide, as the server does", async () => {
+		open("/docs/guides/levelling");
+
+		await screen.findByRole("heading", { name: "Article levelling" });
+		expect(document.title).toMatch(/^Article levelling · Guides · /);
+	});
+
 	/** The page had no level-one heading at all, so a screen reader's heading list began at the nav's groups. */
 	it("says so for a page that does not exist, as the page's heading", async () => {
 		open("/docs/nothing-here");

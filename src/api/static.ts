@@ -11,6 +11,10 @@ import { botVersion } from "@lib/bot";
 import {
 	type Crumb,
 	escapeHtml,
+	GUIDES_PATH,
+	guideAt,
+	guidePaths,
+	type GuideSource,
 	type LinkPreview,
 	type PrerenderedPage,
 	publicAddress,
@@ -104,11 +108,17 @@ function releaseVersion(): string | null {
 }
 
 /** Each pre-rendered page on the way down to this one from the home page, which is named after the bot. */
-function crumbsOf(path: string, pages: ReadonlyMap<string, PrerenderedPage>, publicUrl: string, bot: string): Crumb[] {
+function crumbsOf(
+	path: string,
+	current: PrerenderedPage,
+	pages: ReadonlyMap<string, PrerenderedPage>,
+	publicUrl: string,
+	bot: string,
+): Crumb[] {
 	const parts = path.split("/").filter((part) => part !== "");
 	const trail = ["/", ...parts.map((_, at) => `/${parts.slice(0, at + 1).join("/")}`)];
 	return trail.flatMap((step) => {
-		const page = pages.get(step);
+		const page = step === path ? current : pages.get(step);
 		if (page === undefined) return [];
 		const name = step === "/" ? bot : (page.name ?? page.title.split(" · ")[0] ?? page.title);
 		return [{ name: name.replaceAll("{bot}", bot), url: publicAddress(publicUrl, step) }];
@@ -120,12 +130,12 @@ function headed(
 	index: string,
 	path: string,
 	card: LinkPreview | null,
+	page: PrerenderedPage | undefined,
 	pages: ReadonlyMap<string, PrerenderedPage>,
 	publicUrl: string | null,
 ): string {
 	if (card === null) return index;
 	try {
-		const page = pages.get(path);
 		if (page === undefined) return withPreview(index, card);
 
 		const description = page.description?.replaceAll("{bot}", card.name) ?? card.description;
@@ -134,7 +144,7 @@ function headed(
 			const { repository, profiles } = instanceConfig();
 			return withStructuredData(shown, card, { base: publicUrl, repository, profiles, version: releaseVersion() });
 		}
-		return publicUrl === null ? shown : withBreadcrumbs(shown, crumbsOf(path, pages, publicUrl, card.name));
+		return publicUrl === null ? shown : withBreadcrumbs(shown, crumbsOf(path, page, pages, publicUrl, card.name));
 	} catch {
 		return index;
 	}
@@ -155,11 +165,6 @@ function readPrerendered(root: string): Map<string, PrerenderedPage> {
 	}
 }
 
-/** The addresses a search engine is told about, by the sitemap and IndexNow alike, so a page added reaches both. */
-function publishedPaths(pages: ReadonlyMap<string, PrerenderedPage>): string[] {
-	return [...pages.keys()];
-}
-
 /** Every pre-rendered page at its public address, so a search engine finds each one without following links. */
 export function sitemapOf(publicUrl: string, paths: Iterable<string>): string {
 	const entries = [...paths].map((path) => `\t<url><loc>${publicAddress(publicUrl, path)}</loc></url>`);
@@ -176,29 +181,34 @@ function missing(context: Context<ApiBindings>): Response | Promise<Response> {
 /** An address under `/docs` naming no page; the guides own their own addresses. */
 const UNKNOWN_DOC = /^\/docs\/(?!guides$)[^/]+$/;
 
-/** Serves the built app and its pages, and returns the addresses the sitemap lists. */
+/** Serves the built app and its pages, and returns what reads the addresses the sitemap lists. */
 export function serveDashboard(
 	app: Hono<ApiBindings>,
 	root = dashboardRoot(),
 	preview?: (path: string) => Promise<LinkPreview>,
 	publicUrl: string | null = null,
-): string[] {
-	if (!dashboardBuilt(root)) return [];
+	guides?: GuideSource,
+): () => string[] {
+	if (!dashboardBuilt(root)) return () => [];
 
 	const index = readFileSync(join(root, "index.html"), "utf8");
 	const files = builtFiles(root);
 	const pages = readPrerendered(root);
-	const published = publishedPaths(pages);
+	// Each help article is drawn inside the guides page the build wrote, so a build without it serves the app alone.
+	const guideShell = pages.get(GUIDES_PATH);
+	const guided = guides === undefined || guideShell === undefined ? null : { source: guides, shell: guideShell };
+	// What the sitemap and IndexNow both announce, read on each call because which guides exist depends on what is on.
+	const published = (): string[] => [...pages.keys(), ...(guided === null ? [] : guidePaths(guided.source))];
 
 	app.get("*", async (context) => {
 		if (context.req.path.startsWith("/api/")) return context.notFound();
 
 		// Absolute addresses only: a sitemap of `localhost` would tell a search engine where nobody can reach.
 		if (context.req.path === "/sitemap.xml") {
-			if (publicUrl === null || published.length === 0) return missing(context);
+			if (publicUrl === null || pages.size === 0) return missing(context);
 			context.header("Content-Type", TYPES[".xml"] ?? "application/xml");
 			context.header("Cache-Control", "public, max-age=86400");
-			return context.body(sitemapOf(publicUrl, published));
+			return context.body(sitemapOf(publicUrl, published()));
 		}
 
 		const asset = resolveAsset(root, context.req.path, files);
@@ -206,7 +216,7 @@ export function serveDashboard(
 		// The build's own record of the pages, which the pages themselves already serve.
 		if (asset !== null && relative(root, asset).split(sep)[0] === "prerender") return missing(context);
 
-		if (asset !== null && context.req.path === "/robots.txt" && publicUrl !== null && published.length > 0) {
+		if (asset !== null && context.req.path === "/robots.txt" && publicUrl !== null && pages.size > 0) {
 			context.header("Content-Type", TYPES[".txt"] ?? "text/plain");
 			context.header("Cache-Control", "public, max-age=86400");
 			const rules = await readFile(asset, "utf8");
@@ -243,12 +253,14 @@ export function serveDashboard(
 
 		context.header("Cache-Control", "no-cache");
 		const path = context.req.path.length > 1 ? context.req.path.replace(/\/+$/, "") : context.req.path;
-		const page = pages.get(path);
+		const guide = guided === null ? null : guideAt(path, guided.source, guided.shell);
+		const page = guide?.kind === "page" ? guide.page : pages.get(path);
 		const card = await cardOf(path, preview);
-		const html = headed(index, path, card, pages, publicUrl);
+		const html = headed(index, path, card, page, pages, publicUrl);
 
-		// The app draws its own not-found here, and a search engine is told the address is not a page.
-		if (page === undefined && pages.size > 0 && UNKNOWN_DOC.test(path)) {
+		// The app draws its own not-found here, and a search engine is told the address is not a page: a docs address
+		// naming no page, or an article this copy hides or never had.
+		if (guide?.kind === "missing" || (page === undefined && pages.size > 0 && UNKNOWN_DOC.test(path))) {
 			context.header("X-Robots-Tag", NOINDEX);
 			return context.html(html, 404);
 		}

@@ -3,7 +3,7 @@ import { announcePages, INDEXNOW_ENDPOINT } from "@lib/site/indexNow.util";
 
 const KEY = "3f1c9b2e-indexnow-key";
 const ENV = { DASHBOARD_BASE_URL: "https://bot.example", INDEXNOW_KEY: KEY } as Env;
-const PATHS = ["/", "/docs", "/docs/setup", "/terms"];
+const PATHS = (): string[] => ["/", "/docs", "/docs/setup", "/terms"];
 
 function logger(): { debug: jest.Mock; warn: jest.Mock } {
 	return { debug: jest.fn(), warn: jest.fn() };
@@ -50,7 +50,7 @@ describe("announcePages", () => {
 		] as Env[];
 
 		for (const env of quiet) await announcePages(env, PATHS, logger());
-		await announcePages(ENV, [], logger());
+		await announcePages(ENV, () => [], logger());
 
 		expect(sent).not.toHaveBeenCalled();
 	});
@@ -72,5 +72,18 @@ describe("announcePages", () => {
 		expect(
 			JSON.stringify(log.warn.mock.calls, (_key, value: unknown) => (value instanceof Error ? value.message : value)),
 		).not.toContain(KEY);
+	});
+
+	/** The guides are read from the help desk when the pages are announced, and a desk that fails must not end the bot. */
+	it("warns rather than throws when the pages cannot be read", async () => {
+		const log = logger();
+		const unreadable = (): string[] => {
+			throw new Error("The help desk is not loaded.");
+		};
+
+		await expect(announcePages(ENV, unreadable, log)).resolves.toBeUndefined();
+
+		expect(sent).not.toHaveBeenCalled();
+		expect(log.warn).toHaveBeenCalledTimes(1);
 	});
 });

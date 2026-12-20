@@ -34,16 +34,16 @@ export function indexNowRequest(
 	};
 }
 
-/** Tells the search engines behind IndexNow which pages the site has, once a start; a refusal only costs a warning. */
+/** Tells the search engines behind IndexNow which pages the site has, once a start; a failure only costs a warning. */
 export async function announcePages(
 	env: Pick<Env, "DASHBOARD_BASE_URL" | "INDEXNOW_KEY">,
-	paths: readonly string[],
+	paths: () => readonly string[],
 	logger: Pick<Logger, "debug" | "warn">,
 ): Promise<void> {
-	const request = indexNowRequest(env, paths);
-	if (request === null) return;
-
 	try {
+		const request = indexNowRequest(env, paths());
+		if (request === null) return;
+
 		await fetchRaw("IndexNow", INDEXNOW_ENDPOINT, {
 			method: "POST",
 			headers: { "Content-Type": "application/json; charset=utf-8" },

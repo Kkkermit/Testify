@@ -5,8 +5,11 @@ import { Hono } from "hono";
 import { type ApiBindings } from "@api/context";
 import { dashboardBuilt, dashboardRoot, resolveAsset, serveDashboard } from "@api/static";
 import { INSTANCE_DEFAULTS, resetInstance, useInstance } from "@config/instance";
+import { type Guide, type GuideSource, guidesOf } from "@lib/site/guidePages.util";
 import { type LinkPreview } from "@lib/site/linkPreview.util";
-import { inviteUrl } from "@testify/shared";
+import { resetSupportDesk } from "@lib/support/supportDesk.util";
+import { inviteUrl, type SupportCatalogueEntry } from "@testify/shared";
+import { createMockClient } from "@tests/helpers/mocks";
 
 let root: string;
 
@@ -308,7 +311,7 @@ describe("the pre-rendered pages", () => {
 		const app = new Hono<ApiBindings>();
 		const published = serveDashboard(app, root, () => card(), "https://bot.example");
 
-		expect(published).toEqual([]);
+		expect(published()).toEqual([]);
 		expect((await app.request("/docs/no-such-page")).status).toBe(200);
 	});
 
@@ -394,5 +397,193 @@ describe("the pre-rendered pages", () => {
 		expect(markdown.headers.get("content-type")).toContain("text/markdown");
 		expect(await markdown.text()).toBe("# Setup\n");
 		expect((await app.request("/prerender/pages.json")).status).toBe(404);
+	});
+});
+
+describe("the help articles as pages", () => {
+	const SHELL = '<!doctype html><head><title>Dashboard</title></head><body><div id="root"></div></body>';
+	const NAV = '<nav aria-label="Docs"><h2>Docs</h2><ul><li><a href="/docs/setup">Setup</a></li></ul></nav>';
+	const PAGES = {
+		"/docs/setup": { title: "Setup · Docs · {bot}", description: "Every step.", html: "<main><h1>Setup</h1></main>" },
+		"/docs/guides": {
+			title: "Guides · Docs · {bot}",
+			description: "Setting up each feature.",
+			html: `<main><article><h1>Guides</h1><p>Setting up each feature.</p></article>${NAV}</main>`,
+		},
+	};
+	const entry = (id: string, title: string, topic: SupportCatalogueEntry["topic"]): SupportCatalogueEntry => ({
+		id,
+		title,
+		topic,
+		kind: topic === "commands" ? "command" : "article",
+		featured: false,
+		keywords: [],
+		questions: [],
+	});
+	const CATALOGUE = [
+		entry("tickets", "Support tickets", "setup"),
+		entry("add-the-bot", "Adding Helper to your server", "getting-started"),
+		entry("levelling", "Levelling", "setup"),
+		entry("command-play", "The /play command", "commands"),
+	];
+	const GUIDES: Record<string, Guide> = {
+		"add-the-bot": {
+			article: {
+				id: "add-the-bot",
+				title: "Adding Helper to your server",
+				topic: "getting-started",
+				body: "### Steps\n1. Open the **invite** link.\n\nYou need `Manage Server` in a server to add a bot to it.\n> Ask an admin.",
+			},
+			related: [{ id: "tickets", title: "Support tickets", topic: "setup" }],
+		},
+	};
+	const fakeSource = (guides: Record<string, Guide> = GUIDES): GuideSource => ({
+		catalogue: () => CATALOGUE,
+		read: (id) => guides[id] ?? null,
+	});
+	const card = (): Promise<LinkPreview> =>
+		Promise.resolve({ name: "Helper", description: "Hi.", imageUrl: null, wide: false, url: null, clientId: null });
+
+	function appWith(source: GuideSource, pages: Record<string, unknown> = PAGES): Hono<ApiBindings> {
+		writeFileSync(join(root, "index.html"), SHELL);
+		mkdirSync(join(root, "prerender"), { recursive: true });
+		writeFileSync(join(root, "prerender", "pages.json"), JSON.stringify(pages));
+		const app = new Hono<ApiBindings>();
+		serveDashboard(app, root, card, "https://bot.example", source);
+		return app;
+	}
+
+	beforeEach(() => resetSupportDesk());
+
+	/** The guides were fetched in the browser, so a search engine reading the HTML found 104 empty pages. */
+	it("serves an article as its own page: title, description, address, text, related guides and the docs beside it", async () => {
+		const response = await appWith(fakeSource()).request("/docs/guides/add-the-bot/");
+		const page = await response.text();
+
+		expect(response.status).toBe(200);
+		expect(response.headers.get("cache-control")).toBe("no-cache");
+		expect(response.headers.get("x-robots-tag")).toBeNull();
+		expect(page).toContain("<title>Adding Helper to your server · Guides · Helper</title>");
+		expect(page).toContain(
+			'<meta name="description" content="You need Manage Server in a server to add a bot to it. Ask an admin." />',
+		);
+		expect(page).toContain('<link rel="canonical" href="https://bot.example/docs/guides/add-the-bot" />');
+		expect(page).toContain(
+			'<div id="root"><main><article><h1>Adding Helper to your server</h1><h2>Steps</h2><ol><li>Open the <strong>invite</strong> link.</li></ol>',
+		);
+		expect(page).toContain("<aside><p>Ask an admin.</p></aside>");
+		expect(page).toContain('<li><a href="/docs/guides/tickets">Support tickets</a></li>');
+		expect(page).toContain(`</article>${NAV}</main></div>`);
+	});
+
+	it("lists every written article on the guides page, by topic, each a link, and leaves the command pages to the command list", async () => {
+		const page = await (await appWith(fakeSource()).request("/docs/guides")).text();
+
+		expect(page).toContain("<title>Guides · Docs · Helper</title>");
+		expect(page).toContain(
+			"<p>Setting up each feature.</p>" +
+				'<section><h2>Getting started</h2><ul><li><a href="/docs/guides/add-the-bot">Adding Helper to your server</a></li></ul></section>' +
+				'<section><h2>Setting up features</h2><ul><li><a href="/docs/guides/levelling">Levelling</a></li><li><a href="/docs/guides/tickets">Support tickets</a></li></ul></section>' +
+				`</article>${NAV}`,
+		);
+		expect(page).not.toContain("command-play");
+	});
+
+	/** A 200 for a guide that is not there tells a search engine the empty page is worth keeping. */
+	it("answers an unknown guide with the app, a 404 and noindex", async () => {
+		const app = appWith(fakeSource());
+
+		for (const path of ["/docs/guides/nothing-here", "/docs/guides/Add-The-Bot", "/docs/guides/a/b"]) {
+			const response = await app.request(path);
+			const page = await response.text();
+
+			expect({ path, status: response.status }).toEqual({ path, status: 404 });
+			expect(response.headers.get("x-robots-tag")).toBe("noindex, nofollow, noarchive");
+			expect(page).toContain('<div id="root"></div>');
+			expect(page).not.toContain("canonical");
+		}
+	});
+
+	/** A switched-off feature's guides leave Discord, the dashboard and the docs, so they cannot stay on the website. */
+	it("hides an article this copy switched off, and lists it only while it is on", async () => {
+		const on = appWith(guidesOf(createMockClient()));
+		const music = await on.request("/docs/guides/music");
+		const onMap = await (await on.request("/sitemap.xml")).text();
+
+		expect(music.status).toBe(200);
+		expect(await music.text()).toContain("<h1>Playing music</h1>");
+		expect(onMap).toContain("<loc>https://bot.example/docs/guides/music</loc>");
+		expect(onMap).toContain("<loc>https://bot.example/docs/guides/add-the-bot</loc>");
+
+		resetSupportDesk();
+		const off = appWith(guidesOf(createMockClient({ featuresOff: new Set(["music"]) })));
+		const hidden = await off.request("/docs/guides/music");
+
+		expect(hidden.status).toBe(404);
+		expect(hidden.headers.get("x-robots-tag")).toBe("noindex, nofollow, noarchive");
+		expect(await (await off.request("/docs/guides")).text()).not.toContain("/docs/guides/music");
+		expect(await (await off.request("/sitemap.xml")).text()).not.toContain("/docs/guides/music");
+	});
+
+	/** An article is a file anybody can propose, so nothing in one may become markup or a script on the page. */
+	it("escapes a hostile article, and follows no link the website would not", async () => {
+		const hostile: Guide = {
+			article: {
+				id: "hostile",
+				title: "</title><script>alert(1)</script>",
+				topic: "setup",
+				body: '<img src=x onerror=alert(1)> "quoted" [run](javascript:alert) [away](https://evil.example/)',
+			},
+			related: [{ id: "x", title: "<b>bold</b>", topic: "setup" }],
+		};
+		const page = await (await appWith(fakeSource({ hostile })).request("/docs/guides/hostile")).text();
+		// The breadcrumb's structured data is the page's one script, and escapes its own `<`.
+		const markup = page.replace(/<script type="application\/ld\+json">[^<]*<\/script>/, "");
+
+		expect(markup).not.toMatch(/<script|<img|<b>|javascript:|evil\.example/);
+		expect(page).toContain("<title>&lt;/title&gt;&lt;script&gt;alert(1)&lt;/script&gt; · Guides · Helper</title>");
+		expect(page).toContain("<p>&lt;img src=x onerror=alert(1)&gt; &quot;quoted&quot; run away</p>");
+		expect(page).toContain("&lt;b&gt;bold&lt;/b&gt;");
+	});
+
+	it("describes an article by its first paragraph as plain text, cut at a word under 160 characters", async () => {
+		const long: Guide = {
+			article: {
+				id: "long",
+				title: "Long",
+				topic: "setup",
+				body: `### First\n- a list\n\n**Bold** and \`code\` ${"word ".repeat(60)}`,
+			},
+			related: [],
+		};
+		const page = await (await appWith(fakeSource({ long })).request("/docs/guides/long")).text();
+		const description = /<meta name="description" content="([^"]*)"/.exec(page)?.[1] ?? "";
+
+		expect(description).toMatch(/^Bold and code word word .* word…$/);
+		expect(description.length).toBeLessThan(160);
+	});
+
+	it("names every listed article in the sitemap after the pages the build wrote", async () => {
+		const sitemap = await (await appWith(fakeSource()).request("/sitemap.xml")).text();
+		const urls = [...sitemap.matchAll(/<loc>https:\/\/bot\.example([^<]*)<\/loc>/g)].map((match) => match[1]);
+
+		expect(urls).toEqual([
+			"/docs/setup",
+			"/docs/guides",
+			"/docs/guides/add-the-bot",
+			"/docs/guides/levelling",
+			"/docs/guides/tickets",
+		]);
+	});
+
+	/** The guides are drawn inside the page the build wrote, so a build without it serves the app as it always did. */
+	it("leaves the guides to the app when the build wrote no guides page", async () => {
+		const { "/docs/guides": _guides, ...rest } = PAGES;
+		const app = appWith(fakeSource(), rest);
+		const response = await app.request("/docs/guides/add-the-bot");
+
+		expect(response.status).toBe(200);
+		expect(await response.text()).toContain('<div id="root"></div>');
+		expect(await (await app.request("/sitemap.xml")).text()).not.toContain("/docs/guides");
 	});
 });

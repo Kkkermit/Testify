@@ -34,7 +34,7 @@ import { instanceConfig } from "@config/instance";
 import { type TestifyClient } from "@core/client";
 import { toError } from "@core/errors";
 import { botVersion, siteUrl } from "@lib/bot";
-import { announcePages, GitHubReader, readLinkPreview } from "@lib/site";
+import { announcePages, GitHubReader, guidesOf, readLinkPreview } from "@lib/site";
 import { APPEAL_LIMITS, PARTNER_PATH } from "@testify/shared";
 
 /** Bodies are config patches, never uploads. */
@@ -233,6 +233,7 @@ export function startApi(client: TestifyClient, env: Env, options: ListenOptions
 		dashboardRoot(),
 		(path) => readLinkPreview(client, env, path),
 		env.DASHBOARD_BASE_URL ?? null,
+		guidesOf(client),
 	);
 
 	const { promise: ready, resolve: listening, reject: failed } = Promise.withResolvers<number>();
