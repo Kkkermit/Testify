@@ -1,5 +1,6 @@
 import { toError } from "@core/errors";
 import { type Logger } from "@core/logger";
+import { reportStorageFull } from "@core/storageFull";
 
 /**
  * Every failure nothing else handled lands here instead of ending the process; a repeated one is logged once, then
@@ -80,6 +81,8 @@ export function reportSurvivable(
 	reason: unknown,
 	now = Date.now(),
 ): void {
+	if (reportStorageFull(logger, scope, reason)) return;
+
 	const error = toError(reason);
 	const verdict = throttle.consider(signatureOf(error, scope), now);
 	if (verdict === null) return;

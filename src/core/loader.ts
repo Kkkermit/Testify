@@ -10,6 +10,7 @@ import { buildContextMenu, type ContextMenu } from "@core/contextMenu";
 import { SetupError, toError } from "@core/errors";
 import { type AnyEvent } from "@core/event";
 import { MESSAGE_HANDLER, type MessageHandler } from "@core/message";
+import { reportStorageFull } from "@core/storageFull";
 import { type BotFeature, partIsOff } from "@testify/shared";
 
 /** `__dirname` is `src/core` while developing and `dist/core` after a build, and both trees have the same shape. */
@@ -188,6 +189,7 @@ function loadEvents(client: TestifyClient, off: ReadonlySet<BotFeature>): number
 			void Promise.resolve(
 				(handler.run as (client: TestifyClient, ...rest: unknown[]) => Promise<void> | void)(client, ...args),
 			).catch((error: unknown) => {
+				if (reportStorageFull(client.logger, "EVENT", error)) return;
 				client.logger.error({ err: toError(error), event: handler.name }, "[EVENT_ERROR] An event handler failed.");
 			});
 		};

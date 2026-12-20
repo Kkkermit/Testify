@@ -1,6 +1,7 @@
 import { type Message } from "discord.js";
 import { type TestifyClient } from "@core/client";
 import { toError } from "@core/errors";
+import { reportStorageFull } from "@core/storageFull";
 
 export interface MessageHandler {
 	name: string;
@@ -26,6 +27,8 @@ export async function runMessageHandlers(message: Message, client: TestifyClient
 		try {
 			if ((await handler.run(message, client)) === true) return;
 		} catch (error) {
+			if (reportStorageFull(client.logger, "MESSAGE_HANDLER", error)) continue;
+
 			client.logger.error(
 				{ err: toError(error), handler: handler.name },
 				"[MESSAGE_HANDLER_ERROR] A message handler failed.",
