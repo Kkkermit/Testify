@@ -60,7 +60,8 @@ docker compose build && docker compose up -d
 
 Every release is built for `amd64` and `arm64` and published as
 [`ghcr.io/kkkermit/testify`](https://github.com/Kkkermit/Testify/pkgs/container/testify), so nothing has to be
-built on the server, which matters on a Raspberry Pi or a small cloud machine. With the two compose files
+built on the server, which matters on a Raspberry Pi or a small cloud machine. When the project publishes a copy on
+Docker Hub, it carries the same tags, but the compose files use GHCR, which has no anonymous pull limit. With the two compose files
 and `.env` beside each other:
 
 ```bash
