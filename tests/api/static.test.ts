@@ -4,7 +4,9 @@ import { join, sep } from "node:path";
 import { Hono } from "hono";
 import { type ApiBindings } from "@api/context";
 import { dashboardBuilt, dashboardRoot, resolveAsset, serveDashboard } from "@api/static";
+import { INSTANCE_DEFAULTS, resetInstance, useInstance } from "@config/instance";
 import { type LinkPreview } from "@lib/site/linkPreview.util";
+import { inviteUrl } from "@testify/shared";
 
 let root: string;
 
@@ -96,6 +98,7 @@ describe("serveDashboard", () => {
 				imageUrl: null,
 				wide: false,
 				url: `https://bot.example${path}`,
+				clientId: null,
 			}),
 		);
 		const failing = new Hono<ApiBindings>();
@@ -205,16 +208,37 @@ describe("the pre-rendered pages", () => {
 	const SHELL = '<!doctype html><head><title>Dashboard</title></head><body><div id="root"></div></body>';
 	const PAGES = {
 		"/": { title: "{bot}: a free Discord bot", description: null, html: "<main><p>Home text</p></main>" },
+		"/docs": { title: "Docs · {bot}", description: "The docs.", html: "<main><h1>Docs</h1></main>", name: "Docs" },
 		"/docs/setup": { title: "Setup · {bot} docs", description: "Every step.", html: "<main><h1>Setup</h1></main>" },
+		"/terms": {
+			title: "Terms of use · {bot}",
+			description: "The rules for using {bot}.",
+			html: "<main><p>By adding {bot} to a server</p></main>",
+			name: "Terms of use",
+		},
 	};
 	const card = (name = "Helper"): Promise<LinkPreview> =>
-		Promise.resolve({ name, description: "Hi.", imageUrl: null, wide: false, url: "https://bot.example/" });
+		Promise.resolve({
+			name,
+			description: "Hi.",
+			imageUrl: null,
+			wide: false,
+			url: "https://bot.example/",
+			clientId: "123456789012345678",
+		});
+
+	/** Every block of structured data a page carries, parsed. */
+	function structuredData(page: string): Record<string, unknown>[] {
+		return [...page.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)].map(
+			(match) => JSON.parse(match[1] ?? "") as Record<string, unknown>,
+		);
+	}
 
 	function appWith(publicUrl: string | null, name?: string): Hono<ApiBindings> {
 		writeFileSync(join(root, "index.html"), SHELL);
-		mkdirSync(join(root, "prerender"));
+		mkdirSync(join(root, "prerender"), { recursive: true });
 		writeFileSync(join(root, "prerender", "pages.json"), JSON.stringify(PAGES));
-		mkdirSync(join(root, "docs"));
+		mkdirSync(join(root, "docs"), { recursive: true });
 		writeFileSync(join(root, "docs", "setup.md"), "# Setup\n");
 		const app = new Hono<ApiBindings>();
 		serveDashboard(app, root, () => card(name), publicUrl);
@@ -231,6 +255,63 @@ describe("the pre-rendered pages", () => {
 		expect(page).toContain('<link rel="canonical" href="https://bot.example/docs/setup" />');
 	});
 
+	/** A shared link to a docs page used to unfurl titled with the bot's name alone, the same as every other page. */
+	it("titles a page's card with the page, and gives a search result the trail down to it", async () => {
+		const page = await (await appWith("https://bot.example").request("/docs/setup")).text();
+
+		expect(page).toContain('<meta property="og:title" content="Setup · Helper docs" />');
+		expect(page).toContain('<meta name="twitter:title" content="Setup · Helper docs" />');
+		expect(page).toContain('<meta property="og:site_name" content="Helper" />');
+		expect(structuredData(page)).toEqual([
+			{
+				"@context": "https://schema.org",
+				"@type": "BreadcrumbList",
+				itemListElement: [
+					{ "@type": "ListItem", position: 1, name: "Helper", item: "https://bot.example/" },
+					{ "@type": "ListItem", position: 2, name: "Docs", item: "https://bot.example/docs" },
+					{ "@type": "ListItem", position: 3, name: "Setup", item: "https://bot.example/docs/setup" },
+				],
+			},
+		]);
+		expect(structuredData(await (await appWith(null).request("/docs/setup")).text())).toEqual([]);
+	});
+
+	/** The legal pages speak of the bot by name, and a copy must not be described as somebody else's. */
+	it("writes the running bot's name, escaped, wherever a page says {bot}", async () => {
+		const app = appWith("https://bot.example", "<b>Sam's</b> & bot");
+		const page = await (await app.request("/terms")).text();
+
+		expect(page).toContain("<p>By adding &lt;b&gt;Sam&#39;s&lt;/b&gt; &amp; bot to a server</p>");
+		expect(page).toContain('content="The rules for using &lt;b&gt;Sam&#39;s&lt;/b&gt; &amp; bot."');
+		expect(page).not.toContain("{bot}");
+		expect(page).not.toContain("<b>Sam");
+	});
+
+	/** Every address under /docs answered 200 with the home page's title, so a typo was a page a search engine kept. */
+	it("answers a docs address that names no page with the app and a 404 a search engine does not keep", async () => {
+		const app = appWith("https://bot.example");
+		const unknown = await app.request("/docs/no-such-page");
+		const known = await app.request("/docs/setup");
+		const guide = await app.request("/docs/guides/getting-started");
+
+		expect(unknown.status).toBe(404);
+		expect(unknown.headers.get("x-robots-tag")).toBe("noindex, nofollow, noarchive");
+		expect(await unknown.text()).toContain('<div id="root"></div>');
+		expect([known.status, known.headers.get("x-robots-tag")]).toEqual([200, null]);
+		expect(guide.status).toBe(200);
+		expect((await app.request("/docs/guides")).status).toBe(200);
+	});
+
+	/** A copy run with `npm run dev` has no pre-rendered pages, and every docs page there is the app's to draw. */
+	it("serves every docs address when the build wrote no pages", async () => {
+		writeFileSync(join(root, "index.html"), SHELL);
+		const app = new Hono<ApiBindings>();
+		const published = serveDashboard(app, root, () => card(), "https://bot.example");
+
+		expect(published).toEqual([]);
+		expect((await app.request("/docs/no-such-page")).status).toBe(200);
+	});
+
 	it("leaves a page the build did not write as the app alone, and names no canonical address without a public one", async () => {
 		const app = appWith(null);
 		const guilds = await (await app.request("/guilds")).text();
@@ -243,14 +324,49 @@ describe("the pre-rendered pages", () => {
 
 	/** The bot's name is whatever its owner typed, so it must not be able to close the data block and start a script. */
 	it("describes the landing page as software, with no way for a name to break out of the data", async () => {
-		const page = await (await appWith("https://bot.example", "</script><script>alert(1)</script>").request("/")).text();
-		const data = /<script type="application\/ld\+json">(.*?)<\/script>/.exec(page)?.[1] ?? "";
+		const hostile = "</script><script>alert(1)</script>";
+		const page = await (await appWith("https://bot.example", hostile).request("/")).text();
+		const graph = structuredData(page)[0]?.["@graph"] as Record<string, unknown>[];
 
 		expect(page.match(/<script/g)).toHaveLength(1);
-		expect(JSON.parse(data)).toMatchObject({
-			"@type": "SoftwareApplication",
-			name: "</script><script>alert(1)</script>",
-		});
+		expect(graph.map((block) => [block["@type"], block.name])).toEqual([
+			["SoftwareApplication", hostile],
+			["WebSite", hostile],
+			["Organization", hostile],
+		]);
+	});
+
+	/**
+	 * A search engine shows the site's name and logo, and links it to the bot's other pages, only from these; a copy that
+	 * names no profiles claims nobody's listings.
+	 */
+	it("names the site, its owner, the release and the invite on the landing page", async () => {
+		useInstance({ ...INSTANCE_DEFAULTS, profiles: ["https://top.gg/bot/123456789012345678"] });
+		const page = await (await appWith("https://bot.example/").request("/")).text();
+		const graph = structuredData(page)[0]?.["@graph"] as Record<string, unknown>[];
+		const sameAs = [INSTANCE_DEFAULTS.repository, "https://top.gg/bot/123456789012345678"];
+
+		expect(graph).toEqual([
+			expect.objectContaining({
+				"@type": "SoftwareApplication",
+				softwareVersion: expect.stringMatching(/^\d+\.\d+\.\d+/) as unknown,
+				installUrl: inviteUrl("123456789012345678"),
+				sameAs,
+			}),
+			{ "@type": "WebSite", name: "Helper", alternateName: "Helper Bot", url: "https://bot.example/" },
+			{
+				"@type": "Organization",
+				name: "Helper",
+				url: "https://bot.example/",
+				logo: "https://bot.example/icon-512.png",
+				sameAs,
+			},
+		]);
+		expect(graph[0]).not.toHaveProperty("aggregateRating");
+
+		resetInstance();
+		const local = await (await appWith(null).request("/")).text();
+		expect((structuredData(local)[0]?.["@graph"] as unknown[]).length).toBe(1);
 	});
 
 	it("lists every pre-rendered page in a sitemap, and points robots.txt at it, only with a public address", async () => {
@@ -260,7 +376,7 @@ describe("the pre-rendered pages", () => {
 
 		expect(sitemap.headers.get("content-type")).toContain("xml");
 		expect(await sitemap.text()).toContain(
-			"<loc>https://bot.example/</loc></url>\n\t<url><loc>https://bot.example/docs/setup</loc>",
+			"<loc>https://bot.example/</loc></url>\n\t<url><loc>https://bot.example/docs</loc></url>\n\t<url><loc>https://bot.example/docs/setup</loc>",
 		);
 		expect(robots).toContain("Sitemap: https://bot.example/sitemap.xml");
 

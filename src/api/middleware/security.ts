@@ -22,11 +22,20 @@ const CSP = [
 	"form-action 'self'",
 ].join("; ");
 
-/** The website's own pages, which are there to be found; a source file is not, so no crawler walks GitHub through the bot. */
-const INDEXABLE = /^\/(?:docs(?:\/[\w-]+)?|source-code|terms|privacy)?\/?$/;
+/**
+ * The website's own pages, which are there to be found; the source browser is not, since a crawler sees an empty shell
+ * there and would walk GitHub through the bot.
+ */
+const INDEXABLE = /^\/(?:docs(?:\/[\w-]+)?|terms|privacy)?\/?$/;
+
+/** A search engine shows the site's icon beside a result only when it may fetch and keep it. */
+const ICONS = new Set(["/favicon.png", "/apple-touch-icon.png", "/icon-192.png", "/icon-512.png"]);
+
+/** Asks a crawler that fetched a page not to keep it, list it or follow its links. */
+export const NOINDEX = "noindex, nofollow, noarchive";
 
 export function indexable(path: string): boolean {
-	return INDEXABLE.test(path);
+	return INDEXABLE.test(path) || ICONS.has(path);
 }
 
 export function securityHeaders(env: Env): ReturnType<typeof createMiddleware<ApiBindings>> {
@@ -45,7 +54,7 @@ export function securityHeaders(env: Env): ReturnType<typeof createMiddleware<Ap
 		context.header("Cross-Origin-Resource-Policy", "same-origin");
 		context.header("Permissions-Policy", "camera=(), microphone=(), geolocation=(), interest-cohort=()");
 		// robots.txt asks a crawler not to look; this asks one that looked not to keep what it found.
-		if (!indexable(context.req.path)) context.header("X-Robots-Tag", "noindex, nofollow, noarchive");
+		if (!indexable(context.req.path)) context.header("X-Robots-Tag", NOINDEX);
 
 		// Sending HSTS over plain HTTP would pin a self-hoster's localhost to a scheme it cannot serve.
 		if (overTls) context.header("Strict-Transport-Security", "max-age=31536000; includeSubDomains");

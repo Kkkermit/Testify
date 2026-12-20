@@ -4,6 +4,7 @@ import { botName } from "@core/brand";
 import { type TestifyClient } from "@core/client";
 import { botIdentity } from "@lib/bot/botIdentity.util";
 import { siteUrl } from "@lib/bot/dashboard.util";
+import { inviteUrl } from "@testify/shared";
 
 /** What a link to the website unfurls into: a crawler reads the page's head and runs none of its script. */
 export interface LinkPreview {
@@ -13,6 +14,8 @@ export interface LinkPreview {
 	/** A banner is drawn across the card; a picture sits beside the text. */
 	wide: boolean;
 	url: string | null;
+	/** The bot's application id, once Discord has said, for the invite link the home page offers. */
+	clientId: string | null;
 }
 
 /** Long enough for a cached profile, short enough that a slow Discord never holds up the page. */
@@ -25,15 +28,16 @@ export function escapeHtml(text: string): string {
 	return text.replace(/[&<>"']/g, (character) => ESCAPES[character] ?? character);
 }
 
-export function previewTags(preview: LinkPreview): string {
+/** A card titled with the page it shows, or with the bot's name alone where no page title is given. */
+export function previewTags(preview: LinkPreview, title = preview.name): string {
 	const tags: [string, string, string][] = [
 		["name", "description", preview.description],
 		["property", "og:type", "website"],
 		["property", "og:site_name", preview.name],
-		["property", "og:title", preview.name],
+		["property", "og:title", title],
 		["property", "og:description", preview.description],
 		["name", "twitter:card", preview.wide ? "summary_large_image" : "summary"],
-		["name", "twitter:title", preview.name],
+		["name", "twitter:title", title],
 		["name", "twitter:description", preview.description],
 	];
 	if (preview.url !== null) tags.push(["property", "og:url", preview.url]);
@@ -43,12 +47,12 @@ export function previewTags(preview: LinkPreview): string {
 	return tags.map(([kind, key, value]) => `<meta ${kind}="${key}" content="${escapeHtml(value)}" />`).join("\n\t\t");
 }
 
-/** The page shell titled with the bot's name and carrying its preview; a shell without a head is left alone. */
-export function withPreview(index: string, preview: LinkPreview): string {
+/** The page shell titled and carrying its preview; a shell without a head is left alone. */
+export function withPreview(index: string, preview: LinkPreview, title = preview.name): string {
 	if (!index.includes("</head>")) return index;
 	// Replaced through functions, so a `$&` in somebody's bot name stays literal.
-	const titled = index.replace(/<title>[^<]*<\/title>/, () => `<title>${escapeHtml(preview.name)}</title>`);
-	return titled.replace("</head>", () => `\t${previewTags(preview)}\n\t</head>`);
+	const titled = index.replace(/<title>[^<]*<\/title>/, () => `<title>${escapeHtml(title)}</title>`);
+	return titled.replace("</head>", () => `\t${previewTags(preview, title)}\n\t</head>`);
 }
 
 function within<T>(task: Promise<T>, ms: number, fallback: T): Promise<T> {
@@ -91,19 +95,22 @@ export async function readLinkPreview(client: TestifyClient, env: Env, path: str
 		imageUrl: banner ?? picture,
 		wide: banner !== null && banner !== undefined,
 		url: pageUrl(env, path),
+		clientId: identity?.id ?? null,
 	};
 }
 
-/** A public page as the build wrote it: `{bot}` in the title is the running bot's name. */
+/** A public page as the build wrote it: `{bot}` in any of it is the running bot's name. */
 export interface PrerenderedPage {
 	title: string;
 	description: string | null;
 	html: string;
+	/** What the page is called in a trail of pages, such as "Setup" for a title of "Setup · Docs · {bot}". */
+	name?: string;
 }
 
-/** The page's own title in place of the bot's name alone, so a search result says which page it is. */
-export function withTitle(index: string, title: string): string {
-	return index.replace(/<title>[^<]*<\/title>/, () => `<title>${escapeHtml(title)}</title>`);
+/** A page's address under the site's own, as the sitemap, the canonical link and IndexNow all write it. */
+export function publicAddress(publicUrl: string, path: string): string {
+	return `${publicUrl.replace(/\/+$/, "")}${path}`;
 }
 
 /** The one address a search engine should credit, so the same page reached another way is not a duplicate. */
@@ -117,11 +124,31 @@ export function withContent(index: string, html: string): string {
 	return index.replace(/<div id="?root"?><\/div>/, () => `<div id="root">${html}</div>`);
 }
 
-/** What the landing page is, in the vocabulary search engines read; `<` is escaped so no name can close the tag. */
-export function withStructuredData(index: string, preview: LinkPreview, repository: string): string {
+/** A block of structured data, with `<` escaped so no name can close the tag it sits in. */
+function jsonLd(data: Record<string, unknown>): string {
+	return `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, "\\u003c")}</script>`;
+}
+
+function withJsonLd(index: string, data: Record<string, unknown>): string {
 	if (!index.includes("</head>")) return index;
-	const data = {
-		"@context": "https://schema.org",
+	return index.replace("</head>", () => `\t${jsonLd(data)}\n\t</head>`);
+}
+
+/** What the home page says about the site beyond the bot's own card. */
+export interface SiteFacts {
+	/** The public address, without which there is no site to describe and no logo to point at. */
+	base: string | null;
+	repository: string;
+	/** The bot's own pages elsewhere, from `testify.config.json`, so a copy names only its own. */
+	profiles: readonly string[];
+	/** The running release, or null when it cannot be read. */
+	version: string | null;
+}
+
+/** What the landing page is, in the vocabulary search engines read: the software, the site and who it belongs to. */
+export function withStructuredData(index: string, preview: LinkPreview, site: SiteFacts): string {
+	const sameAs = [...new Set([site.repository, ...site.profiles])];
+	const software = {
 		"@type": "SoftwareApplication",
 		name: preview.name,
 		description: preview.description,
@@ -131,8 +158,43 @@ export function withStructuredData(index: string, preview: LinkPreview, reposito
 		offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
 		...(preview.url === null ? {} : { url: preview.url }),
 		...(preview.imageUrl === null ? {} : { image: preview.imageUrl }),
-		sameAs: [repository],
+		...(site.version === null ? {} : { softwareVersion: site.version }),
+		...(preview.clientId === null ? {} : { installUrl: inviteUrl(preview.clientId) }),
+		sameAs,
 	};
-	const json = JSON.stringify(data).replace(/</g, "\\u003c");
-	return index.replace("</head>", () => `\t<script type="application/ld+json">${json}</script>\n\t</head>`);
+	const home = site.base === null ? null : publicAddress(site.base, "/");
+	const about =
+		site.base === null
+			? []
+			: [
+					{ "@type": "WebSite", name: preview.name, alternateName: `${preview.name} Bot`, url: home },
+					{
+						"@type": "Organization",
+						name: preview.name,
+						url: home,
+						logo: publicAddress(site.base, "/icon-512.png"),
+						sameAs,
+					},
+				];
+	return withJsonLd(index, { "@context": "https://schema.org", "@graph": [software, ...about] });
+}
+
+export interface Crumb {
+	name: string;
+	url: string;
+}
+
+/** Where a page sits in the site, so a search result can show the trail rather than the bare address. */
+export function withBreadcrumbs(index: string, crumbs: readonly Crumb[]): string {
+	if (crumbs.length < 2) return index;
+	return withJsonLd(index, {
+		"@context": "https://schema.org",
+		"@type": "BreadcrumbList",
+		itemListElement: crumbs.map((crumb, at) => ({
+			"@type": "ListItem",
+			position: at + 1,
+			name: crumb.name,
+			item: crumb.url,
+		})),
+	});
 }

@@ -1,4 +1,4 @@
-import { headingName, sectionsOf } from "@/features/docs/markdown.utils";
+import { headingName, headingTexts, inlineText, sectionsOf, withoutMarkup } from "@/features/docs/markdown.utils";
 import { type MarkdownSource } from "@/features/docs/markdownDoc.utils";
 import { type TranslationKey } from "@/i18n";
 
@@ -353,6 +353,30 @@ export const PAGES_BY_SECTION: Readonly<Record<string, string>> = Object.fromEnt
 			: [],
 	),
 );
+
+/** Every heading inside a section a page shows, so a link to one lands on that page rather than in the source browser. */
+export async function pagesByHeading(
+	load: (file: DocFile) => Promise<string> = (file) => LOADERS[file](),
+): Promise<Record<string, string>> {
+	const found = await Promise.all(
+		DOC_PAGES.flatMap((page) =>
+			page.kind === "markdown"
+				? page.sources.map(async (source) => {
+						if (source.sections === undefined) return [];
+						const shown = sectionsOf(await load(source.file), source.sections);
+						return shown.flatMap((section) =>
+							section === null
+								? []
+								: headingTexts(withoutMarkup(section)).map(
+										(text) => [`${source.file}#${headingName(inlineText(text))}`, page.slug] as const,
+									),
+						);
+					})
+				: [],
+		),
+	);
+	return Object.fromEntries(found.flat());
+}
 
 export async function sourcesOf(
 	page: MarkdownPage,

@@ -55,9 +55,13 @@ page waits at most `PREVIEW_WAIT_MS` for Discord, then goes out with the name al
 the card and never the page.
 
 **Only the website is indexable.** `security.ts` sends `X-Robots-Tag: noindex` on every path but `/`, `/docs`, a
-docs page, `/source-code`, `/terms` and `/privacy` (`indexable`), and `robots.txt` says the same; a source file is
-GitHub's to be found by, not this copy's. `serveDashboard` answers a path with a file extension under
-`/source-code/` with the page rather than a 404, because `src/core/loader.ts` is a route there, not an asset.
+docs page, `/terms`, `/privacy` and the four icons a search result shows beside the site (`indexable`), and
+`robots.txt` says the same, which `wellKnown.test.ts` holds it to. The source browser is not indexed: a crawler sees an
+empty shell titled like the home page there, and a source file is GitHub's to be found by, not this copy's.
+`serveDashboard` answers a path with a file extension under `/source-code/` with the page rather than a 404, because
+`src/core/loader.ts` is a route there, not an asset. A `/docs/<slug>` that names no pre-rendered page gets the app,
+which draws its own not-found, with a 404 and `noindex`, so a mistyped address is never a page a search engine keeps;
+`/docs/guides` and its articles are left to the app.
 
 **Every public page is also plain HTML, for a reader that runs no script.** Most AI crawlers and some search engines
 never run the app, so they used to see an empty `<div id="root">`. Three things about it are load-bearing:
@@ -66,13 +70,23 @@ never run the app, so they used to see an empty `<div id="root">`. Three things 
   after `vite build`. It loads `features/docs/prerender.ts` through Vite, so the page list, `sourcesOf`, the heading
   ids and `destinationOf` are the ones the website uses; it writes `dist/prerender/pages.json`, `llms.txt`,
   `llms-full.txt` and `docs/<page>.md`. A raw HTML tag in a file is dropped, as the website drops it, and
-  `verify:bundle` fails a build without these files.
+  `verify:bundle` fails a build without these files. `/terms` and `/privacy` are written from `legal.content.ts` and
+  the English strings (`features/legal/prerender.ts`), without the operator's card, which only the running bot
+  knows. A link to a heading inside a section a docs page shows lands on that page (`pagesByHeading`), not in the
+  source browser; the in-browser docs, which load one page's files at a time, still send it there.
 - **`serveDashboard` puts a page's HTML inside `#root`**, which React replaces when it mounts, with the page's own
-  title in the format `usePageTitle` gives it, its summary as the description, and a canonical link. The landing page
-  also carries `SoftwareApplication` structured data, with `<` escaped so no bot name can end the block. The build's
-  `pages.json` itself answers 404.
-- **Only a public address is ever published.** The canonical link, `/sitemap.xml` and the `Sitemap:` line added to
-  `robots.txt` all need `DASHBOARD_BASE_URL`; without it there is no sitemap, rather than one full of `localhost`.
+  title in the format `usePageTitle` gives it, on the link card too, its summary as the description, and a canonical
+  link. `{bot}` anywhere in a page is the running bot's name, escaped, so the legal pages describe the copy that
+  serves them; the docs' own `{bot}` is written `&#123;bot}` so it is shown, not filled. The landing page carries
+  `SoftwareApplication`, `WebSite` and `Organization` structured data, its `sameAs` the repository and `profiles`
+  from `testify.config.json`, which is empty unless a copy names its own listings; every other page carries a
+  `BreadcrumbList` of the pre-rendered pages above it. Every block has `<` escaped so no bot name can end it. The
+  build's `pages.json` itself answers 404.
+- **Only a public address is ever published.** The canonical link, the structured data's addresses, `/sitemap.xml`
+  and the `Sitemap:` line added to `robots.txt` all need `DASHBOARD_BASE_URL`; without it there is no sitemap, rather
+  than one full of `localhost`. With an `https` address and `INDEXNOW_KEY`, the bot serves `/<key>.txt` and, once the
+  website is listening, posts the sitemap's own list (`publishedPaths`) to IndexNow once per start; a refusal is one
+  `[WEBSITE]` warning and nothing else, and the call is not recorded on the status page.
 
 **The language is chosen on the site and kept through sign-in.** `LanguageSelect` sits in the site's header and on
 `/sign-in`, and writes the same `testify:locale` the Appearance screen does, so somebody who picks German on the

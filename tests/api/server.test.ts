@@ -3,10 +3,15 @@ import { createApi, listenAdvice, startApi, worthRetrying } from "@api/server";
 import { type Env } from "@config/env";
 import { type TestifyClient } from "@core/client";
 import { databaseConnected } from "@database/connection";
+import { announcePages } from "@lib/site/indexNow.util";
 import { type ApiErrorBody, type HealthResponse, RESTORABLE, type Restorable } from "@testify/shared";
 import { createMockClient } from "@tests/helpers/mocks";
 
 jest.mock("@database/connection", () => ({ databaseConnected: jest.fn(() => true) }));
+jest.mock("@lib/site/indexNow.util", () => ({
+	...jest.requireActual<object>("@lib/site/indexNow.util"),
+	announcePages: jest.fn(() => Promise.resolve()),
+}));
 
 const connected = jest.mocked(databaseConnected);
 
@@ -97,6 +102,25 @@ describe("the error boundary", () => {
 });
 
 /** Every settings screen's `guilds.route(…)` line is mounted. */
+describe("the IndexNow key", () => {
+	/** IndexNow reads the key back from the site to believe the pages came from its owner, and nothing else is served. */
+	it("is served as text at its own address only when one is set", async () => {
+		const key = "3f1c9b2e-indexnow-key";
+		const keyed = createApi(readyClient(), {
+			DASHBOARD_PORT: 3_000,
+			DASHBOARD_BIND: "127.0.0.1",
+			INDEXNOW_KEY: key,
+		} as Env);
+		const response = await keyed.request(`/${key}.txt`);
+
+		expect(response.status).toBe(200);
+		expect(response.headers.get("content-type")).toBe("text/plain; charset=utf-8");
+		expect(await response.text()).toBe(key);
+		expect((await keyed.request("/another-key-of-ours.txt")).status).toBe(404);
+		expect((await apiFor(readyClient()).request(`/${key}.txt`)).status).toBe(404);
+	});
+});
+
 describe("the guild settings sub-routes", () => {
 	/** Put back sends the old values to the route that made the change, so a path that moved would answer 404 there. */
 	it("serve every route a change is put back through, and the read it is checked against", () => {
@@ -266,6 +290,23 @@ describe("startApi", () => {
 				expect.objectContaining({ open: "http://localhost:5174" }),
 				expect.stringContaining("[WEBSITE]"),
 			);
+		} finally {
+			await running.close();
+		}
+	});
+
+	/** IndexNow fetches the key back from the site before it believes the pages, so nothing is sent before it can. */
+	it("tells IndexNow about the published pages once, after the website is listening", async () => {
+		const client = readyClient();
+		const env = { DASHBOARD_PORT: 0, DASHBOARD_BIND: "127.0.0.1", INDEXNOW_KEY: "3f1c9b2e-key" } as Env;
+		const running = startApi(client, env);
+
+		try {
+			expect(announcePages).not.toHaveBeenCalled();
+			await running.ready;
+			await waitFor(() => jest.mocked(announcePages).mock.calls.length > 0);
+			expect(announcePages).toHaveBeenCalledTimes(1);
+			expect(announcePages).toHaveBeenCalledWith(env, expect.any(Array), client.logger);
 		} finally {
 			await running.close();
 		}

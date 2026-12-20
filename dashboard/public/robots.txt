@@ -1,13 +1,17 @@
 # The landing page, the docs and the legal pages are public and worth finding. Everything else is an admin panel
-# behind a sign-in, and each source file is read from GitHub on request, so neither is crawled. llms.txt and each
-# docs page's Markdown (/docs/<page>.md) are the same docs as text, for tools that read rather than render.
+# behind a sign-in, and the source browser reads each file from GitHub on request, so neither is crawled. llms.txt and
+# each docs page's Markdown (/docs/<page>.md) are the same docs as text, for tools that read rather than render. The
+# icons are allowed so a search result can show the site's own.
 User-agent: *
 Allow: /$
 Allow: /docs
-Allow: /source-code$
 Allow: /terms
 Allow: /privacy
 Allow: /llms.txt
 Allow: /llms-full.txt
 Allow: /sitemap.xml
+Allow: /favicon.png
+Allow: /apple-touch-icon.png
+Allow: /icon-192.png
+Allow: /icon-512.png
 Disallow: /

@@ -74,6 +74,11 @@ const fields = z.object({
 	// The website: a landing page, the docs and the source browser. On by default, and needs no other setting.
 	SITE_ENABLED: flag.default(true),
 	SITE_GITHUB_TOKEN: z.string().min(1).optional(),
+	// Public by design: it is served at /<key>.txt, so a search engine knows the site's pages were sent by its owner.
+	INDEXNOW_KEY: z
+		.string()
+		.regex(/^[a-zA-Z0-9-]{8,128}$/, "should be 8 to 128 letters, digits or dashes")
+		.optional(),
 
 	// Dashboard. Off by default, so a bot-only install needs none of these. The website shares its port and address.
 	DASHBOARD_ENABLED: flag.default(false),

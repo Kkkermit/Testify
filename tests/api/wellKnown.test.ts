@@ -1,8 +1,9 @@
-import { cpSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { Hono } from "hono";
 import { type ApiBindings } from "@api/context";
+import { indexable } from "@api/middleware/security";
 import { serveDashboard } from "@api/static";
 
 /** The real files over a stub index.html, since CI's test job never builds `dashboard/dist`. */
@@ -38,5 +39,19 @@ describe("well-known paths", () => {
 
 	it("serves the real security.txt rather than an empty one", async () => {
 		expect(await (await app.request("/.well-known/security.txt")).text()).toContain("Contact:");
+	});
+
+	/** A favicon a crawler may not fetch is never shown beside a result, and the source browser is an empty shell to one. */
+	it("lets a crawler fetch the icons and the pages the noindex header allows, and never the source browser", () => {
+		const allowed = [...readFileSync(join(PUBLIC, "robots.txt"), "utf8").matchAll(/^Allow: (\S+?)\$?$/gm)].map(
+			(match) => match[1] ?? "",
+		);
+		const readOnly = ["/llms.txt", "/llms-full.txt", "/sitemap.xml"];
+
+		expect(allowed).toEqual(
+			expect.arrayContaining(["/favicon.png", "/apple-touch-icon.png", "/icon-192.png", "/icon-512.png"]),
+		);
+		expect(allowed.filter((path) => path.startsWith("/source-code"))).toEqual([]);
+		expect(allowed.filter((path) => !readOnly.includes(path) && !indexable(path))).toEqual([]);
 	});
 });

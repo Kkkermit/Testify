@@ -61,10 +61,24 @@ describe("security headers", () => {
 		expect((await apiFor().request("/api/health")).headers.get("x-robots-tag")).toBe("noindex, nofollow, noarchive");
 	});
 
-	/** The landing page and the docs are there to be found; a server's screens and each source file are not. */
-	it("lets the website's own pages be indexed and nothing else", () => {
-		const pages = ["/", "/docs", "/docs/hosting", "/source-code", "/terms", "/privacy"];
-		const hidden = ["/guilds", "/sign-in", "/owner", "/source-code/src/index.ts", "/docs/a/b", "/api/site", "/status"];
+	/**
+	 * The landing page, the docs and the icons a result shows are there to be found; a server's screens and the source
+	 * browser, which a crawler sees as an empty shell titled like the home page, are not.
+	 */
+	it("lets the website's own pages and icons be indexed and nothing else", () => {
+		const pages = ["/", "/docs", "/docs/hosting", "/terms", "/privacy", "/favicon.png", "/icon-512.png"];
+		const hidden = [
+			"/guilds",
+			"/sign-in",
+			"/owner",
+			"/source-code",
+			"/source-code/src/index.ts",
+			"/docs/a/b",
+			"/api/site",
+			"/status",
+			"/favicon.png.map",
+			"/assets/icon-512.png",
+		];
 
 		expect(pages.filter((path) => !indexable(path))).toEqual([]);
 		expect(hidden.filter((path) => indexable(path))).toEqual([]);

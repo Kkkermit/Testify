@@ -3,16 +3,22 @@ import { readFile } from "node:fs/promises";
 import { basename, dirname, extname, join, posix, relative, resolve, sep } from "node:path";
 import { type Context, type Hono } from "hono";
 import { type ApiBindings } from "@api/context";
+import { NOINDEX } from "@api/middleware/security";
 import { signedInOwner } from "@api/middleware/session";
 import { instanceConfig } from "@config/instance";
+import { botName } from "@core/brand";
+import { botVersion } from "@lib/bot";
 import {
+	type Crumb,
+	escapeHtml,
 	type LinkPreview,
 	type PrerenderedPage,
+	publicAddress,
+	withBreadcrumbs,
 	withCanonical,
 	withContent,
 	withPreview,
 	withStructuredData,
-	withTitle,
 } from "@lib/site";
 
 const TYPES: Record<string, string> = {
@@ -79,21 +85,56 @@ function isOwnerChunk(root: string, asset: string): boolean {
 }
 
 /** A preview that cannot be read costs the link its card, never the page. */
-async function previewed(
-	index: string,
+async function cardOf(
 	path: string,
 	preview: ((path: string) => Promise<LinkPreview>) | undefined,
-	page: PrerenderedPage | undefined,
-): Promise<string> {
-	if (preview === undefined) return index;
+): Promise<LinkPreview | null> {
+	if (preview === undefined) return null;
 	try {
-		const card = await preview(path);
+		return await preview(path);
+	} catch {
+		return null;
+	}
+}
+
+/** The running release for the structured data, left out rather than published as a word. */
+function releaseVersion(): string | null {
+	const version = botVersion();
+	return /^\d+\.\d+\.\d+/.test(version) ? version : null;
+}
+
+/** Each pre-rendered page on the way down to this one from the home page, which is named after the bot. */
+function crumbsOf(path: string, pages: ReadonlyMap<string, PrerenderedPage>, publicUrl: string, bot: string): Crumb[] {
+	const parts = path.split("/").filter((part) => part !== "");
+	const trail = ["/", ...parts.map((_, at) => `/${parts.slice(0, at + 1).join("/")}`)];
+	return trail.flatMap((step) => {
+		const page = pages.get(step);
+		if (page === undefined) return [];
+		const name = step === "/" ? bot : (page.name ?? page.title.split(" · ")[0] ?? page.title);
+		return [{ name: name.replaceAll("{bot}", bot), url: publicAddress(publicUrl, step) }];
+	});
+}
+
+/** The head a page is sent with: its own title on the card, and what it is in structured data. */
+function headed(
+	index: string,
+	path: string,
+	card: LinkPreview | null,
+	pages: ReadonlyMap<string, PrerenderedPage>,
+	publicUrl: string | null,
+): string {
+	if (card === null) return index;
+	try {
+		const page = pages.get(path);
 		if (page === undefined) return withPreview(index, card);
-		const titled = withTitle(
-			withPreview(index, { ...card, description: page.description ?? card.description }),
-			page.title.replaceAll("{bot}", card.name),
-		);
-		return path === "/" ? withStructuredData(titled, card, instanceConfig().repository) : titled;
+
+		const description = page.description?.replaceAll("{bot}", card.name) ?? card.description;
+		const shown = withPreview(index, { ...card, description }, page.title.replaceAll("{bot}", card.name));
+		if (path === "/") {
+			const { repository, profiles } = instanceConfig();
+			return withStructuredData(shown, card, { base: publicUrl, repository, profiles, version: releaseVersion() });
+		}
+		return publicUrl === null ? shown : withBreadcrumbs(shown, crumbsOf(path, pages, publicUrl, card.name));
 	} catch {
 		return index;
 	}
@@ -114,10 +155,14 @@ function readPrerendered(root: string): Map<string, PrerenderedPage> {
 	}
 }
 
+/** The addresses a search engine is told about, by the sitemap and IndexNow alike, so a page added reaches both. */
+function publishedPaths(pages: ReadonlyMap<string, PrerenderedPage>): string[] {
+	return [...pages.keys()];
+}
+
 /** Every pre-rendered page at its public address, so a search engine finds each one without following links. */
 export function sitemapOf(publicUrl: string, paths: Iterable<string>): string {
-	const base = publicUrl.replace(/\/+$/, "");
-	const entries = [...paths].map((path) => `\t<url><loc>${base}${path === "/" ? "/" : path}</loc></url>`);
+	const entries = [...paths].map((path) => `\t<url><loc>${publicAddress(publicUrl, path)}</loc></url>`);
 	return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${entries.join("\n")}\n</urlset>\n`;
 }
 
@@ -128,27 +173,32 @@ function missing(context: Context<ApiBindings>): Response | Promise<Response> {
 	return context.notFound();
 }
 
+/** An address under `/docs` naming no page; the guides own their own addresses. */
+const UNKNOWN_DOC = /^\/docs\/(?!guides$)[^/]+$/;
+
+/** Serves the built app and its pages, and returns the addresses the sitemap lists. */
 export function serveDashboard(
 	app: Hono<ApiBindings>,
 	root = dashboardRoot(),
 	preview?: (path: string) => Promise<LinkPreview>,
 	publicUrl: string | null = null,
-): void {
-	if (!dashboardBuilt(root)) return;
+): string[] {
+	if (!dashboardBuilt(root)) return [];
 
 	const index = readFileSync(join(root, "index.html"), "utf8");
 	const files = builtFiles(root);
 	const pages = readPrerendered(root);
+	const published = publishedPaths(pages);
 
 	app.get("*", async (context) => {
 		if (context.req.path.startsWith("/api/")) return context.notFound();
 
 		// Absolute addresses only: a sitemap of `localhost` would tell a search engine where nobody can reach.
 		if (context.req.path === "/sitemap.xml") {
-			if (publicUrl === null || pages.size === 0) return missing(context);
+			if (publicUrl === null || published.length === 0) return missing(context);
 			context.header("Content-Type", TYPES[".xml"] ?? "application/xml");
 			context.header("Cache-Control", "public, max-age=86400");
-			return context.body(sitemapOf(publicUrl, pages.keys()));
+			return context.body(sitemapOf(publicUrl, published));
 		}
 
 		const asset = resolveAsset(root, context.req.path, files);
@@ -156,7 +206,7 @@ export function serveDashboard(
 		// The build's own record of the pages, which the pages themselves already serve.
 		if (asset !== null && relative(root, asset).split(sep)[0] === "prerender") return missing(context);
 
-		if (asset !== null && context.req.path === "/robots.txt" && publicUrl !== null && pages.size > 0) {
+		if (asset !== null && context.req.path === "/robots.txt" && publicUrl !== null && published.length > 0) {
 			context.header("Content-Type", TYPES[".txt"] ?? "text/plain");
 			context.header("Cache-Control", "public, max-age=86400");
 			const rules = await readFile(asset, "utf8");
@@ -194,9 +244,20 @@ export function serveDashboard(
 		context.header("Cache-Control", "no-cache");
 		const path = context.req.path.length > 1 ? context.req.path.replace(/\/+$/, "") : context.req.path;
 		const page = pages.get(path);
-		const html = await previewed(index, path, preview, page);
+		const card = await cardOf(path, preview);
+		const html = headed(index, path, card, pages, publicUrl);
+
+		// The app draws its own not-found here, and a search engine is told the address is not a page.
+		if (page === undefined && pages.size > 0 && UNKNOWN_DOC.test(path)) {
+			context.header("X-Robots-Tag", NOINDEX);
+			return context.html(html, 404);
+		}
 		if (page === undefined) return context.html(html);
-		const canonical = publicUrl === null ? html : withCanonical(html, `${publicUrl.replace(/\/+$/, "")}${path}`);
-		return context.html(withContent(canonical, page.html));
+
+		const canonical = publicUrl === null ? html : withCanonical(html, publicAddress(publicUrl, path));
+		const bot = escapeHtml(card?.name ?? botName());
+		return context.html(withContent(canonical, page.html.replaceAll("{bot}", bot)));
 	});
+
+	return published;
 }

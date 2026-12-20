@@ -6,6 +6,7 @@ import {
 	LOADERS,
 	PAGES_BY_FILE,
 	PAGES_BY_SECTION,
+	pagesByHeading,
 	sourcesOf,
 } from "@/features/docs/docs.pages";
 import {
@@ -17,14 +18,18 @@ import {
 	variablesIn,
 } from "@/features/docs/markdown.utils";
 import { headingLevel, type MarkdownSource, prepareDoc } from "@/features/docs/markdownDoc.utils";
+import { prerenderLegal } from "@/features/legal/prerender";
 import en from "@/i18n/locales/en.json";
+import { escapeHtml } from "@/lib/html";
 import { titleOf } from "@/lib/title";
 
-/** A public page as a crawler reads it before any script runs; `{bot}` in the title is the running bot's name. */
+/** A public page as a crawler reads it before any script runs; `{bot}` in any of it is the running bot's name. */
 export interface PrerenderedPage {
 	title: string;
 	description: string | null;
 	html: string;
+	/** What the page is called in a trail of pages down to it. */
+	name?: string;
 }
 
 export interface PrerenderedSite {
@@ -37,12 +42,6 @@ export interface PrerenderedSite {
 
 /** Where the server writes the running bot's name, which the build cannot know. */
 const BOT = "{bot}";
-
-const ESCAPES: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
-
-function escapeHtml(text: string): string {
-	return text.replace(/[&<>"']/g, (character) => ESCAPES[character] ?? character);
-}
 
 /** The English for a key the pages name, such as `docs.pages.setup`, with `{{bot}}` written as the project's name. */
 function english(key: string): string {
@@ -61,18 +60,26 @@ const ALERT_WORDS: Record<string, string> = {
 	caution: "Caution",
 };
 
-/** The page's Markdown as HTML with the website's own heading ids and link rules; raw HTML in a file is dropped. */
-export function renderSources(sources: readonly MarkdownSource[], repository: string): string {
+/**
+ * The page's Markdown as HTML with the website's own heading ids and link rules; raw HTML in a file is dropped, and a
+ * `{bot}` the docs write about is kept from the server, which fills that in with the bot's name.
+ */
+export function renderSources(
+	sources: readonly MarkdownSource[],
+	repository: string,
+	headings: Readonly<Record<string, string>> = {},
+): string {
 	const doc = prepareDoc(sources);
 	const anchors = new Set(doc.headings.map((heading) => heading.id));
 
-	return doc.blocks
+	const html = doc.blocks
 		.map((block) => {
 			const context = {
 				file: block.file,
 				anchors,
 				pagesByFile: PAGES_BY_FILE,
 				pagesBySection: PAGES_BY_SECTION,
+				pagesByHeading: headings,
 				repository,
 			};
 			const marked = new Marked({
@@ -105,6 +112,7 @@ export function renderSources(sources: readonly MarkdownSource[], repository: st
 			return marked.parser(block.tokens);
 		})
 		.join("\n");
+	return html.replaceAll(BOT, "&#123;bot}");
 }
 
 /** The configuration page is a table read from `.env.example`, so a crawler gets the same table. */
@@ -150,12 +158,13 @@ export async function prerenderSite(repository: string): Promise<PrerenderedSite
 	const markdown: Record<string, string> = {};
 	const template = await LOADERS[".env.example"]();
 	const readme = await LOADERS["README.md"]();
+	const headings = await pagesByHeading();
 
 	for (const page of DOC_PAGES) {
 		const sources = page.kind === "markdown" ? await sourcesOf(page) : [];
 		const body =
 			page.kind === "markdown"
-				? renderSources(sources, repository)
+				? renderSources(sources, repository, headings)
 				: page.kind === "configuration"
 					? configurationHtml(template)
 					: "";
@@ -163,6 +172,7 @@ export async function prerenderSite(repository: string): Promise<PrerenderedSite
 			title: titleOf(english(page.titleKey), english("docs.title"), BOT),
 			description: english(page.summaryKey),
 			html: article(english(page.titleKey), english(page.summaryKey), body),
+			name: english(page.titleKey),
 		};
 		markdown[page.slug] = pageMarkdown(page, sources, template);
 	}
@@ -171,6 +181,7 @@ export async function prerenderSite(repository: string): Promise<PrerenderedSite
 		title: titleOf(english("docs.title"), BOT),
 		description: english("docs.subtitle"),
 		html: article(english("docs.title"), english("docs.subtitle"), ""),
+		name: english("docs.title"),
 	};
 
 	const [about = "", features = ""] = sectionsOf(readme, [`What is ${DEFAULT_BOT_NAME}?`, "Features"]).map(
@@ -183,9 +194,10 @@ export async function prerenderSite(repository: string): Promise<PrerenderedSite
 		html: article(
 			DEFAULT_BOT_NAME,
 			english("landing.pageTitle"),
-			renderSources([{ file: "README.md", markdown: `${about}\n\n${features}` }], repository),
+			renderSources([{ file: "README.md", markdown: `${about}\n\n${features}` }], repository, headings),
 		),
 	};
+	Object.assign(pages, prerenderLegal());
 
 	// A relative link in the README points into the repository, which is not where llms.txt is read from.
 	const summary = about

@@ -6,5 +6,6 @@
 	"operator": null,
 	"defaultPrefix": "t?",
 	"greetInviter": true,
-	"hostingPartner": null
+	"hostingPartner": null,
+	"profiles": []
 }

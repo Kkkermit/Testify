@@ -58,6 +58,12 @@
 				{ "type": "null" }
 			],
 			"description": "A paid host the website, the dashboard's sidebar and the bot's info replies link to, labelled as an affiliate link. null shows nothing."
+		},
+		"profiles": {
+			"maxItems": 20,
+			"type": "array",
+			"items": { "type": "string", "maxLength": 200, "pattern": "^https:\\/\\/[^\\s<>\"]+$" },
+			"description": "Your bot's own pages elsewhere, such as its listing on a bot directory, which search engines are told are the same bot as the website."
 		}
 	},
 	"additionalProperties": false
