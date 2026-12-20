@@ -1,4 +1,3 @@
-import { describeWithMongo } from "../helpers/mongo";
 import { BirthdaySettingsConfig, SharedBirthday } from "@database/models/birthday.schema";
 import {
 	birthdaysDue,
@@ -10,6 +9,7 @@ import {
 	saveBirthdaySettings,
 	shareBirthday,
 } from "@database/repositories/birthdayRepository";
+import { describeWithMongo } from "@tests/helpers/mongo";
 
 const GUILD = "900000000000000001";
 const OTHER = "900000000000000002";

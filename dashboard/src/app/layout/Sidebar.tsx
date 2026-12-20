@@ -62,7 +62,7 @@ export function Sidebar({
 			onClick={(event) => {
 				if (event.target instanceof Element && event.target.closest("a") !== null) onNavigate?.();
 			}}
-			className={cnSidebar(expanded)}
+			className={sidebarClass(expanded)}
 			data-testid={expanded ? "sidebar-drawer" : "sidebar"}
 		>
 			<Link to="/guilds" className={cn(ROW, "mb-4")}>
@@ -258,8 +258,8 @@ function SidebarPartner({ expanded }: { expanded: boolean }): React.JSX.Element 
 	);
 }
 
-/** Capped to the viewport in the rail — a flex child otherwise stretches to a container that grows with the page. */
-function cnSidebar(expanded: boolean): string {
+/** Capped to the viewport in the rail, or as a flex child it stretches to a container that grows with the page. */
+function sidebarClass(expanded: boolean): string {
 	const base = "border-border flex shrink-0 flex-col p-3";
 	return expanded
 		? `${base} bg-sidebar h-full w-64 overflow-y-auto overscroll-contain border-r`

@@ -1,6 +1,5 @@
 import { Collection } from "discord.js";
 import { Hono } from "hono";
-import { answerLikeTheApp } from "../helpers/apiHarness";
 import { type ApiBindings } from "@api/context";
 import { analytics } from "@api/routes/analytics";
 import { type Env } from "@config/env";
@@ -21,6 +20,7 @@ import {
 	usageReport,
 } from "@lib/bot";
 import { type GuildUsageReport, type LogFeed, type LogRuns, type RuntimeInfo, type UsageReport } from "@testify/shared";
+import { answerLikeTheApp } from "@tests/helpers/apiHarness";
 
 jest.mock("@lib/bot", () => ({
 	...jest.requireActual<object>("@lib/bot"),

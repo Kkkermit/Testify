@@ -22,7 +22,7 @@ import {
 	serverFilter,
 	windowDays,
 } from "@lib/bot/shardlensReader.util";
-import { formsByHandler, tallies } from "@lib/bot/usageSections.util";
+import { formsByHandler, topTallies } from "@lib/bot/usageSections.util";
 import {
 	type AnalyticsProblem,
 	type CommandReport,
@@ -404,15 +404,15 @@ export async function commandReport(
 			lastAt: totals.lastSeen,
 		},
 		latency: detail.latencyHistogram,
-		kinds: tallies(detail.kinds),
-		subcommands: tallies(detail.subcommands),
-		options: tallies(detail.options),
+		kinds: topTallies(detail.kinds),
+		subcommands: topTallies(detail.subcommands),
+		options: topTallies(detail.options),
 		optionValues: detail.optionValues.slice(0, TOP * 2),
-		tiers: tallies(detail.memberTiers),
-		installs: tallies(detail.installs),
-		contexts: tallies(detail.contexts),
-		channelTypes: tallies(detail.channelTypes),
-		locales: tallies(detail.locales),
+		tiers: topTallies(detail.memberTiers),
+		installs: topTallies(detail.installs),
+		contexts: topTallies(detail.contexts),
+		channelTypes: topTallies(detail.channelTypes),
+		locales: topTallies(detail.locales),
 		servers: knownGuilds(client, rowsOf(detail.topServers.filter((row) => SNOWFLAKE.test(row.key)))),
 		components: componentsOf(client, detail.components),
 		forms: formsByHandler(client, detail.modals),

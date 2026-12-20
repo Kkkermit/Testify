@@ -29,6 +29,7 @@ import { siteRoutes } from "@api/routes/site";
 import { status } from "@api/routes/status";
 import { supportArticles, supportQuestions } from "@api/routes/support";
 import { dashboardRoot, serveDashboard } from "@api/static";
+import { MINUTE_MS, SECOND_MS } from "@config/constants";
 import { type Env } from "@config/env";
 import { instanceConfig } from "@config/instance";
 import { type TestifyClient } from "@core/client";
@@ -41,22 +42,22 @@ import { APPEAL_LIMITS, PARTNER_PATH } from "@testify/shared";
 const MAX_BODY_BYTES = 128 * 1024;
 
 /** Generous for a person clicking around, and nowhere near enough to scrape with. */
-const GENERAL_LIMIT = { limit: 300, windowMs: 60_000 };
+const GENERAL_LIMIT = { limit: 300, windowMs: MINUTE_MS };
 
 /** Tighter, and counted separately so a spent sign-in allowance does not also block reading a page. */
-const SIGN_IN_LIMIT = { limit: 20, windowMs: 60_000 };
+const SIGN_IN_LIMIT = { limit: 20, windowMs: MINUTE_MS };
 
 /** A question may cost the owner a model call, so it is counted apart and far tighter than reading a page. */
-const SUPPORT_LIMIT = { limit: 10, windowMs: 60_000 };
+const SUPPORT_LIMIT = { limit: 10, windowMs: MINUTE_MS };
 
 /** Deleting somebody's data touches every collection, so it is counted apart from everything else. */
-const ERASE_LIMIT = { limit: 3, windowMs: 60_000 };
+const ERASE_LIMIT = { limit: 3, windowMs: MINUTE_MS };
 
 /** Each appeal is a post in a staff channel, so one person cannot send a stream of them. */
-const APPEAL_LIMIT = { limit: APPEAL_LIMITS.perMinute, windowMs: 60_000 };
+const APPEAL_LIMIT = { limit: APPEAL_LIMITS.perMinute, windowMs: MINUTE_MS };
 
 /** A file not already held is fetched from GitHub, so one visitor cannot spend the hour's budget for everybody. */
-const SOURCE_LIMIT = { limit: 10, windowMs: 60_000 };
+const SOURCE_LIMIT = { limit: 10, windowMs: MINUTE_MS };
 
 /** One address can be a household, an office or a school, so its ceiling is a multiple of one person's. */
 const ADDRESS_MULTIPLIER = 6;
@@ -139,7 +140,7 @@ export function createApi(client: TestifyClient, env: Env): Hono<ApiBindings> {
 					code: problem.code,
 					path: context.req.path,
 					method: context.req.method,
-					// The field and the rule it broke, never the value — `code: "invalid"` alone says nothing.
+					// The field and the rule it broke, never the value, since `code: "invalid"` alone says nothing.
 					...(problem.issues.length > 0 ? { issues: problem.issues.map((i) => `${i.path} ${i.message}`) } : {}),
 				},
 				"[API] A dashboard request was refused",
@@ -203,7 +204,7 @@ export function listenAdvice(error: NodeJS.ErrnoException, port: number): string
 }
 
 const LISTEN_RETRIES = 5;
-const LISTEN_RETRY_MS = 3_000;
+const LISTEN_RETRY_MS = 3 * SECOND_MS;
 
 /** Only a port somebody else still holds is worth waiting for; a missing permission will never arrive. */
 export function worthRetrying(error: NodeJS.ErrnoException): boolean {

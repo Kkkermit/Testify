@@ -19,7 +19,6 @@ export function useMayOpen(guildId: string): (area: AccessArea) => boolean {
 	return (area) => areas === null || areas === undefined || areas.includes(area);
 }
 
-/** The owner, the admins and the bot's owners decide who else may use a server's dashboard. */
 export function mayGrant(overview: GuildOverview | undefined): boolean {
 	return overview?.yourPermissions.includes("Administrator") === true;
 }

@@ -128,11 +128,14 @@ describe("parseDiscordMarkdown", () => {
 });
 
 describe("markdownPreview", () => {
-	it("is the words a reader would see, with names for mentions", () => {
+	it("is the words a reader would see, with names for mentions and the caller's words for a missing one", () => {
 		const names = { people: { [ID]: { name: "kate" } }, roles: {}, channels: { [ID]: "rules" } };
+		const unnamed = { user: "somebody", role: "a role", channel: "a channel" };
+		const gone = "200000000000000009";
 
-		expect(markdownPreview(`**Hi** <@${ID}>, read <#${ID}>\n> now`, names)).toBe("Hi @kate, read #rules now");
-		expect(markdownPreview("||spoiler||", names)).toBe("▒▒▒");
+		expect(markdownPreview(`**Hi** <@${ID}>, read <#${ID}>\n> now`, names, unnamed)).toBe("Hi @kate, read #rules now");
+		expect(markdownPreview("||spoiler||", names, unnamed)).toBe("▒▒▒");
+		expect(markdownPreview(`<@${gone}> <@&${ID}> <#${gone}>`, names, unnamed)).toBe("@somebody @a role #a channel");
 	});
 });
 

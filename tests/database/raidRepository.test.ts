@@ -1,7 +1,7 @@
-import { describeWithMongo } from "../helpers/mongo";
 import { RaidSettingsConfig } from "@database/models/raid.schema";
 import { getRaidSettings, purgeRaidSettings, saveRaidSettings } from "@database/repositories/raidRepository";
 import { DEFAULT_RAID } from "@testify/shared";
+import { describeWithMongo } from "@tests/helpers/mongo";
 
 const GUILD = "900000000000000001";
 const OTHER = "900000000000000002";

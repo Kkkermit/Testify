@@ -122,14 +122,17 @@ describe("the bot's own identity", () => {
 			}),
 		);
 
-		const { container } = renderWithProviders(<SignInPage />, { path: "/sign-in" });
+		// The retry waits two seconds, which `waitFor` runs through on fake timers.
+		jest.useFakeTimers({ advanceTimers: true });
+		try {
+			const { container } = renderWithProviders(<SignInPage />, { path: "/sign-in" });
 
-		await waitFor(
-			() => {
+			await waitFor(() => {
 				expect(container.querySelector('img[src*="cdn.discordapp.com"]')).toBeInTheDocument();
-			},
-			{ timeout: 5_000 },
-		);
+			});
+		} finally {
+			jest.useRealTimers();
+		}
 		expect(asked).toBe(2);
 	});
 
@@ -152,9 +155,10 @@ describe("the bot's own identity", () => {
 
 describe("SignInPage accessibility", () => {
 	it("has no automatically detectable violations", async () => {
-		const { container } = renderWithProviders(<SignInPage />, { path: "/sign-in" });
+		const { container, settled } = renderWithProviders(<SignInPage />, { path: "/sign-in" });
 		await screen.findByRole("button", { name: /sign in with discord/i });
 
+		await settled();
 		await expectNoViolations(container);
 	});
 });

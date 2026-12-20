@@ -33,7 +33,7 @@ export interface HostingPartner {
  * Where a link to the hosting partner was followed from; every link goes through `PARTNER_PATH`, which counts the click
  * with this and nothing about who made it.
  */
-export const PARTNER_PLACEMENTS = ["home", "sidebar", "info", "help", "greeting", "mention"] as const;
+const PARTNER_PLACEMENTS = ["home", "sidebar", "info", "help", "greeting", "mention"] as const;
 
 export type PartnerPlacement = (typeof PARTNER_PLACEMENTS)[number];
 

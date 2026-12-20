@@ -1,10 +1,10 @@
 import { Collection, PermissionFlagsBits } from "discord.js";
 import { Hono } from "hono";
-import { answerLikeTheApp } from "../helpers/apiHarness";
 import { type ApiBindings } from "@api/context";
 import { screens } from "@api/routes/screens";
 import { type TestifyClient } from "@core/client";
 import { recordScreenView } from "@lib/bot";
+import { answerLikeTheApp } from "@tests/helpers/apiHarness";
 
 jest.mock("@lib/bot", () => ({ ...jest.requireActual<object>("@lib/bot"), recordScreenView: jest.fn() }));
 

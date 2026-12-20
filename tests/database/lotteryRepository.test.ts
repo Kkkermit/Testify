@@ -1,5 +1,5 @@
-import { describeWithMongo } from "../helpers/mongo";
 import { addEntry, claimDueDraw, getLottery, recordDraw, saveLottery } from "@database/repositories/lotteryRepository";
+import { describeWithMongo } from "@tests/helpers/mongo";
 
 const GUILD = "111111111111111111";
 const ALICE = "222222222222222222";

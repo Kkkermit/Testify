@@ -12,8 +12,6 @@ export default defineConfig(
 			"**/coverage/**",
 			"**/node_modules/**",
 			"assets/**",
-			"site/**",
-			".codebase-notes/**",
 			".claude/skills/**",
 			".claude/worktrees/**",
 		],

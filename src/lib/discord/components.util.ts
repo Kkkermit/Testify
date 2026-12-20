@@ -15,7 +15,8 @@ import {
 	TextInputStyle,
 } from "discord.js";
 import { theme } from "@config/theme";
-import { customId } from "@core/button";
+import { type ComponentInteraction, customId } from "@core/button";
+import { UserFacingError } from "@core/errors";
 import { truncate } from "@lib/format/format.util";
 
 /** Discord's caps on component text; discord.js throws on anything longer, which fails the whole message. */
@@ -53,10 +54,6 @@ export function row(
 	...components: MessageActionRowComponentBuilder[]
 ): ActionRowBuilder<MessageActionRowComponentBuilder> {
 	return new ActionRowBuilder<MessageActionRowComponentBuilder>().addComponents(...components);
-}
-
-export function selectRow(menu: StringSelectMenuBuilder): ActionRowBuilder<MessageActionRowComponentBuilder> {
-	return new ActionRowBuilder<MessageActionRowComponentBuilder>().addComponents(menu);
 }
 
 export function select(options: {
@@ -181,18 +178,6 @@ export function navRow(
 	);
 }
 
-export function disableAll(
-	rows: ActionRowBuilder<MessageActionRowComponentBuilder>[],
-): ActionRowBuilder<MessageActionRowComponentBuilder>[] {
-	for (const actionRow of rows) {
-		for (const component of actionRow.components) {
-			if (component instanceof ButtonBuilder && component.data.style !== ButtonStyle.Link) component.setDisabled(true);
-			else if (component instanceof StringSelectMenuBuilder) component.setDisabled(true);
-		}
-	}
-	return rows;
-}
-
 /** `[25%] [50%] [All] [Custom…]` for an amount the user would otherwise type. */
 export function quickAmountRow(
 	id: string,
@@ -258,4 +243,10 @@ export function modalForm(options: {
 	);
 
 	return modal;
+}
+
+/** What was typed into a `modalForm` field; any other press is told to open the form again. */
+export function formValue(interaction: ComponentInteraction, fieldId: string): string {
+	if (!interaction.isModalSubmit()) throw new UserFacingError("Open the form again and fill it in.");
+	return interaction.fields.getTextInputValue(fieldId);
 }

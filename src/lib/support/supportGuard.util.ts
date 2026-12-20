@@ -1,9 +1,6 @@
-import { ENV_KEYS, secretValues } from "@config/env";
+import { ENV_KEYS } from "@config/env";
 
 /** The last check before anything reaches a reader: names what in a text looks secret or personal, never the value. */
-
-/** Every configured secret, which the support assistant must never repeat. */
-export const secretsOf = secretValues;
 
 const ENV_NAME = new RegExp(`\\b(?:${ENV_KEYS.join("|")})\\b`);
 

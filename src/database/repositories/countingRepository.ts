@@ -1,11 +1,5 @@
 import { Counting, type CountingSettings } from "@database/models/counting.schema";
-
-const UPSERT = {
-	upsert: true as const,
-	returnDocument: "after" as const,
-	lean: true as const,
-	setDefaultsOnInsert: true as const,
-};
+import { UPSERT } from "@database/query.util";
 
 export async function getCounting(guildId: string): Promise<CountingSettings | null> {
 	return Counting.findOne({ guildId }).lean<CountingSettings>().exec();
@@ -23,9 +17,7 @@ export async function disableCounting(guildId: string): Promise<boolean> {
 	return (await Counting.deleteOne({ guildId }).exec()).deletedCount > 0;
 }
 
-/**
- * The expected count and the not-the-same-user rule are in the filter, so two concurrent messages cannot double-count.
- */
+/** The expected count and the not-the-same-user rule are in the filter, so two messages at once cannot both count. */
 export async function advanceCount(
 	guildId: string,
 	expected: number,

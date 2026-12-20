@@ -1,11 +1,5 @@
 import { AntiLink, type AntiLinkSettings } from "@database/models/antiLink.schema";
-
-const UPSERT = {
-	upsert: true as const,
-	returnDocument: "after" as const,
-	lean: true as const,
-	setDefaultsOnInsert: true as const,
-};
+import { UPSERT } from "@database/query.util";
 
 export async function getAntiLink(guildId: string): Promise<AntiLinkSettings | null> {
 	return AntiLink.findOne({ guildId }).lean<AntiLinkSettings>().exec();

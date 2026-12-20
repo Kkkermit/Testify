@@ -1,6 +1,6 @@
 import { createServer, type AddressInfo } from "node:net";
 import mongoose from "mongoose";
-import { connectOptions, describeWithMongo } from "../helpers/mongo";
+import { connectOptions, describeWithMongo } from "@tests/helpers/mongo";
 
 /** What the first handshake a connection sends says about the client, read by a server that answers nothing. */
 async function handshakeClient(): Promise<unknown> {

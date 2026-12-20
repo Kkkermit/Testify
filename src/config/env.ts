@@ -220,7 +220,7 @@ export function loadEnv(): Env {
 	if (!result.success) {
 		const problems = result.error.issues.map((issue): EnvProblem => {
 			const key = issue.path.join(".");
-			const missing = !(key in source);
+			const missing = !(String(issue.path[0]) in source);
 			return { key, missing, message: missing && issue.code !== "custom" ? "is not set" : issue.message };
 		});
 		throw new EnvError(file, problems);

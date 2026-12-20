@@ -1,30 +1,28 @@
 # Running, testing, verifying
 
-| Command                  | What it does                                                          |
-| ------------------------ | --------------------------------------------------------------------- |
-| `npm run dev`            | Development bot with hot reload                                       |
-| `npm run dev:all`        | Bot and dashboard together — see [the dashboard](dashboard/README.md) |
-| `npm start`              | Production bot from `dist/`                                           |
-| `npm run build`          | shared → `tsup` to `dist/` → dashboard. `tsc-alias` rewrites `@`s     |
-| **`npm run check`**      | **typecheck → lint → format:check → test. Run before every commit.**  |
-| `npm run typecheck`      | `tsc --noEmit`                                                        |
-| `npm run lint`           | ESLint via `scripts/lintRunner.ts` (errors fail, warnings never do)   |
-| `npm run lint:fix`       | Same, with `--fix`                                                    |
-| `npm run format`         | Prettier write                                                        |
-| `npm test`               | Jest                                                                  |
-| `npm run test:coverage`  | Jest with the 75/75/75/75 thresholds enforced                         |
-| `npm run test:watch`     | Jest watch                                                            |
-| `npm run docs:commands`  | Regenerate `docs/commands.md`                                         |
-| `npm run i18n:commands`  | Regenerate `assets/locales/commands/en.json`, what translators read   |
-| `npm run docs:images`    | Redraw the card images in `docs/images/bot/` from the real renderers  |
-| `npm run music:setup`    | Fetches yt-dlp into `bin/`, and reports whether FFmpeg is there       |
-| `npm run secret`         | Generate `DASHBOARD_SESSION_SECRET`. `-- --write` puts it in `.env`   |
-| `npm run commit`         | Guided commit wizard (enforces the message format)                    |
-| `npm run release:bump`   | Writes a version into the five files a release bumps                  |
-| `npm run commands:clear` | Deregister all application commands                                   |
-| `npm run db:wipe`        | Destructive. Asks development or production, then which collections   |
-| `npm run db:wipe:dev`    | The same, against `.env.development`'s database without asking        |
-| `npm run audit`          | `better-npm-audit --level high`, reading `.nsprc`                     |
+| Command                  | What it does                                                                           |
+| ------------------------ | -------------------------------------------------------------------------------------- |
+| `npm run dev`            | Development bot with hot reload                                                        |
+| `npm run dev:all`        | Bot and dashboard together — see [the dashboard](dashboard/README.md)                  |
+| `npm start`              | Production bot from `dist/`                                                            |
+| `npm run build`          | shared → `tsup` to `dist/` → dashboard. `tsc-alias` rewrites `@`s                      |
+| **`npm run check`**      | **typecheck → lint → format:check → test. Run before every commit.**                   |
+| `npm run typecheck`      | `tsc --noEmit`                                                                         |
+| `npm run lint`           | ESLint via `scripts/lintRunner.ts` (errors fail, warnings never do)                    |
+| `npm run lint:fix`       | Same, with `--fix`                                                                     |
+| `npm run format`         | Prettier write                                                                         |
+| `npm test`               | Jest. `-- --watch` reruns what a save affects                                          |
+| `npm run test:coverage`  | Jest with the 75/75/75/75 thresholds enforced                                          |
+| `npm run docs:commands`  | Regenerate `docs/commands.md`                                                          |
+| `npm run i18n:commands`  | Regenerate `assets/locales/commands/en.json`, what translators read                    |
+| `npm run docs:images`    | Redraw the card images in `docs/images/bot/` from the real renderers                   |
+| `npm run music:setup`    | Fetches yt-dlp into `bin/`, and reports whether FFmpeg is there                        |
+| `npm run secret`         | Generate `DASHBOARD_SESSION_SECRET`. `-- --write` puts it in `.env`                    |
+| `npm run commit`         | Guided commit wizard (enforces the message format)                                     |
+| `npm run release:bump`   | Writes a version into the five files a release bumps                                   |
+| `npm run commands:clear` | Deregister all application commands                                                    |
+| `npm run db:wipe`        | Destructive. Asks which database, then which collections. `-- --dev` picks development |
+| `npm run audit`          | `better-npm-audit --level high`, reading `.nsprc`                                      |
 
 ## The verification discipline
 

@@ -47,6 +47,15 @@ describe("addAutoResponder", () => {
 		expect(createAutoResponder).not.toHaveBeenCalled();
 	});
 
+	/** The count read first can be stale, so the repository's answer after the insert is the one that holds. */
+	it("refuses one the repository found over the cap", async () => {
+		jest.mocked(createAutoResponder).mockResolvedValue("full");
+
+		await expect(addAutoResponder(GUILD, { trigger: "hi", match: "word", reply: "Hello" }, BY)).rejects.toThrow(
+			/can keep 25/,
+		);
+	});
+
 	it("refuses words another responder already has, in words", async () => {
 		await expect(addAutoResponder(GUILD, { trigger: "RULES", match: "exact", reply: "x" }, BY)).rejects.toThrow(
 			/already an auto-responder/,

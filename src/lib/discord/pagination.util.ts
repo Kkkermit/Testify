@@ -1,13 +1,13 @@
-import { type ActionRowBuilder, type EmbedBuilder, type MessageActionRowComponentBuilder } from "discord.js";
+import { type EmbedBuilder } from "discord.js";
 import { type Button, defineButton } from "@core/button";
 import { type TestifyClient } from "@core/client";
 import { navRow } from "@lib/discord/components.util";
+import { type RenderedScreen } from "@lib/discord/discord.types";
 import { withPageFooter } from "@lib/discord/embeds.util";
 
 interface PageOptions<T> {
 	items: T[];
 	pageSize: number;
-	/** The button id that owns the navigation controls. */
 	id: string;
 	ownerId: string;
 	/** Extra state carried in the custom ID so a page can be rebuilt from nothing. */
@@ -15,16 +15,11 @@ interface PageOptions<T> {
 	render(pageItems: T[], page: number, totalPages: number): EmbedBuilder;
 }
 
-interface RenderedPage {
-	embeds: EmbedBuilder[];
-	components: ActionRowBuilder<MessageActionRowComponentBuilder>[];
-}
-
 export function pageCount(total: number, pageSize: number): number {
 	return Math.max(1, Math.ceil(total / Math.max(1, pageSize)));
 }
 
-export function buildPage<T>(options: PageOptions<T>, page = 0): RenderedPage {
+export function buildPage<T>(options: PageOptions<T>, page = 0): RenderedScreen {
 	const total = pageCount(options.items.length, options.pageSize);
 	const current = Math.min(Math.max(0, page), total - 1);
 	const start = current * options.pageSize;
@@ -36,7 +31,7 @@ export function buildPage<T>(options: PageOptions<T>, page = 0): RenderedPage {
 	return { embeds: [rendered], components };
 }
 
-/** Turns a list into a paged view with working arrows. */
+/** The handler behind `buildPage`'s arrows, which reads the list again through `resolve` on every press. */
 export function paginatedButton<T>(config: {
 	id: string;
 	pageSize: number;

@@ -31,8 +31,8 @@ import {
 	LEVEL_LABEL,
 	LEVEL_TONE,
 	millis,
-	percent,
 	serviceName,
+	uptimePercent,
 } from "@/features/status/status.utils";
 import { useStatus } from "@/features/status/useStatus";
 import { usePageTitle } from "@/hooks/usePageTitle";
@@ -174,7 +174,7 @@ function History({ report }: { report: StatusResponse }): React.JSX.Element {
 				<div className="flex flex-wrap items-baseline justify-between gap-2">
 					<h2 className={CARD_HEADING}>{t("status.lastThirtyDays")}</h2>
 					<span className="text-muted-foreground text-sm tabular-nums">
-						{average === null ? t("status.noData") : t("status.upFor", { share: percent(average) })}
+						{average === null ? t("status.noData") : t("status.upFor", { share: uptimePercent(average) })}
 					</span>
 				</div>
 				<UptimeStrip days={report.days} />

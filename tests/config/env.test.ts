@@ -54,6 +54,12 @@ describe("loadEnv", () => {
 		expect(loadEnv().DISCORD_OWNER_IDS).toEqual(["111111111111111111", "222222222222222222"]);
 	});
 
+	/** A wrong entry in the list was reported as an unset variable, which sent the host looking for a line already there. */
+	it("says what is wrong with one owner ID rather than that the variable is not set", () => {
+		setEnv({ ...VALID, DISCORD_OWNER_IDS: "111111111111111111, not-an-id" });
+		expect(() => loadEnv()).toThrow(/DISCORD_OWNER_IDS\S* should be a Discord ID/);
+	});
+
 	it("names every missing setting at once", () => {
 		setEnv({ DISCORD_TOKEN: "a-token" });
 		expect(() => loadEnv()).toThrow(/DISCORD_CLIENT_ID[\s\S]*MONGODB_URI/);

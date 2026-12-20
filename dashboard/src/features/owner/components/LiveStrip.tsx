@@ -1,9 +1,9 @@
 import { type LiveNumbers } from "@testify/shared";
 import { useTranslation } from "react-i18next";
 import { Card, Figure } from "@/components/primitives";
-import { formatMs, NO_FIGURE } from "@/features/owner/owner.utils";
+import { formatMs } from "@/features/owner/owner.utils";
 import { useLive } from "@/features/owner/useOwner";
-import { formatNumber } from "@/lib/intl";
+import { formatNumber, NO_FIGURE } from "@/lib/intl";
 
 /** What the bot is doing this minute; it says nothing while Shardlens is off, since the section below says why. */
 export function LiveStrip(): React.JSX.Element | null {

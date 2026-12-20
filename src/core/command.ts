@@ -227,7 +227,6 @@ export function asSubcommand(command: Command, aliases: string[] = []): Subcomma
 		name: command.name,
 		description: command.description,
 		...(command.options ? { options: command.options } : {}),
-		// The command keeps its own name as a prefix alias, so `t?meme` still works.
 		aliases: [command.name, ...(command.aliases ?? []), ...aliases],
 		...(command.private === true ? { private: true } : {}),
 		run: async (interaction, client) => command.run?.(interaction, client),
@@ -239,7 +238,7 @@ function withEphemeral<T extends { flags?: unknown }>(options: T | undefined): T
 	return { ...options, flags: flags.add(MessageFlags.Ephemeral).bitfield } as T;
 }
 
-export function privately(interaction: CommandInput): CommandInput {
+function privately(interaction: CommandInput): CommandInput {
 	if (interaction.tidyAway !== undefined) {
 		interaction.tidyAway();
 		return interaction;
@@ -312,6 +311,12 @@ export function chosenSubcommand(input: CommandInput, command: Command): string 
 	}
 }
 
+/** The command as it was run, with its subcommand, e.g. `music play`. */
+export function commandWithSubcommand(input: CommandInput, command: Command): string {
+	const subcommand = chosenSubcommand(input, command);
+	return subcommand === null ? command.name : `${command.name} ${subcommand}`;
+}
+
 /** The options a run was given, for the operator's logs; one that cannot be read is left out. */
 export function givenOptions(input: CommandInput, command: Command): GivenOption[] {
 	const subcommands = subcommandsOf(command);
@@ -353,7 +358,7 @@ export async function dispatch(interaction: CommandInput, command: Command, clie
 }
 
 /** Discord's localisation map for the string filed under a key, or undefined when nothing is translated. */
-type Localise = (key: string) => Record<string, string> | undefined;
+export type Localise = (key: string) => Record<string, string> | undefined;
 
 /** The key a description's translations are filed under: `warn`, `warn create` or `warn create --reason`. */
 export function stringKey(command: string, sub?: string, option?: string): string {
@@ -380,7 +385,7 @@ export function buildSlashCommand(
 	);
 
 	if (command.nsfw) builder.setNSFW(true);
-	// Zero hides it from everybody but a server's administrators; `runChecks` refuses them too.
+	// Zero hides it from everybody but a server's administrators; `checkCommand` refuses them too.
 	if (command.ownerOnly === true) builder.setDefaultMemberPermissions(0);
 	else if (command.permissions?.length) {
 		builder.setDefaultMemberPermissions(new PermissionsBitField(command.permissions).bitfield);

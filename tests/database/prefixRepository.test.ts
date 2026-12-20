@@ -1,7 +1,7 @@
-import { describeWithMongo } from "../helpers/mongo";
 import { INSTANCE_DEFAULTS, useInstance } from "@config/instance";
 import { GuildPrefix } from "@database/models/prefix.schema";
 import { clearPrefixCache, getPrefix, setPrefix, setPrefixEnabled } from "@database/repositories/prefixRepository";
+import { describeWithMongo } from "@tests/helpers/mongo";
 
 const ON_DEFAULT = "900000000000000001";
 const CHOSE_ITS_OWN = "900000000000000002";

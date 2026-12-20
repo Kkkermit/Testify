@@ -16,10 +16,7 @@ interface StartGiveaway {
 }
 
 export async function startGiveaway(client: TestifyClient, guild: Guild, draft: StartGiveaway): Promise<void> {
-	await requireSendable(guild, draft.channelId);
-
-	const channel = await guild.channels.fetch(draft.channelId);
-	if (channel?.isTextBased() !== true) throw new UserFacingError("Pick a text channel in this server.");
+	const channel = await requireSendable(guild, draft.channelId);
 
 	await giveaways(client).start(channel, {
 		prize: draft.prize,

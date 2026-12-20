@@ -1,5 +1,5 @@
 import { randomInt } from "node:crypto";
-import { LEVELLING } from "@config/constants";
+import { LEVELLING, SECOND_MS } from "@config/constants";
 import { theme } from "@config/theme";
 import { defineMessageHandler } from "@core/message";
 import { awardXp, getLevelSettings } from "@database/repositories/levelRepository";
@@ -28,7 +28,7 @@ export default defineMessageHandler({
 		const tuning = await getTuning(message.guild.id);
 		const base = randomInt(LEVELLING.xpPerMessageMin, LEVELLING.xpPerMessageMax + 1) * multiplierFor(config, roleIds);
 		const amount = atRate(base, tuning.xpRate);
-		const result = await awardXp(message.guild.id, message.author.id, amount, tuning.xpCooldownSeconds * 1_000);
+		const result = await awardXp(message.guild.id, message.author.id, amount, tuning.xpCooldownSeconds * SECOND_MS);
 		if (!result?.levelledUp) return;
 		recordAction(client, "level_up", message.guild.id);
 

@@ -1,11 +1,11 @@
 import { Collection } from "discord.js";
 import { Hono } from "hono";
-import { answerLikeTheApp, withSession } from "../helpers/apiHarness";
 import { type ApiBindings } from "@api/context";
 import { birthdays } from "@api/routes/birthdays";
 import { type TestifyClient } from "@core/client";
 import { saveBirthdaySettings } from "@database/repositories/birthdayRepository";
 import { recordAudit } from "@database/repositories/dashboardAuditRepository";
+import { answerLikeTheApp, withSession } from "@tests/helpers/apiHarness";
 
 jest.mock("@database/repositories/birthdayRepository", () => ({
 	countBirthdays: jest.fn(() => Promise.resolve(2)),

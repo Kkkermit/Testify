@@ -141,10 +141,7 @@ function homeHtml(t: TFunction, here: Locale, release: Release): string {
 	].join("");
 }
 
-/**
- * The home page in every language, each from the strings the landing page draws in that language, at `/` for English
- * and `/<code>` for the rest, each naming all of them as its versions.
- */
+/** The home page in every language, at `/` for English and `/<code>` for the rest, each naming all as its versions. */
 export function prerenderHomes(release: Release): Record<string, PrerenderedPage> {
 	const translate = translators();
 	const alternates = {

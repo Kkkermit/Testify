@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MINUTE_MS } from "./durations";
 import { COMMAND_NAME, pagination, snowflake } from "./schemas";
 import { type ScreenTally } from "./screens";
 
@@ -65,7 +66,7 @@ export interface UsageReport {
 	/** Every command the bot has, so "used 0 times" is a number rather than an absence. */
 	commandsTotal: number;
 	surfaces: { slash: number; prefix: number };
-	/** One entry per day in the window, zero-filled, oldest first — a chart needs the gaps. */
+	/** One entry per day in the window, zero-filled and oldest first, since a chart needs the gaps. */
 	daily: UsageDay[];
 	mostUsed: CommandUsageRow[];
 	leastUsed: CommandUsageRow[];
@@ -85,7 +86,6 @@ export interface GuildUsageReport {
 	guild: GuildUsageRow & { joinedAt: string | null };
 	days: number;
 	detailDays: number;
-	/** As in `UsageReport`, for this server. */
 	countedBefore: number;
 	runs: number;
 	failures: number;
@@ -146,7 +146,7 @@ export type CardFontSource = "system" | "bundled" | "missing";
  */
 export type AddressProblem = "local" | "http";
 
-export interface DashboardAddress {
+interface DashboardAddress {
 	/** `DASHBOARD_BASE_URL`, or null when it is not set. */
 	configured: string | null;
 	problems: AddressProblem[];
@@ -291,7 +291,6 @@ export interface GrowthReport {
 	activation: { joined: number; activated: number; rate: number | null };
 	/** Servers the bot is in, and how many of them have run nothing for 30 days. */
 	installs: { active: number; inactive: number } | null;
-	/** How big a server was when it added the bot. */
 	sizeAtInstall: Tally[];
 	/** How long a server that left had kept the bot. */
 	lifetimes: Tally[];
@@ -516,7 +515,7 @@ export interface CommandReport {
 export const LATENCY_BUCKETS = 40;
 
 /** Where bucket `index` of `CommandReport.latency` ends, in milliseconds. */
-export const latencyBucketEnd = (index: number): number => 60_000 ** ((index + 1) / (LATENCY_BUCKETS - 1));
+export const latencyBucketEnd = (index: number): number => MINUTE_MS ** ((index + 1) / (LATENCY_BUCKETS - 1));
 
 /** How the collector is set up and whether the bot is reaching it, from the collector's side. */
 export interface CollectorSetup {
@@ -577,7 +576,7 @@ export const RUN_OUTCOMES = ["ok", "error", "timeout", "no_response"] as const;
 export type RunOutcome = (typeof RUN_OUTCOMES)[number];
 
 /** `failed` is every outcome but `ok`. */
-export const RUN_FILTERS = ["failed", ...RUN_OUTCOMES] as const;
+const RUN_FILTERS = ["failed", ...RUN_OUTCOMES] as const;
 
 /** Each page of the log is one read the collector records in its access log. */
 export const RUN_LIMITS = { perPage: 25 } as const;

@@ -1,7 +1,7 @@
 import { RaidSettingsConfig, type RaidSettingsRecord } from "@database/models/raid.schema";
 import { ReadCache } from "@database/readCache.util";
 
-export type StoredRaidSettings = Pick<
+type StoredRaidSettings = Pick<
 	RaidSettingsRecord,
 	"enabled" | "alertChannelId" | "pingRoleId" | "minAccountAgeMinutes" | "spikeJoins" | "spikeMinutes"
 >;

@@ -5,7 +5,7 @@ import { embed } from "@lib/discord";
 export default defineMessageHandler({
 	name: "stickyMessage",
 	order: 60,
-	async run(message, _client) {
+	async run(message) {
 		if (!message.guild || !message.channel.isSendable()) return;
 
 		const due = await bumpSticky(message.guild.id, message.channelId);

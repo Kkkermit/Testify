@@ -5,12 +5,12 @@ import { AnalyticsState } from "@/features/owner/components/AnalyticsState";
 import { DayBars } from "@/features/owner/components/DayBars";
 import { FigureStrip } from "@/features/owner/components/FigureStrip";
 import { UsagePanel as Panel } from "@/features/owner/components/UsagePanel";
-import { formatMs, NO_FIGURE, shareOrDash } from "@/features/owner/owner.utils";
+import { formatMs, shareOrDash } from "@/features/owner/owner.utils";
 import { tallyBars } from "@/features/owner/usage/usage.utils";
 import { codeLabel } from "@/features/owner/usage/usageBars";
 import { useReliability } from "@/features/owner/useOwner";
 import { dateAndTime, shortDate } from "@/lib/datetime";
-import { formatNumber, formatPercent, formatUnit } from "@/lib/intl";
+import { formatNumber, formatPercent, formatUnit, NO_FIGURE } from "@/lib/intl";
 
 const ms = (value: number | null | undefined): string =>
 	value === null || value === undefined ? NO_FIGURE : formatMs(Math.round(value));

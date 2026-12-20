@@ -53,7 +53,7 @@ interface LensEventProps {
 	[LENS_EVENTS.partnerClick]: { from: PartnerPlacement | "other" };
 }
 
-const context = (guildId: string | null | undefined): { guildId: string } | undefined =>
+const inGuild = (guildId: string | null | undefined): { guildId: string } | undefined =>
 	guildId === null || guildId === undefined ? undefined : { guildId };
 
 /** Counts one event in the server it happened in; no user is ever passed, so none is counted. */
@@ -65,11 +65,11 @@ export function recordEvent<N extends keyof LensEventProps>(
 ): void {
 	const event: string = name;
 	const values: Record<string, string> = props;
-	client.shardlens?.track(event, values, context(guildId));
+	client.shardlens?.track(event, values, inGuild(guildId));
 }
 
 export function recordAction(client: TestifyClient, action: AutomaticAction, guildId?: string | null): void {
-	client.shardlens?.track(action, {}, context(guildId));
+	client.shardlens?.track(action, {}, inGuild(guildId));
 }
 
 /** Discord counts a refused slash command as answered, so the refusal is counted apart with its reason. */
@@ -132,7 +132,7 @@ const watches = new WeakMap<Shardlens, Watch>();
 const IN_PROCESS = { endpoint: "http://localhost", apiKey: "slk_ingest_in_process" } as const;
 
 /** The SDK starts its own lines with its name, which the tag already says. */
-function said(message: string, inBot: boolean): string {
+function sdkLine(message: string, inBot: boolean): string {
 	const line = message.replace(/^Shardlens:\s*/, "");
 	return `[SHARDLENS] ${inBot ? line.replace(`the collector at ${IN_PROCESS.endpoint}`, "MongoDB") : line}`;
 }
@@ -221,9 +221,9 @@ export async function startShardlens(client: TestifyClient): Promise<Shardlens |
 		auditIncludeProfile: true,
 		optedOut,
 		logger: {
-			debug: (message) => client.logger.debug(said(message, target.inBot !== null)),
-			info: (message) => client.logger.info(said(message, target.inBot !== null)),
-			warn: (message) => client.logger.warn(said(message, target.inBot !== null)),
+			debug: (message) => client.logger.debug(sdkLine(message, target.inBot !== null)),
+			info: (message) => client.logger.info(sdkLine(message, target.inBot !== null)),
+			warn: (message) => client.logger.warn(sdkLine(message, target.inBot !== null)),
 		},
 	});
 
@@ -254,7 +254,7 @@ export async function measured(client: TestifyClient, interaction: unknown, work
 	await watch.run(interaction as Interaction, work);
 }
 
-export interface PrefixRun {
+interface PrefixRun {
 	/** The command's own name, after aliases, never what was typed. */
 	command: string;
 	subcommand: string | null;

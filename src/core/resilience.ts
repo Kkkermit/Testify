@@ -19,11 +19,6 @@ interface Seen {
 
 export class ErrorThrottle {
 	private readonly seen = new Map<string, Seen>();
-	private readonly intervalMs: number;
-
-	constructor(intervalMs = SUMMARY_INTERVAL_MS) {
-		this.intervalMs = intervalMs;
-	}
 
 	/** Null when this occurrence should be swallowed; otherwise how many were swallowed since the last line. */
 	consider(signature: string, now = Date.now()): { suppressed: number } | null {
@@ -36,7 +31,7 @@ export class ErrorThrottle {
 			return { suppressed: 0 };
 		}
 
-		if (now - existing.lastLoggedAt < this.intervalMs) {
+		if (now - existing.lastLoggedAt < SUMMARY_INTERVAL_MS) {
 			existing.suppressed += 1;
 			return null;
 		}
@@ -50,7 +45,7 @@ export class ErrorThrottle {
 
 	private sweep(now: number): void {
 		for (const [signature, entry] of this.seen) {
-			if (now - entry.lastLoggedAt >= this.intervalMs) this.seen.delete(signature);
+			if (now - entry.lastLoggedAt >= SUMMARY_INTERVAL_MS) this.seen.delete(signature);
 		}
 
 		// Everything is still recent, so drop the oldest quarter rather than growing without bound.

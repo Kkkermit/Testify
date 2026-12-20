@@ -18,7 +18,7 @@ import { embed, reply } from "@lib/discord";
 import { planRobbery } from "@lib/economy";
 import { discordTime, escapeMarkdown, formatDuration, formatNumber } from "@lib/format";
 
-interface Told {
+interface RobberyOutcome {
 	title: string;
 	line: string;
 	result: string;
@@ -26,17 +26,17 @@ interface Told {
 	wallet: number | null;
 }
 
-function robberyEmbed(robber: User, target: User, told: Told, nextTry: number) {
+function robberyEmbed(robber: User, target: User, outcome: RobberyOutcome, nextTry: number) {
 	return embed({
-		colour: told.colour,
+		colour: outcome.colour,
 		author: { name: robber.username, iconURL: robber.displayAvatarURL() },
-		title: told.title,
-		description: told.line,
+		title: outcome.title,
+		description: outcome.line,
 		thumbnail: target.displayAvatarURL(),
 		fields: [
 			{ name: "Target", value: `<@${target.id}> · **@${escapeMarkdown(target.username)}**`, inline: true },
-			{ name: "Result", value: told.result, inline: true },
-			...(told.wallet === null ? [] : [{ name: "Your wallet", value: formatNumber(told.wallet), inline: true }]),
+			{ name: "Result", value: outcome.result, inline: true },
+			...(outcome.wallet === null ? [] : [{ name: "Your wallet", value: formatNumber(outcome.wallet), inline: true }]),
 			{ name: "Next try", value: discordTime(nextTry, "R"), inline: true },
 		],
 	});
@@ -80,14 +80,13 @@ export default defineCommand({
 		}
 		const nextTry = now + ECONOMY_COOLDOWNS.rob;
 		const name = `**${escapeMarkdown(target.displayName)}**`;
-		const send = async (told: Told): Promise<void> => {
+		const send = async (outcome: RobberyOutcome): Promise<void> => {
 			await reply(interaction, {
-				embeds: [robberyEmbed(interaction.user, target, told, nextTry)],
+				embeds: [robberyEmbed(interaction.user, target, outcome, nextTry)],
 				allowedMentions: { parse: [] },
 			});
 		};
 
-		// Consumed atomically, so two simultaneous robberies cannot both spend one padlock.
 		const padlocked = await removeInventoryItem(guild.id, target.id, "padlock", 1);
 		if (padlocked) {
 			await incrementCounters(guild.id, interaction.user.id, { robberyFailed: 1 });

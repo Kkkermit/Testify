@@ -137,8 +137,8 @@ export default defineButton({
 
 			case "again": {
 				if (!interaction.isButton()) return;
-				const chip = Number(roundId);
-				const [, access, hostId] = context.args;
+				const [chipArg = "", access, hostId] = context.args;
+				const chip = Number(chipArg);
 				if (!Number.isSafeInteger(chip) || chip <= 0) return;
 				const isPrivate = access === "private";
 				if (isPrivate && hostId !== seat.userId) {

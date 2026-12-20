@@ -1,4 +1,3 @@
-import { describeWithMongo } from "../helpers/mongo";
 import { CasinoStats } from "@database/models/casinoStats.schema";
 import {
 	type CasinoPlay,
@@ -6,6 +5,7 @@ import {
 	readCasinoStats,
 	recordCasinoPlays,
 } from "@database/repositories/casinoStatsRepository";
+import { describeWithMongo } from "@tests/helpers/mongo";
 
 const GUILD = "111111111111111111";
 const OTHER = "999999999999999999";

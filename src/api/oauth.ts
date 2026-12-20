@@ -4,7 +4,6 @@ import { ApiProblem } from "@api/errors";
 import { type Env } from "@config/env";
 import { createSecretBox, type SecretBox } from "@lib/infra";
 
-/** Whether the API can sign anyone in; a half-configured install starts anyway and shows what is missing. */
 export interface OauthConfig {
 	clientId: string;
 	clientSecret: string;
@@ -19,6 +18,7 @@ export function missingSettings(env: Env): string[] {
 	return REQUIRED.filter((key) => env[key] === undefined);
 }
 
+/** Null until the API can sign anyone in; a half-configured install starts anyway and shows what is missing. */
 export function oauthConfigFrom(env: Env): OauthConfig | null {
 	if (env.DISCORD_CLIENT_SECRET === undefined) return null;
 	if (env.DASHBOARD_BASE_URL === undefined) return null;

@@ -1,9 +1,9 @@
 import { Hono } from "hono";
-import { answerLikeTheApp, withSession } from "../helpers/apiHarness";
 import { type ApiBindings } from "@api/context";
 import { appeals } from "@api/routes/appeals";
 import { type TestifyClient } from "@core/client";
 import { readOwnAppeals, submitAppeal } from "@lib/appeals";
+import { answerLikeTheApp, withSession } from "@tests/helpers/apiHarness";
 
 jest.mock("@database/repositories/blacklistRepository", () => ({
 	findBlacklistEntry: jest.fn(() => Promise.resolve(null)),

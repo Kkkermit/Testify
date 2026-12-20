@@ -57,9 +57,10 @@ describe("HelpPage", () => {
 	});
 
 	it("has no accessibility violations", async () => {
-		const { container } = renderPage();
+		const { container, settled } = renderPage();
 		await screen.findByRole("heading", { level: 1 });
 
+		await settled();
 		await expectNoViolations(container);
 	});
 });

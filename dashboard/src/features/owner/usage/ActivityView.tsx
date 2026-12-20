@@ -132,7 +132,7 @@ export function ActivityView({ days }: { days: number }): React.JSX.Element {
 								empty={t("owner.usageSections.noChanges")}
 								rows={report.changes.screens.map((row) => ({
 									id: row.key,
-									label: screenLabel(row.key),
+									label: screenLabel(row.key, t),
 									sub: row.key,
 									count: row.count,
 								}))}

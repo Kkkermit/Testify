@@ -23,7 +23,7 @@ export function StatTile({
 				{Icon !== undefined && <Icon size={14} aria-hidden="true" className={cn("shrink-0", tint)} />}
 				{label}
 			</p>
-			{/* Two of these share a 320px row, which is WCAG 1.4.10's reflow width — the full size does not fit. */}
+			{/* Two of these share a 320px row, WCAG 1.4.10's reflow width, where the full size does not fit. */}
 			<p className="text-[1.25rem] leading-tight font-semibold tabular-nums sm:text-[1.625rem]">
 				{typeof value === "number" ? formatNumber(value) : value}
 			</p>

@@ -1,11 +1,5 @@
 import { TreasureConfig, type TreasureConfigSettings } from "@database/models/treasure.schema";
-
-const UPSERT = {
-	upsert: true as const,
-	returnDocument: "after" as const,
-	lean: true as const,
-	setDefaultsOnInsert: true as const,
-};
+import { UPSERT } from "@database/query.util";
 
 export async function getTreasureConfig(guildId: string): Promise<TreasureConfigSettings | null> {
 	return TreasureConfig.findOne({ guildId }).lean<TreasureConfigSettings>().exec();

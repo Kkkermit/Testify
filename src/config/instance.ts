@@ -14,7 +14,7 @@ import {
 
 /** What makes a copy of the bot somebody's own, read from `testify.config.json` beside `.env`. Nothing here is secret. */
 
-export interface InstanceConfig {
+interface InstanceConfig {
 	repository: string;
 	supportServer: string | null;
 	developer: string;

@@ -12,10 +12,7 @@ import {
 
 const LEAN = { lean: true as const, returnDocument: "after" as const };
 
-/**
- * Adds a warning and counts the member's warnings given at or after `countsSince` from the write's own answer, so two
- * warnings at once count two different totals and take two different steps.
- */
+/** Counts from the write's own answer, so two warnings at once count different totals and take different steps. */
 export async function recordWarning(
 	guildId: string,
 	userId: string,

@@ -1,6 +1,5 @@
 import { Collection } from "discord.js";
 import { Hono } from "hono";
-import { answerLikeTheApp, withSession } from "../helpers/apiHarness";
 import { type ApiBindings } from "@api/context";
 import { scheduledMessages } from "@api/routes/scheduledMessages";
 import { HOUR_MS } from "@config/constants";
@@ -8,6 +7,7 @@ import { type TestifyClient } from "@core/client";
 import { recordAudit } from "@database/repositories/dashboardAuditRepository";
 import { type ScheduleFields, type StoredSchedule } from "@database/repositories/scheduledMessageRepository";
 import { type ScheduledMessageList } from "@testify/shared";
+import { answerLikeTheApp, withSession } from "@tests/helpers/apiHarness";
 
 /** A stand-in for the collection, so the route runs through the real actions. */
 const stored = new Map<string, StoredSchedule>();

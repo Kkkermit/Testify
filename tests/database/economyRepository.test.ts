@@ -1,4 +1,3 @@
-import { describeWithMongo } from "../helpers/mongo";
 import { ECONOMY } from "@config/constants";
 import {
 	addBusiness,
@@ -18,11 +17,12 @@ import {
 	getGlobalStanding,
 	getLeaderboard,
 	getOrCreateAccount,
-	resetGuild,
+	resetGuildEconomy,
 	transfer,
 	updatePet,
 	withdraw,
 } from "@database/repositories/economyRepository";
+import { describeWithMongo } from "@tests/helpers/mongo";
 
 const GUILD = "111111111111111111";
 const ALICE = "222222222222222222";
@@ -100,7 +100,7 @@ describeWithMongo("economyRepository", () => {
 		await getOrCreateAccount(GUILD, ALICE);
 		await getOrCreateAccount("444444444444444444", ALICE);
 
-		expect(await resetGuild(GUILD)).toBe(1);
+		expect(await resetGuildEconomy(GUILD)).toBe(1);
 		expect(await findAccount("444444444444444444", ALICE)).not.toBeNull();
 	});
 

@@ -26,7 +26,7 @@ const modmailSettingsSchema = new Schema<ModmailSettingsRecord>(
 
 export const ModmailSettingsConfig = model<ModmailSettingsRecord>("modmailsettings", modmailSettingsSchema);
 
-export const MODMAIL_STATUSES = ["open", "closed"] as const;
+const MODMAIL_STATUSES = ["open", "closed"] as const;
 
 /** One member's conversation with one server's staff; what either side wrote is only in Discord. */
 export interface ModmailThreadRecord {

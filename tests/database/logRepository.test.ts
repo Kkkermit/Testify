@@ -1,4 +1,3 @@
-import { describeWithMongo } from "../helpers/mongo";
 import {
 	appendLogLines,
 	beginLogRun,
@@ -11,6 +10,7 @@ import {
 	readLogLines,
 } from "@database/repositories/logRepository";
 import { LOG_LIMITS } from "@testify/shared";
+import { describeWithMongo } from "@tests/helpers/mongo";
 
 const RUNS = Array.from({ length: 8 }, (_, index) => `00000000-0000-4000-8000-00000000000${String(index)}`);
 

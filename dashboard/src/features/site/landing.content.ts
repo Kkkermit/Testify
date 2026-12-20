@@ -25,7 +25,7 @@ export const SCENES: readonly {
 	},
 ];
 
-export interface LandingFeature {
+interface LandingFeature {
 	look: string;
 	titleKey: TranslationKey;
 	bodyKey: TranslationKey;

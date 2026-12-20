@@ -189,7 +189,7 @@ function FleetFigures({
 						empty={t("owner.noScreenOpened")}
 						rows={report.screens.map((screen) => ({
 							id: screen.route,
-							label: screenLabel(screen.route),
+							label: screenLabel(screen.route, t),
 							sub: screen.route,
 							count: screen.count,
 						}))}

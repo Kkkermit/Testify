@@ -1,3 +1,4 @@
+import { MINUTE_MS, SECOND_MS } from "@config/constants";
 import { escapeHtml } from "@lib/site/linkPreview.util";
 import { embeddedData, embeddedPictures } from "@lib/tickets/transcript.util";
 import {
@@ -20,6 +21,7 @@ import {
 	type TranscriptEmoji,
 	type TranscriptImages,
 	type TranscriptMessage,
+	type UnnamedMentions,
 } from "@testify/shared";
 
 /**
@@ -28,7 +30,7 @@ import {
  */
 
 /** Messages from one person this close together are drawn under one name, as Discord draws them. */
-const GROUP_WITHIN_MS = 7 * 60 * 1000;
+const GROUP_WITHIN_MS = 7 * MINUTE_MS;
 
 const IMAGE_HOSTS = [...TRANSCRIPT_IMAGE_HOSTS].map((host) => `https://${host}`).join(" ");
 
@@ -37,6 +39,9 @@ const POLICY = `default-src 'none'; img-src data: ${IMAGE_HOSTS}; style-src 'uns
 
 const hex = (color: number): string => `#${color.toString(16).padStart(6, "0")}`;
 
+/** As Discord's own client writes a mention it cannot name. */
+const UNNAMED: UnnamedMentions = { user: "unknown-user", role: "deleted-role", channel: "unknown-channel" };
+
 const DATE_AND_TIME = new Intl.DateTimeFormat("en-GB", { dateStyle: "short", timeStyle: "short", timeZone: "UTC" });
 const LONG_DATE = new Intl.DateTimeFormat("en-GB", { dateStyle: "long", timeZone: "UTC" });
 const TIME = new Intl.DateTimeFormat("en-GB", { timeStyle: "short", timeZone: "UTC" });
@@ -44,7 +49,7 @@ const TIME = new Intl.DateTimeFormat("en-GB", { timeStyle: "short", timeZone: "U
 const when = (iso: string): string => DATE_AND_TIME.format(new Date(iso));
 
 function stamp(seconds: number, style: string): string {
-	const date = new Date(seconds * 1000);
+	const date = new Date(seconds * SECOND_MS);
 	if (Number.isNaN(date.getTime())) return "";
 	if (style === "t" || style === "T") return TIME.format(date);
 	if (style === "d" || style === "D") return LONG_DATE.format(date);
@@ -153,17 +158,17 @@ class Page {
 				return href === null ? label : external(href, label);
 			}
 			case "user":
-				return `<span class="mention">@${escapeHtml(this.data.people[node.id]?.name ?? "unknown-user")}</span>`;
+				return `<span class="mention">@${escapeHtml(this.data.people[node.id]?.name ?? UNNAMED.user)}</span>`;
 			case "role": {
 				const role = this.data.roles[node.id];
 				const colour =
 					role !== undefined && role.color !== 0
 						? ` style="color: ${hex(role.color)}; background: ${hex(role.color)}1a"`
 						: "";
-				return `<span class="mention"${colour}>@${escapeHtml(role?.name ?? "deleted-role")}</span>`;
+				return `<span class="mention"${colour}>@${escapeHtml(role?.name ?? UNNAMED.role)}</span>`;
 			}
 			case "channel":
-				return `<span class="mention">#${escapeHtml(this.data.channels[node.id] ?? "unknown-channel")}</span>`;
+				return `<span class="mention">#${escapeHtml(this.data.channels[node.id] ?? UNNAMED.channel)}</span>`;
 			case "everyone":
 				return `<span class="mention">@${node.name}</span>`;
 			case "emoji":
@@ -335,7 +340,8 @@ class Page {
 			return `<div class="context"><span class="muted">Original message was deleted</span></div>`;
 		}
 		const preview =
-			escapeHtml(markdownPreview(message.reply.content, this.data).slice(0, 100)) || "<em>Click to see attachment</em>";
+			escapeHtml(markdownPreview(message.reply.content, this.data, UNNAMED).slice(0, 100)) ||
+			"<em>Click to see attachment</em>";
 		const text = inTranscript ? `<a href="#m${message.replyTo}">${preview}</a>` : `<span>${preview}</span>`;
 		return `<div class="context">${message.reply.authorId === null ? "" : `${this.avatar(message.reply.authorId, "small")}${this.name(message.reply.authorId)}`}${text}</div>`;
 	}

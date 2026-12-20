@@ -1,7 +1,7 @@
 import { PermissionFlagsBits } from "discord.js";
-import { type ComponentInteraction, defineButton } from "@core/button";
+import { defineButton } from "@core/button";
 import { UserFacingError } from "@core/errors";
-import { modalForm, pickedChannelId, redrawPanel } from "@lib/discord";
+import { formValue, modalForm, pickedChannelId, redrawPanel } from "@lib/discord";
 import {
 	changeSchedule,
 	nextRepeat,
@@ -14,11 +14,6 @@ import {
 	scheduleHub,
 } from "@lib/scheduledMessages";
 import { SCHEDULE_LIMITS } from "@testify/shared";
-
-function typed(interaction: ComponentInteraction, field: string): string {
-	if (!interaction.isModalSubmit()) throw new UserFacingError("Open the form again and fill it in.");
-	return interaction.fields.getTextInputValue(field);
-}
 
 export default defineButton({
 	id: SCHEDULE_PANEL_ID,
@@ -70,7 +65,7 @@ export default defineButton({
 				return;
 
 			case "save-time":
-				await changeSchedule(guild, id, { nextAt: postIn(typed(interaction, "in")) }, ownerId);
+				await changeSchedule(guild, id, { nextAt: postIn(formValue(interaction, "in")) }, ownerId);
 				await editor("Moved.");
 				return;
 
@@ -97,7 +92,7 @@ export default defineButton({
 				return;
 
 			case "save-message":
-				await changeSchedule(guild, id, { message: typed(interaction, "message") }, ownerId);
+				await changeSchedule(guild, id, { message: formValue(interaction, "message") }, ownerId);
 				await editor("Saved.");
 				return;
 

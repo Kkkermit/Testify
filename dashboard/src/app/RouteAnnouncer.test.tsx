@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import { createMemoryRouter, Link, Outlet, RouterProvider } from "react-router";
 import { RouteAnnouncer } from "@/app/RouteAnnouncer";
 import { pageTitle } from "@/hooks/usePageTitle";
@@ -64,7 +64,7 @@ describe("RouteAnnouncer", () => {
 	it("announces the new page after a navigation", async () => {
 		const { router } = renderApp();
 
-		await router.navigate("/second");
+		await act(() => router.navigate("/second"));
 
 		await waitFor(() => {
 			expect(screen.getByRole("status", { hidden: true })).toHaveTextContent("Second · Testify");

@@ -56,12 +56,12 @@ export function windowDays(days: number, now = Date.now()): string[] {
 	);
 }
 
-export type CollectorQuery = Extract<QuerySpec, { kind: AnswerKind }>;
+type CollectorQuery = Extract<QuerySpec, { kind: AnswerKind }>;
 
 type Unranged<Q> = Q extends { range: TimeRange } ? Omit<Q, "range"> : never;
 
 /** A query before the window is set, which `askFor` does. */
-export type RangedQuery = Unranged<CollectorQuery>;
+type RangedQuery = Unranged<CollectorQuery>;
 
 /** As many rows as the collector hands back for one ranking. */
 export const ALL_ROWS = 500;
@@ -234,7 +234,7 @@ export function readerFor(client: TestifyClient): ShardlensReader {
 	return reader;
 }
 
-export type Ask = <Q extends RangedQuery>(spec: Q) => Promise<AnswerOf<Q["kind"]>>;
+type Ask = <Q extends RangedQuery>(spec: Q) => Promise<AnswerOf<Q["kind"]>>;
 
 /** Asks the collector about the window ending now. */
 export function askFor(client: TestifyClient, days: number, now = Date.now()): Ask {

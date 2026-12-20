@@ -116,7 +116,6 @@ export async function withdraw(guildId: string, userId: string, amount: number):
 		.exec();
 }
 
-/** The credit only happens once the debit has landed. */
 export async function transfer(guildId: string, fromId: string, toId: string, amount: number): Promise<boolean> {
 	await getOrCreateAccount(guildId, toId);
 	const debited = await debitWallet(guildId, fromId, amount);
@@ -248,7 +247,6 @@ export async function getEconomyStanding(
 	return { ...standing, rank: (result?.ahead ?? 0) + 1 };
 }
 
-/** One person's money across several servers, added together. */
 interface MoneyStanding {
 	userId: string;
 	wallet: number;
@@ -389,7 +387,7 @@ export async function removeInventoryItem(
 	return findAccount(guildId, userId);
 }
 
-export async function setFields(
+export async function setAccountFields(
 	guildId: string,
 	userId: string,
 	fields: Partial<EconomyAccount>,
@@ -462,7 +460,7 @@ export async function claimDailySlot(
 	return result.modifiedCount === 1;
 }
 
-export async function resetGuild(guildId: string): Promise<number> {
+export async function resetGuildEconomy(guildId: string): Promise<number> {
 	const result = await Economy.deleteMany({ guildId }).exec();
 	return result.deletedCount;
 }

@@ -5,7 +5,7 @@ import { Warning } from "@/components/form";
 import { DividedList, HoverChevron, PageHeader, SectionHeading, Skeleton, Summary } from "@/components/primitives";
 import { useGuildOverview } from "@/features/guild-overview/useGuildOverview";
 import { useRoles } from "@/features/levelling/useLevelling";
-import { roleSummary, USE_SCREENS, useText } from "@/features/roles/roles.utils";
+import { roleSummary, roleUseText, USE_SCREENS } from "@/features/roles/roles.utils";
 import { useRoleUses } from "@/features/roles/useRoleUses";
 import { usePageTitle } from "@/hooks/usePageTitle";
 
@@ -24,7 +24,7 @@ export function RolePage(): React.JSX.Element {
 	if (uses.isError) return <ErrorState error={uses.error} onRetry={() => void uses.refetch()} />;
 	if (roles.data === undefined || uses.data === undefined) return <Skeleton className="h-96 w-full" />;
 
-	const list = uses.data.uses[roleId] ?? [];
+	const roleUses = uses.data.uses[roleId] ?? [];
 
 	return (
 		<>
@@ -35,19 +35,19 @@ export function RolePage(): React.JSX.Element {
 			/>
 
 			{/* A role already deleted cannot be stopped by deleting it, so it gets the warning instead of the sentence. */}
-			{role === undefined && list.length > 0 ? (
+			{role === undefined && roleUses.length > 0 ? (
 				<Warning>{t("roles.roleGone")}</Warning>
 			) : (
-				<Summary>{roleSummary(list, t)}</Summary>
+				<Summary>{roleSummary(roleUses, t)}</Summary>
 			)}
 
-			{list.length > 0 && (
+			{roleUses.length > 0 && (
 				<section aria-labelledby="role-uses" className="flex flex-col gap-3">
-					<SectionHeading as="h2" id="role-uses" count={list.length}>
+					<SectionHeading as="h2" id="role-uses" count={roleUses.length}>
 						{t("roles.uses")}
 					</SectionHeading>
 					<DividedList className="bg-card">
-						{list.map((use, index) => {
+						{roleUses.map((use, index) => {
 							const screen = USE_SCREENS[use.kind];
 							return (
 								<li key={`${use.kind}:${String(index)}`}>
@@ -56,7 +56,7 @@ export function RolePage(): React.JSX.Element {
 										className="hover:bg-muted/60 group flex items-center gap-3 px-4 py-3 transition-colors duration-150"
 									>
 										<span className="min-w-0 flex-1">
-											<span className="block font-medium break-words">{useText(use, t)}</span>
+											<span className="block font-medium break-words">{roleUseText(use, t)}</span>
 											<span className="text-muted-foreground block text-sm">{t(screen.labelKey)}</span>
 										</span>
 										<HoverChevron />

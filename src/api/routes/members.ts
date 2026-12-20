@@ -7,6 +7,7 @@ import { holdsPermission, requireBotPermission, requirePermission } from "@api/m
 import { requireGuild } from "@api/middleware/session";
 import { directory } from "@api/routes/memberDirectory";
 import { parseBody, parseParams, parseQuery } from "@api/validate";
+import { MINUTE_MS } from "@config/constants";
 import { changeLevel, changeMoney, readBoard, readMemberDetail } from "@lib/economy";
 import { formatNumber, problemText } from "@lib/format";
 import {
@@ -56,7 +57,7 @@ members.get("/leaderboard", async (context) => {
 });
 
 /** `fresh` skips the cache, which a timeout, a nickname or a role change made through the bot leaves out of date. */
-async function scene(
+async function memberAndModerator(
 	context: Context<ApiBindings>,
 	fresh = false,
 ): Promise<{
@@ -78,7 +79,7 @@ async function scene(
 }
 
 async function detail(context: Context<ApiBindings>, fresh = false): Promise<MemberDetail> {
-	const { guild, userId, member, moderator } = await scene(context, fresh);
+	const { guild, userId, member, moderator } = await memberAndModerator(context, fresh);
 
 	const found = await readMemberDetail({ guild, userId, member, moderator, botId: context.get("client").user?.id });
 
@@ -100,7 +101,7 @@ async function detail(context: Context<ApiBindings>, fresh = false): Promise<Mem
 
 /** The moderation commands' own hierarchy check, run before every write; the greyed button is only a courtesy. */
 async function actOn(context: Context<ApiBindings>): Promise<{ current: MemberDetail; member: GuildMember }> {
-	const { guild, userId, member, moderator } = await scene(context);
+	const { guild, userId, member, moderator } = await memberAndModerator(context);
 	const current = await readMemberDetail({ guild, userId, member, moderator, botId: context.get("client").user?.id });
 
 	if (current.moderationProblem !== null || member === null) {
@@ -200,7 +201,7 @@ members.post(
 	requirePermission(PermissionFlagsBits.BanMembers),
 	requireBotPermission(PermissionFlagsBits.BanMembers),
 	async (context) => {
-		const { guild, userId, member, moderator } = await scene(context);
+		const { guild, userId, member, moderator } = await memberAndModerator(context);
 		const body = await parseBody(context, banBody);
 		const client = context.get("client");
 
@@ -246,7 +247,7 @@ members.post("/:userId/timeout", requirePermission(PermissionFlagsBits.ModerateM
 		guildOf(context),
 		member,
 		actorOf(context),
-		body.minutes * 60_000,
+		body.minutes * MINUTE_MS,
 		body.reason,
 	);
 	await auditChange(context, {
@@ -295,14 +296,14 @@ members.patch(
 const manageRoles = requirePermission(PermissionFlagsBits.ManageRoles);
 
 members.get("/:userId/roles", manageRoles, async (context) => {
-	const { guild, member } = await scene(context);
+	const { guild, member } = await memberAndModerator(context);
 	if (member === null) throw notFound("member_not_found", "They are no longer in this server.");
 
 	return context.json(memberRoles(guild, member, readerOf(context)));
 });
 
 members.put("/:userId/roles", manageRoles, async (context) => {
-	const { guild, member } = await scene(context);
+	const { guild, member } = await memberAndModerator(context);
 	if (member === null) throw notFound("member_not_found", "They are no longer in this server.");
 	const { roleIds } = await parseBody(context, memberRolesBody);
 	const reader = readerOf(context);

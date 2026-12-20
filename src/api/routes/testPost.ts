@@ -5,7 +5,7 @@ import { featureOff, forbidden, tooManyRequests } from "@api/errors";
 import { RateLimiter } from "@api/middleware/rateLimit";
 import { requireGuild } from "@api/middleware/session";
 import { parseBody } from "@api/validate";
-import { MINUTE_MS } from "@config/constants";
+import { MINUTE_MS, SECOND_MS } from "@config/constants";
 import { strings } from "@config/strings";
 import { sendTestPost } from "@lib/settings";
 import { type AccessArea, screenIsOff, TEST_POST_LIMITS, type TestPost, testPostBody } from "@testify/shared";
@@ -45,7 +45,7 @@ testPost.post("/", async (context) => {
 	if (reader === null) throw forbidden("not_a_member", strings.testPost.notAMember);
 
 	const verdict = testPostLimiter.check(`${guild.id}:${reader.id}`);
-	if (!verdict.allowed) throw tooManyRequests(Math.ceil(verdict.retryAfterMs / 1000));
+	if (!verdict.allowed) throw tooManyRequests(Math.ceil(verdict.retryAfterMs / SECOND_MS));
 
 	if ((await sendTestPost(body, reader)) === "closed") throw forbidden("dm_closed", strings.testPost.dmClosed);
 	await auditChange(context, {

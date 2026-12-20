@@ -1,13 +1,14 @@
 import { isDuplicateKey } from "@database/duplicateKey.util";
 import { type CasinoHandRecord, CasinoHand } from "@database/models/casinoHand.schema";
 import { type CasinoSettingsRecord, CasinoSettingsConfig } from "@database/models/casinoSettings.schema";
+import { UPSERT } from "@database/query.util";
 import { ReadCache } from "@database/readCache.util";
 
 /** The casino's settings, cached like the prefix, and the card hands in play. */
 
-export type StoredCasinoSettings = Pick<CasinoSettingsRecord, "enabled" | "disabledGames" | "minBet" | "maxBet"> | null;
-
 type SettingsFields = Pick<CasinoSettingsRecord, "enabled" | "disabledGames" | "minBet" | "maxBet">;
+
+export type StoredCasinoSettings = SettingsFields | null;
 
 const cache = new ReadCache<StoredCasinoSettings>();
 
@@ -26,11 +27,7 @@ export async function saveCasinoSettings(
 	updatedBy: string | null,
 ): Promise<void> {
 	try {
-		await CasinoSettingsConfig.findOneAndUpdate(
-			{ guildId },
-			{ $set: { ...fields, updatedBy } },
-			{ upsert: true, returnDocument: "after", lean: true, setDefaultsOnInsert: true },
-		).exec();
+		await CasinoSettingsConfig.findOneAndUpdate({ guildId }, { $set: { ...fields, updatedBy } }, UPSERT).exec();
 	} finally {
 		cache.forget(guildId);
 	}

@@ -137,6 +137,8 @@ export const handlers = [
 		} satisfies SupportReply),
 	),
 	http.get("/api/status", () => HttpResponse.json(botStatus)),
+	http.post("/api/screens", () => new HttpResponse(null, { status: 204 })),
+	http.post("/api/guilds/:guildId/backup/program", () => new HttpResponse(null, { status: 204 })),
 	http.get("/api/notices", () => HttpResponse.json(quietFeed)),
 	http.post("/api/notices/seen", () => HttpResponse.json(quietFeed)),
 	http.get("/api/auth/setup", () => HttpResponse.json(configured)),

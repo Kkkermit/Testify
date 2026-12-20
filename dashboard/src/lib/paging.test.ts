@@ -2,8 +2,10 @@ import { FIRST_CURSOR_PAGE, pageCount, pageFrom, pageOf, pageWindow, trailPages,
 
 describe("pageFrom", () => {
 	/** A page number out of a URL can be anything at all. */
-	it.each([null, "", "0", "-3", "abc", "1.5", "1e9999"])("falls back to the first page for %p", (raw) => {
-		expect(pageFrom(raw)).toBe(1);
+	it("falls back to the first page for anything that is not a page number", () => {
+		const raws = [null, "", "0", "-3", "abc", "1.5", "1e9999"];
+
+		expect(raws.filter((raw) => pageFrom(raw) !== 1)).toEqual([]);
 	});
 });
 

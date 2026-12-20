@@ -194,7 +194,8 @@ describe("the app shell", () => {
 });
 
 describe("the mobile menu", () => {
-	it("opens the drawer, and closes on Escape", async () => {
+	/** Escape closed the drawer from under the focused link, which left a keyboard reader on the page's body. */
+	it("opens the drawer, and closes on Escape with focus back on the menu button", async () => {
 		const user = userEvent.setup();
 		renderWithProviders(<AppShell />, { path: "/guilds" });
 		await screen.findByRole("link", { name: "Servers" });
@@ -210,6 +211,7 @@ describe("the mobile menu", () => {
 		await waitFor(() => {
 			expect(screen.queryByTestId("sidebar-drawer")).toBeNull();
 		});
+		expect(menu).toHaveFocus();
 	});
 
 	/** A drawer left open covers the page it was used to reach. */
@@ -243,21 +245,30 @@ describe("the mobile menu", () => {
 		expect(moderation).toHaveAttribute("aria-expanded", "true");
 	});
 
-	/** The drawer could not scroll, so a swipe moved the page behind it and the drawer's foot was out of reach. */
-	it("scrolls itself and holds the page behind still while open", async () => {
+	/**
+	 * The drawer could not scroll, so a swipe moved the page behind it, and Tab walked out of it onto controls nobody
+	 * could see under its shade.
+	 */
+	it("scrolls itself and holds the page behind still and out of Tab's reach while open", async () => {
 		const user = userEvent.setup();
 		renderWithProviders(<AppShell />, { path: "/guilds" });
 		await screen.findByRole("link", { name: "Servers" });
+		const main = screen.getByRole("main");
+		const header = screen.getByRole("button", { name: "Menu" }).closest("header");
 
 		await user.click(screen.getByRole("button", { name: "Menu" }));
 		expect(screen.getByTestId("sidebar-drawer")).toHaveClass("overflow-y-auto");
 		expect(document.body.style.overflow).toBe("hidden");
+		expect(main).toHaveAttribute("inert");
+		expect(header).toHaveAttribute("inert");
 
 		await user.keyboard("{Escape}");
 		await waitFor(() => {
 			expect(screen.queryByTestId("sidebar-drawer")).toBeNull();
 		});
 		expect(document.body.style.overflow).toBe("");
+		expect(main).not.toHaveAttribute("inert");
+		expect(header).not.toHaveAttribute("inert");
 	});
 
 	/** Pinned to the drawer's foot, the account block left a band of nothing above it on a tall phone. */
@@ -285,40 +296,6 @@ describe("the mobile menu", () => {
 		await waitFor(() => {
 			expect(menu).toHaveFocus();
 		});
-	});
-
-	/** Escape closed the drawer from under the focused link, which left a keyboard reader on the page's body. */
-	it("puts focus back on the menu button when Escape closes it", async () => {
-		const user = userEvent.setup();
-		renderWithProviders(<AppShell />, { path: "/guilds" });
-		await screen.findByRole("link", { name: "Servers" });
-
-		const menu = screen.getByRole("button", { name: "Menu" });
-		await user.click(menu);
-		await user.keyboard("{Escape}");
-
-		await waitFor(() => {
-			expect(menu).toHaveFocus();
-		});
-	});
-
-	/** Tab walked out of the drawer into the page under its shade, onto controls nobody could see. */
-	it("keeps Tab out of the page behind while open", async () => {
-		const user = userEvent.setup();
-		renderWithProviders(<AppShell />, { path: "/guilds" });
-		await screen.findByRole("link", { name: "Servers" });
-		const main = screen.getByRole("main");
-		const header = screen.getByRole("button", { name: "Menu" }).closest("header");
-
-		await user.click(screen.getByRole("button", { name: "Menu" }));
-		expect(main).toHaveAttribute("inert");
-		expect(header).toHaveAttribute("inert");
-
-		await user.keyboard("{Escape}");
-		await waitFor(() => {
-			expect(main).not.toHaveAttribute("inert");
-		});
-		expect(header).not.toHaveAttribute("inert");
 	});
 });
 

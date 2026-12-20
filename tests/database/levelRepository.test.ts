@@ -1,4 +1,3 @@
-import { describeWithMongo } from "../helpers/mongo";
 import { LEVELLING } from "@config/constants";
 import {
 	addXp,
@@ -11,6 +10,7 @@ import {
 	resetGuildLevels,
 	setLevel,
 } from "@database/repositories/levelRepository";
+import { describeWithMongo } from "@tests/helpers/mongo";
 
 const GUILD = "111111111111111111";
 const ALICE = "222222222222222222";

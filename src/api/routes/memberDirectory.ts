@@ -5,6 +5,7 @@ import { actorOf, type ApiBindings, guildOf, opensArea, readerOf } from "@api/co
 import { badRequest, forbidden } from "@api/errors";
 import { demandPermission, holdsPermission, requireGrantable, requirePermission } from "@api/middleware/reach";
 import { parseBody, parseQuery } from "@api/validate";
+import { MINUTE_MS } from "@config/constants";
 import { actOnEach, banUser, type BulkActor, kickMember, readDirectory, timeoutMember } from "@lib/moderation";
 import {
 	type BulkAction,
@@ -154,7 +155,7 @@ directory.post("/bulk/timeout", requirePermission(PermissionFlagsBits.ModerateMe
 	const moderator = actorOf(context);
 
 	const outcomes = await actOnEach(guild, body.userIds, await actorFor(context, guild), true, async (member) => {
-		await timeoutMember(guild, member, moderator, body.minutes * 60_000, body.reason);
+		await timeoutMember(guild, member, moderator, body.minutes * MINUTE_MS, body.reason);
 		return "done";
 	});
 

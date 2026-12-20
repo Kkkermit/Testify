@@ -23,7 +23,7 @@ export const inviteSettingsPatch = z
 export type InviteSettingsPatch = z.infer<typeof inviteSettingsPatch>;
 
 /** How many members somebody's invites brought in, and how many of them are still here. */
-export interface InviterStanding {
+interface InviterStanding {
 	userId: string;
 	name: string;
 	joins: number;

@@ -196,9 +196,10 @@ describe("the ignores tab", () => {
 
 describe("LevellingPage accessibility", () => {
 	it("has no automatically detectable violations", async () => {
-		const { container } = renderPage();
+		const { container, settled } = renderPage();
 		await screen.findByRole("switch", { name: /members earn xp/i });
 
+		await settled();
 		await expectNoViolations(container);
 	});
 });

@@ -1,6 +1,5 @@
 import { Collection } from "discord.js";
 import { Hono } from "hono";
-import { answerLikeTheApp, withSession } from "../helpers/apiHarness";
 import { type ApiBindings } from "@api/context";
 import { members } from "@api/routes/members";
 import { type TestifyClient } from "@core/client";
@@ -12,6 +11,7 @@ import {
 } from "@database/repositories/economyRepository";
 import { countRanked, getLevelLeaderboard } from "@database/repositories/levelRepository";
 import { type BoardPage } from "@testify/shared";
+import { answerLikeTheApp, withSession } from "@tests/helpers/apiHarness";
 
 jest.mock("@database/repositories/economyRepository", () => ({
 	getLeaderboard: jest.fn(() => Promise.resolve([])),

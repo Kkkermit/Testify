@@ -1,7 +1,7 @@
 import { PermissionFlagsBits } from "discord.js";
 import { type Context, Hono } from "hono";
 import { auditChange } from "@api/audit";
-import { type ApiBindings, guildOf } from "@api/context";
+import { actorOf, type ApiBindings, guildOf } from "@api/context";
 import { forbidden, notFound } from "@api/errors";
 import { requirePermission } from "@api/middleware/reach";
 import { requireGuild } from "@api/middleware/session";
@@ -31,9 +31,8 @@ export const warnings = new Hono<ApiBindings>();
 warnings.use("*", requireGuild);
 
 function actor(context: Context<ApiBindings>): { id: string; tag: string } {
-	const session = context.get("session");
-
-	return { id: session?.userId ?? "", tag: session?.username ?? "a server manager" };
+	const { id, name } = actorOf(context);
+	return { id, tag: name };
 }
 
 /** Somebody still in the server keeps the hierarchy check; once they have left there are no roles to compare. */

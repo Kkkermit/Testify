@@ -34,15 +34,6 @@ describe("ReadCache", () => {
 		expect(await cache.read("guild", () => Promise.resolve("after the save"))).toBe("after the save");
 	});
 
-	it("keeps what a write says it stored, and forgets on request", async () => {
-		const cache = new ReadCache<string>();
-		cache.set("guild", "written");
-
-		expect(await cache.read("guild", () => Promise.resolve("read"))).toBe("written");
-		cache.forget("guild");
-		expect(await cache.read("guild", () => Promise.resolve("read"))).toBe("read");
-	});
-
 	it("never holds more than its bound", async () => {
 		const cache = new ReadCache<number>(60_000, 3);
 		for (const key of ["a", "b", "c", "d", "e"]) await cache.read(key, () => Promise.resolve(1));

@@ -1,5 +1,5 @@
 import { type ChangeKind, type ChangeSource, type ChangeVerb, type ChangeWindow } from "@testify/shared";
-import { type BadgeTone } from "@/components/primitives/Badge";
+import { type BadgeTone } from "@/components/primitives";
 import { type TranslationKey } from "@/i18n";
 
 export const KIND_LABELS: Record<ChangeKind, TranslationKey> = {

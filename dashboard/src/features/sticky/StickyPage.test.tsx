@@ -75,9 +75,10 @@ describe("the sticky page", () => {
 	});
 
 	it("has no automatically detectable accessibility violations", async () => {
-		const { container } = renderPage();
+		const { container, settled } = renderPage();
 		await screen.findByRole("heading", { name: "#general" });
 
+		await settled();
 		await expectNoViolations(container);
 	});
 

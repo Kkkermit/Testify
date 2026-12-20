@@ -1,11 +1,5 @@
 import { VoiceCounter, type VoiceCounterSettings } from "@database/models/voiceCounter.schema";
-
-const UPSERT = {
-	upsert: true as const,
-	returnDocument: "after" as const,
-	lean: true as const,
-	setDefaultsOnInsert: true as const,
-};
+import { UPSERT } from "@database/query.util";
 
 export async function getVoiceCounter(guildId: string): Promise<VoiceCounterSettings | null> {
 	return VoiceCounter.findOne({ guildId }).lean<VoiceCounterSettings>().exec();

@@ -42,17 +42,9 @@ const cooldowns = new Map<string, number>();
 /** Deleting your own data is not something the blacklist takes away; the blacklist entry itself is never deleted. */
 const OPEN_TO_THE_BLACKLISTED: ReadonlySet<string> = new Set(["delete-my-data"]);
 
-export interface Refusal {
+interface Refusal {
 	failure: string | TitledRefusal;
 	reason: RefusalReason;
-}
-
-export async function runChecks(
-	interaction: CommandInput,
-	command: Command,
-	client: TestifyClient,
-): Promise<CheckFailure> {
-	return (await checkCommand(interaction, command, client))?.failure ?? null;
 }
 
 const refused = (reason: RefusalReason, failure: CheckFailure): Refusal | null =>
@@ -132,8 +124,8 @@ async function ownerNames(client: TestifyClient): Promise<string[]> {
 
 function blacklistRefusal(
 	entry: { reason: string; createdAt: Date },
-	owners: readonly string[] = [],
-	language: BotLanguage = "en",
+	owners: readonly string[],
+	language: BotLanguage,
 ): TitledRefusal {
 	const since = Math.floor(new Date(entry.createdAt).getTime() / 1_000);
 	const names = eitherOf(

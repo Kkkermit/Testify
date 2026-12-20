@@ -1,7 +1,7 @@
 import { Lexer, type MarkedToken, type Token } from "marked";
 import { decodeEntities, inlineText, Slugger, withoutMarkup } from "@/features/docs/markdown.utils";
 
-export type HeadingLevel = 2 | 3 | 4 | 5 | 6;
+type HeadingLevel = 2 | 3 | 4 | 5 | 6;
 
 interface DocHeading {
 	id: string;

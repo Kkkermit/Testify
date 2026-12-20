@@ -256,7 +256,7 @@ export async function decideOnAppeal(
 	return decided;
 }
 
-function appealLinkOf(appeal: Pick<StoredAppeal, "guildId" | "channelId" | "messageId">): string | null {
+function appealPostUrl(appeal: Pick<StoredAppeal, "guildId" | "channelId" | "messageId">): string | null {
 	return appeal.channelId === null || appeal.messageId === null
 		? null
 		: `https://discord.com/channels/${appeal.guildId}/${appeal.channelId}/${appeal.messageId}`;
@@ -273,6 +273,6 @@ export function toAppealRow(appeal: StoredAppeal): AppealRow {
 		decidedByName: appeal.decidedByName,
 		decidedAt: appeal.decidedAt?.toISOString() ?? null,
 		createdAt: appeal.createdAt.toISOString(),
-		messageUrl: appealLinkOf(appeal),
+		messageUrl: appealPostUrl(appeal),
 	};
 }

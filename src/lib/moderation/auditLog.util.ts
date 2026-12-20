@@ -7,7 +7,7 @@ import { embed } from "@lib/discord/embeds.util";
 import { AUDIT_EVENTS, type AuditEvent } from "@testify/shared";
 
 /** The event list lives in `@testify/shared`, so the dashboard's checklist and this dispatch cannot drift. */
-export { AUDIT_EVENTS, type AuditEvent };
+export { AUDIT_EVENTS };
 
 /** The log's colour language: green appeared, red went, amber changed, dark red a moderator acted. */
 const TONES = {

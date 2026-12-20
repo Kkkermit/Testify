@@ -18,3 +18,6 @@ export const PET_RARITIES = ["common", "uncommon", "rare", "epic", "legendary"] 
 
 /** The manager's panel behind `/economy settings`. */
 export const TUNING_PANEL_ID = "tuning";
+
+/** The manager's panel behind `/treasure`. */
+export const TREASURE_PANEL_ID = "treasure";

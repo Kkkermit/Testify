@@ -14,7 +14,7 @@ export interface BulkActor {
 	botId: string | undefined;
 }
 
-export type Attempt = (member: GuildMember) => Promise<"done" | "already">;
+type Attempt = (member: GuildMember) => Promise<"done" | "already">;
 
 function neverActedOn(guild: Guild, userId: string, actor: BulkActor): BulkSkip | null {
 	if (userId === actor.readerId) return "you";

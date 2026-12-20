@@ -54,7 +54,6 @@ export function sourcesLine(sources: MusicSourceChoice): string {
 	return SOURCE_LINES[sources];
 }
 
-/** Where a search that names no service goes. */
 function searchSourceFor(sources: MusicSourceChoice): MusicSource {
 	return sources === "soundcloud" ? "soundcloud" : "youtube";
 }

@@ -35,7 +35,7 @@ const LATE = new Set(["timeout", "no_response"]);
 
 const byCount = (a: Tally, b: Tally): number => b.count - a.count || a.key.localeCompare(b.key);
 
-export function tallies(rows: { key: string | null; value: number }[], limit = SHOWN): Tally[] {
+export function topTallies(rows: { key: string | null; value: number }[], limit = SHOWN): Tally[] {
 	const counts = new Map<string, number>();
 	for (const { key, value } of rows) {
 		if (key === null || key === "" || value <= 0) continue;
@@ -48,7 +48,7 @@ export function tallies(rows: { key: string | null; value: number }[], limit = S
 }
 
 const valuesOf = (answer: { values: { value: string; count: number }[] }): Tally[] =>
-	tallies(answer.values.map(({ value, count }) => ({ key: value === "null" ? null : value, value: count })));
+	topTallies(answer.values.map(({ value, count }) => ({ key: value === "null" ? null : value, value: count })));
 
 const sum = (points: { value: number }[]): number => points.reduce((total, point) => total + point.value, 0);
 
@@ -75,10 +75,10 @@ export async function audienceReport(
 			newUsers: byDay.get(day)?.newUsers ?? 0,
 		})),
 		stickiness: audience.stickiness,
-		userLanguages: tallies(audience.splits.locale ?? []),
-		serverLanguages: tallies(languages),
-		tiers: tallies(audience.splits.tier ?? []),
-		contexts: tallies(audience.splits.context ?? []),
+		userLanguages: topTallies(audience.splits.locale ?? []),
+		serverLanguages: topTallies(languages),
+		tiers: topTallies(audience.splits.tier ?? []),
+		contexts: topTallies(audience.splits.context ?? []),
 		hours: {
 			timezone,
 			cells: heat.cells
@@ -87,7 +87,7 @@ export async function audienceReport(
 		},
 		weekly: [...audience.weekly].sort((a, b) => a.week.localeCompare(b.week)),
 		periods: [...audience.periods].sort((a, b) => a.period.localeCompare(b.period)),
-		installs: tallies(audience.splits.install ?? []),
+		installs: topTallies(audience.splits.install ?? []),
 	};
 }
 
@@ -153,7 +153,7 @@ export async function growthReport(client: TestifyClient, days: number, now = Da
 				userInstalls: installsBy.get(day)?.userInstalls ?? 0,
 				userRemovals: installsBy.get(day)?.userRemovals ?? 0,
 			})),
-			scopes: tallies(installs.scopes.map((row) => ({ key: row.scope, value: row.installs }))),
+			scopes: topTallies(installs.scopes.map((row) => ({ key: row.scope, value: row.installs }))),
 		},
 	};
 }
@@ -288,7 +288,7 @@ export async function botActivityReport(
 		ask({ kind: "events" }),
 	]);
 
-	const causes = tallies([...skipCauses, ...refuseCauses].map(({ key, count }) => ({ key, value: count }))).flatMap(
+	const causes = topTallies([...skipCauses, ...refuseCauses].map(({ key, count }) => ({ key, value: count }))).flatMap(
 		({ key, count }) => {
 			const [source = "", reason = ""] = key.split("/");
 			return source === "" || reason === "" ? [] : [{ source, reason, count }];
@@ -353,7 +353,7 @@ export async function reliabilityReport(
 		daily: [...runs.values()],
 		totals: reliability.totals,
 		from: reliability.from,
-		errorsByCode: tallies(reliability.errorsByCode),
+		errorsByCode: topTallies(reliability.errorsByCode),
 		rateLimits: {
 			daily: window.map((day) => ({ day, count: limitedBy.get(day) ?? 0 })),
 			routes: reliability.rateLimits

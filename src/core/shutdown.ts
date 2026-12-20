@@ -35,7 +35,6 @@ export function isShuttingDown(): boolean {
 	return stopping;
 }
 
-/** Stops timers, closes the database and disconnects, then exits. */
 export async function shutdown(client: TestifyClient, reason: string, code = 0): Promise<void> {
 	if (stopping) return;
 	stopping = true;

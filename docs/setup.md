@@ -234,5 +234,5 @@ Then restart the bot. Your `.env` files and your database are not touched. Each
 | `npm run secret`            | Makes a dashboard session secret (`-- --write` puts it in `.env`)                |
 | `npm run commands:clear`    | Removes every slash command the bot has registered with Discord                  |
 | `npm run db:wipe`           | Asks which database, then which collections to empty. This deletes data          |
-| `npm run db:wipe:dev`       | The same, for the database in `.env.development`                                 |
+| `npm run db:wipe -- --dev`  | The same, for the database in `.env.development`                                 |
 | `npm run audit`             | Checks the dependencies for known security problems                              |

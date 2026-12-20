@@ -105,7 +105,7 @@ const blockText = (block: ArticleBlock): string =>
  * The article's first paragraph as plain text, cut at a word so a search result shows it whole; one as short as
  * "These need Administrator." runs on into what follows it.
  */
-export function guideDescription(article: SupportArticle): string {
+function guideDescription(article: SupportArticle): string {
 	const blocks = articleBlocks(article.body);
 	const first = Math.max(
 		0,
@@ -127,7 +127,7 @@ export function guideDescription(article: SupportArticle): string {
 const linkItem = (link: SupportArticleLink): string =>
 	`<li><a href="${GUIDES_PATH}/${escapeHtml(link.id)}">${escapeHtml(link.title)}</a></li>`;
 
-export function guideListHtml(entries: readonly SupportCatalogueEntry[]): string {
+function guideListHtml(entries: readonly SupportCatalogueEntry[]): string {
 	return articlesByTopic(entries)
 		.map(
 			(group) =>
@@ -136,7 +136,7 @@ export function guideListHtml(entries: readonly SupportCatalogueEntry[]): string
 		.join("");
 }
 
-export function guideArticleHtml({ article, related }: Guide): string {
+function guideArticleHtml({ article, related }: Guide): string {
 	const body = articleBlocks(article.body).map(blockHtml).join("");
 	const beside =
 		related.length === 0 ? "" : `<section><h2>Related guides</h2><ul>${related.map(linkItem).join("")}</ul></section>`;

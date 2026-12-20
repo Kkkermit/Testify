@@ -1,58 +1,24 @@
-import { ButtonStyle, MessageFlags, PermissionFlagsBits } from "discord.js";
+import { MessageFlags, PermissionFlagsBits } from "discord.js";
 import { MINUTE_MS } from "@config/constants";
 import { defineButton } from "@core/button";
 import { UserFacingError } from "@core/errors";
-import { getTreasureConfig, saveTreasureConfig } from "@database/repositories/treasureRepository";
+import { saveTreasureConfig } from "@database/repositories/treasureRepository";
 import { confirmRow, errorEmbed, modalForm, type RenderedScreen, warningEmbed } from "@lib/discord";
-import { normaliseTreasure } from "@lib/economy";
-import { formatDuration, formatNumber } from "@lib/format";
-import { parseRange, parseWholeNumber, settingsPanel, statusValue, recordsSettings } from "@lib/settings";
-import { TREASURE_DEFAULTS, TREASURE_LIMITS, type TreasureSettings } from "@testify/shared";
-
-const TREASURE_PANEL_ID = "treasure";
-
-type Settings = TreasureSettings;
-
-export const settingsOf = normaliseTreasure;
+import { readTreasure, resetTreasure, TREASURE_PANEL_ID, treasurePanel } from "@lib/economy";
+import { parseRange, parseWholeNumber, recordsSettings } from "@lib/settings";
+import { TREASURE_LIMITS, type TreasureSettings } from "@testify/shared";
 
 /** The panel's shape carries `configured`, which is not a stored column. */
-function toStored(settings: Settings): Omit<Settings, "enabled" | "configured"> & { isEnabled: boolean } {
+function toStored(
+	settings: TreasureSettings,
+): Omit<TreasureSettings, "enabled" | "configured"> & { isEnabled: boolean } {
 	const { configured: _configured, enabled, ...rest } = settings;
 
 	return { ...rest, isEnabled: enabled };
 }
 
-export function treasurePanel(settings: Settings, configured: boolean): RenderedScreen {
-	return settingsPanel({
-		id: TREASURE_PANEL_ID,
-		category: "economy",
-		title: "⚙️ Treasure drops — settings",
-		description: configured
-			? "Random money drops in chat. Press a setting to change it."
-			: "Not set up yet. These are the defaults — press **Toggle** to switch drops on.",
-		fields: [
-			{ name: "Status", value: statusValue(settings.enabled) },
-			{ name: "Messages between drops", value: `${settings.minMessages}–${settings.maxMessages}` },
-			{ name: "Drop size", value: `${formatNumber(settings.minAmount)}–${formatNumber(settings.maxAmount)}` },
-			{ name: "Cooldown", value: formatDuration(settings.cooldownMs) },
-		].map((field) => ({ label: field.name, value: field.value })),
-		actions: [
-			{
-				action: "toggle",
-				label: settings.enabled ? "Turn off" : "Turn on",
-				style: settings.enabled ? ButtonStyle.Danger : ButtonStyle.Success,
-			},
-			{ action: "edit-messages", label: "Message range" },
-			{ action: "edit-amount", label: "Drop size" },
-			{ action: "edit-cooldown", label: "Cooldown" },
-			{ action: "reset", label: "Reset to defaults" },
-		],
-	});
-}
-
 async function render(guildId: string): Promise<RenderedScreen> {
-	const config = await getTreasureConfig(guildId);
-	return treasurePanel(settingsOf(config), config !== null);
+	return treasurePanel(await readTreasure(guildId));
 }
 
 export default recordsSettings(
@@ -68,7 +34,7 @@ export default recordsSettings(
 				throw new UserFacingError("You need the Manage Server permission to change these settings.");
 			}
 
-			const current = settingsOf(await getTreasureConfig(guildId));
+			const current = await readTreasure(guildId);
 
 			if (interaction.isButton()) {
 				switch (context.action) {
@@ -136,11 +102,7 @@ export default recordsSettings(
 						return;
 
 					case "reset-yes":
-						await saveTreasureConfig(guildId, {
-							...TREASURE_DEFAULTS,
-							isEnabled: current.enabled,
-							lastModifiedBy: interaction.user.id,
-						});
+						await resetTreasure(guildId, interaction.user.id);
 						await interaction.update(await render(guildId));
 						return;
 
@@ -157,7 +119,7 @@ export default recordsSettings(
 
 			const fields = interaction.fields;
 			const problems: string[] = [];
-			const next: Settings = { ...current };
+			const next: TreasureSettings = { ...current };
 
 			if (context.action === "save-messages" || context.action === "save-amount") {
 				const messages = context.action === "save-messages";

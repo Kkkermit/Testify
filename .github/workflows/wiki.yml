@@ -18,7 +18,6 @@ jobs:
   publish:
     name: Publish the wiki
     runs-on: ubuntu-latest
-    # Several times its slowest normal run, so a hung job fails instead of holding a runner for six hours.
     timeout-minutes: 10
     permissions:
       contents: write

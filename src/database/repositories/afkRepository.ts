@@ -33,8 +33,8 @@ export async function setAfk(guildId: string, userId: string, note: string): Pro
 /** The members of `userIds` who are away, asking the database only about those the cache says are. */
 export async function findAway(guildId: string, userIds: readonly string[]): Promise<StoredAfk[]> {
 	if (userIds.length === 0) return [];
-	const set = await awayIn(guildId);
-	const wanted = userIds.filter((userId) => set.has(userId));
+	const awayIds = await awayIn(guildId);
+	const wanted = userIds.filter((userId) => awayIds.has(userId));
 	if (wanted.length === 0) return [];
 
 	const rows = await AfkStatus.find({ guildId, userId: { $in: wanted } })
@@ -45,8 +45,7 @@ export async function findAway(guildId: string, userIds: readonly string[]): Pro
 
 /** The note that was cleared, or null when they were not away. */
 export async function clearAfk(guildId: string, userId: string): Promise<StoredAfk | null> {
-	const set = await awayIn(guildId);
-	if (!set.has(userId)) return null;
+	if (!(await awayIn(guildId)).has(userId)) return null;
 
 	const row = await AfkStatus.findOneAndDelete({ guildId, userId }).lean<AfkRecord>().exec();
 	away.forget(guildId);

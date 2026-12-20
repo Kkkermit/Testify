@@ -80,14 +80,17 @@ export default defineEvent({
 					await command.autocomplete?.(interaction, client);
 				});
 			} catch (error) {
-				const command = interaction.commandName;
+				const name = command.name;
 
 				// Discord drops a keystroke's interaction when the next one arrives, so an answer crossing it is routine.
 				if (error instanceof DiscordAPIError && error.code === RESTJSONErrorCodes.UnknownInteraction) {
 					const ageMs = Date.now() - interaction.createdTimestamp;
-					client.logger.trace({ command, ageMs }, "[AUTOCOMPLETE] Answered an interaction that had already expired.");
+					client.logger.trace(
+						{ command: name, ageMs },
+						"[AUTOCOMPLETE] Answered an interaction that had already expired.",
+					);
 				} else {
-					client.logger.error({ err: toError(error), command }, "[AUTOCOMPLETE_ERROR] An autocomplete failed.");
+					client.logger.error({ err: toError(error), command: name }, "[AUTOCOMPLETE_ERROR] An autocomplete failed.");
 				}
 			}
 			return;

@@ -1,6 +1,5 @@
 import { Collection } from "discord.js";
 import { Hono } from "hono";
-import { answerLikeTheApp, withSession } from "../helpers/apiHarness";
 import { type ApiBindings } from "@api/context";
 import { commandRunner } from "@api/routes/commandRunner";
 import { type TestifyClient } from "@core/client";
@@ -9,6 +8,7 @@ import { UserFacingError } from "@core/errors";
 import { disabledGlobally, disabledInGuild } from "@database/repositories/commandToggleRepository";
 import { recordAudit } from "@database/repositories/dashboardAuditRepository";
 import { type CommandCatalogue, type CommandRunResult } from "@testify/shared";
+import { answerLikeTheApp, withSession } from "@tests/helpers/apiHarness";
 
 jest.mock("@database/repositories/dashboardAuditRepository", () => ({ recordAudit: jest.fn(() => Promise.resolve()) }));
 jest.mock("@database/repositories/commandToggleRepository", () => ({

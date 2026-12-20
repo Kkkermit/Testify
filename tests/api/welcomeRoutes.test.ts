@@ -1,12 +1,12 @@
 import { Collection } from "discord.js";
 import { Hono } from "hono";
-import { answerLikeTheApp, withSession } from "../helpers/apiHarness";
 import { type ApiBindings } from "@api/context";
 import { welcome } from "@api/routes/welcome";
 import { type TestifyClient } from "@core/client";
 import { recordAudit } from "@database/repositories/dashboardAuditRepository";
 import { getWelcome, saveWelcome } from "@database/repositories/welcomeRepository";
 import { DEFAULT_WELCOME_MESSAGE, type WelcomeConfigResponse } from "@testify/shared";
+import { answerLikeTheApp, withSession } from "@tests/helpers/apiHarness";
 
 jest.mock("@database/repositories/welcomeRepository", () => ({
 	disableWelcome: jest.fn(() => Promise.resolve(true)),

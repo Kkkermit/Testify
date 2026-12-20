@@ -7,7 +7,7 @@ export function isAlwaysEnabled(name: string): boolean {
 	return (ALWAYS_ENABLED as readonly string[]).includes(name);
 }
 
-export const commandName = z.string().regex(/^[a-z][a-z0-9-]{0,31}$/, "is not a command name");
+const commandName = z.string().regex(/^[a-z][a-z0-9-]{0,31}$/, "is not a command name");
 
 export const commandTogglePut = z.object({
 	disabled: z

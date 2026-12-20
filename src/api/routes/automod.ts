@@ -44,7 +44,7 @@ automod.patch("/:ruleId", async (context) => {
 	const { ruleId } = parseParams(context, automodRuleParam);
 	const { enabled } = await parseBody(context, automodPatch);
 
-	const rule = await ruleIn(guild, ruleId, botName());
+	const rule = await ruleIn(guild, ruleId);
 	const change = await changeRule(() => rule.setEnabled(enabled, "Changed from the dashboard"));
 	if (change.outcome === "gone") throw ruleGone();
 	answerFor(context, rule, change, "change");
@@ -61,7 +61,7 @@ automod.delete("/:ruleId", async (context) => {
 	const guild = guildOf(context);
 	const { ruleId } = parseParams(context, automodRuleParam);
 
-	const rule = await ruleIn(guild, ruleId, botName());
+	const rule = await ruleIn(guild, ruleId);
 	const change = await changeRule(() => rule.delete("Removed from the dashboard"));
 	answerFor(context, rule, change, "remove");
 
@@ -104,11 +104,11 @@ function answerFor(
 	);
 }
 
-async function ruleIn(guild: Guild, ruleId: string, bot: string): Promise<AutoModerationRule> {
-	if (!canManageAutomod(guild)) throw badRequest(`${bot} needs the Manage Server permission to change a rule.`);
+async function ruleIn(guild: Guild, ruleId: string): Promise<AutoModerationRule> {
+	if (!canManageAutomod(guild)) throw badRequest(`${botName()} needs the Manage Server permission to change a rule.`);
 
 	const rule = await guild.autoModerationRules.fetch(ruleId).catch(() => null);
-	if (rule === null) throw notFound("rule_not_found", "There is no AutoMod rule with that id in this server.");
+	if (rule === null) throw ruleGone();
 
 	return rule;
 }

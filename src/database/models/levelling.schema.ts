@@ -41,7 +41,7 @@ export interface LevelReward {
 export interface LevelSettings {
 	guildId: string;
 	isDisabled: boolean;
-	/** Still read so an existing guild keeps its multiplier, but nothing writes it any more — `boosts` does. */
+	/** Read so an older guild keeps its multiplier; only `boosts` is written now. */
 	roleId: string | null;
 	multiplier: number;
 	boosts: XpBoost[];

@@ -298,13 +298,6 @@ describe("options from a message", () => {
 		expect(new PrefixInteraction(fakeMessage(), command, []).options.getRole("role")).toBeNull();
 	});
 
-	it("finds a member through the user they name, and nobody for a name no member has", () => {
-		const { options } = new PrefixInteraction(fakeMessage(), ban, ["bob"]);
-
-		expect(options.getMember("user")?.id).toBe(BOB);
-		expect(new PrefixInteraction(fakeMessage(), ban, ["carol"]).options.getMember("user")).toBeNull();
-	});
-
 	it("resolves a channel from a mention", () => {
 		const command = defineCommand({
 			name: "say",

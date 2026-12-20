@@ -37,7 +37,7 @@ export interface PrerenderedPage {
 	alternates?: Record<string, string>;
 }
 
-export interface PrerenderedSite {
+interface PrerenderedSite {
 	pages: Record<string, PrerenderedPage>;
 	/** Each docs page as Markdown, by slug, for `/docs/<slug>.md`. */
 	markdown: Record<string, string>;
@@ -68,10 +68,7 @@ const ALERT_WORDS: Record<string, string> = {
 	caution: "Caution",
 };
 
-/**
- * The page's Markdown as HTML with the website's own heading ids and link rules; raw HTML in a file is dropped, and a
- * `{bot}` the docs write about is kept from the server, which fills that in with the bot's name.
- */
+/** Heading ids and links as the website draws them; raw HTML is dropped, and a written `{bot}` is not filled in. */
 export function renderSources(
 	sources: readonly MarkdownSource[],
 	repository: string,

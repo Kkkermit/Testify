@@ -9,7 +9,7 @@ import { fillTemplate } from "@lib/welcome/welcome.util";
 
 /** The greeting, built once for the join event, the Preview button and `/welcome test`. */
 
-export interface Greeting {
+interface Greeting {
 	content?: string;
 	embeds?: EmbedBuilder[];
 	files?: AttachmentBuilder[];

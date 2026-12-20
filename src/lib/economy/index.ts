@@ -16,4 +16,5 @@ export * from "./shop.util";
 export * from "./shopScreen.util";
 export * from "./shopRoles.util";
 export * from "./treasureActions.util";
+export * from "./treasurePanel.util";
 export * from "./tuningPanel.util";

@@ -1,8 +1,8 @@
 import { type Guild, type User } from "discord.js";
-import { describeWithMongo } from "../../helpers/mongo";
 import { type TestifyClient } from "@core/client";
 import { UserFacingError } from "@core/errors";
 import { Giveaway } from "@database/models/giveaway.schema";
+import { requireSendable } from "@lib/discord/channelPick.util";
 import {
 	deleteGiveaway,
 	endGiveaway,
@@ -11,6 +11,7 @@ import {
 	rerollGiveaway,
 	startGiveaway,
 } from "@lib/giveaways/giveawayActions.util";
+import { describeWithMongo } from "@tests/helpers/mongo";
 
 const manager = {
 	giveaways: [] as { messageId: string; guildId: string }[],
@@ -21,21 +22,20 @@ const manager = {
 };
 
 jest.mock("@lib/giveaways/giveaways.util", () => ({ giveaways: () => manager }));
-jest.mock("@lib/discord/channelPick.util", () => ({ requireSendable: jest.fn(() => Promise.resolve()) }));
+jest.mock("@lib/discord/channelPick.util", () => ({ requireSendable: jest.fn(() => Promise.resolve(channel)) }));
 
 const GUILD = "900000000000000001";
 const OTHER = "900000000000000002";
 const CHANNEL = "400000000000000001";
 const MESSAGE = "500000000000000001";
+const channel = { id: CHANNEL };
 
 const client = {
 	users: { cache: new Map([["100000000000000003", { tag: "winner#0001" }]]) },
 } as unknown as TestifyClient;
 const host = { id: "100000000000000002" } as User;
 
-function guildWith(channel: unknown): Guild {
-	return { id: GUILD, channels: { fetch: jest.fn(() => Promise.resolve(channel)) } } as unknown as Guild;
-}
+const guild = { id: GUILD } as Guild;
 
 beforeEach(() => {
 	jest.clearAllMocks();
@@ -45,18 +45,18 @@ describe("startGiveaway", () => {
 	const draft = { channelId: CHANNEL, prize: "Nitro", winnerCount: 2, durationMs: 60_000, hostedBy: host };
 
 	it("refuses a channel nothing can be posted in, before starting anything", async () => {
-		await expect(startGiveaway(client, guildWith({ isTextBased: () => false }), draft)).rejects.toThrow(
-			UserFacingError,
-		);
+		jest.mocked(requireSendable).mockRejectedValueOnce(new UserFacingError("I cannot post in that channel."));
+
+		await expect(startGiveaway(client, guild, draft)).rejects.toThrow(UserFacingError);
 		expect(manager.start).not.toHaveBeenCalled();
 	});
 
 	/** The prize is typed by whoever started it, and its win message pinged `@everyone` when the prize said so. */
 	it("lets the win message ping people and never a role or everyone", async () => {
-		await startGiveaway(client, guildWith({ isTextBased: () => true }), { ...draft, prize: "@everyone Nitro" });
+		await startGiveaway(client, guild, { ...draft, prize: "@everyone Nitro" });
 
 		expect(manager.start).toHaveBeenCalledWith(
-			expect.anything(),
+			channel,
 			expect.objectContaining({ allowedMentions: { parse: ["users"] } }),
 		);
 	});

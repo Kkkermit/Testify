@@ -236,7 +236,6 @@ export class MusicSession {
 		}
 	}
 
-	/** Starts the track at `index`, replacing whatever was playing. */
 	async play(index: number, options: PlayOptions = {}): Promise<void> {
 		const track = this.queue.tracks[index];
 		if (track === undefined) return;

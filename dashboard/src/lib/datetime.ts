@@ -16,7 +16,10 @@ const DAY = 24 * HOUR;
 
 const formatters = new Map<string, Intl.DateTimeFormat | Intl.RelativeTimeFormat>();
 
-function made<T extends Intl.DateTimeFormat | Intl.RelativeTimeFormat>(key: string, make: (locale: string) => T): T {
+function formatter<T extends Intl.DateTimeFormat | Intl.RelativeTimeFormat>(
+	key: string,
+	make: (locale: string) => T,
+): T {
 	const locale = formattingLocale();
 	const known = formatters.get(`${locale} ${key}`);
 	if (known !== undefined) return known as T;
@@ -33,7 +36,7 @@ function parseIso(iso: string): Date | null {
 
 function formatIso(iso: string, name: string, options: Intl.DateTimeFormatOptions): string {
 	const at = parseIso(iso);
-	return at === null ? iso : made(name, (locale) => new Intl.DateTimeFormat(locale, options)).format(at);
+	return at === null ? iso : formatter(name, (locale) => new Intl.DateTimeFormat(locale, options)).format(at);
 }
 
 export function shortDate(iso: string): string {
@@ -65,7 +68,7 @@ export function calendarDate(day: string): string {
 /** `Mon`, for an ISO weekday from 1, Monday, to 7. */
 export function weekdayName(isoWeekday: number): string {
 	// 1 January 2024 was a Monday.
-	return made("weekdayShort", (locale) => new Intl.DateTimeFormat(locale, WEEKDAY_SHORT)).format(
+	return formatter("weekdayShort", (locale) => new Intl.DateTimeFormat(locale, WEEKDAY_SHORT)).format(
 		Date.UTC(2024, 0, isoWeekday),
 	);
 }
@@ -75,7 +78,7 @@ export function readerTimeZone(): string {
 }
 
 export function monthName(month: number): string {
-	return made("month", (locale) => new Intl.DateTimeFormat(locale, MONTH)).format(Date.UTC(2000, month - 1, 1));
+	return formatter("month", (locale) => new Intl.DateTimeFormat(locale, MONTH)).format(Date.UTC(2000, month - 1, 1));
 }
 
 export function clockTime(iso: string): string {
@@ -100,23 +103,23 @@ export function since(iso: string, now = Date.now()): string {
 	if (elapsed >= 7 * DAY) return shortDate(iso);
 
 	if (elapsed < MINUTE)
-		return made("now", (locale) => new Intl.RelativeTimeFormat(locale, { numeric: "auto" })).format(0, "second");
+		return formatter("now", (locale) => new Intl.RelativeTimeFormat(locale, { numeric: "auto" })).format(0, "second");
 
-	const ago = made("ago", (locale) => new Intl.RelativeTimeFormat(locale, { numeric: "always" }));
+	const ago = formatter("ago", (locale) => new Intl.RelativeTimeFormat(locale, { numeric: "always" }));
 	if (elapsed < HOUR) return ago.format(-Math.floor(elapsed / MINUTE), "minute");
 	if (elapsed < DAY) return ago.format(-Math.floor(elapsed / HOUR), "hour");
 	return ago.format(-Math.floor(elapsed / DAY), "day");
 }
 
 export function ahead(ms: number): string {
-	const later = made("ahead", (locale) => new Intl.RelativeTimeFormat(locale, { numeric: "always" }));
+	const later = formatter("ahead", (locale) => new Intl.RelativeTimeFormat(locale, { numeric: "always" }));
 	if (ms < HOUR) return later.format(Math.max(1, Math.round(ms / MINUTE)), "minute");
 	if (ms < DAY) return later.format(Math.round(ms / HOUR), "hour");
 	return later.format(Math.round(ms / DAY), "day");
 }
 
 export function formatUptime(ms: number): string {
-	const minutes = Math.floor(ms / 60_000);
+	const minutes = Math.floor(ms / MINUTE);
 	const hours = Math.floor(minutes / 60);
 	const days = Math.floor(hours / 24);
 	const part = (value: number, unit: "day" | "hour" | "minute"): string =>

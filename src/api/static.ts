@@ -67,7 +67,7 @@ function builtFiles(root: string): Set<string> {
 
 /**
  * Only a path naming a built file exactly, so nothing outside the build is reachable and no name a filesystem folds
- * together — another case, a trailing dot, a stream — slips a file past the owner and source map checks.
+ * together (another case, a trailing dot, a stream) slips a file past the owner and source map checks.
  */
 export function resolveAsset(root: string, pathname: string, files = builtFiles(root)): string | null {
 	const decoded = safeDecode(pathname);
@@ -191,7 +191,6 @@ function readPrerendered(root: string): Map<string, PrerenderedPage> {
 	}
 }
 
-/** Every language's version of a page at its public address. */
 function versionsOf(publicUrl: string, page: PrerenderedPage | undefined): LanguageVersion[] {
 	return Object.entries(page?.alternates ?? {}).map(([language, path]) => ({
 		language,
@@ -199,15 +198,8 @@ function versionsOf(publicUrl: string, page: PrerenderedPage | undefined): Langu
 	}));
 }
 
-/**
- * Every pre-rendered page at its public address, so a search engine finds each one without following links, and every
- * language's version of each, in the sitemap's own form of the links the page carries.
- */
-export function sitemapOf(
-	publicUrl: string,
-	paths: Iterable<string>,
-	pages: ReadonlyMap<string, PrerenderedPage> = new Map(),
-): string {
+/** Every pre-rendered page and its other languages, so a search engine finds each one without following links. */
+function sitemapOf(publicUrl: string, paths: Iterable<string>, pages: ReadonlyMap<string, PrerenderedPage>): string {
 	const entries = [...paths].map((path) => {
 		const versions = versionsOf(publicUrl, pages.get(path)).map(
 			(version) =>

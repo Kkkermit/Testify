@@ -1,12 +1,13 @@
+import { secretValues } from "@config/env";
 import { fillPlaceholders } from "@lib/support/supportArticles.util";
-import { findLeak, secretsOf } from "@lib/support/supportGuard.util";
+import { findLeak } from "@lib/support/supportGuard.util";
 import { FAKE, FAKE_ENV, realEntries } from "@tests/helpers/support";
 
 const ENV = FAKE_ENV;
 
-describe("secretsOf", () => {
+describe("secretValues", () => {
 	it("holds every secret value, and the password inside the database address on its own", () => {
-		const secrets = secretsOf(ENV);
+		const secrets = secretValues(ENV);
 
 		expect(secrets).toEqual(
 			expect.arrayContaining([ENV.DISCORD_TOKEN, ENV.DISCORD_CLIENT_SECRET, ENV.MONGODB_URI, FAKE.databasePassword]),
@@ -14,12 +15,12 @@ describe("secretsOf", () => {
 	});
 
 	it("leaves out a value too short to be worth matching, so a short username cannot censor ordinary words", () => {
-		expect(secretsOf({ ...ENV, MONGODB_URI: "mongodb://bot:pw@localhost/testify" })).not.toContain("pw");
+		expect(secretValues({ ...ENV, MONGODB_URI: "mongodb://bot:pw@localhost/testify" })).not.toContain("pw");
 	});
 });
 
 describe("findLeak", () => {
-	const secrets = secretsOf(ENV);
+	const secrets = secretValues(ENV);
 
 	it("passes ordinary help text", () => {
 		expect(findLeak("Run `/levelling setup` and choose **Rewards**. The prefix is t?.", secrets)).toBeNull();
@@ -66,7 +67,7 @@ describe("the real help corpus", () => {
 	it("holds nothing secret or personal in any article or command page", () => {
 		const leaks = entries.flatMap((entry) => {
 			const text = fillPlaceholders(`${entry.title}\n${entry.keywords.join(" ")}\n${entry.body}`, context);
-			const rule = findLeak(text, secretsOf(ENV));
+			const rule = findLeak(text, secretValues(ENV));
 
 			return rule === null ? [] : [`${entry.id}: ${rule}`];
 		});

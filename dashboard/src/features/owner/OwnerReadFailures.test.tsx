@@ -31,8 +31,9 @@ const TABS: { tab: string; endpoint: string; query?: string }[] = [
 ];
 
 describe("an owner tab whose read fails", () => {
+	/** The console owns the page's `<h1>`; a tab-level error that brings its own would make two. */
 	it.each(TABS)(
-		"offers a retry on $tab for $endpoint rather than an empty screen",
+		"offers a retry on $tab for $endpoint rather than an empty screen, under the one h1",
 		async ({ tab, endpoint, query = "" }) => {
 			server.use(
 				http.get(endpoint, () => HttpResponse.json({ error: { code: "internal", message: "boom" } }, { status: 500 })),
@@ -41,19 +42,7 @@ describe("an owner tab whose read fails", () => {
 			renderWithProviders(<OwnerPage />, { path: "/owner", route: `/owner?tab=${tab}${query}` });
 
 			expect(await screen.findByRole("button", { name: /try again/i })).toBeInTheDocument();
+			expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
 		},
 	);
-
-	/** The console owns the page's `<h1>`; a tab-level error that brings its own would make two. */
-	it.each(TABS)("keeps one h1 on $tab for $endpoint", async ({ tab, endpoint, query = "" }) => {
-		server.use(
-			http.get(endpoint, () => HttpResponse.json({ error: { code: "internal", message: "boom" } }, { status: 500 })),
-		);
-
-		renderWithProviders(<OwnerPage />, { path: "/owner", route: `/owner?tab=${tab}${query}` });
-
-		await screen.findByRole("button", { name: /try again/i });
-
-		expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
-	});
 });

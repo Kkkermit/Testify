@@ -34,30 +34,31 @@ describe("softbanActive", () => {
 });
 
 describe("warningSummary", () => {
-	it.each([
-		[1, "1 warning on record."],
-		[2, "2 warnings on record."],
-	])("counts %p", (count, expected) => {
-		const warnings = Array.from({ length: count }, (_, index) => ({
-			id: String(index),
-			reason: "x",
-			byId: "1",
-			byTag: "a",
-			at: "2026-08-01T00:00:00.000Z",
-			edited: false,
-			step: null,
-			stepProblem: null,
-			expired: false,
-		}));
+	it("counts one warning and several", () => {
+		const warnings = (count: number) =>
+			Array.from({ length: count }, (_, index) => ({
+				id: String(index),
+				reason: "x",
+				byId: "1",
+				byTag: "a",
+				at: "2026-08-01T00:00:00.000Z",
+				edited: false,
+				step: null,
+				stepProblem: null,
+				expired: false,
+			}));
 
-		expect(warningSummary(warnings, t)).toBe(expected);
+		expect([warningSummary(warnings(1), t), warningSummary(warnings(2), t)]).toEqual([
+			"1 warning on record.",
+			"2 warnings on record.",
+		]);
 	});
 });
 
 describe("clearConfirmed", () => {
 	/** The whole point is that a click alone cannot delete a record, so anything else has to be refused. */
-	it.each(["", "kat", "someone"])("refuses %p", (typed) => {
-		expect(clearConfirmed(typed, detail())).toBe(false);
+	it("refuses nothing typed, part of the username and somebody else's", () => {
+		expect(["", "kat", "someone"].filter((typed) => clearConfirmed(typed, detail()))).toEqual([]);
 	});
 });
 

@@ -1,4 +1,3 @@
-import { describeWithMongo } from "../helpers/mongo";
 import { HOUR_MS, MINUTE_MS } from "@config/constants";
 import { ScheduledPost } from "@database/models/scheduledMessage.schema";
 import {
@@ -11,6 +10,7 @@ import {
 	settleSchedule,
 	updateSchedule,
 } from "@database/repositories/scheduledMessageRepository";
+import { describeWithMongo } from "@tests/helpers/mongo";
 
 const GUILD = "900000000000000001";
 const OTHER = "900000000000000002";

@@ -1,5 +1,5 @@
 import { type Guild, type GuildMember, type User } from "discord.js";
-import { DAY_MS } from "@config/constants";
+import { DAY_MS, SECOND_MS } from "@config/constants";
 import { strings } from "@config/strings";
 import { theme } from "@config/theme";
 import { type TestifyClient } from "@core/client";
@@ -16,7 +16,7 @@ interface Sanctioned {
 	notified: boolean;
 }
 
-export interface Moderator {
+interface Moderator {
 	id: string;
 	name: string;
 }
@@ -88,7 +88,7 @@ export async function banUser(
 
 	await guild.members.ban(user.id, {
 		reason: auditReason(`${moderator.name}: ${reason}`),
-		deleteMessageSeconds: deleteDays * 86_400,
+		deleteMessageSeconds: (deleteDays * DAY_MS) / SECOND_MS,
 	});
 	await recordCase(guild, { action: "ban", user, moderator, reason });
 

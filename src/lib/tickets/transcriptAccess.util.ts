@@ -54,7 +54,7 @@ export async function readTranscriptList(guild: Guild, reader: GuildMember | und
 	return { transcripts: readable.map((record) => summaryOf(guild, record)), hidden: records.length - readable.length };
 }
 
-export type TranscriptLookup =
+type TranscriptLookup =
 	| { status: "missing" }
 	| { status: "read"; record: TranscriptRecord; summary: TranscriptSummary; read: TranscriptRead; canDelete: boolean };
 
@@ -77,7 +77,7 @@ export async function lookUpTranscript(
 	};
 }
 
-export type TranscriptDeletion = "deleted" | "missing" | "refused";
+type TranscriptDeletion = "deleted" | "missing" | "refused";
 
 /** Takes the post down in Discord, where the words are, and then the record that listed it. */
 export async function deleteTranscriptFor(

@@ -1,5 +1,5 @@
 import { type CasinoStatsReport } from "@database/repositories/casinoStatsRepository";
-import { casinoStatsEmbed, percent } from "@lib/casino/casinoStats.util";
+import { casinoStatsEmbed, percentOf } from "@lib/casino/casinoStats.util";
 
 const ALICE = "222222222222222222";
 const BOB = "333333333333333333";
@@ -35,9 +35,9 @@ function fieldsOf(built: ReturnType<typeof casinoStatsEmbed>): Record<string, st
 
 describe("the casino stats card", () => {
 	it("works out rates to one decimal place, and never divides by nothing", () => {
-		expect(percent(45, 100)).toBe("45%");
-		expect(percent(1, 3)).toBe("33.3%");
-		expect(percent(5, 0)).toBe("0%");
+		expect(percentOf(45, 100)).toBe("45%");
+		expect(percentOf(1, 3)).toBe("33.3%");
+		expect(percentOf(5, 0)).toBe("0%");
 	});
 
 	it("titles one game's card after it, with no per-game breakdown", () => {

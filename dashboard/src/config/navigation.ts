@@ -144,6 +144,9 @@ export function navigationFor({ guild, isOwner, mayGrant = false, featuresOff }:
 				{ to: at("/roles"), labelKey: "nav.roles", icon: Shield, hintKey: "nav.rolesHint", exact: false },
 				{ to: at("/settings"), labelKey: "nav.settings", icon: SlidersHorizontal, hintKey: "nav.settingsHint" },
 				{ to: at("/backup"), labelKey: "nav.backup", icon: ArchiveRestore, hintKey: "nav.backupHint" },
+				...(mayGrant
+					? [{ to: at("/access"), labelKey: "nav.access", icon: KeyRound, hintKey: "nav.accessHint" } satisfies NavItem]
+					: []),
 			],
 			sections: [
 				{
@@ -238,20 +241,12 @@ export function navigationFor({ guild, isOwner, mayGrant = false, featuresOff }:
 		});
 	}
 
-	const own = groups.find((group) => guild !== undefined && group.guildId === guild.id);
-	if (guild !== undefined && own !== undefined && mayGrant) {
-		own.items.push({
-			to: `/guilds/${guild.id}/access`,
-			labelKey: "nav.access",
-			icon: KeyRound,
-			hintKey: "nav.accessHint",
-		});
-	}
-
 	if (guild?.areas !== null && guild?.areas !== undefined) {
 		const areas = guild.areas;
-		const own = groups.filter((candidate) => candidate.guildId === guild.id);
-		keepOnly(own, (item) => mayOpen(item.to, guild.id, areas));
+		keepOnly(
+			groups.filter((group) => group.guildId === guild.id),
+			(item) => mayOpen(item.to, guild.id, areas),
+		);
 	}
 
 	if (featuresOff !== undefined && featuresOff.size > 0) {

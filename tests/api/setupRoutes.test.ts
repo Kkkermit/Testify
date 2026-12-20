@@ -1,6 +1,5 @@
 import { Collection } from "discord.js";
 import { Hono } from "hono";
-import { answerLikeTheApp, withSession } from "../helpers/apiHarness";
 import { type ApiBindings } from "@api/context";
 import { setup } from "@api/routes/setup";
 import { type TestifyClient } from "@core/client";
@@ -8,6 +7,7 @@ import { UserFacingError } from "@core/errors";
 import { recordAudit } from "@database/repositories/dashboardAuditRepository";
 import { readSetupChecklist, runSetupStep } from "@lib/settings";
 import { type SetupChecklist } from "@testify/shared";
+import { answerLikeTheApp, withSession } from "@tests/helpers/apiHarness";
 
 jest.mock("@lib/settings", () => ({ readSetupChecklist: jest.fn(), runSetupStep: jest.fn() }));
 jest.mock("@database/repositories/dashboardAuditRepository", () => ({ recordAudit: jest.fn(() => Promise.resolve()) }));

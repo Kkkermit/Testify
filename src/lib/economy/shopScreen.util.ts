@@ -87,7 +87,7 @@ function sectionTabs(state: ShopState, ownerId: string): ReturnType<typeof row> 
 	);
 }
 
-export interface Entry {
+interface Entry {
 	id: string;
 	name: string;
 	emoji: string;

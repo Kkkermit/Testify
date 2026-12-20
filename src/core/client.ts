@@ -118,11 +118,8 @@ export class TimerRegistry {
 	private readonly handles = new Map<string, NodeJS.Timeout>();
 	private readonly running = new Set<string>();
 	private readonly throttle = new ErrorThrottle();
-	private readonly logger: Logger | undefined;
 
-	constructor(logger?: Logger) {
-		this.logger = logger;
-	}
+	constructor(private readonly logger: Logger) {}
 
 	every(name: string, ms: number, task: () => Promise<void> | void): void {
 		this.stop(name);
@@ -162,10 +159,6 @@ export class TimerRegistry {
 		for (const name of [...this.handles.keys()]) this.stop(name);
 	}
 
-	get size(): number {
-		return this.handles.size;
-	}
-
 	names(): string[] {
 		return [...this.handles.keys()];
 	}
@@ -175,9 +168,7 @@ export class TimerRegistry {
 		try {
 			await task();
 		} catch (error) {
-			if (this.logger !== undefined) {
-				reportSurvivable(this.logger, this.throttle, `JOB_${name.toUpperCase()}`, error);
-			}
+			reportSurvivable(this.logger, this.throttle, `JOB_${name.toUpperCase()}`, error);
 		}
 	}
 }

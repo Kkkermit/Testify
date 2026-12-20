@@ -59,6 +59,15 @@ describe("the members page", () => {
 	});
 
 	/** Switching board while on page 4 of the other one would otherwise land on an empty page. */
+	/** Every other figure on the board is grouped, and a rank on the bot-wide board runs into the thousands. */
+	it("groups a rank as it groups the figures beside it", async () => {
+		serve({ rows: economyBoard.rows.map((row, index) => (index === 0 ? { ...row, rank: 1234 } : row)) });
+		renderPage();
+
+		const table = await screen.findByRole("table");
+		expect(within(table).getByRole("cell", { name: "1,234" })).toBeInTheDocument();
+	});
+
 	it("goes back to the first page when the board changes", async () => {
 		renderPage(`/guilds/${GUILD}/members?tab=boards&page=2`);
 		await screen.findByRole("table");

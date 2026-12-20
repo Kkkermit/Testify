@@ -36,7 +36,7 @@ export function HoursChart({ hours }: { hours: number[] }): React.JSX.Element {
 						{hours.map((count, hour) => (
 							<tr key={hour}>
 								<th scope="row">{hourLabel(hour)}</th>
-								<td>{count}</td>
+								<td>{formatNumber(count)}</td>
 							</tr>
 						))}
 					</tbody>

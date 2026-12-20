@@ -1,6 +1,5 @@
 import { Collection, type Guild, type GuildMember, PermissionFlagsBits } from "discord.js";
 import { Hono } from "hono";
-import { answerLikeTheApp, withSession } from "../helpers/apiHarness";
 import { type ApiBindings } from "@api/context";
 import { warnings } from "@api/routes/warnings";
 import { type TestifyClient } from "@core/client";
@@ -15,6 +14,7 @@ import {
 	saveWarnLadder,
 } from "@database/repositories/moderationRepository";
 import { type GuildWarningsPage, type WarningAdded } from "@testify/shared";
+import { answerLikeTheApp, withSession } from "@tests/helpers/apiHarness";
 
 jest.mock("@database/repositories/moderationRepository", () => ({
 	clearWarnings: jest.fn(() => Promise.resolve(true)),

@@ -4,13 +4,11 @@ import {
 	button,
 	channelSelect,
 	confirmRow,
-	disableAll,
 	linkButton,
 	modalForm,
 	navRow,
 	option,
 	quickAmountRow,
-	row,
 	select,
 } from "@lib/discord/components.util";
 import { duplicateIds } from "@tests/helpers/containers";
@@ -125,14 +123,6 @@ describe("confirmRow", () => {
 		const [confirm] = confirmRow("reset", "economy", OWNER).components;
 		const id = (confirm?.data as { custom_id: string }).custom_id;
 		expect(parseCustomId(id)).toEqual({ id: "reset", action: "economy-yes", args: [OWNER] });
-	});
-});
-
-describe("disableAll", () => {
-	it("disables everything except link buttons", () => {
-		const rows = disableAll([row(button({ id: "a:b" }), linkButton("Docs", "https://example.com"))]);
-		expect(rows[0]?.components[0]?.data.disabled).toBe(true);
-		expect(rows[0]?.components[1]?.data.disabled).toBeUndefined();
 	});
 });
 

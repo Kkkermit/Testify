@@ -1,5 +1,5 @@
-import { describeWithMongo } from "../helpers/mongo";
 import { advanceCount, getCounting, resetCount, setCounting } from "@database/repositories/countingRepository";
+import { describeWithMongo } from "@tests/helpers/mongo";
 
 const GUILD = "900000000000000001";
 const CHANNEL = "400000000000000001";

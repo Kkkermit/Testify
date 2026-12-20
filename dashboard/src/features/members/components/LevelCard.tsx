@@ -1,8 +1,7 @@
 import { type LevelBody, MEMBER_LIMITS, type MemberDetail } from "@testify/shared";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Field, RowActions, SettingRows, Warning } from "@/components/form";
-import { FIELD } from "@/components/form/fieldStyles";
+import { FIELD, Field, RowActions, SettingRows, Warning } from "@/components/form";
 import { Button } from "@/components/primitives";
 import { cn } from "@/lib/cn";
 import { formatNumber } from "@/lib/intl";

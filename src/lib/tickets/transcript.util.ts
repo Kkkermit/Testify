@@ -442,7 +442,7 @@ function picturesIn(html: string): TranscriptImages {
 	return images;
 }
 
-export interface TranscriptFile {
+interface TranscriptFile {
 	transcript: TicketTranscript;
 	images: TranscriptImages;
 }

@@ -6,7 +6,7 @@ import { rewardChangeFor } from "@lib/levelling/levelling.util";
 
 /** Handing out level reward roles, for the message handler and the commands that set a level. */
 
-const EMPTY: RewardOutcome = { added: [], removed: [], skipped: [] };
+const noChange = (): RewardOutcome => ({ added: [], removed: [], skipped: [] });
 
 export async function applyLevelRewards(
 	member: GuildMember,
@@ -14,10 +14,10 @@ export async function applyLevelRewards(
 	level: number,
 	logger?: Logger,
 ): Promise<RewardOutcome> {
-	if (config.rewards.length === 0) return { ...EMPTY };
+	if (config.rewards.length === 0) return noChange();
 
 	const change = rewardChangeFor(config, level, [...member.roles.cache.keys()]);
-	if (change.add.length === 0 && change.remove.length === 0) return { ...EMPTY };
+	if (change.add.length === 0 && change.remove.length === 0) return noChange();
 
 	const me = member.guild.members.me;
 	if (me?.permissions.has(PermissionFlagsBits.ManageRoles) !== true) {
@@ -26,11 +26,11 @@ export async function applyLevelRewards(
 			"[LEVELLING] Cannot hand out level rewards without the Manage Roles permission. Grant it, or clear the rewards.",
 		);
 
-		return { ...EMPTY, skipped: [...change.add, ...change.remove] };
+		return { ...noChange(), skipped: [...change.add, ...change.remove] };
 	}
 
 	const ceiling = me.roles.highest.position;
-	const outcome: RewardOutcome = { added: [], removed: [], skipped: [] };
+	const outcome = noChange();
 
 	const usable = (roleId: string): Role | null => {
 		const role = member.guild.roles.cache.get(roleId) ?? null;

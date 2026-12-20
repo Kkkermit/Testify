@@ -134,7 +134,7 @@ function lacksAccess(error: unknown): boolean {
 const STALE_CLAIM_MS = MINUTE_MS;
 
 /** Moves the count on a repost; one a moderator has deleted is remembered, so it is never posted again. */
-async function updateRepost(guild: Guild, post: StoredStarPost, stars: number): Promise<void> {
+async function updateRepost(client: TestifyClient, guild: Guild, post: StoredStarPost, stars: number): Promise<void> {
 	const updated = await recordStars(guild.id, post.messageId, stars);
 	const boardChannelId = updated?.boardChannelId ?? null;
 	const boardMessageId = updated?.boardMessageId ?? null;
@@ -148,7 +148,13 @@ async function updateRepost(guild: Guild, post: StoredStarPost, stars: number): 
 		.catch(async (error: unknown) => {
 			if (error instanceof DiscordAPIError && error.code === RESTJSONErrorCodes.UnknownMessage) {
 				await markStarPostRemoved(guild.id, post.messageId);
+				return;
 			}
+			if (!lacksAccess(error)) throw error;
+			client.logger.warn(
+				{ guildId: guild.id, boardId: board.id, messageId: post.messageId },
+				"[STARBOARD] I cannot update a repost's stars. Give me View Channel and Send Messages in the board's channel.",
+			);
 		});
 }
 
@@ -208,7 +214,7 @@ export async function handleStarChange(
 	const { stars, ownStar } = await countStars(reaction, message.author.id, settings.selfStar);
 
 	if (existing !== null) {
-		await updateRepost(guild, existing, stars);
+		await updateRepost(client, guild, existing, stars);
 		return;
 	}
 	if (stars < settings.threshold) {
@@ -227,7 +233,7 @@ export async function handleStarChange(
 		stars,
 	});
 	if (!created) {
-		await updateRepost(guild, post, stars);
+		await updateRepost(client, guild, post, stars);
 		return;
 	}
 

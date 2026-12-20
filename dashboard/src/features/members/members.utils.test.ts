@@ -28,8 +28,8 @@ function page(overrides: Partial<BoardPage> = {}): BoardPage {
 
 describe("boardFrom", () => {
 	/** `?board=` is user input, and an unknown value has to land somewhere rather than render nothing. */
-	it.each([null, "", "warnings"])("falls back to economy for %p", (value) => {
-		expect(boardFrom(value)).toBe("economy");
+	it("falls back to economy for nothing, an empty value and an unknown board", () => {
+		expect([null, "", "warnings"].map((value) => boardFrom(value))).toEqual(["economy", "economy", "economy"]);
 	});
 });
 
@@ -43,9 +43,10 @@ it("offers only the boards whose feature is on, and falls back to one of those",
 });
 
 describe("sortFrom and scopeFrom", () => {
-	it.each([null, "", "pets"])("fall back to the server's totals for %p", (value) => {
-		expect(sortFrom(value)).toBe("total");
-		expect(scopeFrom(value)).toBe("server");
+	it("fall back to the server's totals for nothing, an empty value and an unknown one", () => {
+		const values = [null, "", "pets"];
+
+		expect(values.map((value) => [sortFrom(value), scopeFrom(value)])).toEqual(values.map(() => ["total", "server"]));
 	});
 });
 

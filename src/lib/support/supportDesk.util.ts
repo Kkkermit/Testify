@@ -1,3 +1,5 @@
+import { HOUR_MS, MINUTE_MS } from "@config/constants";
+import { secretValues } from "@config/env";
 import { instanceConfig } from "@config/instance";
 import { botName } from "@core/brand";
 import { type TestifyClient } from "@core/client";
@@ -6,7 +8,7 @@ import { type Logger } from "@core/logger";
 import { LENS_EVENTS, recordEvent } from "@lib/bot/shardlens.util";
 import { type SupportContext, type SupportEntry, type SupportPicker } from "@lib/support/support.types";
 import { commandEntries, fillPlaceholders, linkEntries, loadArticles } from "@lib/support/supportArticles.util";
-import { findLeak, secretsOf } from "@lib/support/supportGuard.util";
+import { findLeak } from "@lib/support/supportGuard.util";
 import { createClaudePicker } from "@lib/support/supportModel.util";
 import {
 	isConfident,
@@ -26,7 +28,7 @@ import {
 /** Answers a question with a vetted article or with nothing, and checks every answer for secrets on the way out. */
 
 const MODEL_CALLS_PER_HOUR = 120;
-const CACHE_MS = 10 * 60_000;
+const CACHE_MS = 10 * MINUTE_MS;
 const CACHE_SIZE = 500;
 const SUGGESTIONS = 10;
 
@@ -37,7 +39,7 @@ export class HourlyBudget {
 
 	constructor(
 		readonly limit: number,
-		readonly windowMs = 3_600_000,
+		readonly windowMs = HOUR_MS,
 	) {}
 
 	take(now: number): boolean {
@@ -85,7 +87,6 @@ export class SupportDesk {
 		this.#now = options.now ?? Date.now;
 	}
 
-	/** The reply, and whether the model or search chose it. */
 	async answer(question: string, context: SupportContext): Promise<{ reply: SupportReply; by: ChosenBy }> {
 		const hits = this.#search.search(question);
 		const { chosen, by } = await this.#choose(question, hits);
@@ -278,7 +279,7 @@ let desk: SupportDesk | null = null;
 export function supportDesk(client: TestifyClient): SupportDesk {
 	if (desk !== null) return desk;
 
-	const secrets = secretsOf(client.env);
+	const secrets = secretValues(client.env);
 	const entries = buildEntries(client, secrets);
 	const bot = botName();
 	const apiKey = client.env.SUPPORT_AI_API_KEY;

@@ -6,11 +6,11 @@ import { ShardlensLinks } from "@/features/owner/components/AnalyticsNotice";
 import { AnalyticsState } from "@/features/owner/components/AnalyticsState";
 import { FigureStrip } from "@/features/owner/components/FigureStrip";
 import { UsagePanel as Panel } from "@/features/owner/components/UsagePanel";
-import { countOrDash, NO_FIGURE } from "@/features/owner/owner.utils";
+import { countOrDash } from "@/features/owner/owner.utils";
 import { useCollectorSetup } from "@/features/owner/useOwner";
 import { type TranslationKey } from "@/i18n";
 import { dateAndTime, since } from "@/lib/datetime";
-import { formatNumber } from "@/lib/intl";
+import { formatNumber, NO_FIGURE } from "@/lib/intl";
 
 type Check = keyof CollectorSetup["checks"];
 

@@ -1,4 +1,5 @@
 import { AttachmentBuilder, ButtonStyle } from "discord.js";
+import { SECOND_MS } from "@config/constants";
 import { customId } from "@core/button";
 import { type BoardChip, rouletteBoard } from "@lib/canvas/rouletteTable.util";
 import { ROULETTE_ID, ROULETTE_ROUND, SEAT_COLOURS } from "@lib/casino/casino.constants";
@@ -156,7 +157,7 @@ export function roundBettingMessage(view: RoundView): ContainerMessageWithFiles 
 		text(`## ${CASINO_GAME_EMOJI.roulette} Place your bets!\n${accessLine(view)}`),
 		text(
 			(view.closesAt === null
-				? `Waiting for the first bet. The wheel spins ${String(ROULETTE_ROUND.bettingMs / 1_000)} seconds after it lands.`
+				? `Waiting for the first bet. The wheel spins ${String(ROULETTE_ROUND.bettingMs / SECOND_MS)} seconds after it lands.`
 				: `The wheel spins ${discordTime(view.closesAt, "R")}. **${formatNumber(total)}** on the table.`) +
 				(view.private ? " The host can press **Spin now** once a chip is down." : ""),
 		),

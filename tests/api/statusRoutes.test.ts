@@ -1,10 +1,10 @@
 import { Hono } from "hono";
-import { answerLikeTheApp } from "../helpers/apiHarness";
 import { type ApiBindings } from "@api/context";
 import { forgetStatus, status } from "@api/routes/status";
 import { type TestifyClient } from "@core/client";
 import { statusReport } from "@lib/bot";
 import { type StatusResponse } from "@testify/shared";
+import { answerLikeTheApp } from "@tests/helpers/apiHarness";
 
 jest.mock("@lib/bot", () => ({ statusReport: jest.fn() }));
 

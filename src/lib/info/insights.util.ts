@@ -9,8 +9,8 @@ import {
 	recentMoves,
 	recordMove,
 	saveActivity,
-	since,
 	UnsavedActivity,
+	windowStartDay,
 } from "@database/repositories/insightsRepository";
 import { readerSees } from "@lib/discord/channels.util";
 import { activity } from "@lib/info/activity.util";
@@ -117,7 +117,7 @@ export async function readInsights(
 ): Promise<InsightsReport> {
 	const [server, rows, joins, leaves] = await Promise.all([
 		serverFacts(guild),
-		readInsightRows(guild.id, since(days, now)),
+		readInsightRows(guild.id, windowStartDay(days, now)),
 		recentMoves(guild.id, "join"),
 		recentMoves(guild.id, "leave"),
 	]);

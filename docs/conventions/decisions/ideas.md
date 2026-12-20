@@ -11,6 +11,8 @@ are load-bearing:
 - **An idea's number comes from one `$inc` counter** in `ideasettings`, with a unique index on `{ guildId, number }`,
   so two ideas posted at once cannot share one.
 - **An idea that could not be posted is deleted again** (`submitIdea`), because an idea nobody can see is not one.
+  Deleting it also lifts the minute's pause it held, which a partial unique index on `{ guildId, authorId }` claims
+  as the idea is inserted, so two sent at once cannot both pass it.
 - **The post carries no owner.** Anybody may vote, so every press goes through `checkOpenControl` — the pause, the
   blacklist and `/idea`'s own switch — and the staff buttons check Manage Server on the press **and** on the reason
   form, since a role can change while the form is open.

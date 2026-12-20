@@ -17,7 +17,7 @@ export const gatewayAction = z.object({ action: z.enum(["pause", "resume"]) });
 
 export type GatewayAction = z.infer<typeof gatewayAction>;
 
-/** Typed to confirm, and compared by the API — so it is a protocol value rather than copy, and never translated. */
+/** Typed to confirm and compared by the API, so it is a protocol value and never translated. */
 export const SHUTDOWN_PHRASE = "shut down";
 
 export const shutdownRequest = z.object({ confirm: z.literal(SHUTDOWN_PHRASE) });

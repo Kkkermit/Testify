@@ -1,6 +1,6 @@
 import { type ComponentInteraction, defineButton } from "@core/button";
 import { UserFacingError } from "@core/errors";
-import { modalForm, redrawPanel } from "@lib/discord";
+import { formValue, modalForm, redrawPanel } from "@lib/discord";
 import { parseDuration } from "@lib/format";
 import {
 	allNotices,
@@ -68,8 +68,7 @@ function timeForm(
 }
 
 function typedLength(interaction: ComponentInteraction, id: string, label: string): number | null {
-	if (!interaction.isModalSubmit()) throw new UserFacingError("Open the form again and fill it in.");
-	const value = interaction.fields.getTextInputValue(id).trim();
+	const value = formValue(interaction, id).trim();
 	if (value === "") return null;
 
 	const ms = parseDuration(value);
@@ -89,8 +88,7 @@ const endLabel = (waiting: boolean): string => (waiting ? "Keep it up for, once 
 const relative = (iso: string): string => `<t:${String(Math.floor(Date.parse(iso) / 1_000))}:R>`;
 
 function typed(interaction: ComponentInteraction): { title: string; body: string } {
-	if (!interaction.isModalSubmit()) throw new UserFacingError("Open the form again and fill it in.");
-	return { title: interaction.fields.getTextInputValue("title"), body: interaction.fields.getTextInputValue("body") };
+	return { title: formValue(interaction, "title"), body: formValue(interaction, "body") };
 }
 
 function toneOf(value: string | undefined): NoticeTone {

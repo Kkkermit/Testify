@@ -20,7 +20,6 @@ jobs:
     name: Tests (${{ matrix.os }})
     # Every system the bot is run on. CI tests Windows on each push; this is where Linux and macOS are checked.
     runs-on: ${{ matrix.os }}
-    # Several times its slowest normal run, so a hung job fails instead of holding a runner for six hours.
     timeout-minutes: 30
     strategy:
       # Every system reports, so a failure on one is never hidden by a failure on another.

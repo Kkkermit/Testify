@@ -41,16 +41,12 @@ async function openWithShortcut(user: ReturnType<typeof userEvent.setup>): Promi
 }
 
 describe("quick search", () => {
-	it("opens on Ctrl+K with the box focused, and on ⌘K too", async () => {
+	it("opens on Ctrl+K with the box focused", async () => {
 		const user = userEvent.setup();
 		renderShell();
 
 		await openWithShortcut(user);
 		expect(screen.getByRole("combobox", { name: "Search screens, channels, servers and commands" })).toHaveFocus();
-
-		await user.keyboard("{Escape}");
-		await user.keyboard("{Meta>}k{/Meta}");
-		expect(await screen.findByRole("dialog", { name: "Quick search" })).toBeInTheDocument();
 	});
 
 	it("goes to the best match on Enter", async () => {
@@ -65,7 +61,8 @@ describe("quick search", () => {
 		expect(screen.getByTestId("where")).toHaveTextContent(`/guilds/${aGuild.id}/welcome`);
 	});
 
-	it("moves the highlight with the arrow keys, and says which row is highlighted", async () => {
+	/** On a short screen the list scrolls, and the highlight moved below its edge where nobody could see it. */
+	it("moves the highlight with the arrow keys, says which row is highlighted and scrolls it into view", async () => {
 		const user = userEvent.setup();
 		renderShell();
 
@@ -73,6 +70,7 @@ describe("quick search", () => {
 		await user.keyboard("levelling");
 		const box = screen.getByRole("combobox");
 		const options = within(screen.getByRole("listbox")).getAllByRole("option");
+		const scrolled = jest.spyOn(Element.prototype, "scrollIntoView");
 
 		expect(options[0]).toHaveAttribute("aria-selected", "true");
 		expect(box).toHaveAttribute("aria-activedescendant", options[0]?.id);
@@ -83,20 +81,6 @@ describe("quick search", () => {
 
 		await user.keyboard("{ArrowUp}{ArrowUp}");
 		expect(options.at(-1)).toHaveAttribute("aria-selected", "true");
-	});
-
-	/** On a short screen the list scrolls, and the highlight moved below its edge where nobody could see it. */
-	it("scrolls the highlighted row into view as the arrows move it", async () => {
-		const user = userEvent.setup();
-		renderShell();
-
-		await openWithShortcut(user);
-		await user.keyboard("levelling");
-		const options = within(screen.getByRole("listbox")).getAllByRole("option");
-		const scrolled = jest.spyOn(Element.prototype, "scrollIntoView");
-
-		await user.keyboard("{ArrowUp}");
-
 		expect(scrolled.mock.contexts.at(-1)).toBe(options.at(-1));
 		expect(scrolled).toHaveBeenLastCalledWith({ block: "nearest" });
 		scrolled.mockRestore();

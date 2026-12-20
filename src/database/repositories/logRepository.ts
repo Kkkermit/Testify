@@ -1,11 +1,12 @@
 import { type QueryFilter } from "mongoose";
 import { LOG_RANK } from "@core/logRing";
 import { type LogLineRecord, LogLines, type LogRunRecord, LogRuns } from "@database/models/logHistory.schema";
+import { literalPattern } from "@database/query.util";
 import { LOG_LIMITS } from "@testify/shared";
 
 export type LineInput = Omit<LogLineRecord, "run">;
 
-export interface RunSummary extends LogRunRecord {
+interface RunSummary extends LogRunRecord {
 	lines: number;
 	errors: number;
 	warnings: number;
@@ -13,24 +14,19 @@ export interface RunSummary extends LogRunRecord {
 	matched: number | null;
 }
 
-export interface LineSearch {
+interface LineSearch {
 	minRank: number;
 	text: string;
 }
 
-export interface StoredLines {
+interface StoredLines {
 	lines: LineInput[];
 	matched: number;
 	held: number;
 }
 
-/** Matched as written, so a search is never read as a pattern. */
-function literally(text: string): RegExp {
-	return new RegExp(text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
-}
-
 function mentioning(text: string): QueryFilter<LogLineRecord> {
-	const pattern = literally(text);
+	const pattern = literalPattern(text);
 	return { $or: [{ message: pattern }, { context: pattern }] };
 }
 
@@ -89,7 +85,7 @@ export async function listLogRuns(search?: LineSearch): Promise<RunSummary[]> {
 		.lean<LogRunRecord[]>()
 		.exec();
 
-	const pattern = search === undefined ? null : literally(search.text);
+	const pattern = search === undefined ? null : literalPattern(search.text);
 	const finds =
 		pattern === null || search === undefined
 			? 0
@@ -157,7 +153,6 @@ export async function readLogLines(
 	return { lines, matched, held };
 }
 
-/** Returns whether there was such a run to delete. */
 export async function deleteLogRun(run: string): Promise<boolean> {
 	const [removed] = await Promise.all([LogRuns.deleteOne({ run }).exec(), LogLines.deleteMany({ run }).exec()]);
 	return removed.deletedCount > 0;
