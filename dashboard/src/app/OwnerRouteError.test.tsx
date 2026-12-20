@@ -33,7 +33,15 @@ function renderFailing(thrown: unknown): void {
 	render(<RouterProvider router={router} />);
 }
 
-beforeEach(() => jest.clearAllMocks());
+beforeEach(() => {
+	jest.clearAllMocks();
+	// React reports every error a boundary catches; the boundary handling it is what is under test.
+	jest.spyOn(console, "error").mockImplementation(() => undefined);
+});
+
+afterEach(() => {
+	jest.restoreAllMocks();
+});
 
 describe("the owner console failing to load", () => {
 	/** An owner whose tab predates a deploy asks for a file that has moved; one reload fetches the new one. */

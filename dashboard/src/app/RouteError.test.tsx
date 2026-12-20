@@ -30,6 +30,7 @@ function renderFailing(thrown: unknown, from: "render" | "loader" = "render"): R
 						loader: () => {
 							throw thrown;
 						},
+						HydrateFallback: () => null,
 					}
 				: {}),
 		},
