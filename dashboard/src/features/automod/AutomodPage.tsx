@@ -62,7 +62,7 @@ export function AutomodPage(): React.JSX.Element {
 	const blocked = problemText(automodBlocked({ preset, word, limit }), t);
 	const busy = add.isPending || toggle.isPending || remove.isPending;
 
-	function draftFor(): AutomodCreate {
+	function ruleToAdd(): AutomodCreate {
 		if (preset === "keyword") return { preset, word: sanitiseInput(word) };
 		if (preset === "mention-spam") return { preset, limit };
 
@@ -178,7 +178,7 @@ export function AutomodPage(): React.JSX.Element {
 						<Button
 							disabled={blocked !== null || busy}
 							onClick={() => {
-								add.mutate(draftFor());
+								add.mutate(ruleToAdd());
 								setWord("");
 							}}
 						>

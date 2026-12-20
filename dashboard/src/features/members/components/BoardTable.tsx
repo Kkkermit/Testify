@@ -7,23 +7,23 @@ import { cn } from "@/lib/cn";
 import { formatNumber } from "@/lib/intl";
 
 export function BoardTable({
-	data,
+	page,
 	youId,
 	guildId,
 }: {
-	data: BoardPage;
+	page: BoardPage;
 	youId: string | null;
 	guildId: string;
 }): React.JSX.Element {
 	const { t } = useTranslation();
-	const labels = columnsFor(data);
+	const labels = columnsFor(page);
 
 	return (
 		<DataTable
-			caption={t(data.scope === "global" ? "members.captionGlobal" : "members.captionServer", {
+			caption={t(page.scope === "global" ? "members.captionGlobal" : "members.captionServer", {
 				board: t(labels.heading),
-				page: data.page,
-				pages: data.pages,
+				page: page.page,
+				pages: page.pages,
 			})}
 			head={
 				<>
@@ -43,11 +43,11 @@ export function BoardTable({
 				</>
 			}
 		>
-			{data.rows.map((row) => (
+			{page.rows.map((row) => (
 				<tr key={row.userId} className={cn(row.userId === youId && "bg-muted/60")}>
 					<td className={CELL_NUM}>{row.rank}</td>
 					<th scope="row" className={cn(CELL, "text-left font-normal")}>
-						{opensMember(data, row) ? (
+						{opensMember(page, row) ? (
 							<Link
 								to={`/guilds/${guildId}/members/${row.userId}`}
 								className="hover:text-accent flex min-w-0 items-center gap-2 transition-colors duration-150"

@@ -64,7 +64,7 @@ export function useAccent(): { accent: Accent; setAccent: (next: Accent) => void
 
 /** False when it was not a colour, and nothing changed. */
 export function useCustomColour(): { colour: string | null; setColour: (value: string) => boolean } {
-	const [colour, setState] = useState<string | null>(storedCustomColour);
+	const [colour, setApplied] = useState<string | null>(storedCustomColour);
 
 	const setColour = useCallback((value: string) => {
 		// Only a colour reaches the page or storage, whatever string arrives.
@@ -73,7 +73,7 @@ export function useCustomColour(): { colour: string | null; setColour: (value: s
 
 		const hex = toHex(read);
 		applyCustomColour(hex);
-		setState(hex);
+		setApplied(hex);
 		try {
 			window.localStorage.setItem(CUSTOM_COLOUR_KEY, hex);
 		} catch {

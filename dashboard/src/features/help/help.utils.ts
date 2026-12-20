@@ -9,10 +9,10 @@ interface HelpArea {
 	icon: LucideIcon;
 }
 
-const UNUSED_GUILD = { id: "0", name: "" };
+const PLACEHOLDER_GUILD = { id: "0", name: "" };
 
 export function helpAreas(isOwner: boolean, featuresOff?: ReadonlySet<BotFeature>): HelpArea[] {
-	const groups: NavGroup[] = navigationFor({ guild: UNUSED_GUILD, isOwner, featuresOff });
+	const groups: NavGroup[] = navigationFor({ guild: PLACEHOLDER_GUILD, isOwner, featuresOff });
 
 	return allNavItems(groups).map((item) => ({
 		labelKey: item.labelKey,
