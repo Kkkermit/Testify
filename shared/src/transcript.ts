@@ -183,10 +183,7 @@ export function stickerUrl(sticker: { id: string; format: string }): string | nu
 	return `https://media.discordapp.net/stickers/${sticker.id}.${sticker.format === "gif" ? "gif" : "png"}?size=160`;
 }
 
-/**
- * Where to draw a picture from: the copy saved in the file, or else the address itself when it is on a host the
- * reader allows, or nothing.
- */
+/** The copy saved in the file, else the address itself when its host is allowed, else null. */
 export function pictureSource(
 	url: string | null,
 	images: TranscriptImages,
