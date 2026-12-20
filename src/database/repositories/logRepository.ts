@@ -6,7 +6,7 @@ import { LOG_LIMITS } from "@testify/shared";
 
 export type LineInput = Omit<LogLineRecord, "run">;
 
-export interface RunSummary extends LogRunRecord {
+interface RunSummary extends LogRunRecord {
 	lines: number;
 	errors: number;
 	warnings: number;
@@ -14,12 +14,12 @@ export interface RunSummary extends LogRunRecord {
 	matched: number | null;
 }
 
-export interface LineSearch {
+interface LineSearch {
 	minRank: number;
 	text: string;
 }
 
-export interface StoredLines {
+interface StoredLines {
 	lines: LineInput[];
 	matched: number;
 	held: number;

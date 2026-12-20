@@ -1,6 +1,6 @@
 import { ShopRoleEntry, type ShopRoleRecord } from "@database/models/shopRole.schema";
 
-export type StoredShopRole = Pick<ShopRoleRecord, "roleId" | "price">;
+type StoredShopRole = Pick<ShopRoleRecord, "roleId" | "price">;
 
 export async function listShopRoles(guildId: string): Promise<StoredShopRole[]> {
 	return ShopRoleEntry.find({ guildId })

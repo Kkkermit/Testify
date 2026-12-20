@@ -50,7 +50,7 @@ type StoredDirectMessage = Pick<DmLogEntry, "authorId" | "authorTag" | "content"
 };
 
 /** A record as stored: the JavaScript bot wrote `timestamp` rather than `createdAt`, and no tag or attachment list. */
-export interface DirectMessageRecord extends Partial<
+interface DirectMessageRecord extends Partial<
 	Pick<DmLogEntry, "authorTag" | "content" | "attachmentUrls" | "createdAt">
 > {
 	_id: Types.ObjectId;

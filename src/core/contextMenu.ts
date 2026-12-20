@@ -23,12 +23,12 @@ interface MenuBase {
 	switchedBy: string;
 }
 
-export interface UserMenu extends MenuBase {
+interface UserMenu extends MenuBase {
 	type: "user";
 	run(interaction: UserContextMenuCommandInteraction<"cached">, client: TestifyClient): Promise<void>;
 }
 
-export interface MessageMenu extends MenuBase {
+interface MessageMenu extends MenuBase {
 	type: "message";
 	run(interaction: MessageContextMenuCommandInteraction<"cached">, client: TestifyClient): Promise<void>;
 }

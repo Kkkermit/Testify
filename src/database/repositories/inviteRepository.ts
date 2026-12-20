@@ -8,7 +8,7 @@ import {
 import { ReadCache } from "@database/readCache.util";
 import { DELETED_USER_ID, INVITE_LIMITS } from "@testify/shared";
 
-export type StoredInviteSettings = Pick<InviteSettingsRecord, "enabled" | "logChannelId">;
+type StoredInviteSettings = Pick<InviteSettingsRecord, "enabled" | "logChannelId">;
 
 export type StoredInviteJoin = Omit<InviteJoinRecord, "expiresAt">;
 

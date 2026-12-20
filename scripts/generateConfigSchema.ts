@@ -5,9 +5,9 @@ import { instanceJsonSchema } from "@config/instance";
 
 /** Writes `testify.config.schema.json` from the schema the bot reads its config file with. */
 
-export const SCHEMA_FILE = "testify.config.schema.json";
+const SCHEMA_FILE = "testify.config.schema.json";
 
-export async function configSchemaText(): Promise<string> {
+async function configSchemaText(): Promise<string> {
 	const target = resolve(__dirname, "..", SCHEMA_FILE);
 	return format(JSON.stringify(instanceJsonSchema()), { ...(await resolveConfig(target)), parser: "json" });
 }
