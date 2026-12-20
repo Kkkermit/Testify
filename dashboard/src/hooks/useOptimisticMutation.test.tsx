@@ -53,3 +53,45 @@ it("never puts back a snapshot taken while another write was on its way", async 
 		expect(client.getQueryData(KEY)).toBe("stored");
 	});
 });
+
+/** The first of two writes, answered last, carried a document from before the second, and nothing read the key again. */
+it("reads the key again when overlapping writes are answered out of order", async () => {
+	const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+	client.setQueryData(KEY, "stored");
+	const answers = new Map<string, () => void>();
+
+	const { result } = renderHook(
+		() => {
+			useQuery({ queryKey: KEY, queryFn: () => Promise.resolve("second") });
+			return useOptimisticMutation(
+				KEY,
+				(input: string) =>
+					new Promise<string>((resolve) => {
+						answers.set(input, () => {
+							resolve(input);
+						});
+					}),
+				(_current, input: string) => input,
+			);
+		},
+		{ wrapper: ({ children }) => <QueryClientProvider client={client}>{children}</QueryClientProvider> },
+	);
+
+	await act(async () => {
+		result.current.mutate("first");
+		result.current.mutate("second");
+		await Promise.resolve();
+	});
+	await act(async () => {
+		answers.get("second")?.();
+		await Promise.resolve();
+	});
+	await act(async () => {
+		answers.get("first")?.();
+		await Promise.resolve();
+	});
+
+	await waitFor(() => {
+		expect(client.getQueryData(KEY)).toBe("second");
+	});
+});
