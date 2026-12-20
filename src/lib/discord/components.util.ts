@@ -178,18 +178,6 @@ export function navRow(
 	);
 }
 
-export function disableAll(
-	rows: ActionRowBuilder<MessageActionRowComponentBuilder>[],
-): ActionRowBuilder<MessageActionRowComponentBuilder>[] {
-	for (const actionRow of rows) {
-		for (const component of actionRow.components) {
-			if (component instanceof ButtonBuilder && component.data.style !== ButtonStyle.Link) component.setDisabled(true);
-			else if (component instanceof StringSelectMenuBuilder) component.setDisabled(true);
-		}
-	}
-	return rows;
-}
-
 /** `[25%] [50%] [All] [Custom…]` for an amount the user would otherwise type. */
 export function quickAmountRow(
 	id: string,
