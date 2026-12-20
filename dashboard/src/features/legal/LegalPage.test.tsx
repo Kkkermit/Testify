@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { type LegalDocument, PRIVACY, sectionId, TERMS } from "@/features/legal/legal.content";
 import { LegalPage } from "@/features/legal/LegalPage";
 import en from "@/i18n/locales/en.json";
@@ -310,7 +310,8 @@ describe("the legal pages", () => {
 	});
 
 	it("has no automatically detectable accessibility violations", async () => {
-		const { container } = renderWithProviders(<LegalPage document={PRIVACY} />, { path: "/privacy" });
+		const { container, client } = renderWithProviders(<LegalPage document={PRIVACY} />, { path: "/privacy" });
+		await waitFor(() => expect(client.isFetching()).toBe(0));
 
 		await expectNoViolations(container);
 	});

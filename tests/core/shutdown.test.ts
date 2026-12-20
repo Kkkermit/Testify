@@ -136,9 +136,10 @@ describe("shutdown", () => {
 	 * seconds later, and the database was never closed nor the command log and audit trail written.
 	 */
 	it("carries on past a step that never finishes, and exits with an error", async () => {
+		// Mongoose warns when it loads under fake timers, so the module is loaded first.
+		const { shutdown, disconnectDatabase, SHUTDOWN_STEP_MS } = loadShutdown();
 		jest.useFakeTimers();
 		try {
-			const { shutdown, disconnectDatabase, SHUTDOWN_STEP_MS } = loadShutdown();
 			const client = clientFor();
 			client.api = { close: jest.fn(() => new Promise<void>(() => undefined)) };
 
