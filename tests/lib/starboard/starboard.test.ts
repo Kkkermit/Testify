@@ -286,6 +286,20 @@ describe("handleStarChange", () => {
 		expect(markStarPostRemoved).toHaveBeenCalledWith(GUILD, MESSAGE);
 	});
 
+	it("says which permission to grant when it cannot update a repost, and reports any other failure", async () => {
+		const { guild, board } = world();
+		jest.mocked(findStarPost).mockResolvedValue(post());
+		board.messages.edit
+			.mockRejectedValueOnce(discordError(RESTJSONErrorCodes.MissingAccess, 403))
+			.mockRejectedValueOnce(new Error("boom"));
+
+		await handleStarChange(client(), reaction(guild) as never);
+		expect(logger.warn).toHaveBeenCalledWith(expect.anything(), expect.stringContaining("View Channel"));
+
+		await expect(handleStarChange(client(), reaction(guild) as never)).rejects.toThrow("boom");
+		expect(markStarPostRemoved).not.toHaveBeenCalled();
+	});
+
 	it("lets go of the claim when it cannot post, so the message can still make it later", async () => {
 		const { guild, board } = world({ boardSendable: false });
 
