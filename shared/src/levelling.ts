@@ -11,12 +11,12 @@ export const LEVEL_LIMITS = {
 	maxRewardLevel: 500,
 } as const;
 
-export const xpBoostSchema = z.object({
+const xpBoostSchema = z.object({
 	roleId: snowflake,
 	multiplier: z.coerce.number().int().min(LEVEL_LIMITS.minMultiplier).max(LEVEL_LIMITS.maxMultiplier),
 });
 
-export const levelRewardSchema = z.object({
+const levelRewardSchema = z.object({
 	level: z.coerce.number().int().min(1).max(LEVEL_LIMITS.maxRewardLevel),
 	roleId: snowflake,
 });

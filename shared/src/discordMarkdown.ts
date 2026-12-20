@@ -112,7 +112,7 @@ function closingOf(source: string, marker: string, from: number): number {
 	}
 }
 
-export function inline(source: string, depth = 0, links = true): MarkdownNode[] {
+function inline(source: string, depth = 0, links = true): MarkdownNode[] {
 	const nodes: MarkdownNode[] = [];
 	let index = 0;
 

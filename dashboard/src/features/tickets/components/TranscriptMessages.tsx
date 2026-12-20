@@ -41,7 +41,7 @@ interface Group {
 }
 
 /** Runs of one author's messages, broken where Discord draws a fresh header: a reply, a command or a notice. */
-export function groupMessages(messages: readonly TranscriptMessage[]): Group[] {
+function groupMessages(messages: readonly TranscriptMessage[]): Group[] {
 	const groups: Group[] = [];
 	for (const message of messages) {
 		const last = groups.at(-1);
