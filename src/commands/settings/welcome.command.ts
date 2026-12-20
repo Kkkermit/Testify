@@ -61,13 +61,13 @@ export default recordsSettings(
 					if (!response?.ok) throw failed;
 
 					// The timeout runs on while the body arrives, so a download cut off there is refused the same way.
-					const data = Buffer.from(
+					const image = Buffer.from(
 						await response.arrayBuffer().catch(() => {
 							throw failed;
 						}),
 					);
 
-					if (!safeToDecode(data)) {
+					if (!safeToDecode(image)) {
 						throw new UserFacingError(
 							`Use a PNG, JPG or WebP no more than ${String(MAX_PICTURE_SIDE)} pixels wide or high.`,
 						);
@@ -76,7 +76,7 @@ export default recordsSettings(
 					// Stored as bytes, because Discord's signed attachment URLs expire within hours.
 					await saveWelcome(guild.id, {
 						background: {
-							data,
+							data: image,
 							contentType: file.contentType ?? "image/png",
 							name: file.name,
 						},
