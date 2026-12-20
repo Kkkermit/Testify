@@ -580,6 +580,25 @@ describe("the help articles as pages", () => {
 
 	beforeEach(() => resetSupportDesk());
 
+	/** An article is written by the server, not the build, so the trail has to end on it rather than on the guides. */
+	it("ends an article's breadcrumb trail on the article, under the docs and the guides", async () => {
+		const pages = {
+			...PAGES,
+			"/": { title: "{bot}", description: null, html: "<main></main>" },
+			"/docs": { title: "Docs · {bot}", description: "The docs.", html: "<main></main>", name: "Docs" },
+		};
+		const page = await (await appWith(fakeSource(), pages).request("/docs/guides/add-the-bot")).text();
+		const data = /<script type="application\/ld\+json">([^<]*)<\/script>/.exec(page)?.[1] ?? "{}";
+		const trail = (JSON.parse(data) as { itemListElement?: { name: string; item: string }[] }).itemListElement ?? [];
+
+		expect(trail.map((step) => [step.name, step.item])).toEqual([
+			["Helper", "https://bot.example/"],
+			["Docs", "https://bot.example/docs"],
+			["Guides", "https://bot.example/docs/guides"],
+			["Adding Helper to your server", "https://bot.example/docs/guides/add-the-bot"],
+		]);
+	});
+
 	/** The guides were fetched in the browser, so a search engine reading the HTML found 104 empty pages. */
 	it("serves an article as its own page: title, description, address, text, related guides and the docs beside it", async () => {
 		const response = await appWith(fakeSource()).request("/docs/guides/add-the-bot/");
