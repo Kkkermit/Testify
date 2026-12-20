@@ -2,7 +2,7 @@ import { parseCustomId } from "@core/button";
 import { MAX_VOLUME, MIN_VOLUME, MUSIC_ADD_ID, MUSIC_ID } from "@lib/music/music.constants";
 import { type QueueState, type Track } from "@lib/music/music.types";
 import {
-	link,
+	markdownLink,
 	musicPanel,
 	type PanelState,
 	musicBar,
@@ -206,11 +206,11 @@ describe("statusLine", () => {
 	});
 });
 
-describe("link", () => {
+describe("markdownLink", () => {
 	/** A title like "[Official Video]" would otherwise close the link early and print the address as text. */
 	it("escapes brackets in the label, and gives up on an address Discord could not parse", () => {
-		expect(link("[Official Video]", "https://youtu.be/a")).toBe("[\\[Official Video\\]](https://youtu.be/a)");
-		expect(link("a", "https://example.test/a b")).toBe("a");
+		expect(markdownLink("[Official Video]", "https://youtu.be/a")).toBe("[\\[Official Video\\]](https://youtu.be/a)");
+		expect(markdownLink("a", "https://example.test/a b")).toBe("a");
 	});
 });
 

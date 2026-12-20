@@ -1,11 +1,11 @@
 import { Collection, PermissionsBitField } from "discord.js";
 import { Hono } from "hono";
-import { answerLikeTheApp, withSession } from "../helpers/apiHarness";
 import { type ApiBindings } from "@api/context";
 import { guildModmail } from "@api/routes/guildModmail";
 import { type TestifyClient } from "@core/client";
 import { listOpenConversations } from "@database/repositories/modmailRepository";
 import { closeModmail } from "@lib/modmail/modmailActions.util";
+import { answerLikeTheApp, withSession } from "@tests/helpers/apiHarness";
 
 jest.mock("@database/repositories/modmailRepository", () => ({
 	listOpenConversations: jest.fn(() => Promise.resolve([])),

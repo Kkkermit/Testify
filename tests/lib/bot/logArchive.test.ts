@@ -1,8 +1,8 @@
-import { createMockClient } from "../../helpers/mocks";
 import { type Logger } from "@core/logger";
 import { LogRing } from "@core/logRing";
 import { appendLogLines, beginLogRun, endLogRun } from "@database/repositories/logRepository";
 import { LogArchive } from "@lib/bot/logArchive.util";
+import { createMockClient } from "@tests/helpers/mocks";
 
 jest.mock("@database/repositories/logRepository", () => ({
 	appendLogLines: jest.fn(() => Promise.resolve()),

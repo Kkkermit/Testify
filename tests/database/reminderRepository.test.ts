@@ -1,4 +1,3 @@
-import { describeWithMongo } from "../helpers/mongo";
 import {
 	cancelReminder,
 	claimDueReminder,
@@ -10,6 +9,7 @@ import {
 	listReminders,
 	setReminderDelivery,
 } from "@database/repositories/reminderRepository";
+import { describeWithMongo } from "@tests/helpers/mongo";
 
 const ALICE = "100000000000000001";
 const BOB = "100000000000000002";

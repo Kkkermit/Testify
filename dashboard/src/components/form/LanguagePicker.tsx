@@ -3,12 +3,12 @@ import { FlagIcon } from "@/components/brand/FlagIcon";
 import { isLocale, type Locale, LOCALE_NAMES, LOCALES } from "@/i18n";
 import { cn } from "@/lib/cn";
 
-export function LanguagePicker({ className }: { className?: string }): React.JSX.Element {
+export function LanguagePicker(): React.JSX.Element {
 	const { t, i18n } = useTranslation();
 	const active: Locale = isLocale(i18n.resolvedLanguage) ? i18n.resolvedLanguage : "en";
 
 	return (
-		<ul className={cn("grid gap-2 sm:grid-cols-2", className)} aria-label={t("appearance.language")}>
+		<ul className="grid gap-2 sm:grid-cols-2" aria-label={t("appearance.language")}>
 			{LOCALES.map((locale) => (
 				<li key={locale}>
 					<button

@@ -4,7 +4,7 @@ import { listIdeas } from "@database/repositories/ideaRepository";
 import { listOpenTickets } from "@database/repositories/ticketRepository";
 import { canPostInChannel } from "@lib/discord/channels.util";
 import { placesOf } from "@lib/settings/featureStatus.util";
-import { nameOf } from "@lib/tickets/openTickets.util";
+import { displayNameOf } from "@lib/tickets/openTickets.util";
 import {
 	type BotFeature,
 	type FeaturePlaces,
@@ -65,7 +65,7 @@ export async function readInbox(
 				waiting.slice(0, INBOX_LIMITS.shown).map(async (ticket) => ({
 					channelId: ticket.channelId,
 					ticketId: ticket.ticketId,
-					ownerName: await nameOf(client, guild, ticket.ownerId),
+					ownerName: await displayNameOf(client, guild, ticket.ownerId),
 					openedAt: ticket.createdAt.toISOString(),
 				})),
 			),

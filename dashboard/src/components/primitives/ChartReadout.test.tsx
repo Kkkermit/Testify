@@ -34,6 +34,15 @@ const said = (): string | null | undefined => box()?.textContent;
 const cell = (index: number): HTMLElement => screen.getByTestId(`cell-${String(index)}`);
 
 describe("ChartReadout", () => {
+	// A pointer opens the readout after a short wait, which `waitFor` runs through on fake timers.
+	beforeEach(() => {
+		jest.useFakeTimers({ advanceTimers: true });
+	});
+
+	afterEach(() => {
+		jest.useRealTimers();
+	});
+
 	/** A native title is unstyled, waits a second and a half, and never opens on a phone. */
 	it("reads a hovered cell out in the dashboard's own tooltip", async () => {
 		render(<Chart />);

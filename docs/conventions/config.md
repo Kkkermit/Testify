@@ -81,7 +81,8 @@ prefix, whether the bot greets whoever adds it and the paid host the home page l
   `https` page, which is also all the schema accepts.
 - **A paid host is linked only when a copy names one, and always labelled.** The website ships in every copy, so
   `hostingPartner` defaults to `null` and neither the home page nor the sidebar shows anything without it; a referral
-  link is never written in `dashboard/` or the README's Markdown. When it is set, the link carries
+  link is never written in `dashboard/`. The README is this repository's own page rather than part of every copy, so it
+  carries the project's partner button, with the affiliate note beside each one. When it is set, the link carries
   `rel="sponsored noreferrer"` and the affiliate note sits beside it. A host whose artwork is in
   `dashboard/src/assets/partners/` shows its badge, picked in `partnerArt.ts` by the host the link leads to, so one
   host's badge never appears beside another's name. The files are served by the site itself, so the

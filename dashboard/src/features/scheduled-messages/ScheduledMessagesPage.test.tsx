@@ -110,9 +110,10 @@ describe("the scheduled messages page", () => {
 	});
 
 	it("has no automatically detectable accessibility violations", async () => {
-		const { container } = renderPage();
+		const { container, settled } = renderPage();
 		await row();
 
+		await settled();
 		await expectNoViolations(container);
 	});
 });

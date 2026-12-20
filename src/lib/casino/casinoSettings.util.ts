@@ -60,7 +60,6 @@ export function casinoRefusal(settings: CasinoSettings, game: CasinoGame | null)
 	return null;
 }
 
-/** Why a bet is outside the table's limits, or null. */
 export function betLimitRefusal(settings: Pick<CasinoSettings, "minBet" | "maxBet">, bet: number): string | null {
 	if (bet < settings.minBet) return `The smallest bet at this casino is **${formatNumber(settings.minBet)}**.`;
 	if (settings.maxBet !== null && bet > settings.maxBet) {

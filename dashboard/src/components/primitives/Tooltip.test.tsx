@@ -4,6 +4,15 @@ import { createRef } from "react";
 import { Tooltip } from "@/components/primitives/Tooltip";
 
 describe("Tooltip", () => {
+	// The tooltip waits 350ms to open and 120ms to close, which `waitFor` runs through on fake timers.
+	beforeEach(() => {
+		jest.useFakeTimers({ advanceTimers: true });
+	});
+
+	afterEach(() => {
+		jest.useRealTimers();
+	});
+
 	/** The server switcher's Escape handed focus to a ref the tooltip had replaced with its own. */
 	it("leaves the child's own ref pointing at it", () => {
 		const ref = createRef<HTMLButtonElement>();
@@ -128,7 +137,7 @@ describe("Tooltip", () => {
 
 		fireEvent.touchStart(document);
 		screen.getByRole("button").focus();
-		await new Promise((resolve) => setTimeout(resolve, 500));
+		await jest.advanceTimersByTimeAsync(500);
 
 		expect(screen.queryByText("Every server you can configure")).toBeNull();
 

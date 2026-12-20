@@ -3,7 +3,7 @@ import { ChartReadout } from "@/components/primitives";
 import { countOrDash, shortDay } from "@/features/owner/owner.utils";
 import { cn } from "@/lib/cn";
 
-export interface DayValue {
+interface DayValue {
 	/** `YYYY-MM-DD`, UTC. */
 	day: string;
 	value: number | null;

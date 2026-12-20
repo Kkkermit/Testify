@@ -1,9 +1,6 @@
 import { model, Schema } from "mongoose";
 
-/**
- * Which commands are switched off: one row per guild, and `GLOBAL` for bot-wide, which no 17–20 digit id can collide
- * with.
- */
+/** Which commands are switched off: one row per guild, and one keyed `GLOBAL` for the whole bot. */
 export interface CommandToggles {
 	guildId: string;
 	/** Command names that are off. Absent from this list means on, so a new command ships enabled. */

@@ -21,9 +21,8 @@ export interface PartnerLink {
 }
 
 /**
- * Null unless the copy's config names a hosting partner, so only the copy that chose one shows it. Through the
- * website's counted redirect when it has a public address, so the owner console can say which replies people use;
- * straight to the host otherwise, since a button cannot lead to an address only this machine can open.
+ * Through the website's counted redirect when it has a public address, so the owner console can say which replies
+ * people use; straight to the host otherwise, since a button cannot lead to an address only this machine can open.
  */
 export function partnerLink(env: Env, placement: PartnerPlacement): PartnerLink | null {
 	const partner = instanceConfig().hostingPartner;

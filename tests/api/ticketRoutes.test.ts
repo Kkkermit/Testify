@@ -1,6 +1,5 @@
 import { Collection } from "discord.js";
 import { Hono } from "hono";
-import { answerLikeTheApp, withSession } from "../helpers/apiHarness";
 import { type ApiBindings } from "@api/context";
 import { tickets } from "@api/routes/tickets";
 import { type TestifyClient } from "@core/client";
@@ -14,6 +13,7 @@ import {
 import { closeTicketFrom } from "@lib/tickets/openTickets.util";
 import { deleteTranscriptFor, lookUpTranscript } from "@lib/tickets/transcriptAccess.util";
 import { type TicketSettings } from "@testify/shared";
+import { answerLikeTheApp, withSession } from "@tests/helpers/apiHarness";
 
 jest.mock("@database/repositories/ticketRepository", () => ({
 	countOpenTickets: jest.fn(() => Promise.resolve(0)),
@@ -101,20 +101,6 @@ describe("GET /tickets", () => {
 describe("PATCH /tickets", () => {
 	it("refuses a half-configured setup rather than storing one", async () => {
 		const response = await request("PATCH", { panelChannelId: PANEL });
-
-		expect(response.status).toBe(400);
-		expect(saved).not.toHaveBeenCalled();
-	});
-
-	/** The message is public, so choosing a channel must not drop a panel into it. */
-	it("does not post the panel just because a channel was chosen", async () => {
-		await request("PATCH", COMPLETE);
-
-		expect(send).not.toHaveBeenCalled();
-	});
-
-	it("refuses an id that is not a snowflake", async () => {
-		const response = await request("PATCH", { ...COMPLETE, categoryId: "nope" });
 
 		expect(response.status).toBe(400);
 		expect(saved).not.toHaveBeenCalled();

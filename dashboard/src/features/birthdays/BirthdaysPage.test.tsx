@@ -60,9 +60,10 @@ describe("the birthdays page", () => {
 	});
 
 	it("has no automatically detectable accessibility violations", async () => {
-		const { container } = renderPage();
+		const { container, settled } = renderPage();
 		await screen.findByRole("switch", { name: /post birthdays/i });
 
+		await settled();
 		await expectNoViolations(container);
 	});
 });

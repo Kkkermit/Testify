@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { snowflake } from "./schemas";
 
 /**
  * A closed ticket's transcript: the data in the file the bot posts to the server's transcript channel, which the
@@ -156,7 +157,6 @@ export type TranscriptAttachment = TranscriptMessage["attachments"][number];
 export type TranscriptComponent = TranscriptMessage["components"][number];
 export type TranscriptButton = z.infer<typeof button>;
 export type TranscriptEmoji = z.infer<typeof emoji>;
-export type TranscriptPerson = TicketTranscript["people"][string];
 
 /** Pictures saved into a transcript file, as data URIs keyed by `imageKey` of the address they were saved from. */
 export type TranscriptImages = Record<string, string>;
@@ -183,10 +183,7 @@ export function stickerUrl(sticker: { id: string; format: string }): string | nu
 	return `https://media.discordapp.net/stickers/${sticker.id}.${sticker.format === "gif" ? "gif" : "png"}?size=160`;
 }
 
-/**
- * Where to draw a picture from: the copy saved in the file, or else the address itself when it is on a host the
- * reader allows, or nothing.
- */
+/** The copy saved in the file, else the address itself when its host is allowed, else null. */
 export function pictureSource(
 	url: string | null,
 	images: TranscriptImages,
@@ -249,6 +246,6 @@ export interface TranscriptView {
 }
 
 export const transcriptParams = z.object({
-	guildId: z.string().regex(/^\d{17,20}$/, "must be a Discord ID"),
+	guildId: snowflake,
 	transcriptId: z.string().regex(/^[a-f\d]{24}$/, "is not a transcript"),
 });

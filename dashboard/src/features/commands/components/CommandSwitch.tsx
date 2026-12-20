@@ -1,6 +1,6 @@
 import { type CommandAvailability } from "@testify/shared";
 import { useTranslation } from "react-i18next";
-import { SwitchTrack } from "@/components/form/SwitchTrack";
+import { SwitchTrack } from "@/components/form";
 import { INLINE_TARGET } from "@/components/primitives/targetStyles";
 import { type TranslationKey } from "@/i18n";
 import { cn } from "@/lib/cn";

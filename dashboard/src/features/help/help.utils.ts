@@ -1,11 +1,4 @@
-import {
-	type BotFeature,
-	isSuggested,
-	type SupportCatalogueEntry,
-	SUPPORT_TOPICS,
-	type SupportSearch,
-	type SupportTopic,
-} from "@testify/shared";
+import { type BotFeature, isSuggested, type SupportCatalogueEntry, type SupportSearch } from "@testify/shared";
 import { type LucideIcon } from "lucide-react";
 import { allNavItems, navigationFor, type NavGroup } from "@/config/navigation";
 import { type TranslationKey } from "@/i18n";
@@ -16,10 +9,10 @@ interface HelpArea {
 	icon: LucideIcon;
 }
 
-const UNUSED_GUILD = { id: "0", name: "" };
+const PLACEHOLDER_GUILD = { id: "0", name: "" };
 
 export function helpAreas(isOwner: boolean, featuresOff?: ReadonlySet<BotFeature>): HelpArea[] {
-	const groups: NavGroup[] = navigationFor({ guild: UNUSED_GUILD, isOwner, featuresOff });
+	const groups: NavGroup[] = navigationFor({ guild: PLACEHOLDER_GUILD, isOwner, featuresOff });
 
 	return allNavItems(groups).map((item) => ({
 		labelKey: item.labelKey,
@@ -42,19 +35,4 @@ export function suggestionsFor(
 		.filter(isSuggested)
 		.slice(0, limit)
 		.map((hit) => hit.entry);
-}
-
-interface TopicGroup {
-	topic: SupportTopic;
-	articles: SupportCatalogueEntry[];
-}
-
-export function articlesByTopic(entries: readonly SupportCatalogueEntry[]): TopicGroup[] {
-	return SUPPORT_TOPICS.filter((topic) => topic !== "commands").flatMap((topic) => {
-		const articles = entries
-			.filter((entry) => entry.kind === "article" && entry.topic === topic)
-			.toSorted((left, right) => left.title.localeCompare(right.title));
-
-		return articles.length === 0 ? [] : [{ topic, articles }];
-	});
 }

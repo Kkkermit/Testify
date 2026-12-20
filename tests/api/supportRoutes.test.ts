@@ -1,8 +1,8 @@
 import { Hono } from "hono";
-import { answerLikeTheApp } from "../helpers/apiHarness";
 import { type ApiBindings } from "@api/context";
 import { supportArticles, supportQuestions } from "@api/routes/support";
 import { resetSupportDesk } from "@lib/support/supportDesk.util";
+import { answerLikeTheApp } from "@tests/helpers/apiHarness";
 import { createMockClient } from "@tests/helpers/mocks";
 
 function appFor(signedIn: boolean): Hono<ApiBindings> {

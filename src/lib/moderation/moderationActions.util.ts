@@ -56,6 +56,12 @@ export function assertModeratable(ctx: CommandInput, target: GuildMember): void 
 	if (problem !== null) throw new UserFacingError(problem);
 }
 
+/** A timeout that has run out stays on the member until Discord next says otherwise, so the time decides. */
+export function timedOutUntil(member: GuildMember | null, now = Date.now()): string | null {
+	const until = member?.communicationDisabledUntilTimestamp ?? null;
+	return until !== null && until > now ? new Date(until).toISOString() : null;
+}
+
 /** Best-effort DM to the target. */
 export async function notifyTarget(user: User, builder: EmbedBuilder): Promise<boolean> {
 	try {

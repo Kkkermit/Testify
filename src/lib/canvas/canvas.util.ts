@@ -5,7 +5,7 @@ import { clusters, drawText } from "@lib/canvas/text.util";
 import { getPublicHttps } from "@lib/infra/publicFetch.util";
 
 export { createCanvas };
-export type { Canvas, SKRSContext2D };
+export type { SKRSContext2D };
 
 /** Larger than any picture a card draws, so a hostile address cannot hand the bot a body it has to hold. */
 const MAX_PICTURE_BYTES = 8 * 1024 * 1024;

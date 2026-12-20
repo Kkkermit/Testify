@@ -1,11 +1,12 @@
 import { type Types } from "mongoose";
+import { isDuplicateKey } from "@database/duplicateKey.util";
 import { Idea, type IdeaRecord, IdeaSettingsConfig, type IdeaSettingsRecord } from "@database/models/idea.schema";
 import { recordIn } from "@database/recordFilter.util";
 import { type IdeaFilter, type IdeaStatus } from "@testify/shared";
 
 type StoredIdeaSettings = Pick<IdeaSettingsRecord, "enabled" | "channelId">;
 
-export type StoredIdea = Omit<IdeaRecord, "updatedAt"> & { id: string };
+export type StoredIdea = Omit<IdeaRecord, "updatedAt" | "pauseUntil"> & { id: string };
 
 type Lean = IdeaRecord & { _id: Types.ObjectId };
 
@@ -39,7 +40,7 @@ export async function saveIdeaSettings(
 	changes: Partial<StoredIdeaSettings>,
 	updatedBy: string | null,
 ): Promise<StoredIdeaSettings> {
-	const row = await IdeaSettingsConfig.findOneAndUpdate(
+	return IdeaSettingsConfig.findOneAndUpdate(
 		{ guildId },
 		{ $set: { ...changes, updatedBy } },
 		{ upsert: true, returnDocument: "after", setDefaultsOnInsert: true },
@@ -47,8 +48,6 @@ export async function saveIdeaSettings(
 		.select("enabled channelId")
 		.lean<StoredIdeaSettings>()
 		.exec();
-
-	return row;
 }
 
 /** Each idea's number comes from one atomic counter, so two posted at once can never share one. */
@@ -65,21 +64,38 @@ export async function takeIdeaNumber(guildId: string): Promise<number> {
 	return row.nextNumber;
 }
 
+/** Null while the author's last idea here still holds the pause, which the unique index decides rather than a read. */
 export async function createIdea(
 	fields: Pick<IdeaRecord, "guildId" | "number" | "channelId" | "authorId" | "authorName" | "text">,
-): Promise<StoredIdea> {
-	const doc = await Idea.create({ ...fields, status: "open", upVoters: [], downVoters: [] });
-	return toIdea(doc.toObject<Lean>());
+	pause: { now: Date; until: Date },
+): Promise<StoredIdea | null> {
+	await Idea.updateOne(
+		{ guildId: fields.guildId, authorId: fields.authorId, pauseUntil: { $lte: pause.now } },
+		{ $set: { pauseUntil: null } },
+	).exec();
+
+	try {
+		const doc = await Idea.create({
+			...fields,
+			status: "open",
+			upVoters: [],
+			downVoters: [],
+			pauseUntil: pause.until,
+		});
+		return toIdea(doc.toObject<Lean>());
+	} catch (error) {
+		if (isDuplicateKey(error)) return null;
+		throw error;
+	}
 }
 
-/** When this member last posted an idea here, for the pause between one and the next. */
-export async function lastIdeaAt(guildId: string, authorId: string): Promise<Date | null> {
-	const row = await Idea.findOne({ guildId, authorId })
-		.sort({ createdAt: -1 })
-		.select("createdAt")
-		.lean<{ createdAt: Date }>()
+/** When this member may post their next idea here, or null if they may now. */
+export async function ideaPauseEnds(guildId: string, authorId: string, now: Date): Promise<Date | null> {
+	const row = await Idea.findOne({ guildId, authorId, pauseUntil: { $gt: now } })
+		.select("pauseUntil")
+		.lean<{ pauseUntil: Date }>()
 		.exec();
-	return row?.createdAt ?? null;
+	return row?.pauseUntil ?? null;
 }
 
 export async function setIdeaMessage(guildId: string, ideaId: string, messageId: string | null): Promise<void> {

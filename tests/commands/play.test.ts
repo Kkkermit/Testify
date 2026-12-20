@@ -2,7 +2,7 @@ import play from "@commands/music/play.command";
 import { CHOICE_MAX } from "@lib/music/music.constants";
 import { type Track } from "@lib/music/music.types";
 import type * as MusicBinaries from "@lib/music/musicBinaries.util";
-import { MAX_CHOICES } from "@lib/music/musicSearch.util";
+import { INTERACTION_WINDOW_MS, MAX_CHOICES } from "@lib/music/musicSearch.util";
 import type * as MusicSource from "@lib/music/musicSource.util";
 
 jest.mock("@lib/music/musicBinaries.util", () => ({
@@ -73,9 +73,12 @@ beforeEach(() => {
 describe("/play autocomplete", () => {
 	/** A search that outruns the three-second window is answered anyway, rather than failing with 10062. */
 	it("answers a search that never finishes rather than letting the interaction expire", async () => {
+		jest.useFakeTimers();
 		resolveTracks.mockImplementation(() => new Promise(() => undefined));
 
-		const answered = await autocompleteFor("a search that hangs");
+		const answering = autocompleteFor("a search that hangs");
+		await jest.advanceTimersByTimeAsync(INTERACTION_WINDOW_MS).finally(() => jest.useRealTimers());
+		const answered = await answering;
 
 		expect(answered).toHaveLength(1);
 		expect(answered[0]?.value).toBe("a search that hangs");

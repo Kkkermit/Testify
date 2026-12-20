@@ -21,7 +21,7 @@ export function controlState(client: TestifyClient): BotControlState {
 	};
 }
 
-/** Invisible is the closest Discord has to offline; the refusal in `runChecks` is what actually stops the bot. */
+/** Invisible is the closest Discord has to offline; the refusal in `checkCommand` is what actually stops the bot. */
 export function pause(client: TestifyClient, now = Date.now()): BotControlState {
 	client.paused = true;
 	client.pausedAt = now;

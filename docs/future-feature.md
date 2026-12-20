@@ -226,7 +226,7 @@ would follow the shape the starboard and idea board already have, and drop a dep
 
 ### The dashboard's first load
 
-The first load was held to 200 kB gzipped and is past it: `vendor` alone is about 208 kB after the react-router 8 and
+The first load was held to 200 kB gzipped and is past it: `vendor` and `react` are about 209 kB after the react-router 8 and
 i18next 27 upgrades, the English dictionary about 60 kB, and two shared chunks another 50. Load the dictionary per
 screen rather than whole (the screens are lazy already), and measure what in `vendor` could move behind a lazy route,
 before anything more is added to it. `npm run build` prints each chunk's gzipped size.

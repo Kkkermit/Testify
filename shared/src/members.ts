@@ -19,7 +19,7 @@ export interface BoardRow {
 	rank: number;
 	displayName: string;
 	avatarUrl: string | null;
-	/** The number the board is sorted by, and the one beside it — already formatted for display. */
+	/** The number the board is sorted by, and the one beside it. */
 	primary: number;
 	secondary: number;
 	/** False once somebody leaves, or on the bot-wide board for somebody who was never here. */

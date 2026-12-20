@@ -32,9 +32,9 @@ const AUDIT_RETRY_MS = 3_000;
 /** An entry older than this records an earlier time the bot was added, not this one. */
 const FRESH_MS = 10 * MINUTE_MS;
 
-export type InviterSource = "audit log" | "integration" | "owner";
+type InviterSource = "audit log" | "integration" | "owner";
 
-export interface BotAddEntry {
+interface BotAddEntry {
 	targetId: string | null;
 	executorId: string | null;
 	createdTimestamp: number;
@@ -83,7 +83,7 @@ export async function findInviter(
 	return owner === null ? null : { user: owner.user, source: "owner" };
 }
 
-export interface GreetingFacts {
+interface GreetingFacts {
 	bot: string;
 	server: string;
 	prefix: string;

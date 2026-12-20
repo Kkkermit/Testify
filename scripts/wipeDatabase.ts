@@ -78,7 +78,7 @@ async function chooseTarget(): Promise<Target | null> {
 
 type Collection = mongoose.mongo.Collection;
 
-export interface ModelOwner {
+interface ModelOwner {
 	name: string;
 	file: string;
 }

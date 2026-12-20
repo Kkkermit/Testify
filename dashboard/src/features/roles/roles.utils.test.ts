@@ -1,5 +1,5 @@
 import { type RoleSummary } from "@testify/shared";
-import { deletedRoleIds, rolesSummary, useText } from "@/features/roles/roles.utils";
+import { deletedRoleIds, rolesSummary, roleUseText } from "@/features/roles/roles.utils";
 import { t } from "@/test/english";
 
 const role = (id: string): RoleSummary => ({
@@ -28,8 +28,8 @@ describe("rolesSummary", () => {
 	});
 });
 
-describe("useText", () => {
+describe("roleUseText", () => {
 	it("writes a boost's multiplier as a number in the reader's language", () => {
-		expect(useText({ kind: "levelBoost", multiplier: 1.5 }, t)).toBe("Earns 1.5 times the XP");
+		expect(roleUseText({ kind: "levelBoost", multiplier: 1.5 }, t)).toBe("Earns 1.5 times the XP");
 	});
 });

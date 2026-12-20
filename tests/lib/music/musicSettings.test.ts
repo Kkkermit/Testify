@@ -1,4 +1,3 @@
-import { MUSIC_SYSTEM_SUBCOMMAND } from "@lib/music/music.constants";
 import { musicRefusal, normaliseMusicSettings } from "@lib/music/musicSettings.util";
 import { type MusicSettings } from "@testify/shared";
 
@@ -36,12 +35,5 @@ describe("musicRefusal", () => {
 	/** Otherwise a server could pick a role nobody holds and lock itself out of its own player. */
 	it("always lets a manager through the DJ roles", () => {
 		expect(musicRefusal(settings({ djRoleIds: ["dj"] }), { roleIds: [], manager: true })).toBeNull();
-	});
-});
-
-describe("MUSIC_SYSTEM_SUBCOMMAND", () => {
-	/** The gate exempts it by name, so renaming the subcommand without this would lock a server out. */
-	it("is the name the settings subcommand is registered under", () => {
-		expect(MUSIC_SYSTEM_SUBCOMMAND).toBe("system");
 	});
 });

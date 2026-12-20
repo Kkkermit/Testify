@@ -1,5 +1,5 @@
-import { describeWithMongo } from "../helpers/mongo";
 import { isOptedOut, readOptOuts, saveOptOut } from "@database/repositories/analyticsOptOutRepository";
+import { describeWithMongo } from "@tests/helpers/mongo";
 
 const SAM = "100000000000000001";
 const KIT = "100000000000000002";

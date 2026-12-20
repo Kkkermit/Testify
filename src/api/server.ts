@@ -29,34 +29,36 @@ import { siteRoutes } from "@api/routes/site";
 import { status } from "@api/routes/status";
 import { supportArticles, supportQuestions } from "@api/routes/support";
 import { dashboardRoot, serveDashboard } from "@api/static";
+import { MINUTE_MS, SECOND_MS } from "@config/constants";
 import { type Env } from "@config/env";
 import { instanceConfig } from "@config/instance";
 import { type TestifyClient } from "@core/client";
 import { toError } from "@core/errors";
+import { reportStorageFull } from "@core/storageFull";
 import { botVersion, siteUrl } from "@lib/bot";
-import { GitHubReader, readLinkPreview } from "@lib/site";
+import { announcePages, GitHubReader, guidesOf, readLinkPreview } from "@lib/site";
 import { APPEAL_LIMITS, PARTNER_PATH } from "@testify/shared";
 
 /** Bodies are config patches, never uploads. */
 const MAX_BODY_BYTES = 128 * 1024;
 
 /** Generous for a person clicking around, and nowhere near enough to scrape with. */
-const GENERAL_LIMIT = { limit: 300, windowMs: 60_000 };
+const GENERAL_LIMIT = { limit: 300, windowMs: MINUTE_MS };
 
 /** Tighter, and counted separately so a spent sign-in allowance does not also block reading a page. */
-const SIGN_IN_LIMIT = { limit: 20, windowMs: 60_000 };
+const SIGN_IN_LIMIT = { limit: 20, windowMs: MINUTE_MS };
 
 /** A question may cost the owner a model call, so it is counted apart and far tighter than reading a page. */
-const SUPPORT_LIMIT = { limit: 10, windowMs: 60_000 };
+const SUPPORT_LIMIT = { limit: 10, windowMs: MINUTE_MS };
 
 /** Deleting somebody's data touches every collection, so it is counted apart from everything else. */
-const ERASE_LIMIT = { limit: 3, windowMs: 60_000 };
+const ERASE_LIMIT = { limit: 3, windowMs: MINUTE_MS };
 
 /** Each appeal is a post in a staff channel, so one person cannot send a stream of them. */
-const APPEAL_LIMIT = { limit: APPEAL_LIMITS.perMinute, windowMs: 60_000 };
+const APPEAL_LIMIT = { limit: APPEAL_LIMITS.perMinute, windowMs: MINUTE_MS };
 
 /** A file not already held is fetched from GitHub, so one visitor cannot spend the hour's budget for everybody. */
-const SOURCE_LIMIT = { limit: 10, windowMs: 60_000 };
+const SOURCE_LIMIT = { limit: 10, windowMs: MINUTE_MS };
 
 /** One address can be a household, an office or a school, so its ceiling is a multiple of one person's. */
 const ADDRESS_MULTIPLIER = 6;
@@ -128,7 +130,7 @@ export function createApi(client: TestifyClient, env: Env): Hono<ApiBindings> {
 					? `[API] ${error.service} did not answer a request. The page offers a retry; nothing in the bot failed.`
 					: `[API] ${error.service} refused a request. ${error.advice}`,
 			);
-		} else if (problem.status >= 500) {
+		} else if (problem.status >= 500 && !reportStorageFull(client.logger, "API", error)) {
 			client.logger.error(
 				{ err: toError(error), path: context.req.path, method: context.req.method },
 				"[API_ERROR] A dashboard request failed",
@@ -139,7 +141,7 @@ export function createApi(client: TestifyClient, env: Env): Hono<ApiBindings> {
 					code: problem.code,
 					path: context.req.path,
 					method: context.req.method,
-					// The field and the rule it broke, never the value — `code: "invalid"` alone says nothing.
+					// The field and the rule it broke, never the value, since `code: "invalid"` alone says nothing.
 					...(problem.issues.length > 0 ? { issues: problem.issues.map((i) => `${i.path} ${i.message}`) } : {}),
 				},
 				"[API] A dashboard request was refused",
@@ -158,6 +160,15 @@ export function createApi(client: TestifyClient, env: Env): Hono<ApiBindings> {
 	app.route("/api/support", supportArticles);
 	app.route("/api/status", status);
 	app.route(PARTNER_PATH, partner);
+
+	// IndexNow reads the key back from the site, which is how it knows the pages it was sent came from the owner.
+	const indexNowKey = env.INDEXNOW_KEY;
+	if (indexNowKey !== undefined) {
+		app.get(`/${indexNowKey}.txt`, (context) => {
+			context.header("Content-Type", "text/plain; charset=utf-8");
+			return context.body(indexNowKey);
+		});
+	}
 
 	// Without the dashboard these do not exist at all, rather than answering every request with a refusal.
 	if (env.DASHBOARD_ENABLED) {
@@ -194,7 +205,7 @@ export function listenAdvice(error: NodeJS.ErrnoException, port: number): string
 }
 
 const LISTEN_RETRIES = 5;
-const LISTEN_RETRY_MS = 3_000;
+const LISTEN_RETRY_MS = 3 * SECOND_MS;
 
 /** Only a port somebody else still holds is worth waiting for; a missing permission will never arrive. */
 export function worthRetrying(error: NodeJS.ErrnoException): boolean {
@@ -219,7 +230,13 @@ export function startApi(client: TestifyClient, env: Env, options: ListenOptions
 	const app = createApi(client, env);
 
 	// After the API and nowhere else: it is a catch-all, so anything registered behind it never runs.
-	serveDashboard(app, dashboardRoot(), (path) => readLinkPreview(client, env, path), env.DASHBOARD_BASE_URL ?? null);
+	const published = serveDashboard(
+		app,
+		dashboardRoot(),
+		(path) => readLinkPreview(client, env, path),
+		env.DASHBOARD_BASE_URL ?? null,
+		guidesOf(client),
+	);
 
 	const { promise: ready, resolve: listening, reject: failed } = Promise.withResolvers<number>();
 
@@ -260,6 +277,11 @@ export function startApi(client: TestifyClient, env: Env, options: ListenOptions
 	}
 
 	attempt(retries);
+	// Once the site can answer IndexNow's check for the key; a website that never listens has nothing to announce.
+	void ready.then(
+		() => announcePages(env, published, client.logger),
+		() => undefined,
+	);
 
 	const running: RunningApi = {
 		ready,

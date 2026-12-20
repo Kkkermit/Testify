@@ -6,9 +6,6 @@ const COMMAND_USES = "commandusages";
 const SCREEN_VIEWS = "screenviews";
 const DASHBOARD_VIEWS = "dashboardviews";
 
-/** What a run outside any server was counted under. */
-export const DIRECT_MESSAGE = "DIRECT_MESSAGE";
-
 export interface EarlierTally {
 	key: string;
 	count: number;

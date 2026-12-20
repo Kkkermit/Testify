@@ -36,7 +36,6 @@ export function draftProblems(draft: Draft, t: TFunction): string[] {
 	];
 }
 
-/** A ticket channel is created under the category and its permissions are overwritten, so the bot needs the role beneath its own. */
 export function staffRoleWarning(roles: RoleSummary[], staffRoleId: string | null, t: TFunction): string | null {
 	if (staffRoleId === null) return null;
 

@@ -41,7 +41,6 @@ export function readerOf(context: Context<ApiBindings>): GuildMember | undefined
 	return context.get("isOwner") === true ? undefined : context.get("member");
 }
 
-/** Null for somebody who sees every screen, otherwise the screens they were given. */
 export function areasOf(context: Context<ApiBindings>): readonly AccessArea[] | null {
 	return context.get("areas") ?? null;
 }

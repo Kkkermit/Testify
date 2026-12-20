@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { ChannelPage } from "@/features/channels/ChannelPage";
 import { expectNoViolations } from "@/test/axe";
+import { welcomeConfig } from "@/test/fixtures/community";
 import { renderWithProviders } from "@/test/renderWithProviders";
 import { server } from "@/test/setup";
 
@@ -41,8 +42,9 @@ describe("a channel's page", () => {
 		const bodies: unknown[] = [];
 		server.use(
 			http.patch(`/api/guilds/${GUILD}/welcome`, async ({ request }) => {
-				bodies.push(await request.json());
-				return HttpResponse.json({});
+				const body = (await request.json()) as { message: string };
+				bodies.push(body);
+				return HttpResponse.json({ ...welcomeConfig, ...body });
 			}),
 		);
 		renderChannel("400000000000000001");

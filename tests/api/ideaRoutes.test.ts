@@ -1,11 +1,11 @@
 import { Collection } from "discord.js";
 import { Hono } from "hono";
-import { answerLikeTheApp, withSession } from "../helpers/apiHarness";
 import { type ApiBindings } from "@api/context";
 import { ideas } from "@api/routes/ideas";
 import { type TestifyClient } from "@core/client";
 import { listIdeas } from "@database/repositories/ideaRepository";
 import { decideOnIdea } from "@lib/ideas/ideaActions.util";
+import { answerLikeTheApp, withSession } from "@tests/helpers/apiHarness";
 
 jest.mock("@database/repositories/ideaRepository", () => ({
 	listIdeas: jest.fn(() => Promise.resolve({ items: [], total: 0 })),

@@ -1,5 +1,5 @@
 import { createMemoryRouter } from "react-router";
-import { followTrails, rememberTrail, trailFor } from "@/lib/trail";
+import { followTrails, rememberTrail, remembersScroll, trailFor } from "@/lib/trail";
 
 function routerAt(start: string) {
 	const router = createMemoryRouter([{ path: "*", element: null }], { initialEntries: [start] });
@@ -77,5 +77,22 @@ describe("trailFor", () => {
 
 		expect(trailFor("page-0")).toBeNull();
 		expect(trailFor("page-59")?.pathname).toBe("/docs/setup");
+	});
+});
+
+describe("remembersScroll", () => {
+	/** A home page in another language is the same page as the English one, so it opens at its top the same way. */
+	it("returns every language's home page to its top, and leaves a server's screens where they are", () => {
+		const cases: [path: string, remembers: boolean][] = [
+			["/", true],
+			["/fr", true],
+			["/ja", true],
+			["/docs/setup", true],
+			["/en", false],
+			["/fr/guilds", false],
+			["/guilds/900000000000000001/members", false],
+		];
+
+		expect(cases.filter(([path, remembers]) => remembersScroll(path) !== remembers)).toEqual([]);
 	});
 });

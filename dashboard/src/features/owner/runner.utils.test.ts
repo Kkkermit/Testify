@@ -33,18 +33,19 @@ function command(overrides: Partial<CommandSummary> = {}): CommandSummary {
 }
 
 describe("choosing a control for an option", () => {
-	it.each([
-		["integer", "number"],
-		["number", "number"],
-		["boolean", "boolean"],
-		["string", "text"],
-	] as const)("gives %s a %s control", (type, expected) => {
-		expect(controlFor(option({ type }))).toBe(expected);
-	});
-
 	/** There is no member picker here: the bot may not be in the server, and there is nothing to pick from. */
-	it.each(["user", "channel", "role"] as const)("asks for %s as an ID", (type) => {
-		expect(controlFor(option({ type }))).toBe("id");
+	it("gives each kind of option its control, and asks for a user, channel or role as an ID", () => {
+		const types = ["integer", "number", "boolean", "string", "user", "channel", "role"] as const;
+
+		expect(types.map((type) => controlFor(option({ type })))).toEqual([
+			"number",
+			"number",
+			"boolean",
+			"text",
+			"id",
+			"id",
+			"id",
+		]);
 	});
 });
 

@@ -29,12 +29,10 @@ COPY dashboard ./dashboard
 COPY README.md .env.example ./
 COPY docs ./docs
 
-# shared first: both the bot and the SPA import it, and tsx reads its built dist rather than its source.
-RUN npm run build:shared && npm run build:bot && npm run build:dashboard
+RUN npm run build
 
-# Downloaded rather than installed from apt, whose build is far too old to track YouTube, and in a stage of its own so
-# curl never reaches the image. The newest release is named once, so the binary and the checksums come from the same
-# one, and a binary that does not match the SHA-256 that release publishes fails the build.
+# From GitHub rather than apt, whose build is too old to track YouTube, in a stage of its own so curl never reaches the
+# image; the binary has to match the SHA-256 its own release publishes.
 FROM --platform=$BUILDPLATFORM debian:bookworm-slim AS ytdlp
 ARG TARGETARCH
 RUN apt-get update \
@@ -57,11 +55,8 @@ FROM node:${NODE_VERSION} AS runtime
 WORKDIR /app
 ENV NODE_ENV=production
 
-# Two things the OS has to provide, and yt-dlp from the stage above:
-#   fonts — the cards bring their own Latin and Cyrillic in assets/fonts, and fall back to these for anything else:
-#     DejaVu for symbols, Noto Color Emoji for emoji, and WenQuanYi Zen Hei for Chinese, Japanese and Korean names.
-#   ffmpeg — only for sources that are not already Opus; most tracks are passed through untouched.
-# The optional npm packages cannot provide either binary here: the installs below run with --ignore-scripts.
+# The cards fall back to these fonts for symbols, emoji and Chinese, Japanese and Korean names, and FFmpeg converts any
+# source that is not already Opus. The optional npm packages cannot provide them: the install below skips their scripts.
 RUN apt-get update \
 	&& apt-get install --no-install-recommends -y fonts-dejavu-core fonts-noto-color-emoji fonts-wqy-zenhei ffmpeg ca-certificates \
 	&& rm -rf /var/lib/apt/lists/*

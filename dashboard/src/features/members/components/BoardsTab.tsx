@@ -30,7 +30,7 @@ export function BoardsTab({ guildId, boards }: { guildId: string; boards: readon
 	const scope = board === "economy" ? scopeFrom(params.get("scope")) : "server";
 
 	const me = useMe();
-	const data = useBoard(guildId, board, page, sort, scope);
+	const ranking = useBoard(guildId, board, page, sort, scope);
 
 	// Merged rather than replaced, or switching board drops the rest of the address.
 	function put(changes: Record<string, string>): void {
@@ -41,13 +41,13 @@ export function BoardsTab({ guildId, boards }: { guildId: string; boards: readon
 		});
 	}
 
-	const jump = data.data === undefined ? null : jumpTarget(data.data);
+	const jump = ranking.data === undefined ? null : jumpTarget(ranking.data);
 
 	return (
 		<div className="flex flex-col gap-4">
-			{data.data !== undefined && data.data.total > 0 && (
+			{ranking.data !== undefined && ranking.data.total > 0 && (
 				<div aria-live="polite">
-					<Summary>{summarise(data.data, t)}</Summary>
+					<Summary>{summarise(ranking.data, t)}</Summary>
 				</div>
 			)}
 
@@ -98,11 +98,11 @@ export function BoardsTab({ guildId, boards }: { guildId: string; boards: readon
 				)}
 			</div>
 
-			{data.isError ? (
-				<ErrorState as="h2" error={data.error} onRetry={() => void data.refetch()} />
-			) : data.data === undefined ? (
+			{ranking.isError ? (
+				<ErrorState as="h2" error={ranking.error} onRetry={() => void ranking.refetch()} />
+			) : ranking.data === undefined ? (
 				<Skeleton className="h-96 w-full" />
-			) : data.data.total === 0 ? (
+			) : ranking.data.total === 0 ? (
 				<EmptyState
 					icon={<Crosshair size={28} />}
 					title={t("members.noRankings")}
@@ -110,11 +110,11 @@ export function BoardsTab({ guildId, boards }: { guildId: string; boards: readon
 				/>
 			) : (
 				<>
-					<BoardTable data={data.data} youId={me.data?.user.id ?? null} guildId={guildId} />
+					<BoardTable page={ranking.data} youId={me.data?.user.id ?? null} guildId={guildId} />
 
 					<Pager
-						page={data.data.page}
-						pages={data.data.pages}
+						page={ranking.data.page}
+						pages={ranking.data.pages}
 						onChange={(next) => {
 							put({ page: String(next) });
 						}}

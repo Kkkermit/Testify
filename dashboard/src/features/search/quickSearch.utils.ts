@@ -105,7 +105,7 @@ export function searchEntries({
 	return [...screens, ...channelEntries, ...servers, ...commandEntries];
 }
 
-export function fold(text: string): string {
+function fold(text: string): string {
 	return text
 		.normalize("NFD")
 		.replace(/\p{Diacritic}/gu, "")

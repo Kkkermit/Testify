@@ -2,7 +2,6 @@ import { randomInt } from "node:crypto";
 import { defineButton } from "@core/button";
 import { requireAccount } from "@database/repositories/economyRepository";
 import {
-	BALANCE_PANEL_ID,
 	balancePanel,
 	balancesOf,
 	dailyReady,
@@ -73,5 +72,3 @@ export default defineButton({
 		}
 	},
 });
-
-export { BALANCE_PANEL_ID };

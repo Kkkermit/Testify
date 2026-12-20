@@ -1,3 +1,4 @@
+import { type Message } from "discord.js";
 import { theme } from "@config/theme";
 import { defineMessageHandler } from "@core/message";
 import { advanceCount, getCounting, resetCount } from "@database/repositories/countingRepository";
@@ -57,7 +58,7 @@ export default defineMessageHandler({
 	},
 });
 
-async function celebrate(message: Parameters<typeof replyTemporarily>[1], maxCount: number, guildId: string) {
+async function celebrate(message: Message, maxCount: number, guildId: string): Promise<void> {
 	await resetCount(guildId, maxCount);
 	if (!message.channel.isSendable()) return;
 

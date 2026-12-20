@@ -11,7 +11,7 @@ import { type AnnouncementMentions, type AnnouncementStyle } from "@testify/shar
 
 /** A message posted as the bot, from `/announce` or the dashboard: the one place that decides who it pings. */
 
-export interface Announcement {
+interface Announcement {
 	style: AnnouncementStyle;
 	title?: string | undefined;
 	message: string;

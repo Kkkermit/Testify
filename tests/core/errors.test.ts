@@ -56,6 +56,25 @@ describe("runCommand", () => {
 		expect(sent).toMatch(/pendant `\/demo`.*\*\*[0-9A-Z]{6}\*\*/);
 	});
 
+	/** A full database is no bug of the command's, and a reference per member would bury the one line that says so. */
+	it("tells the reader the database is full instead of giving a bug reference", async () => {
+		const interaction = createMockInteraction();
+		const client = createMockClient({ logger: { error: jest.fn(), warn: jest.fn() } } as never);
+		const full = new Error(
+			"you are over your space quota, using 512 MB of 512 MB. Writes are blocked on your cluster.",
+		);
+
+		const outcome = await runCommand(
+			interaction,
+			command(() => Promise.reject(full)),
+			client,
+		);
+
+		expect(JSON.stringify(interaction.sent)).toContain("database is full");
+		expect(client.logger.error).not.toHaveBeenCalled();
+		expect(outcome).toEqual({ ok: false, reference: null, error: full });
+	});
+
 	/** A refusal is the reader's to fix and is never logged as a failure, so it has no reference to follow. */
 	it("returns no reference for a failure that was not logged as a bug", async () => {
 		const client = createMockClient({ logger: { error: jest.fn() } } as never);

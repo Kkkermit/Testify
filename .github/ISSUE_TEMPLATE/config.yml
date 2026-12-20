@@ -6,3 +6,6 @@ contact_links:
   - name: Support server
     url: https://discord.gg/xcMVwAVjSD
     about: Setup help and general questions.
+  - name: Questions, ideas and showcase
+    url: https://github.com/Kkkermit/Testify/discussions
+    about: Ask a question, suggest an idea, or ask for your server to be listed as using Testify.

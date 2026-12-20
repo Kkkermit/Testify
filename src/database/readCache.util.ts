@@ -24,13 +24,6 @@ export class ReadCache<T> {
 		return value;
 	}
 
-	/** After a write that knows what it stored. */
-	set(key: string, value: T): T {
-		this.writes += 1;
-		this.keep(key, value);
-		return value;
-	}
-
 	/** After a write, never before it, or a read in between would keep what the write was replacing. */
 	forget(key: string): void {
 		this.writes += 1;

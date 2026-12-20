@@ -34,7 +34,7 @@ import {
 } from "@testify/shared";
 
 /** Every number an article quotes, read from the code, so an article cannot state a limit the bot no longer has. */
-export const FACTS: Readonly<Record<string, string>> = {
+const FACTS: Readonly<Record<string, string>> = {
 	// Read when an article is filled, because the host's config is loaded after this module is.
 	get "prefix.default"(): string {
 		return instanceConfig().defaultPrefix;

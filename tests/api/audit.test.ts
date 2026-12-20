@@ -1,10 +1,10 @@
 import { Hono } from "hono";
-import { answerLikeTheApp, withSession } from "../helpers/apiHarness";
 import { auditChange, auditSettings, changedScreen } from "@api/audit";
 import { type ApiBindings } from "@api/context";
 import { type TestifyClient } from "@core/client";
 import { recordDashboardActivity } from "@lib/bot";
 import { CHANGE_WAY_HEADER } from "@testify/shared";
+import { answerLikeTheApp, withSession } from "@tests/helpers/apiHarness";
 
 jest.mock("@database/repositories/dashboardAuditRepository", () => ({ recordAudit: jest.fn(() => Promise.resolve()) }));
 jest.mock("@lib/bot", () => ({ ...jest.requireActual<object>("@lib/bot"), recordDashboardActivity: jest.fn() }));

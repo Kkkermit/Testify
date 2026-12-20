@@ -5,7 +5,7 @@ import {
 	decideIdea,
 	deleteIdea,
 	getIdeaSettings,
-	lastIdeaAt,
+	ideaPauseEnds,
 	saveIdeaSettings,
 	type StoredIdea,
 } from "@database/repositories/ideaRepository";
@@ -17,7 +17,7 @@ jest.mock("@database/repositories/ideaRepository", () => ({
 	decideIdea: jest.fn(),
 	deleteIdea: jest.fn(() => Promise.resolve(null)),
 	getIdeaSettings: jest.fn(),
-	lastIdeaAt: jest.fn(() => Promise.resolve(null)),
+	ideaPauseEnds: jest.fn(() => Promise.resolve(null)),
 	saveIdeaSettings: jest.fn(() => Promise.resolve({})),
 	setIdeaMessage: jest.fn(() => Promise.resolve()),
 	takeIdeaNumber: jest.fn(() => Promise.resolve(7)),
@@ -68,7 +68,7 @@ beforeEach(() => {
 	jest.clearAllMocks();
 	jest.mocked(getIdeaSettings).mockResolvedValue({ enabled: true, channelId: "ok" });
 	jest.mocked(createIdea).mockResolvedValue(IDEA);
-	jest.mocked(lastIdeaAt).mockResolvedValue(null);
+	jest.mocked(ideaPauseEnds).mockResolvedValue(null);
 });
 
 describe("posting an idea", () => {
@@ -78,7 +78,10 @@ describe("posting an idea", () => {
 
 		const posted = await submitIdea(guildWith(target), AUTHOR, "A pets channel", NOW);
 
-		expect(createIdea).toHaveBeenCalledWith(expect.objectContaining({ number: 7, text: "A pets channel" }));
+		expect(createIdea).toHaveBeenCalledWith(
+			expect.objectContaining({ number: 7, text: "A pets channel" }),
+			expect.anything(),
+		);
 		expect(target.send).toHaveBeenCalledWith(expect.objectContaining({ allowedMentions: { parse: [] } }));
 		expect(posted.messageId).toBe("500000000000000001");
 	});
@@ -96,6 +99,16 @@ describe("posting an idea", () => {
 
 		await expect(submitIdea(guildWith(target), AUTHOR, "A pets channel", NOW)).rejects.toThrow(/Missing Access/);
 		expect(deleteIdea).toHaveBeenCalledWith(IDEA.guildId, IDEA.id);
+	});
+
+	/** A second idea sent in the same moment passes the read, so the insert is what refuses it. */
+	it("refuses an idea that lost the race for the pause, and posts nothing", async () => {
+		const target = channel();
+		jest.mocked(createIdea).mockResolvedValue(null);
+
+		await expect(submitIdea(guildWith(target), AUTHOR, "A pets channel", NOW)).rejects.toThrow(/a moment ago/);
+		expect(createIdea).toHaveBeenCalledWith(expect.anything(), { now: NOW, until: new Date(NOW.getTime() + 60_000) });
+		expect(target.send).not.toHaveBeenCalled();
 	});
 
 	it("refuses an empty idea", async () => {

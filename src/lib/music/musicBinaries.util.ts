@@ -103,7 +103,7 @@ export function ageInDays(version: string, now = Date.now()): number | null {
 	return Math.max(0, Math.floor((now - released.getTime()) / DAY_MS));
 }
 
-export interface Found {
+interface Found {
 	path: string;
 	version: string;
 }

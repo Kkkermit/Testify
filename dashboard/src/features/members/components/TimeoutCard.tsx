@@ -2,8 +2,7 @@ import { type MemberDetail, MEMBER_TIMEOUT_MINUTES, WARNING_LIMITS, warningProbl
 import { Timer } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ConfirmField, Field, RowActions, SettingRows, Warning } from "@/components/form";
-import { FIELD, SELECT } from "@/components/form/fieldStyles";
+import { ConfirmField, FIELD, Field, RowActions, SELECT, SettingRows, Warning } from "@/components/form";
 import { Button } from "@/components/primitives";
 import { durationText } from "@/features/cases/cases.utils";
 import { clearConfirmed } from "@/features/members/memberDetail.utils";

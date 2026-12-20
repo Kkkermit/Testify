@@ -10,6 +10,7 @@ import { buildContextMenu, type ContextMenu } from "@core/contextMenu";
 import { SetupError, toError } from "@core/errors";
 import { type AnyEvent } from "@core/event";
 import { MESSAGE_HANDLER, type MessageHandler } from "@core/message";
+import { reportStorageFull } from "@core/storageFull";
 import { type BotFeature, partIsOff } from "@testify/shared";
 
 /** `__dirname` is `src/core` while developing and `dist/core` after a build, and both trees have the same shape. */
@@ -26,7 +27,6 @@ function find(pattern: string): string[] {
 
 function importFile(file: string): unknown {
 	// The one dynamic require, which is what lets a dropped-in file register itself.
-
 	const loaded: unknown = require(file);
 	if (typeof loaded === "object" && loaded !== null && "default" in loaded) {
 		return loaded.default;
@@ -189,6 +189,7 @@ function loadEvents(client: TestifyClient, off: ReadonlySet<BotFeature>): number
 			void Promise.resolve(
 				(handler.run as (client: TestifyClient, ...rest: unknown[]) => Promise<void> | void)(client, ...args),
 			).catch((error: unknown) => {
+				if (reportStorageFull(client.logger, "EVENT", error)) return;
 				client.logger.error({ err: toError(error), event: handler.name }, "[EVENT_ERROR] An event handler failed.");
 			});
 		};
@@ -205,6 +206,7 @@ function loadEvents(client: TestifyClient, off: ReadonlySet<BotFeature>): number
 export const MAX_COMMANDS = 100;
 
 export async function publishCommands(client: TestifyClient): Promise<number> {
+	// Right-click actions have their own limit of five of each kind, apart from the hundred slash commands.
 	if (client.commands.size > MAX_COMMANDS) {
 		throw new SetupError(
 			[
@@ -212,14 +214,13 @@ export async function publishCommands(client: TestifyClient): Promise<number> {
 				"",
 				"Group related ones under a shared parent rather than deleting them: move",
 				"the file into a `subcommands/` folder, then expose it with `asSubcommand()`",
-				"from the parent. `src/commands/fun/fun.ts` does exactly this.",
+				"from the parent. `src/commands/fun/fun.command.ts` does exactly this.",
 				"",
 				"Subcommands do not count towards the limit, so one parent can hold 25.",
 			].join("\n"),
 		);
 	}
 
-	// Right-click actions have their own limit of five of each kind, apart from the hundred slash commands.
 	const localise = localiserFor(readCommandTranslations());
 	const body = [
 		...[...client.commands.values()].map((command) => buildSlashCommand(command, localise).toJSON()),

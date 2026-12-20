@@ -1,6 +1,6 @@
 import { parseCustomId } from "@core/button";
 import { type StoredIdea } from "@database/repositories/ideaRepository";
-import { ideaPost, ideaSettingsPanel } from "@lib/ideas/ideaPanel.util";
+import { decisionText, ideaPost, ideaSettingsPanel } from "@lib/ideas/ideaPanel.util";
 import { type IdeaSettings } from "@testify/shared";
 import { buttonsOf, idsOf, textOf } from "@tests/helpers/containers";
 
@@ -51,6 +51,14 @@ describe("a posted idea", () => {
 
 		expect(actions(DECIDED)).toEqual(["up", "down", "decline", "reopen"]);
 		expect(buttons.slice(0, 2).every((entry) => entry.disabled === true)).toBe(true);
+	});
+
+	/** A server named `**VIP**` closed the bold early, and underscores in a name turned it italic. */
+	it("shows the server's and the people's names as typed, not as formatting", () => {
+		const decided = { ...DECIDED, authorName: "__alice__", decidedByName: "_kate_" };
+
+		expect(decisionText(decided, "**VIP**", null)).toContain("**\\*\\*VIP\\*\\***");
+		expect(textOf(ideaPost(decided))).toMatch(/\(\\_\\_alice\\_\\_\)[\s\S]*by \\_kate\\_/);
 	});
 });
 

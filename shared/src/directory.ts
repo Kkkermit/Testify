@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { DAY_MS, WEEK_MS } from "./durations";
 import { MEMBER_TIMEOUT_MINUTES } from "./memberActions";
 import { WARNING_LIMITS } from "./memberDetail";
 import { snowflake } from "./schemas";
@@ -21,9 +22,9 @@ export const DIRECTORY_JOINED = ["any", "day", "week", "month"] as const;
 export type DirectoryJoined = (typeof DIRECTORY_JOINED)[number];
 
 export const JOINED_WITHIN_MS: Record<Exclude<DirectoryJoined, "any">, number> = {
-	day: 86_400_000,
-	week: 7 * 86_400_000,
-	month: 30 * 86_400_000,
+	day: DAY_MS,
+	week: WEEK_MS,
+	month: 30 * DAY_MS,
 };
 
 export const DIRECTORY_KINDS = ["all", "people", "bots"] as const;

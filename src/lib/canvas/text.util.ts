@@ -66,7 +66,7 @@ const SYSTEM_FONTS = [
 ];
 
 let registered = false;
-let installed: { emoji: string[]; other: string[] } | null = null;
+let hostFonts: { emoji: string[]; other: string[] } | null = null;
 
 /**
  * Emoji, Chinese, Japanese and Korean fonts for a host with none, as one built from source rather than the `Dockerfile`
@@ -151,10 +151,7 @@ function loaded(font: FallbackFont): string {
 	return font.family;
 }
 
-/**
- * The bundled families that can draw a cluster, in the order to try them. A font is loaded only when it is reached, so
- * a card that draws only Japanese never loads the Korean or Chinese font.
- */
+/** The bundled families that can draw a cluster, in the order to try them, each loaded only once it is reached. */
 export function* fallbackFamilies(cluster: string, fonts: Fallback = fallbackFonts()): Generator<string> {
 	if (EMOJI.test(cluster)) {
 		if (fonts.emoji !== null) yield loaded(fonts.emoji);
@@ -200,11 +197,11 @@ function registerCardFonts(directory = assetPath("fonts")): void {
 }
 
 function systemFonts(): { emoji: string[]; other: string[] } {
-	installed ??= {
+	hostFonts ??= {
 		emoji: EMOJI_FONTS.filter((family) => GlobalFonts.has(family)),
 		other: SYSTEM_FONTS.filter((family) => GlobalFonts.has(family)),
 	};
-	return installed;
+	return hostFonts;
 }
 
 /** What a user sees as one character — a flag or a family emoji is one cluster of several code points. */
@@ -266,7 +263,7 @@ export function fontCovers(ctx: SKRSContext2D, family: string, cluster: string):
 	return found;
 }
 
-export interface Run {
+interface Run {
 	text: string;
 	family: string;
 }
@@ -364,11 +361,11 @@ export function wrapLines(
 	if (lines.length < maxLines && current !== "") lines.push(current);
 
 	const clipped = lines.join(" ").length < words.join(" ").length;
-	const last = lines.length - 1;
-	if (last >= 0 && (clipped || measureText(ctx, lines[last]!, style) > maxWidth)) {
-		const shown = clipped ? `${lines[last]!}…` : lines[last]!;
-		lines[last] =
-			measureText(ctx, shown, style) <= maxWidth ? shown : ellipsize(ctx, lines[last]!, style, style.size, maxWidth);
+	const last = lines.at(-1);
+	if (last !== undefined && (clipped || measureText(ctx, last, style) > maxWidth)) {
+		const shown = clipped ? `${last}…` : last;
+		lines[lines.length - 1] =
+			measureText(ctx, shown, style) <= maxWidth ? shown : ellipsize(ctx, last, style, style.size, maxWidth);
 	}
 
 	return lines;
@@ -417,7 +414,7 @@ export function drawText(ctx: SKRSContext2D, text: string, x: number, y: number,
 /** Characters only a Chinese, a Japanese and a Korean font draw, so finding all three means all three are there. */
 const CJK_PROBES = ["们", "日本", "한"];
 
-export interface CardFonts {
+interface CardFonts {
 	emoji: CardFontSource;
 	cjk: CardFontSource;
 }

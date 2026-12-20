@@ -1,12 +1,12 @@
+import { secretValues } from "@config/env";
 import { createLogger } from "@core/logger";
 import { type SupportEntry, type SupportPicker } from "@lib/support/support.types";
 import { countAnswer, HourlyBudget, SupportDesk } from "@lib/support/supportDesk.util";
-import { secretsOf } from "@lib/support/supportGuard.util";
 import { FAKE_ENV, realEntries } from "@tests/helpers/support";
 
 const CONTEXT = { bot: "Testify", prefix: "t?", repository: "https://github.com/Kkkermit/Testify" };
 const ENV = FAKE_ENV;
-const SECRETS = secretsOf(ENV);
+const SECRETS = secretValues(ENV);
 const ENTRIES = realEntries();
 
 function quietLogger() {

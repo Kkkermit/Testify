@@ -43,6 +43,8 @@ export interface IdeaRecord {
 	/** Who voted, which is what stops anybody voting twice and lets a second press take a vote back. */
 	upVoters: string[];
 	downVoters: string[];
+	/** Set on the author's newest idea while it holds back their next one, and cleared once that has run. */
+	pauseUntil: Date | null;
 	createdAt: Date;
 	updatedAt: Date;
 }
@@ -63,11 +65,17 @@ const ideaSchema = new Schema<IdeaRecord>(
 		decidedAt: { type: Date, default: null },
 		upVoters: { type: [String], required: true, default: [] },
 		downVoters: { type: [String], required: true, default: [] },
+		pauseUntil: { type: Date, default: null },
 	},
 	{ timestamps: true },
 );
 
 ideaSchema.index({ guildId: 1, number: 1 }, { unique: true });
+// One idea per member per server can hold the pause, so two posted at once cannot both land.
+ideaSchema.index(
+	{ guildId: 1, authorId: 1 },
+	{ unique: true, partialFilterExpression: { pauseUntil: { $type: "date" } } },
+);
 ideaSchema.index({ guildId: 1, status: 1, createdAt: -1 });
 
 export const Idea = model<IdeaRecord>("ideas", ideaSchema);

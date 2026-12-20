@@ -112,9 +112,10 @@ describe("the control tab", () => {
 	});
 
 	it("has no automatically detectable accessibility violations", async () => {
-		const { container } = renderTab("control");
+		const { container, settled } = renderTab("control");
 		await screen.findByText("Running");
 
+		await settled();
 		await expectNoViolations(container);
 	});
 });

@@ -1,4 +1,3 @@
-import { describeWithMongo } from "../helpers/mongo";
 import { ModCaseCounter, ModCaseEntry } from "@database/models/modCase.schema";
 import {
 	createCase,
@@ -9,6 +8,7 @@ import {
 	purgeCaseSettings,
 	saveCaseSettings,
 } from "@database/repositories/caseRepository";
+import { describeWithMongo } from "@tests/helpers/mongo";
 
 const GUILD = "900000000000000001";
 const OTHER = "900000000000000002";

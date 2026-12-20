@@ -22,8 +22,6 @@ async function move(
 	userId: string,
 	amount: number,
 ): Promise<{ wallet: number; bank: number }> {
-	if (amount <= 0) throw new UserFacingError("That works out to nothing.");
-
 	const updated = action === "dep" ? await deposit(guildId, userId, amount) : await withdraw(guildId, userId, amount);
 	if (!updated) {
 		throw new UserFacingError(

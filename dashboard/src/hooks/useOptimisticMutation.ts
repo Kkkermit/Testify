@@ -1,4 +1,5 @@
 import { type QueryKey, useMutation, type UseMutationResult, useQueryClient } from "@tanstack/react-query";
+import { useRef } from "react";
 
 interface Snapshot<Data> {
 	previous: Data | undefined;
@@ -13,6 +14,7 @@ export function useOptimisticMutation<Data, Input>(
 	alsoStale: readonly QueryKey[] = [],
 ): UseMutationResult<Data, Error, Input, Snapshot<Data>> {
 	const client = useQueryClient();
+	const overlapped = useRef(false);
 	const alone = (): boolean => client.isMutating({ mutationKey: key }) === 1;
 
 	return useMutation({
@@ -20,6 +22,7 @@ export function useOptimisticMutation<Data, Input>(
 		mutationFn: send,
 		onMutate: async (input) => {
 			const trusted = alone();
+			if (!trusted) overlapped.current = true;
 			// Or an in-flight read lands after the optimistic write and undoes it.
 			await client.cancelQueries({ queryKey: key });
 			const previous = client.getQueryData<Data>(key);
@@ -38,9 +41,10 @@ export function useOptimisticMutation<Data, Input>(
 		},
 		onSettled: (_data, error) => {
 			if (!alone()) return;
-			// A refusal at the end of overlapping writes cannot know what is stored, so a read decides.
-			const stale = error === null ? alsoStale : [key, ...alsoStale];
-			for (const queryKey of stale) void client.invalidateQueries({ queryKey });
+			// Overlapping writes can be answered in any order, and a refusal cannot say what is stored, so a read decides.
+			const settled = error === null && !overlapped.current;
+			overlapped.current = false;
+			for (const queryKey of settled ? alsoStale : [key, ...alsoStale]) void client.invalidateQueries({ queryKey });
 		},
 	});
 }

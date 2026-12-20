@@ -63,9 +63,3 @@ export function canRun(
 
 	return missingRequired(optionsShown(command, subcommand), raw).length === 0;
 }
-
-/** Discord sends an embed colour as an integer; CSS wants six hex digits. */
-export function hexColour(colour: number | null): string | null {
-	if (colour === null) return null;
-	return `#${colour.toString(16).padStart(6, "0")}`;
-}

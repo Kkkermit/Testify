@@ -1,4 +1,3 @@
-import { describeWithMongo } from "../helpers/mongo";
 import { purgeGuild } from "@database/repositories/guildRepository";
 import {
 	claimConversation,
@@ -9,6 +8,7 @@ import {
 	saveModmailSettings,
 	setConversationThread,
 } from "@database/repositories/modmailRepository";
+import { describeWithMongo } from "@tests/helpers/mongo";
 
 const GUILD = "900000000000000001";
 const OTHER = "900000000000000002";

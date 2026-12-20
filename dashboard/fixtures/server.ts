@@ -53,14 +53,19 @@ function fixtureApi(): Plugin {
 				}
 
 				void (async () => {
-					const request = await requestOf(incoming);
 					try {
+						const request = await requestOf(incoming);
 						// Loaded through Vite, so the dashboard's own aliases resolve and an edited fixture is picked up.
 						const api = (await server.ssrLoadModule("/fixtures/api.ts")) as FixtureApi;
 						await send((await api.answer(request)) ?? unanswered(request), outgoing);
 					} catch (error) {
-						server.config.logger.error(`[fixtures] ${request.method} ${request.url} failed: ${String(error)}`);
-						await send(Response.json({ error: { code: "fixture_failed" } }, { status: 500 }), outgoing);
+						server.config.logger.error(
+							`[fixtures] ${incoming.method ?? "GET"} ${incoming.url ?? "/"} failed: ${String(error)}`,
+						);
+						// A client that dropped the request mid-body has nobody left to answer.
+						if (!outgoing.destroyed) {
+							await send(Response.json({ error: { code: "fixture_failed" } }, { status: 500 }), outgoing);
+						}
 					}
 				})();
 			});

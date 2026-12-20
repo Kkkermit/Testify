@@ -9,7 +9,7 @@ import {
 	listRoleMenus,
 	type StoredRoleMenu,
 } from "@database/repositories/roleMenuRepository";
-import { type ContainerMessage, modalForm, pickedChannelId, redrawPanel } from "@lib/discord";
+import { type ContainerMessage, formValue, modalForm, pickedChannelId, redrawPanel } from "@lib/discord";
 import {
 	changeRoleMenu,
 	offerProblem,
@@ -23,10 +23,8 @@ import {
 import { ROLE_MENU_LIMITS, roleMenuBody } from "@testify/shared";
 
 function wordingFrom(interaction: ComponentInteraction): { title: string; description: string } {
-	if (!interaction.isModalSubmit()) throw new UserFacingError("Open the form again and fill it in.");
-
-	const title = roleMenuBody.shape.title.safeParse(interaction.fields.getTextInputValue("title"));
-	const description = roleMenuBody.shape.description.safeParse(interaction.fields.getTextInputValue("description"));
+	const title = roleMenuBody.shape.title.safeParse(formValue(interaction, "title"));
+	const description = roleMenuBody.shape.description.safeParse(formValue(interaction, "description"));
 	if (!title.success) throw new UserFacingError("A menu needs a title of up to 80 characters, without HTML.");
 	if (!description.success) throw new UserFacingError("Keep the description under 1,000 characters, without HTML.");
 

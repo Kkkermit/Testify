@@ -18,6 +18,7 @@ import {
 	type OwnerGuildDetail,
 	type ShardlensFlush,
 	type ShardlensStatus,
+	SHUTDOWN_PHRASE,
 } from "@testify/shared";
 import { api } from "@/lib/api";
 import { keys } from "@/lib/queries";
@@ -80,7 +81,7 @@ export function useSendShardlens(): UseMutationResult<ShardlensFlush, Error, voi
 
 export function useShutdown(): UseMutationResult<{ stopping: boolean }, Error, void> {
 	return useMutation({
-		mutationFn: () => api.post<{ stopping: boolean }>("/control/shutdown", { confirm: "shut down" }),
+		mutationFn: () => api.post<{ stopping: boolean }>("/control/shutdown", { confirm: SHUTDOWN_PHRASE }),
 	});
 }
 

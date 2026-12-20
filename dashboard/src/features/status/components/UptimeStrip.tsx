@@ -1,14 +1,14 @@
 import { type StatusDay } from "@testify/shared";
 import { useTranslation } from "react-i18next";
 import { ChartReadout } from "@/components/primitives";
-import { dayFill, percent } from "@/features/status/status.utils";
+import { dayFill, uptimePercent } from "@/features/status/status.utils";
 import { cn } from "@/lib/cn";
 import { calendarDate } from "@/lib/datetime";
 
 export function UptimeStrip({ days }: { days: StatusDay[] }): React.JSX.Element {
 	const { t } = useTranslation();
 	const label = (day: StatusDay): string =>
-		day.uptime === null ? t("status.noData") : t("status.upFor", { share: percent(day.uptime) });
+		day.uptime === null ? t("status.noData") : t("status.upFor", { share: uptimePercent(day.uptime) });
 
 	return (
 		<figure className="flex flex-col gap-2">

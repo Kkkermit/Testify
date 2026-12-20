@@ -1,8 +1,7 @@
 import { PermissionFlagsBits } from "discord.js";
 import { Hono } from "hono";
 import { auditChange } from "@api/audit";
-import { type ApiBindings, guildOf } from "@api/context";
-import { unauthorised } from "@api/errors";
+import { type ApiBindings, guildOf, sessionOf } from "@api/context";
 import { requirePermission } from "@api/middleware/reach";
 import { requireGuild } from "@api/middleware/session";
 import { parseBody, parseParams, parseQuery } from "@api/validate";
@@ -62,8 +61,7 @@ guildAppeals.post("/:appealId/decision", requirePermission(PermissionFlagsBits.B
 	const guild = guildOf(context);
 	const { appealId } = parseParams(context, appealParams);
 	const decision = await parseBody(context, appealDecision);
-	const session = context.get("session");
-	if (session === undefined) throw unauthorised();
+	const session = sessionOf(context);
 
 	const decided = await decideOnAppeal(context.get("client"), guild, appealId, decision, {
 		id: session.userId,

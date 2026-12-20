@@ -90,6 +90,18 @@ describe("the instance config file", () => {
 		expect(problemsIn(json({ hostingPartner: { url: hostingPartner.url } }))).toHaveLength(1);
 	});
 
+	/** Search engines are told these are the same bot as the website, so a copy must never claim the original's. */
+	it("names no profiles of its own unless told to, and takes only https links", () => {
+		const profiles = ["https://top.gg/bot/1", "https://discord.com/application-directory/1"];
+
+		expect(INSTANCE_DEFAULTS.profiles).toEqual([]);
+		expect(readInstance(json({ profiles })).profiles).toEqual(profiles);
+		expect(problemsIn(json({ profiles: ["http://top.gg/bot/1", "javascript:alert(1)"] }))).toEqual([
+			"profiles.0 should be an https:// link",
+			"profiles.1 should be an https:// link",
+		]);
+	});
+
 	it("says a file that is not JSON is not JSON, rather than failing somewhere later", () => {
 		expect(problemsIn(fileWith("{ repository: oops }"))).toEqual([expect.stringMatching(/is not valid JSON/)]);
 	});

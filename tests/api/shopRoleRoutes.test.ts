@@ -1,9 +1,9 @@
 import { Collection, PermissionFlagsBits } from "discord.js";
 import { Hono } from "hono";
-import { answerLikeTheApp, withSession } from "../helpers/apiHarness";
 import { type ApiBindings } from "@api/context";
 import { guildShopRoles } from "@api/routes/guildShopRoles";
 import { type TestifyClient } from "@core/client";
+import { answerLikeTheApp, withSession } from "@tests/helpers/apiHarness";
 
 jest.mock("@database/repositories/shopRoleRepository", () => ({
 	listShopRoles: jest.fn(() => Promise.resolve([{ roleId: "300000000000000001", price: 500 }])),

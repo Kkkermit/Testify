@@ -1,4 +1,5 @@
 import { CommandToggleConfig, type CommandToggles } from "@database/models/commandToggles.schema";
+import { UPSERT } from "@database/query.util";
 import { ReadCache } from "@database/readCache.util";
 
 /** Which commands are switched off, cached like the prefix and forgotten on every write. */
@@ -31,7 +32,7 @@ export async function setDisabled(scope: string, disabled: string[], updatedBy: 
 		await CommandToggleConfig.findOneAndUpdate(
 			{ guildId: scope },
 			{ $set: { disabled: unique, updatedBy } },
-			{ upsert: true, returnDocument: "after", lean: true, setDefaultsOnInsert: true },
+			UPSERT,
 		).exec();
 	} finally {
 		cache.forget(scope);

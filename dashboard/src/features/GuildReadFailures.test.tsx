@@ -23,29 +23,19 @@ const SCREENS: { name: string; path: string; endpoint: string; element: React.JS
 ];
 
 describe("a guild screen whose read fails", () => {
-	it.each(SCREENS)("offers a retry on $name rather than a skeleton", async ({ path, endpoint, element }) => {
-		server.use(
-			http.get(`/api/guilds/:guildId/${endpoint}`, () =>
-				HttpResponse.json({ error: { code: "internal", message: "boom" } }, { status: 500 }),
-			),
-		);
+	it.each(SCREENS)(
+		"offers a retry on $name rather than a skeleton, under the one h1",
+		async ({ path, endpoint, element }) => {
+			server.use(
+				http.get(`/api/guilds/:guildId/${endpoint}`, () =>
+					HttpResponse.json({ error: { code: "internal", message: "boom" } }, { status: 500 }),
+				),
+			);
 
-		renderWithProviders(element, { path: `/guilds/:guildId/${path}`, route: `/guilds/${GUILD}/${path}` });
+			renderWithProviders(element, { path: `/guilds/:guildId/${path}`, route: `/guilds/${GUILD}/${path}` });
 
-		expect(await screen.findByRole("button", { name: /try again/i })).toBeInTheDocument();
-	});
-
-	it.each(SCREENS)("keeps one h1 on $name", async ({ path, endpoint, element }) => {
-		server.use(
-			http.get(`/api/guilds/:guildId/${endpoint}`, () =>
-				HttpResponse.json({ error: { code: "internal", message: "boom" } }, { status: 500 }),
-			),
-		);
-
-		renderWithProviders(element, { path: `/guilds/:guildId/${path}`, route: `/guilds/${GUILD}/${path}` });
-
-		await screen.findByRole("button", { name: /try again/i });
-
-		expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
-	});
+			expect(await screen.findByRole("button", { name: /try again/i })).toBeInTheDocument();
+			expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+		},
+	);
 });

@@ -11,13 +11,16 @@ import { useBot } from "@/features/auth/useBot";
 import { useMe } from "@/features/auth/useMe";
 import { commandTotal, withoutSwitchedOff } from "@/features/docs/commandList.utils";
 import { Composer } from "@/features/site/components/Composer";
+import { LanguageLinks } from "@/features/site/components/LanguageLinks";
 import { PartnerLink } from "@/features/site/components/PartnerLink";
 import { paletteFrom } from "@/features/site/composer.utils";
 import { FEATURES, QUESTIONS, SELF_HOST_STEPS, shownFeatures, START_EXAMPLES } from "@/features/site/landing.content";
 import { partnerArt } from "@/features/site/partnerArt";
 import { useFeaturesOff } from "@/features/site/useFeaturesOff";
+import { useLanguageHome } from "@/features/site/useLanguageHome";
 import { useSite } from "@/features/site/useSite";
 import { usePageTitle } from "@/hooks/usePageTitle";
+import { type Locale } from "@/i18n";
 import { rememberedBotName } from "@/lib/brand";
 import { cn } from "@/lib/cn";
 import { hardRedirect } from "@/lib/redirect";
@@ -40,8 +43,10 @@ const INLINE_CODE = <code className="bg-muted rounded-chip px-1 py-0.5 font-mono
 const TEXT_LINK = cn(INLINE_TARGET, "hover:text-accent group gap-2 text-sm font-medium");
 const ARROW = "text-muted-foreground transition-transform duration-150 group-hover:translate-x-0.5";
 
-export function LandingPage(): React.JSX.Element {
+/** `locale` is the language a language home's address names; the English home at `/` leaves it unset. */
+export function LandingPage({ locale }: { locale?: Locale }): React.JSX.Element {
 	const { t } = useTranslation();
+	useLanguageHome(locale);
 	usePageTitle(t("landing.pageTitle"));
 	const site = useSite();
 	const bot = useBot();
@@ -172,6 +177,8 @@ export function LandingPage(): React.JSX.Element {
 			</section>
 
 			{partner !== null && <PartnerBand partner={partner} />}
+
+			<LanguageLinks />
 		</div>
 	);
 }

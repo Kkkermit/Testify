@@ -40,7 +40,7 @@ const frontmatter = z
 	})
 	.strict();
 
-export interface Article {
+interface Article {
 	entry: SupportEntry;
 	/** Command names and article ids this one points at, checked once every entry is known. */
 	commands: string[];

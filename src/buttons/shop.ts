@@ -10,7 +10,7 @@ import {
 	emptySlot,
 	fillSlot,
 	requireAccount,
-	setFields,
+	setAccountFields,
 } from "@database/repositories/economyRepository";
 import {
 	type Balances,
@@ -102,7 +102,7 @@ async function purchase(state: ShopState, guild: Guild, userId: string, account:
 			const missing = job.requirements.filter((required) => !owned.includes(required));
 			if (missing.length > 0) throw new UserFacingError(`You still need: ${missing.join(", ")}.`);
 
-			await setFields(guildId, userId, { job: job.name, jobLevel: 1 });
+			await setAccountFields(guildId, userId, { job: job.name, jobLevel: 1 });
 			return `You are now a ${job.emoji} **${job.name}**.`;
 		}
 

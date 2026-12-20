@@ -126,9 +126,10 @@ describe("the economy settings page", () => {
 	});
 
 	it("has no automatically detectable violations", async () => {
-		const { container } = renderPage();
+		const { container, settled } = renderPage();
 		await screen.findByLabelText(/New accounts start with/);
 
+		await settled();
 		await expectNoViolations(container);
 	});
 });

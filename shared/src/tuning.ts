@@ -10,7 +10,7 @@ export const TUNING_LIMITS = { maxStartingWallet: 100_000 } as const;
 
 export type TuningRate = (typeof TUNING_RATES)[number];
 
-export type XpCooldown = (typeof XP_COOLDOWN_SECONDS)[number];
+type XpCooldown = (typeof XP_COOLDOWN_SECONDS)[number];
 
 /** How a server's economy and levelling differ from the bot's own numbers. */
 export interface ServerTuning {

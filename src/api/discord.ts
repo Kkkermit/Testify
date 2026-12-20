@@ -14,7 +14,7 @@ interface OauthTokens {
 	expiresAt: Date;
 }
 
-/** The user's guild list as Discord reports it, with their permission bitfield in each. */
+/** One of the user's guilds as Discord lists it, with their permission bitfield there. */
 export interface OauthGuild {
 	id: string;
 	name: string;
@@ -125,8 +125,8 @@ export async function refreshTokens(
 /** A rate limit this short is waited out once rather than handed to the browser as a failure. */
 export const MAX_RETRY_WAIT_MS = 3_000;
 
-/** Seconds from Discord's `Retry-After` header, or null when it sent none that can be read. */
-export function retryAfterMs(response: Response): number | null {
+/** Discord's `Retry-After` header in milliseconds, or null when it sent none that can be read. */
+function retryAfterMs(response: Response): number | null {
 	const seconds = Number(response.headers.get("retry-after"));
 	return Number.isFinite(seconds) && seconds > 0 ? Math.ceil(seconds * 1_000) : null;
 }

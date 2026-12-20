@@ -1,12 +1,12 @@
 import { existsSync, readFileSync } from "node:fs";
 import { DISCORD_LOCALES, type TranslatedLanguage } from "@config/languages";
-import { type Command, type CommandOption, stringKey, subcommandsOf } from "@core/command";
+import { type Command, type CommandOption, type Localise, stringKey, subcommandsOf } from "@core/command";
 import { type ContextMenu, menuKey } from "@core/contextMenu";
 import { assetPath } from "@core/paths";
 
 /** What a command shows in Discord's menus, in the languages filed under `assets/locales/commands`. */
 
-export interface CommandString {
+interface CommandString {
 	key: string;
 	text: string;
 }
@@ -31,10 +31,7 @@ export function menuStrings(menu: ContextMenu): CommandString[] {
 	return [{ key: menuKey(menu), text: menu.name }];
 }
 
-export type CommandTranslations = Partial<Record<TranslatedLanguage, Readonly<Record<string, string>>>>;
-
-/** Discord's localisation map for one string, or undefined when nothing is translated. */
-export type Localise = (key: string) => Record<string, string> | undefined;
+type CommandTranslations = Partial<Record<TranslatedLanguage, Readonly<Record<string, string>>>>;
 
 export function readCommandTranslations(): CommandTranslations {
 	const found: CommandTranslations = {};

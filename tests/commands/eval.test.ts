@@ -29,7 +29,7 @@ describe("/eval", () => {
 		expect(NEVER_IN_DASHBOARD).toContain("eval");
 	});
 
-	/** The gate in `runChecks` is the first line; this is the second, for anything that reaches `run` without it. */
+	/** The gate in `checkCommand` is the first line; this is the second, for anything that reaches `run` without it. */
 	it("refuses anybody else inside the command too, runs nothing, and records the attempt", async () => {
 		const sent: unknown[] = [];
 		const client = clientWith(sent);

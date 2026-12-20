@@ -1,6 +1,6 @@
 import { type Guild, type GuildMember } from "discord.js";
 import { warningCounts } from "@database/repositories/moderationRepository";
-import { moderationBlock } from "@lib/moderation/moderationActions.util";
+import { moderationBlock, timedOutUntil } from "@lib/moderation/moderationActions.util";
 import { grantableRoles } from "@lib/roles/memberRoles.util";
 import {
 	DIRECTORY_LIMITS,
@@ -114,11 +114,6 @@ function matchesFilters(
 	return true;
 }
 
-function timedOutUntil(member: GuildMember, now: number): string | null {
-	const until = member.communicationDisabledUntilTimestamp;
-	return until !== null && until > now ? new Date(until).toISOString() : null;
-}
-
 async function collect(
 	source: Source,
 	after: string | undefined,
@@ -146,7 +141,7 @@ async function collect(
 	}
 }
 
-export function rowOf(
+function rowOf(
 	member: GuildMember,
 	reader: DirectoryReader,
 	counts: Map<string, number> | null,

@@ -29,7 +29,7 @@ export const USAGE_VIEWS = [
 	"setup",
 ] as const;
 
-export type UsageView = (typeof USAGE_VIEWS)[number];
+type UsageView = (typeof USAGE_VIEWS)[number];
 
 export const viewFrom = (raw: string | null): UsageView => oneOf(USAGE_VIEWS, raw, "commands");
 

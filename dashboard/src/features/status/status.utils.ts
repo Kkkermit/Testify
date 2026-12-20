@@ -1,7 +1,7 @@
 import { type HistoryLevel, type StatusDay, type StatusLevel } from "@testify/shared";
 import { type BadgeTone } from "@/components/primitives";
 import { type TranslationKey } from "@/i18n";
-import { formatPercent, formatUnit } from "@/lib/intl";
+import { formatPercent, formatUnit, NO_FIGURE } from "@/lib/intl";
 
 export const LEVEL_TONE: Record<StatusLevel, BadgeTone> = {
 	operational: "success",
@@ -55,14 +55,14 @@ export function averageUptime(days: StatusDay[]): number | null {
 }
 
 /** Two decimals, because 99.9% and 99.99% are eight hours a year apart. */
-export function percent(share: number): string {
+export function uptimePercent(share: number): string {
 	const value = Math.min(100, Math.max(0, share * 100));
 
 	return value === 100 ? formatPercent(1, 1) : formatPercent(Math.floor(value * 100) / 100, 100, { digits: 2 });
 }
 
 export function millis(value: number | null): string {
-	return value === null ? "—" : formatUnit(Math.round(value), "millisecond");
+	return value === null ? NO_FIGURE : formatUnit(Math.round(value), "millisecond");
 }
 
 const SERVICE_NAMES: Record<string, string> = {

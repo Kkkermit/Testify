@@ -22,6 +22,7 @@ import {
 	sourcesOf,
 } from "@/features/docs/docs.pages";
 import { prepareDoc } from "@/features/docs/markdownDoc.utils";
+import { useSupportArticle } from "@/features/help/useSupport";
 import { SiteError } from "@/features/site/components/SiteError";
 import { TrailBack } from "@/features/site/components/TrailBack";
 import { useFeaturesOff } from "@/features/site/useFeaturesOff";
@@ -34,10 +35,15 @@ export function DocsPage(): React.JSX.Element {
 	const { t } = useTranslation();
 	const { slug, articleId } = useParams();
 	const page = articleId === undefined ? docPage(slug) : docPage("guides");
-	usePageTitle(
-		page === undefined ? t("docs.title") : t(page.titleKey),
-		page === undefined ? undefined : t("docs.title"),
-	);
+	// A guide is titled by itself, as the server titles it, or every guide would share one title in a search result.
+	const guide = useSupportArticle(articleId ?? null).data?.answer ?? null;
+	const [title, context] =
+		guide !== null
+			? [guide.title, t("docs.pages.guides")]
+			: page === undefined
+				? [t("docs.title"), undefined]
+				: [t(page.titleKey), t("docs.title")];
+	usePageTitle(title, context);
 
 	return (
 		<div className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 pt-6 sm:px-6">

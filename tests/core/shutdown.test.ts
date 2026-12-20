@@ -15,6 +15,14 @@ function loadShutdown(): {
 	jest.isolateModules(() => {
 		jest.doMock("@database/connection", () => ({ disconnectDatabase: jest.fn(() => Promise.resolve()) }));
 		jest.doMock("@lib/bot/banner.util", () => ({ printReloading: jest.fn() }));
+		// The steps' own modules load voice, canvas and Mongoose, which cost most of a second per test to load again.
+		jest.doMock("@lib/music/musicSession.util", () => ({ destroyAllSessions: jest.fn() }));
+		jest.doMock("@lib/bot/activityLog.util", () => ({ activityRecorder: { close: jest.fn() } }));
+		jest.doMock("@lib/bot/commandLog.util", () => ({ flushCommandLog: jest.fn() }));
+		jest.doMock("@lib/bot/liveFeed.util", () => ({ closeLiveFeed: jest.fn() }));
+		jest.doMock("@lib/bot/logArchive.util", () => ({ logArchive: { close: jest.fn() } }));
+		jest.doMock("@lib/bot/performance.util", () => ({ stopEventLoopMonitor: jest.fn() }));
+		jest.doMock("@lib/info/insights.util", () => ({ flushActivity: jest.fn() }));
 
 		const shutdownModule = jest.requireActual<typeof shutdownModuleType>("@core/shutdown");
 		module = {
@@ -128,9 +136,10 @@ describe("shutdown", () => {
 	 * seconds later, and the database was never closed nor the command log and audit trail written.
 	 */
 	it("carries on past a step that never finishes, and exits with an error", async () => {
+		// Mongoose warns when it loads under fake timers, so the module is loaded first.
+		const { shutdown, disconnectDatabase, SHUTDOWN_STEP_MS } = loadShutdown();
 		jest.useFakeTimers();
 		try {
-			const { shutdown, disconnectDatabase, SHUTDOWN_STEP_MS } = loadShutdown();
 			const client = clientFor();
 			client.api = { close: jest.fn(() => new Promise<void>(() => undefined)) };
 

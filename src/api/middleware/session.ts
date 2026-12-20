@@ -41,6 +41,12 @@ export const requireGuild = createMiddleware<ApiBindings>(async (context, next) 
 	const guildId = context.req.param("guildId") ?? "";
 	if (!/^\d{17,20}$/.test(guildId)) throw notFound("bad_guild_id", "That is not a server ID.");
 
+	// A sub-app guards itself as well as sitting under `guilds`, so a second pass on one request has nothing to add.
+	if (context.get("guild")?.id === guildId) {
+		await next();
+		return;
+	}
+
 	// Whether the bot is in a guild is not a secret, so the refusal offers an invite.
 	const guild = context.get("client").guilds.cache.get(guildId);
 	if (guild === undefined) throw notInGuild();

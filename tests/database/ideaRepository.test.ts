@@ -1,4 +1,3 @@
-import { describeWithMongo } from "../helpers/mongo";
 import { purgeGuild } from "@database/repositories/guildRepository";
 import {
 	countIdeas,
@@ -7,27 +6,48 @@ import {
 	deleteIdea,
 	findIdea,
 	getIdeaSettings,
-	lastIdeaAt,
+	ideaPauseEnds,
 	listIdeas,
 	saveIdeaSettings,
 	takeIdeaNumber,
 	voteOnIdea,
 } from "@database/repositories/ideaRepository";
+import { describeWithMongo } from "@tests/helpers/mongo";
 
 const GUILD = "900000000000000001";
 const OTHER = "900000000000000002";
 const ALICE = "100000000000000001";
 const BOB = "100000000000000002";
 
+const NOON = new Date("2026-10-23T12:00:00.000Z");
+const MINUTE = 60_000;
+
+function at(minutes: number): Date {
+	return new Date(NOON.getTime() + minutes * MINUTE);
+}
+
+async function submit(
+	pause: { now: Date; until: Date },
+	guildId = GUILD,
+	text = "A pets channel",
+): Promise<{ id: string } | null> {
+	return createIdea(
+		{
+			guildId,
+			number: await takeIdeaNumber(guildId),
+			channelId: "400000000000000001",
+			authorId: ALICE,
+			authorName: "alice",
+			text,
+		},
+		pause,
+	);
+}
+
+/** Posts with a pause that has already run, so a test can post several in a row. */
 async function post(guildId = GUILD, text = "A pets channel"): Promise<string> {
-	const idea = await createIdea({
-		guildId,
-		number: await takeIdeaNumber(guildId),
-		channelId: "400000000000000001",
-		authorId: ALICE,
-		authorName: "alice",
-		text,
-	});
+	const idea = await submit({ now: NOON, until: NOON }, guildId, text);
+	if (idea === null) throw new Error("The idea was held back by the pause.");
 	return idea.id;
 }
 
@@ -100,11 +120,28 @@ describeWithMongo("ideaRepository", () => {
 		expect(await countIdeas(GUILD)).toEqual({ open: 1, accepted: 0, declined: 1 });
 	});
 
-	it("knows when a member last posted", async () => {
-		expect(await lastIdeaAt(GUILD, ALICE)).toBeNull();
-		await post();
-		expect(await lastIdeaAt(GUILD, ALICE)).toBeInstanceOf(Date);
-		expect(await lastIdeaAt(OTHER, ALICE)).toBeNull();
+	/** Reading the last idea and then inserting let two sent at the same moment both pass the pause. */
+	it("lets only one of a member's ideas sent at once through the pause", async () => {
+		const pause = { now: at(0), until: at(1) };
+
+		const sent = await Promise.all([submit(pause), submit(pause), submit(pause)]);
+
+		expect(sent.filter((idea) => idea !== null)).toHaveLength(1);
+		expect(await ideaPauseEnds(GUILD, ALICE, at(0))).toEqual(at(1));
+		expect(await ideaPauseEnds(GUILD, BOB, at(0))).toBeNull();
+		expect(await ideaPauseEnds(OTHER, ALICE, at(0))).toBeNull();
+	});
+
+	it("lets a member post again once the pause has run, or once the idea holding it is deleted", async () => {
+		expect(await submit({ now: at(0), until: at(1) })).not.toBeNull();
+		expect(await submit({ now: at(0.5), until: at(1.5) })).toBeNull();
+
+		const next = await submit({ now: at(1), until: at(2) });
+		expect(next).not.toBeNull();
+
+		await deleteIdea(GUILD, next?.id ?? "");
+		expect(await ideaPauseEnds(GUILD, ALICE, at(1))).toBeNull();
+		expect(await submit({ now: at(1), until: at(2) })).not.toBeNull();
 	});
 
 	it("goes when the bot leaves the server", async () => {

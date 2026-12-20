@@ -10,8 +10,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router";
 import { ErrorState } from "@/app/ErrorState";
-import { Field, SearchField } from "@/components/form";
-import { CHECK_ROW, SELECT } from "@/components/form/fieldStyles";
+import { CHECK_ROW, Field, SearchField, SELECT } from "@/components/form";
 import { RoleSwatch } from "@/components/form/RoleSwatch";
 import {
 	Avatar,

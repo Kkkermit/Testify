@@ -14,12 +14,12 @@ export interface LogRecord {
 	context: Record<string, unknown>;
 }
 
-export type LogInput = Omit<LogRecord, "seq">;
+type LogInput = Omit<LogRecord, "seq">;
 
 export const LOG_RANK: Record<LogLevel, number> = { trace: 10, debug: 20, info: 30, warn: 40, error: 50, fatal: 60 };
 
 /** Matched against the message and against the stringified context, so a guild id finds every line about it. */
-export function lineMentions(record: Pick<LogRecord, "message" | "context">, needle: string): boolean {
+function lineMentions(record: Pick<LogRecord, "message" | "context">, needle: string): boolean {
 	if (record.message.toLowerCase().includes(needle)) return true;
 
 	return JSON.stringify(record.context).toLowerCase().includes(needle);

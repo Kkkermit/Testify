@@ -27,7 +27,7 @@ export function ageOnDisk(stored: RaidSettingsOnDisk | null): number {
 	return DEFAULT_RAID.minAccountAgeMinutes;
 }
 
-export function normaliseRaid(stored: RaidSettingsOnDisk | null): RaidSettings {
+function normaliseRaid(stored: RaidSettingsOnDisk | null): RaidSettings {
 	return {
 		enabled: stored?.enabled ?? DEFAULT_RAID.enabled,
 		alertChannelId: stored?.alertChannelId ?? null,

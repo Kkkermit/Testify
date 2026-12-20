@@ -31,7 +31,7 @@ export function saveFile(name: string, text: string): void {
 	URL.revokeObjectURL(url);
 }
 
-export type ChosenFile =
+type ChosenFile =
 	| { kind: "program"; head: Uint8Array }
 	| { kind: "refused"; reason: BackupRefusal }
 	| { kind: "backup"; document: BackupDocument };

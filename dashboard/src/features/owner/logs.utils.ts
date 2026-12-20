@@ -82,7 +82,7 @@ export function runTitle(run: LogRun, t: TFunction): string {
 	return run.current ? t("owner.runNow") : dateAndTime(run.startedAt);
 }
 
-export interface RunDetail {
+interface RunDetail {
 	text: string;
 	/** Something went wrong in it, which the list colours so a crash stands out among six runs. */
 	alarm: boolean;

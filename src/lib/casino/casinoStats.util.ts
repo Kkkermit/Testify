@@ -17,7 +17,7 @@ interface Sums {
 }
 
 /** One decimal place, and never a division by nothing. */
-export function percent(part: number, whole: number): string {
+export function percentOf(part: number, whole: number): string {
 	return whole === 0 ? "0%" : `${(Math.round((part / whole) * 1_000) / 10).toLocaleString("en-GB")}%`;
 }
 
@@ -28,13 +28,13 @@ function signed(amount: number): string {
 /** What the house kept, or how far ahead the players are when it kept nothing. */
 function houseLine(sums: Pick<Sums, "wagered" | "returned">): string {
 	const take = sums.wagered - sums.returned;
-	if (take >= 0) return `**${formatNumber(take)}** · ${percent(take, sums.wagered)} of every bet`;
+	if (take >= 0) return `**${formatNumber(take)}** · ${percentOf(take, sums.wagered)} of every bet`;
 	return `**${signed(take)}** · the players are ahead`;
 }
 
 function winRate(sums: Sums): string {
 	return (
-		`**${percent(sums.wins, sums.plays)}**\n` +
+		`**${percentOf(sums.wins, sums.plays)}**\n` +
 		`-# ${formatNumber(sums.wins)} won · ${formatNumber(sums.pushes)} even · ${formatNumber(sums.losses)} lost`
 	);
 }
@@ -43,16 +43,16 @@ function gameName(game: CasinoGame): string {
 	return `${CASINO_GAME_EMOJI[game]} ${CASINO_GAME_LABELS[game]}`;
 }
 
-function who(standout: CasinoStandout | null, show: (amount: number) => string, game: boolean): string {
+function standoutLine(standout: CasinoStandout | null, show: (amount: number) => string, nameGame: boolean): string {
 	if (standout === null) return "*Nobody yet*";
-	const where = game && standout.game !== undefined ? ` at ${CASINO_GAME_LABELS[standout.game]}` : "";
+	const where = nameGame && standout.game !== undefined ? ` at ${CASINO_GAME_LABELS[standout.game]}` : "";
 	return `${show(standout.amount)} by <@${standout.userId}>${where}`;
 }
 
 function gameRow(row: CasinoStatsReport["byGame"][number]): string {
 	return (
 		`${gameName(row.game)} · **${formatNumber(row.plays)}** ${row.plays === 1 ? "play" : "plays"} · ` +
-		`${formatNumber(row.wagered)} bet · house ${signed(row.wagered - row.returned)} · ${percent(row.wins, row.plays)} won`
+		`${formatNumber(row.wagered)} bet · house ${signed(row.wagered - row.returned)} · ${percentOf(row.wins, row.plays)} won`
 	);
 }
 
@@ -60,7 +60,7 @@ function mineLine(mine: CasinoStatsReport["mine"]): string {
 	if (mine === null) return "You have not played here yet.";
 	return (
 		`**${formatNumber(mine.plays)}** ${mine.plays === 1 ? "play" : "plays"} · ${formatNumber(mine.wagered)} bet · ` +
-		`**${signed(mine.returned - mine.wagered)}** overall · ${percent(mine.wins, mine.plays)} won`
+		`**${signed(mine.returned - mine.wagered)}** overall · ${percentOf(mine.wins, mine.plays)} won`
 	);
 }
 
@@ -91,26 +91,30 @@ export function casinoStatsEmbed(
 		{ name: "🏦 Paid out", value: `**${formatNumber(totals.returned)}**`, inline: true },
 		{ name: "🏠 House take", value: houseLine(totals), inline: true },
 		{ name: "📈 Win rate", value: winRate(totals), inline: true },
-		{ name: "🔁 Paid back", value: `**${percent(totals.returned, totals.wagered)}** of every coin bet`, inline: true },
+		{
+			name: "🔁 Paid back",
+			value: `**${percentOf(totals.returned, totals.wagered)}** of every coin bet`,
+			inline: true,
+		},
 		{
 			name: "🏆 Biggest win",
-			value: who(report.biggestWin, (amount) => `**${formatNumber(amount)}**`, game === null),
+			value: standoutLine(report.biggestWin, (amount) => `**${formatNumber(amount)}**`, game === null),
 			inline: true,
 		},
 		{
 			name: "💎 Biggest bet",
-			value: who(report.biggestBet, (amount) => `**${formatNumber(amount)}**`, game === null),
+			value: standoutLine(report.biggestBet, (amount) => `**${formatNumber(amount)}**`, game === null),
 			inline: true,
 		},
 		{ name: "​", value: "​", inline: true },
 		{
 			name: "🍀 Furthest ahead",
-			value: who(report.topWinner, (amount) => `**${signed(amount)}**`, false),
+			value: standoutLine(report.topWinner, (amount) => `**${signed(amount)}**`, false),
 			inline: true,
 		},
 		{
 			name: "💸 Furthest behind",
-			value: who(report.topLoser, (amount) => `**${signed(amount)}**`, false),
+			value: standoutLine(report.topLoser, (amount) => `**${signed(amount)}**`, false),
 			inline: true,
 		},
 		{ name: "​", value: "​", inline: true },

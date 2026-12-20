@@ -156,27 +156,29 @@ interface Server {
 	configured: string[];
 }
 
-const SERVERS: Server[] = [
-	["Pixel Harbour", 48_210, 410, 0.24, ["levelling", "welcome", "tickets", "music"]],
-	["Night Owls Study Hall", 21_904, 380, 0.16, ["levelling", "reminders", "starboard"]],
-	["Cozy Craft SMP", 12_455, 300, 0.12, ["economy", "casino", "levelling"]],
-	["Synthwave Lounge", 9_870, 250, 0.1, ["music", "starboard"]],
-	["The Speedrun Archive", 7_301, 220, 0.08, ["levelling", "audit-log"]],
-	["Tabletop Tuesdays", 4_532, 190, 0.07, ["giveaways", "birthdays"]],
-	["Indie Dev Corner", 3_118, 150, 0.06, ["ideas", "tickets"]],
-	["Ramen Appreciation Society", 2_047, 120, 0.05, ["welcome"]],
-	["Lofi & Sketches", 1_260, 90, 0.04, ["music"]],
-	["Weekend Raid Squad", 860, 60, 0.03, ["casino", "economy"]],
-	["Language Exchange Café", 512, 30, 0.02, []],
-	["Quiet Library", 211, 12, 0.02, []],
-	["Brand New Server", 34, 1, 0.01, []],
-].map(([name, members, joinedDaysAgo, share, configured], index) => ({
+const SERVERS: Server[] = (
+	[
+		["Pixel Harbour", 48_210, 410, 0.24, ["levelling", "welcome", "tickets", "music"]],
+		["Night Owls Study Hall", 21_904, 380, 0.16, ["levelling", "reminders", "starboard"]],
+		["Cozy Craft SMP", 12_455, 300, 0.12, ["economy", "casino", "levelling"]],
+		["Synthwave Lounge", 9_870, 250, 0.1, ["music", "starboard"]],
+		["The Speedrun Archive", 7_301, 220, 0.08, ["levelling", "audit-log"]],
+		["Tabletop Tuesdays", 4_532, 190, 0.07, ["giveaways", "birthdays"]],
+		["Indie Dev Corner", 3_118, 150, 0.06, ["ideas", "tickets"]],
+		["Ramen Appreciation Society", 2_047, 120, 0.05, ["welcome"]],
+		["Lofi & Sketches", 1_260, 90, 0.04, ["music"]],
+		["Weekend Raid Squad", 860, 60, 0.03, ["casino", "economy"]],
+		["Language Exchange Café", 512, 30, 0.02, []],
+		["Quiet Library", 211, 12, 0.02, []],
+		["Brand New Server", 34, 1, 0.01, []],
+	] satisfies [string, number, number, number, string[]][]
+).map(([name, members, joinedDaysAgo, share, configured], index) => ({
 	id: `9100000000000000${String(index + 10)}`,
-	name: name as string,
-	members: members as number,
-	joinedDaysAgo: joinedDaysAgo as number,
-	share: share as number,
-	configured: configured as string[],
+	name,
+	members,
+	joinedDaysAgo,
+	share,
+	configured,
 }));
 
 const joinedAt = (server: Server): string => new Date(Date.now() - server.joinedDaysAgo * DAY_MS).toISOString();
@@ -680,19 +682,21 @@ function activity(days: number): BotActivityReport {
 				["soundcloud", 1_500],
 				["other", 200],
 			]),
-			causes: [
-				["youtube", "bot-check", 120],
-				["youtube", "session", 64],
-				["youtube", "forbidden", 41],
-				["youtube", "unavailable", 38],
-				["soundcloud", "drm", 33],
-				["youtube", "unplayable", 21],
-				["soundcloud", "broken", 12],
-				["youtube", "error", 6],
-			].map(([source, reason, count]) => ({
-				source: source as string,
-				reason: reason as string,
-				count: Math.round(((count as number) * Math.min(days, DETAIL_DAYS)) / 30),
+			causes: (
+				[
+					["youtube", "bot-check", 120],
+					["youtube", "session", 64],
+					["youtube", "forbidden", 41],
+					["youtube", "unavailable", 38],
+					["soundcloud", "drm", 33],
+					["youtube", "unplayable", 21],
+					["soundcloud", "broken", 12],
+					["youtube", "error", 6],
+				] satisfies [string, string, number][]
+			).map(([source, reason, count]) => ({
+				source,
+				reason,
+				count: Math.round((count * Math.min(days, DETAIL_DAYS)) / 30),
 			})),
 		},
 		support: {
@@ -778,18 +782,20 @@ function activity(days: number): BotActivityReport {
 				["mention", 4],
 			]),
 		},
-		events: [
-			["level_up", 4_210],
-			["music_played", 3_180],
-			["dashboard_screen", 2_640],
-			["auto_reply", 1_920],
-			["command_refused", 610],
-			["dashboard_change", 560],
-			["support_answered", 340],
-			["music_skipped", 120],
-		].map(([name, count], index) => ({
-			name: name as string,
-			count: Math.round(((count as number) * days) / 30),
+		events: (
+			[
+				["level_up", 4_210],
+				["music_played", 3_180],
+				["dashboard_screen", 2_640],
+				["auto_reply", 1_920],
+				["command_refused", 610],
+				["dashboard_change", 560],
+				["support_answered", 340],
+				["music_skipped", 120],
+			] satisfies [string, number][]
+		).map(([name, count], index) => ({
+			name,
+			count: Math.round((count * days) / 30),
 			people: 0,
 			lastAt: new Date(Date.now() - (index + 1) * 7 * 60_000).toISOString(),
 		})),
@@ -846,33 +852,37 @@ function reliability(days: number): ReliabilityReport {
 				{ shard: 3, pingMs: 88, stale: true },
 			],
 			daily: window.map((day, index) => ({ day, pingMs: pings[index] ?? null })),
-			events: [
-				[2, "resumed", null, 2 * DAY_MS],
-				[2, "reconnecting", 1006, 2 * DAY_MS + 40_000],
-				[0, "resumed", null, 5 * DAY_MS],
-				[3, "ready", null, 9 * DAY_MS],
-				[3, "disconnected", 4000, 9 * DAY_MS + 95_000],
-				[1, "resumed", null, 12 * DAY_MS],
-			].map(([shard, state, closeCode, ago]) => ({
-				at: new Date(Date.now() - (ago as number) - 3_600_000).toISOString(),
-				shard: shard as number,
-				state: state as string,
-				closeCode: closeCode as number | null,
+			events: (
+				[
+					[2, "resumed", null, 2 * DAY_MS],
+					[2, "reconnecting", 1006, 2 * DAY_MS + 40_000],
+					[0, "resumed", null, 5 * DAY_MS],
+					[3, "ready", null, 9 * DAY_MS],
+					[3, "disconnected", 4000, 9 * DAY_MS + 95_000],
+					[1, "resumed", null, 12 * DAY_MS],
+				] satisfies [number, string, number | null, number][]
+			).map(([shard, state, closeCode, ago]) => ({
+				at: new Date(Date.now() - ago - 3_600_000).toISOString(),
+				shard,
+				state,
+				closeCode,
 			})),
 		},
-		rest: [
-			["POST", "/interactions/:id/:token/callback", 21_400, 12, 0, 180],
-			["POST", "/channels/:id/messages", 9_870, 31, 4, 240],
-			["PATCH", "/webhooks/:id/:token/messages/@original", 6_120, 8, 0, 210],
-			["GET", "/guilds/:id", 4_300, 0, 0, 120],
-			["PUT", "/guilds/:id/members/:id/roles/:id", 1_240, 19, 2, 260],
-		].map(([method, route, calls, failures, retries, p95Ms]) => ({
-			method: method as string,
-			route: route as string,
-			calls: Math.round(((calls as number) * days) / 30),
-			failures: failures as number,
-			retries: retries as number,
-			p95Ms: p95Ms as number,
+		rest: (
+			[
+				["POST", "/interactions/:id/:token/callback", 21_400, 12, 0, 180],
+				["POST", "/channels/:id/messages", 9_870, 31, 4, 240],
+				["PATCH", "/webhooks/:id/:token/messages/@original", 6_120, 8, 0, 210],
+				["GET", "/guilds/:id", 4_300, 0, 0, 120],
+				["PUT", "/guilds/:id/members/:id/roles/:id", 1_240, 19, 2, 260],
+			] satisfies [string, string, number, number, number, number][]
+		).map(([method, route, calls, failures, retries, p95Ms]) => ({
+			method,
+			route,
+			calls: Math.round((calls * days) / 30),
+			failures,
+			retries,
+			p95Ms,
 		})),
 		invalidRequests: { used: 37, limit: 10_000, share: 0.0037 },
 		sessions: { remaining: 996, total: 1_000 },

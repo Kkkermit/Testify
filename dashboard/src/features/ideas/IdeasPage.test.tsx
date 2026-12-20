@@ -60,6 +60,16 @@ describe("the idea board page", () => {
 		expect(screen.getAllByText("That idea was deleted.")).toHaveLength(1);
 	});
 
+	/** A popular idea's votes were printed as 1234 while every other count on the dashboard is grouped. */
+	it("groups the vote counts", async () => {
+		const items = ideaPage.items.map((idea, index) => (index === 0 ? { ...idea, up: 1234 } : idea));
+		server.use(http.get(`/api/guilds/${GUILD}/ideas/list`, () => HttpResponse.json({ ...ideaPage, items })));
+		renderPage();
+
+		await screen.findByRole("heading", { name: "Idea #2" });
+		expect(within(rowFor("Idea #2")).getByText(/1,234/)).toBeInTheDocument();
+	});
+
 	it("says the list could not be read rather than showing none", async () => {
 		server.use(http.get(`/api/guilds/${GUILD}/ideas/list`, () => HttpResponse.json({}, { status: 500 })));
 		renderPage();

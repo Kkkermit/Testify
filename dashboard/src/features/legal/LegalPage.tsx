@@ -25,7 +25,7 @@ export function LegalPage({ document }: { document: LegalDocument }): React.JSX.
 				<p className="text-muted-foreground text-xs">
 					{t("legal.lastUpdated", { date: calendarDate(document.updated) })}
 				</p>
-				{/* A translated licence is a convenience, never the agreement — say which text wins before it is read. */}
+				{/* A translation is a convenience and the English text is the agreement, so the page says so before it is read. */}
 				{i18n.resolvedLanguage !== "en" && <p className="text-muted-foreground text-xs">{t("legal.englishGoverns")}</p>}
 			</div>
 

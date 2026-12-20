@@ -6,7 +6,7 @@ import { painter } from "@core/terminal";
 
 const paint = painter();
 
-export interface LintTotals {
+interface LintTotals {
 	files: number;
 	errors: number;
 	warnings: number;
@@ -42,7 +42,7 @@ export function summarise(totals: LintTotals): string {
 }
 
 /** By content, because a fresh checkout gives every file a new modification time. */
-export const LINT_CACHE: ESLint.Options = {
+const LINT_CACHE: ESLint.Options = {
 	cache: true,
 	cacheLocation: "node_modules/.cache/eslint/",
 	cacheStrategy: "content",

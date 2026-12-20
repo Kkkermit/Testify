@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { DAY_MS } from "./durations";
 import { pagination, snowflake } from "./schemas";
 import { plainText } from "./text";
 
@@ -20,7 +21,7 @@ export const APPEAL_STATUSES = ["open", "accepted", "refused"] as const;
 
 export type AppealStatus = (typeof APPEAL_STATUSES)[number];
 
-export type AppealCooldown = (typeof APPEAL_LIMITS.cooldownChoices)[number];
+type AppealCooldown = (typeof APPEAL_LIMITS.cooldownChoices)[number];
 
 export interface AppealSettings {
 	enabled: boolean;
@@ -121,6 +122,6 @@ export function appealAgainAt(
 ): Date | null {
 	if (refusedAt === null) return null;
 
-	const again = new Date(new Date(refusedAt).getTime() + days * 86_400_000);
+	const again = new Date(new Date(refusedAt).getTime() + days * DAY_MS);
 	return again.getTime() > now ? again : null;
 }

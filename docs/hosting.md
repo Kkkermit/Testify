@@ -60,7 +60,8 @@ docker compose build && docker compose up -d
 
 Every release is built for `amd64` and `arm64` and published as
 [`ghcr.io/kkkermit/testify`](https://github.com/Kkkermit/Testify/pkgs/container/testify), so nothing has to be
-built on the server, which matters on a Raspberry Pi or a small cloud machine. With the two compose files
+built on the server, which matters on a Raspberry Pi or a small cloud machine. When the project publishes a copy on
+Docker Hub, it carries the same tags, but the compose files use GHCR, which has no anonymous pull limit. With the two compose files
 and `.env` beside each other:
 
 ```bash
@@ -271,6 +272,25 @@ to reap orphaned processes.
 | `npm ci` … `Missing: … from lock file`               | `npm install` rewrote the lockfile. `git checkout -- package-lock.json`       |
 | `Database` fails with `localhost` in the address     | `localhost` is the bot's own container. Remove `MONGODB_URI` to use `mongo`   |
 | `Permission denied: '--Frag1.part'` playing music    | yt-dlp cannot write to `/tmp`. On a read-only container, add `tmpfs: /tmp`    |
+| `[DATABASE] MongoDB is full`                         | Nothing can be saved. See [below](#when-the-database-is-full)                 |
+
+### When the database is full
+
+Atlas's free cluster holds 512 MB across every database on it, and once that is used it refuses every write: jobs,
+saves, the audit trail and the dashboard all fail, while reads still work. The bot says so in one
+`[DATABASE] MongoDB is full` line every ten minutes, and members are told it could not save rather than given a bug
+reference.
+
+1. In Atlas, open the cluster's **Browse Collections** and compare the sizes. A database you no longer use, such as an
+   old bot's or a development one, counts too.
+2. Free space. Atlas still lets you delete documents and drop collections while writes are refused.
+   - Shardlens's events (`shardlens_interactions`, `shardlens_rest_calls`, `shardlens_gauges`, `shardlens_rollup_1m`)
+     are only analytics history. Dropping them loses that history and nothing else; restart the bot afterwards so it
+     builds their indexes again. Keep `shardlens_apps`, `shardlens_secrets` and `shardlens_settings`.
+   - The bot's own records of what happens, such as the audit trail, insights and status samples, delete themselves
+     after a set number of days, so what is left grows with servers and members rather than with time.
+3. Keep it from filling again: lower Shardlens's **Settings → Data retention**, give Shardlens a database of its own
+   ([analytics.md](analytics.md)), or move to a paid Atlas tier.
 
 ## What has been verified
 

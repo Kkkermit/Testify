@@ -17,12 +17,11 @@ const SETTINGS: TicketSettings = {
 describe("draftProblems", () => {
 	const draft = draftOf(SETTINGS);
 
-	it.each(["panelChannelId", "categoryId", "transcriptChannelId", "staffRoleId"] as const)(
-		"asks for %s when it is missing",
-		(field) => {
-			expect(draftProblems({ ...draft, [field]: null }, t)).toHaveLength(1);
-		},
-	);
+	it("asks for each destination when it alone is missing", () => {
+		const fields = ["panelChannelId", "categoryId", "transcriptChannelId", "staffRoleId"] as const;
+
+		expect(fields.map((field) => draftProblems({ ...draft, [field]: null }, t).length)).toEqual([1, 1, 1, 1]);
+	});
 
 	/** Naming only the first gap made it look as though the fields had to be filled from the top down. */
 	it("names every missing destination at once, whichever was filled first", () => {

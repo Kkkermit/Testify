@@ -22,7 +22,7 @@ const evalCommand = defineCommand({
 	],
 
 	async run(interaction, client) {
-		// `runChecks` already refuses everybody else; this holds even if something reaches `run` without it.
+		// `checkCommand` already refuses everybody else; this holds even if something reaches `run` without it.
 		if (!client.isOwner(interaction.user.id)) {
 			await reportOwnerAttempt(client, interaction, evalCommand);
 			throw new UserFacingError(OWNER_ONLY_REFUSAL);

@@ -101,7 +101,7 @@ analytics.get("/reliability", async (context) => {
 	return context.json(await fromShardlens(() => reliabilityReport(context.get("client"), days)));
 });
 
-function knownCommands(client: TestifyClient, names: (string | undefined)[]): void {
+function requireKnownCommands(client: TestifyClient, names: (string | undefined)[]): void {
 	const unknown = names.find((name) => name !== undefined && !client.commands.has(name));
 	if (unknown !== undefined) throw new ApiProblem(400, "unknown_command", "That is not one of the bot's commands.");
 }
@@ -110,7 +110,7 @@ analytics.get("/commands/:name", async (context) => {
 	const { days } = parseQuery(context, analyticsQuery);
 	const { name } = parseParams(context, commandParam);
 	const client = context.get("client");
-	knownCommands(client, [name]);
+	requireKnownCommands(client, [name]);
 	return context.json(await fromShardlens(() => commandReport(client, name, days)));
 });
 
@@ -122,14 +122,14 @@ analytics.get("/setup", async (context) =>
 analytics.get("/funnel", async (context) => {
 	const query = parseQuery(context, funnelQuery);
 	const client = context.get("client");
-	knownCommands(client, query.steps);
+	requireKnownCommands(client, query.steps);
 	return context.json(await fromShardlens(() => funnelReport(client, query)));
 });
 
 analytics.get("/retention", async (context) => {
 	const query = parseQuery(context, retentionQuery);
 	const client = context.get("client");
-	knownCommands(client, [query.start, query.back]);
+	requireKnownCommands(client, [query.start, query.back]);
 	return context.json(await fromShardlens(() => retentionReport(client, query)));
 });
 
@@ -137,7 +137,7 @@ analytics.get("/retention", async (context) => {
 analytics.post("/runs", async (context) => {
 	const body = await parseBody(context, runsBody);
 	const client = context.get("client");
-	knownCommands(client, [body.command]);
+	requireKnownCommands(client, [body.command]);
 	return context.json(await fromShardlens(() => readRuns(client, body)));
 });
 

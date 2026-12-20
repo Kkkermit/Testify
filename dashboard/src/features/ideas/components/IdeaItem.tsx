@@ -6,6 +6,7 @@ import { Field, FIELD, Refusal, Warning } from "@/components/form";
 import { Badge, type BadgeTone, Button, cardClass } from "@/components/primitives";
 import { type TranslationKey } from "@/i18n";
 import { dateAndTime, since } from "@/lib/datetime";
+import { formatNumber } from "@/lib/intl";
 import { markupWarning, sanitiseInput } from "@/lib/sanitise";
 
 const TONE: Record<IdeaRow["status"], BadgeTone> = { open: "warning", accepted: "success", declined: "danger" };
@@ -50,12 +51,12 @@ export function IdeaItem({
 				<span className="inline-flex items-center gap-1 tabular-nums">
 					<ThumbsUp size={13} aria-hidden="true" />
 					<span className="sr-only">{t("ideas.upVotes")}</span>
-					{idea.up}
+					{formatNumber(idea.up)}
 				</span>
 				<span className="inline-flex items-center gap-1 tabular-nums">
 					<ThumbsDown size={13} aria-hidden="true" />
 					<span className="sr-only">{t("ideas.downVotes")}</span>
-					{idea.down}
+					{formatNumber(idea.down)}
 				</span>
 			</p>
 

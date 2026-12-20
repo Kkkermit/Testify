@@ -29,7 +29,6 @@ the schema drift from the code.
 | `npm start`               | the production bot from `dist/`, reading `.env`                                                                                                              |
 | `npm run commands:clear`  | deregisters every slash command. **Reads `.env`, so it clears the production bot** unless run as `npx cross-env NODE_ENV=development npm run commands:clear` |
 | `npm run db:wipe`         | empties a database after its name is typed back; `-- --dev` or `-- --prod` skips the first question                                                          |
-| `npm run db:wipe:dev`     | the same against `.env.development`'s database                                                                                                               |
 
 `npm run dashboard:fixtures` is **not** live: Vite on fixture data, signed in as an owner, with no bot, database or
 Discord. It is the safe way to look at a screen (`testify-screen-check`).

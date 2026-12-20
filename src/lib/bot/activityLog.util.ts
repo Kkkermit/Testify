@@ -1,10 +1,11 @@
 import { type ContextMenuCommandInteraction } from "discord.js";
-import { type Logger } from "pino";
 import { MINUTE_MS, SECOND_MS } from "@config/constants";
 import { type ComponentInteraction } from "@core/button";
 import { type TestifyClient } from "@core/client";
-import { chosenSubcommand, type Command, type CommandInput, givenOptions } from "@core/command";
+import { type Command, type CommandInput, commandWithSubcommand, givenOptions } from "@core/command";
 import { toError } from "@core/errors";
+import { type Logger } from "@core/logger";
+import { reportStorageFull } from "@core/storageFull";
 import { type ActivityRecord } from "@database/models/activityLog.schema";
 import { appendActivity } from "@database/repositories/activityRepository";
 import { getActivitySettings } from "@database/repositories/botSettingsRepository";
@@ -71,7 +72,7 @@ export class ActivityRecorder {
 		}
 		this.recorded += 1;
 		this.waiting.push({ entry, answersTo, order: this.recorded });
-		this.bound();
+		this.trimWaiting();
 	}
 
 	async flush(logger: Logger): Promise<void> {
@@ -93,7 +94,7 @@ export class ActivityRecorder {
 		const settings = await this.switches(logger);
 		// Somebody erased while the switches were read is left out of this write as well as the queue.
 		const batch = queued.filter(
-			(queued) => !this.erasedSince(queued) && (queued.answersTo === null || settings[queued.answersTo]),
+			(item) => !this.erasedSince(item) && (item.answersTo === null || settings[item.answersTo]),
 		);
 		if (batch.length === 0) return;
 
@@ -105,9 +106,9 @@ export class ActivityRecorder {
 			this.failing = false;
 			this.dropped = 0;
 		} catch (error) {
-			this.waiting = [...batch.filter((queued) => !this.erasedSince(queued)), ...this.waiting];
-			this.bound();
-			if (!this.failing) {
+			this.waiting = [...batch.filter((item) => !this.erasedSince(item)), ...this.waiting];
+			this.trimWaiting();
+			if (!this.failing && !reportStorageFull(logger, "ACTIVITY", error)) {
 				logger.warn(
 					{ err: toError(error) },
 					"[ACTIVITY] The audit trail could not be written. Entries are held in memory until the database answers.",
@@ -162,7 +163,7 @@ export class ActivityRecorder {
 	 * Past the bound the oldest go, and how many is said when writing works again. What a switch governs goes before
 	 * what is kept whatever the switches say, so a flood of clicks cannot push an attempt at `/eval` out.
 	 */
-	private bound(): void {
+	private trimWaiting(): void {
 		let over = this.waiting.length - ACTIVITY_RECORDER.maxWaiting;
 		if (over <= 0) return;
 
@@ -179,11 +180,6 @@ export class ActivityRecorder {
 }
 
 export const activityRecorder = new ActivityRecorder();
-
-function commandName(input: CommandInput, command: Command): string {
-	const subcommand = chosenSubcommand(input, command);
-	return subcommand === null ? command.name : `${command.name} ${subcommand}`;
-}
 
 /** What a command was given, each value cut to a length a page can show; `/eval`'s code keeps more of itself. */
 function optionsOf(input: CommandInput, command: Command): ActivityRecord["options"] {
@@ -219,7 +215,7 @@ export function recordCommandActivity(
 			guildId: input.guildId,
 			channelId: run.channelId,
 			surface: run.surface,
-			name: commandName(input, command),
+			name: commandWithSubcommand(input, command),
 			options: optionsOf(input, command),
 			summary: null,
 			durationMs: run.durationMs ?? null,

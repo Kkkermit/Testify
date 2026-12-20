@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { DAY_MS } from "./durations";
 import { type MemberWarning, WARNING_LIMITS } from "./memberDetail";
 import { snowflake } from "./schemas";
 import { plainLine } from "./text";
@@ -57,7 +58,7 @@ export function expiryOf(stored: number | null | undefined): WarnExpiry | null {
 
 /** The moment a warning has to be given at or after to still count, or null when every warning counts. */
 export function countsSince(expireAfterDays: WarnExpiry | null, now: number = Date.now()): Date | null {
-	return expireAfterDays === null ? null : new Date(now - expireAfterDays * 86_400_000);
+	return expireAfterDays === null ? null : new Date(now - expireAfterDays * DAY_MS);
 }
 
 export function warningExpired(

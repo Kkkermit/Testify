@@ -58,16 +58,16 @@ const MONEY_COLUMNS: Record<MoneySort, Columns> = {
 
 const LEVEL_COLUMNS: Columns = { heading: "members.boardLevels", primary: "members.level", secondary: "members.xp" };
 
-export function columnsFor(data: Pick<BoardPage, "board" | "sort">): Columns {
-	return data.board === "economy" ? MONEY_COLUMNS[data.sort] : LEVEL_COLUMNS;
+export function columnsFor(page: Pick<BoardPage, "board" | "sort">): Columns {
+	return page.board === "economy" ? MONEY_COLUMNS[page.sort] : LEVEL_COLUMNS;
 }
 
-export function opensMember(data: Pick<BoardPage, "scope">, row: { inGuild: boolean }): boolean {
-	return data.scope === "server" || row.inGuild;
+export function opensMember(page: Pick<BoardPage, "scope">, row: { inGuild: boolean }): boolean {
+	return page.scope === "server" || row.inGuild;
 }
 
-export function jumpTarget(data: BoardPage): number | null {
-	return data.you === null || data.you.page === data.page ? null : data.you.page;
+export function jumpTarget(page: BoardPage): number | null {
+	return page.you === null || page.you.page === page.page ? null : page.you.page;
 }
 
 export function emptyMessage(board: MemberBoard, t: TFunction, scope: BoardScope = "server"): string {
@@ -76,9 +76,9 @@ export function emptyMessage(board: MemberBoard, t: TFunction, scope: BoardScope
 	return t(scope === "global" ? "members.noAccountsAnywhere" : "members.noAccounts");
 }
 
-export function summarise(data: BoardPage, t: TFunction): string {
-	if (data.total === 0) return emptyMessage(data.board, t, data.scope);
-	if (data.board === "levels") return t("members.rankedMembers", { count: data.total });
+export function summarise(page: BoardPage, t: TFunction): string {
+	if (page.total === 0) return emptyMessage(page.board, t, page.scope);
+	if (page.board === "levels") return t("members.rankedMembers", { count: page.total });
 
-	return t(data.scope === "global" ? "members.rankedEverywhere" : "members.ranked", { count: data.total });
+	return t(page.scope === "global" ? "members.rankedEverywhere" : "members.ranked", { count: page.total });
 }

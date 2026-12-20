@@ -1,6 +1,5 @@
 import { Collection, type Guild, PermissionFlagsBits } from "discord.js";
 import { Hono } from "hono";
-import { answerLikeTheApp, withSession } from "../helpers/apiHarness";
 import { type ApiBindings } from "@api/context";
 import { members } from "@api/routes/members";
 import { type TestifyClient } from "@core/client";
@@ -9,6 +8,7 @@ import { recordAudit } from "@database/repositories/dashboardAuditRepository";
 import { warningCounts } from "@database/repositories/moderationRepository";
 import { recordCase } from "@lib/moderation/caseActions.util";
 import { type BulkResult, DIRECTORY_LIMITS, type DirectoryPage } from "@testify/shared";
+import { answerLikeTheApp, withSession } from "@tests/helpers/apiHarness";
 
 jest.mock("@database/repositories/dashboardAuditRepository", () => ({ recordAudit: jest.fn(() => Promise.resolve()) }));
 jest.mock("@database/repositories/dashboardAccessRepository", () => ({

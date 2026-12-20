@@ -5,7 +5,7 @@ import { Collection, type Guild, type GuildMember, PermissionsBitField, type Rol
 export const GUILD_ID = "900000000000000001";
 export const SERVER_OWNER = "100000000000000099";
 
-export interface RoleSpec {
+interface RoleSpec {
 	id: string;
 	name?: string;
 	position: number;
@@ -13,7 +13,7 @@ export interface RoleSpec {
 	permissions?: bigint[];
 }
 
-export function fakeRole(spec: RoleSpec): Role {
+function fakeRole(spec: RoleSpec): Role {
 	return {
 		id: spec.id,
 		name: spec.name ?? spec.id,
@@ -36,7 +36,7 @@ export function fakeGuild(roles: RoleSpec[], botHighest = 50): Guild {
 	} as unknown as Guild;
 }
 
-export interface FakeMember {
+interface FakeMember {
 	member: GuildMember;
 	add: jest.Mock;
 	remove: jest.Mock;

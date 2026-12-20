@@ -23,5 +23,9 @@ Everything behind it assumes it ran, so six things in it are load-bearing:
    so a route added later is closed to them until a screen lists it, and each listed route still asks its own
    permission.
 
+Every route sub-app applies `requireGuild` itself as well as inheriting it from `guilds.ts`, so one mounted on its own
+or in a test is still guarded. The second pass on a request finds the guild already set for that id and passes
+straight on, so the member and the access record are read once.
+
 `serveDashboard()` is registered in `startApi`, **after** every route, because it is a catch-all — anything
 registered behind it silently never runs.

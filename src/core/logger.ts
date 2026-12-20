@@ -45,7 +45,6 @@ export function createLogger(
 		serializers: { err: (value: unknown) => value },
 		hooks: {
 			logMethod(args, method, methodLevel) {
-				// Every level is captured, so the console can filter after the fact.
 				ring.push({ at: Date.now(), level: LEVELS[methodLevel] ?? "info", ...splitLogArgs([...args]) });
 
 				return method.apply(this, safeLogArgs([...args]) as Parameters<typeof method>);

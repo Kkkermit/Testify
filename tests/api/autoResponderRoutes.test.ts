@@ -1,11 +1,11 @@
 import { Collection } from "discord.js";
 import { Hono } from "hono";
-import { answerLikeTheApp, withSession } from "../helpers/apiHarness";
 import { type ApiBindings } from "@api/context";
 import { autoResponders } from "@api/routes/autoResponders";
 import { type TestifyClient } from "@core/client";
 import { recordAudit } from "@database/repositories/dashboardAuditRepository";
 import { AUTO_RESPONDER_LIMITS, type AutoResponder, type AutoResponderList, triggerKey } from "@testify/shared";
+import { answerLikeTheApp, withSession } from "@tests/helpers/apiHarness";
 
 /** A stand-in for the collection, with its unique index, so the route runs through the real actions. */
 const stored = new Map<string, AutoResponder[]>();
@@ -19,7 +19,7 @@ jest.mock("@database/repositories/autoResponderRepository", () => ({
 	),
 	createAutoResponder: jest.fn((guildId: string, input: Omit<AutoResponder, "id">) => {
 		if (rows(guildId).some((row) => triggerKey(row.trigger) === triggerKey(input.trigger)))
-			return Promise.resolve(null);
+			return Promise.resolve("duplicate");
 		nextId += 1;
 		const row = { id: nextId.toString(16).padStart(24, "0"), ...input };
 		stored.set(guildId, [...rows(guildId), row]);

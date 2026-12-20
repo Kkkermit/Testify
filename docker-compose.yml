@@ -5,8 +5,7 @@
 #   docker compose up -d
 #   docker compose logs -f bot
 #
-# Everything below reads from .env, and testify.config.json beside it. Nothing is hardcoded, and no secret is
-# baked into the image.
+# Everything below reads from .env and testify.config.json beside it, so no secret is baked into the image.
 
 services:
   bot:
@@ -49,14 +48,15 @@ services:
 
       SITE_ENABLED: ${SITE_ENABLED:-true}
       SITE_GITHUB_TOKEN: ${SITE_GITHUB_TOKEN:-}
+      INDEXNOW_KEY: ${INDEXNOW_KEY:-}
 
       DASHBOARD_ENABLED: ${DASHBOARD_ENABLED:-false}
       DISCORD_CLIENT_SECRET: ${DISCORD_CLIENT_SECRET:-}
       DASHBOARD_BASE_URL: ${DASHBOARD_BASE_URL:-}
       DASHBOARD_SESSION_SECRET: ${DASHBOARD_SESSION_SECRET:-}
       DASHBOARD_PORT: ${DASHBOARD_PORT:-3000}
-      # The default 127.0.0.1 is the container's own loopback, which a published port cannot reach.
-      # The container boundary is what keeps this private — publish the port only where you mean to.
+      # The default 127.0.0.1 is the container's own loopback, which a published port cannot reach, so the port below
+      # is what keeps the dashboard private.
       DASHBOARD_BIND: 0.0.0.0
       DASHBOARD_TRUST_PROXY: ${DASHBOARD_TRUST_PROXY:-false}
       DASHBOARD_SESSION_TTL_DAYS: ${DASHBOARD_SESSION_TTL_DAYS:-7}

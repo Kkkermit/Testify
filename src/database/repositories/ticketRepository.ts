@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { isValidObjectId, Types } from "mongoose";
+import { DAY_MS } from "@config/constants";
 import {
 	Ticket,
 	type TicketRecord,
@@ -8,14 +9,8 @@ import {
 	TicketTranscript,
 	type TicketTranscriptRecord,
 } from "@database/models/tickets.schema";
+import { UPSERT } from "@database/query.util";
 import { TRANSCRIPT_LIMITS } from "@testify/shared";
-
-const UPSERT = {
-	upsert: true as const,
-	returnDocument: "after" as const,
-	lean: true as const,
-	setDefaultsOnInsert: true as const,
-};
 
 export async function getTicketSetup(guildId: string): Promise<TicketSetupRecord | null> {
 	return TicketSetup.findOne({ guildId }).lean<TicketSetupRecord>().exec();
@@ -122,7 +117,7 @@ export async function recordTranscript(
 	id: string,
 	fields: Omit<TicketTranscriptRecord, "expiresAt" | "createdAt" | "updatedAt">,
 ): Promise<TranscriptRecord> {
-	const expiresAt = new Date(fields.closedAt.getTime() + TRANSCRIPT_LIMITS.keepDays * 24 * 60 * 60 * 1000);
+	const expiresAt = new Date(fields.closedAt.getTime() + TRANSCRIPT_LIMITS.keepDays * DAY_MS);
 	const created = await TicketTranscript.create({ ...fields, _id: id, expiresAt });
 	return withId(created.toObject<StoredTranscript>());
 }

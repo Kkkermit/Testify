@@ -15,8 +15,8 @@ export function dayKey(at: Date = new Date()): string {
 	return at.toISOString().slice(0, 10);
 }
 
-/** The oldest day still inside a window, inclusive, so `day >= since` selects it. */
-export function since(days: number, now: Date = new Date()): string {
+/** The oldest day inside a window of `days`, so `day >=` it selects the whole window. */
+export function windowStartDay(days: number, now: Date = new Date()): string {
 	return dayKey(new Date(now.getTime() - (days - 1) * DAY_MS));
 }
 

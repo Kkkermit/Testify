@@ -3,26 +3,16 @@ import { type WelcomeConfig } from "@lib/welcome/welcome.types";
 import {
 	DEFAULT_WELCOME_MESSAGE,
 	fillTemplate,
-	type GreetingContext,
 	isWelcomeStyle,
 	WELCOME_LIMITS,
 	WELCOME_PLACEHOLDERS,
 	type WelcomePlaceholder,
-	WELCOME_STYLES,
 } from "@testify/shared";
 
 /** The rules of the welcome system, with no Discord objects in sight. */
 
 // Declared in `@testify/shared` so the dashboard's form validates against the same rules.
-export {
-	DEFAULT_WELCOME_MESSAGE,
-	fillTemplate,
-	type GreetingContext,
-	isWelcomeStyle,
-	WELCOME_LIMITS,
-	WELCOME_PLACEHOLDERS,
-	WELCOME_STYLES,
-};
+export { DEFAULT_WELCOME_MESSAGE, fillTemplate, isWelcomeStyle, WELCOME_LIMITS, WELCOME_PLACEHOLDERS };
 
 /** What each placeholder stands for, in the words the Discord panel prints beside it. */
 export const PLACEHOLDER_HELP: Record<WelcomePlaceholder, string> = {

@@ -3,9 +3,10 @@ import { type ContextMenuCommandInteraction, EmbedBuilder, MessageFlags } from "
 import { theme } from "@config/theme";
 import { type ComponentInteraction } from "@core/button";
 import { type TestifyClient } from "@core/client";
-import { type Command, type CommandInput, chosenSubcommand, dispatch, givenOptions } from "@core/command";
+import { type Command, type CommandInput, commandWithSubcommand, dispatch, givenOptions } from "@core/command";
 import { readerLanguage, say } from "@core/language";
 import { scrubSecrets } from "@core/logRing";
+import { reportStorageFull } from "@core/storageFull";
 import { triageRow } from "@lib/bot/errorTriage.util";
 import { logAuthor, loggedOptionsText, loggedUser, loggedUserText, placeFields } from "@lib/bot/logFields.util";
 import { measured } from "@lib/bot/shardlens.util";
@@ -14,7 +15,7 @@ import { embed } from "@lib/discord/embeds.util";
 /** Anything the bot can answer privately: a command on either surface, a button or form, a right-click action. */
 type Answerable = CommandInput | ComponentInteraction | ContextMenuCommandInteraction;
 
-/** Throw this when the user needs to read the message — a bad argument, not enough money, a missing role. */
+/** Throw this when the user needs to read the message: a bad argument, not enough money, a missing role. */
 export class UserFacingError extends Error {
 	constructor(message: string) {
 		super(message);
@@ -126,6 +127,11 @@ async function reportFailure(
 		return null;
 	}
 
+	if (reportStorageFull(client.logger, label, error)) {
+		await tell(interaction, failureEmbed(say(readerLanguage(interaction), "storageFull")));
+		return null;
+	}
+
 	const reference = errorReference();
 	client.logger.error(
 		{ err: toError(error), command: label, reference, user: interaction.user.id, guild: interaction.guildId },
@@ -142,7 +148,7 @@ async function reportFailure(
 }
 
 /** Somewhere only the person who asked can see: never over a public reply, and never over a button's message. */
-export async function tell(interaction: Answerable, embed: EmbedBuilder): Promise<void> {
+async function tell(interaction: Answerable, embed: EmbedBuilder): Promise<void> {
 	const privately = { embeds: [embed], flags: MessageFlags.Ephemeral } as const;
 
 	try {
@@ -185,8 +191,7 @@ function errorLogEmbed(report: FailureReport): EmbedBuilder {
 	// Only `runCommand` passes a command, and it only ever has a command's input.
 	if (command !== undefined) {
 		const input = interaction as CommandInput;
-		const subcommand = chosenSubcommand(input, command);
-		title = `Command failed · /${command.name}${subcommand === null ? "" : ` ${subcommand}`}`;
+		title = `Command failed · /${commandWithSubcommand(input, command)}`;
 
 		const options = givenOptions(input, command);
 		if (options.length > 0) fields.push({ name: "Options", value: loggedOptionsText(options), inline: false });

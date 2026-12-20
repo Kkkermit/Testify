@@ -116,7 +116,7 @@ describe("the source browser", () => {
 		);
 		open("/source-code/src/core/loader.ts");
 
-		expect(await screen.findByText(/try again in a few minutes/i, {}, { timeout: 5_000 })).toBeInTheDocument();
+		expect(await screen.findByText(/try again in a few minutes/i)).toBeInTheDocument();
 	});
 
 	it("passes axe on a file", async () => {

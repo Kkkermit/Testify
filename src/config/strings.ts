@@ -82,8 +82,8 @@ export const strings = {
 	},
 
 	site: {
-		/** The landing page's own sentence, which a pasted link to the website unfurls with. */
+		/** The home page's description in a search result and a pasted link's card, kept under 160 characters. */
 		preview: (bot: string): string =>
-			`${bot} brings moderation, levels, music, tickets and a casino to Discord. Type a command, or set the same things up in your browser.`,
+			`${bot} is a free, open-source Discord bot: moderation, levels, music, tickets, giveaways and more, with a web dashboard in eight languages.`,
 	},
 } as const;

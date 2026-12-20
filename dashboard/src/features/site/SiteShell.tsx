@@ -1,14 +1,16 @@
 import { Palette } from "lucide-react";
 import { type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, NavLink, Outlet } from "react-router";
+import { Link, NavLink, Outlet, useLocation } from "react-router";
 import { BotMark } from "@/components/brand/BotMark";
 import { LanguageSelect } from "@/components/form/LanguageSelect";
 import { Skeleton, Tooltip } from "@/components/primitives";
 import { INLINE_TARGET } from "@/components/primitives/targetStyles";
 import { useBot, useBotLook } from "@/features/auth/useBot";
 import { useMe } from "@/features/auth/useMe";
+import { useGoToLanguageHome } from "@/features/site/useLanguageHome";
 import { useSite } from "@/features/site/useSite";
+import { homePath, isLocale, languageOfAddress } from "@/i18n";
 import { cn } from "@/lib/cn";
 
 const NAV_LINK = cn(
@@ -18,17 +20,20 @@ const NAV_LINK = cn(
 );
 
 export function SiteShell({ column = false }: { column?: boolean }): React.JSX.Element {
-	const { t } = useTranslation();
+	const { t, i18n } = useTranslation();
 	const bot = useBot();
 	const look = useBotLook();
 	const site = useSite();
 	const name = look.name;
+	const { pathname } = useLocation();
+	const goToLanguageHome = useGoToLanguageHome();
+	const atHome = pathname === "/" || languageOfAddress(pathname) !== null;
 
 	return (
 		<div className="flex min-h-dvh flex-col">
 			<header className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-4 sm:px-6">
 				<Link
-					to="/"
+					to={homePath(isLocale(i18n.resolvedLanguage) ? i18n.resolvedLanguage : "en")}
 					aria-label={t("site.home")}
 					className={cn(INLINE_TARGET, "font-display mr-auto min-w-0 gap-2 text-lg font-bold tracking-tight")}
 				>
@@ -44,7 +49,7 @@ export function SiteShell({ column = false }: { column?: boolean }): React.JSX.E
 					</nav>
 					<div className="flex items-center gap-2">
 						{/* A narrow phone has room for one control, and Appearance holds the language too. */}
-						<LanguageSelect className="hidden sm:inline-flex" />
+						<LanguageSelect className="hidden sm:inline-flex" onPick={atHome ? goToLanguageHome : undefined} />
 						<AppearanceLink />
 					</div>
 				</div>

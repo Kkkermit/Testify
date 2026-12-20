@@ -1,12 +1,12 @@
 import { Collection } from "discord.js";
 import { Hono } from "hono";
-import { answerLikeTheApp, withSession } from "../helpers/apiHarness";
 import { type ApiBindings } from "@api/context";
 import { verification } from "@api/routes/verification";
 import { type TestifyClient } from "@core/client";
 import { getVerifyConfig, saveVerifyConfig } from "@database/repositories/verificationRepository";
 import { publishVerifyPanel } from "@lib/settings/verifyActions.util";
 import { type VerificationConfigResponse } from "@testify/shared";
+import { answerLikeTheApp, withSession } from "@tests/helpers/apiHarness";
 import { BOT_ABOVE_ROLES, grantableRoles } from "@tests/helpers/mocks";
 
 jest.mock("@database/repositories/verificationRepository", () => ({

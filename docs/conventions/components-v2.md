@@ -23,8 +23,8 @@ return containerMessage(container({ category: "economy", parts }));
 
 Helpers: `text`, `divider({ large?, spacer? })`, `sectionWithButton`, `sectionWithThumbnail`, `gallery`,
 `container({ category?, parts })`, `containerMessage`.
-Also in `components.util.ts`: `button`, `row`, `select`, `selectRow`, `option`, `channelSelect`, `roleSelect`,
-`confirmRow`, `navRow`, `quickAmountRow`, `modalForm`, `disableAll`.
+Also in `components.util.ts`: `button`, `row`, `select`, `option`, `channelSelect`, `roleSelect`, `confirmRow`,
+`navRow`, `quickAmountRow`, `modalForm`.
 
 **Pre-tick a select and it becomes the list, not just an add box.** `roleSelect({ defaultRoleIds })` and
 `channelSelect({ defaultChannelIds })` render the current selection as already chosen, so removing something is

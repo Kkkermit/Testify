@@ -9,8 +9,8 @@ import { join, resolve } from "node:path";
  * with none installed, each cut to its country's standard set and read from npm at pinned versions.
  */
 
-export const FALLBACK_DIRECTORY = resolve(__dirname, "..", "assets", "fonts", "fallback");
-export const MANIFEST_FILE = "manifest.json";
+const FALLBACK_DIRECTORY = resolve(__dirname, "..", "assets", "fonts", "fallback");
+const MANIFEST_FILE = "manifest.json";
 
 const SUBSETTER = "subset-font@2.10.0";
 

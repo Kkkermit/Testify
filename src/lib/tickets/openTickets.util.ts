@@ -16,7 +16,7 @@ export function mayClose(reader: GuildMember | undefined, handlerRoleId: string 
 }
 
 /** Names come from the cache, then from Discord, so a member who has left still reads as who they were. */
-export async function nameOf(client: TestifyClient, guild: Guild, userId: string): Promise<string> {
+export async function displayNameOf(client: TestifyClient, guild: Guild, userId: string): Promise<string> {
 	const member = guild.members.cache.get(userId);
 	if (member !== undefined) return member.displayName;
 	return (await client.users.fetch(userId).catch(() => null))?.username ?? userId;
@@ -37,9 +37,9 @@ export async function readOpenTickets(
 				channelName: guild.channels.cache.get(ticket.channelId)?.name ?? null,
 				ticketId: ticket.ticketId,
 				ownerId: ticket.ownerId,
-				ownerName: await nameOf(client, guild, ticket.ownerId),
+				ownerName: await displayNameOf(client, guild, ticket.ownerId),
 				claimedById: ticket.claimedById,
-				claimedByName: ticket.claimedById === null ? null : await nameOf(client, guild, ticket.claimedById),
+				claimedByName: ticket.claimedById === null ? null : await displayNameOf(client, guild, ticket.claimedById),
 				isLocked: ticket.isLocked,
 				openedAt: ticket.createdAt.toISOString(),
 			})),

@@ -23,6 +23,7 @@ import {
 /** Adding, changing and removing a server's responders: the one path the panel and the dashboard both take. */
 
 const GONE = "That auto-responder has been deleted.";
+const FULL = `A server can keep ${String(AUTO_RESPONDER_LIMITS.maxPerGuild)} auto-responders. Delete one to add another.`;
 
 export async function readAutoResponders(guildId: string): Promise<AutoResponderList> {
 	return { responders: await listAutoResponders(guildId), limit: AUTO_RESPONDER_LIMITS.maxPerGuild };
@@ -56,14 +57,11 @@ export async function addAutoResponder(
 	updatedBy: string | null,
 ): Promise<AutoResponder> {
 	const current = await listAutoResponders(guildId);
-	if (current.length >= AUTO_RESPONDER_LIMITS.maxPerGuild) {
-		throw new UserFacingError(
-			`A server can keep ${String(AUTO_RESPONDER_LIMITS.maxPerGuild)} auto-responders. Delete one to add another.`,
-		);
-	}
+	if (current.length >= AUTO_RESPONDER_LIMITS.maxPerGuild) throw new UserFacingError(FULL);
 
 	const created = await createAutoResponder(guildId, cleaned(input, current), updatedBy);
-	if (created === null) throw new UserFacingError(problemText(problem("autoResponder.duplicate")));
+	if (created === "full") throw new UserFacingError(FULL);
+	if (created === "duplicate") throw new UserFacingError(problemText(problem("autoResponder.duplicate")));
 	return created;
 }
 

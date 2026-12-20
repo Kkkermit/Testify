@@ -12,7 +12,7 @@ import { numberIn } from "@/features/raid-protection/raid.utils";
 import { cn } from "@/lib/cn";
 import { formatNumber } from "@/lib/intl";
 
-/** Roles members can buy in the shop: nothing that moderates, nothing the bot cannot give, at most ten. */
+/** Roles members can buy in the shop: nothing that moderates, and nothing the bot cannot give. */
 export function ShopRolesSection({ guildId }: { guildId: string }): React.JSX.Element {
 	const { t } = useTranslation();
 	const shop = useShopRoles(guildId);

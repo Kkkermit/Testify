@@ -23,13 +23,14 @@ function renderPage() {
 
 describe("one person's dashboard access", () => {
 	it("says who they are, who gave them access, when they were here and what they did", async () => {
-		const { container } = renderPage();
+		const { container, settled } = renderPage();
 
 		expect(await screen.findByRole("heading", { level: 1, name: "helper" })).toBeInTheDocument();
 		expect(screen.getByText(helper.userId)).toBeInTheDocument();
 		expect(screen.getByText(/^by someone/i)).toBeInTheDocument();
 		expect(screen.getByText(/3 in the last 90 days/i)).toBeInTheDocument();
 		expect(screen.getByText("Unbanned spammer")).toBeInTheDocument();
+		await settled();
 		await expectNoViolations(container);
 	});
 

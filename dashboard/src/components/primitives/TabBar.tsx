@@ -80,7 +80,7 @@ export function TabBar<Key extends string>({
 		};
 	}, [tabs.length]);
 
-	// Scroll the current tab into view; `nearest` cannot move the page itself.
+	// `nearest`, so bringing the current tab into view never moves the page itself.
 	useEffect(() => {
 		document.getElementById(tabIds(label, active).tabId)?.scrollIntoView({ block: "nearest", inline: "nearest" });
 	}, [label, active]);

@@ -66,6 +66,27 @@ export interface SupportIndex {
 	articles: SupportCatalogueEntry[];
 }
 
+interface TopicGroup<T> {
+	topic: SupportTopic;
+	articles: T[];
+}
+
+/**
+ * The written articles by topic, in reading order and alphabetised, as the docs list them on the website and in the
+ * page the server writes; every command already has a row on the command list, so its page is left out.
+ */
+export function articlesByTopic<T extends SupportArticleLink & { kind: "article" | "command" }>(
+	entries: readonly T[],
+): TopicGroup<T>[] {
+	return SUPPORT_TOPICS.filter((topic) => topic !== "commands").flatMap((topic) => {
+		const articles = entries
+			.filter((entry) => entry.kind === "article" && entry.topic === topic)
+			.toSorted((left, right) => left.title.localeCompare(right.title));
+
+		return articles.length === 0 ? [] : [{ topic, articles }];
+	});
+}
+
 /** Outside hosts an article may link to; any other link is drawn as its text. */
 const SUPPORT_LINK_HOSTS = ["discord.com", "support.discord.com", "discord.gg", "github.com"] as const;
 

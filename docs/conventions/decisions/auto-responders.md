@@ -1,8 +1,9 @@
 # Auto-responders and scheduled messages post what somebody typed, and never ping
 
 `/auto-responder` and `/schedule` and their two screens share one rule set with the starboard: every post goes out
-with `allowedMentions: { parse: [] }`, and a server has a cap (`AUTO_RESPONDER_LIMITS`, `SCHEDULE_LIMITS`). Four
-things about them are load-bearing:
+with `allowedMentions: { parse: [] }`, and a server has a cap (`AUTO_RESPONDER_LIMITS`, `SCHEDULE_LIMITS`).
+`createAutoResponder` counts after its insert and takes back one past the cap, so two added at once cannot both fit.
+Four things about them are load-bearing:
 
 - **A trigger matches whole words, never a bare substring** (`responderMatches`), so "hi" never answers "this".
   `triggerKey` in `@testify/shared` is what makes two spellings one trigger, on the form, in the actions and in the

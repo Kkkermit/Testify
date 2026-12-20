@@ -6,13 +6,7 @@ import { createMiddleware } from "hono/factory";
 import { type ApiBindings } from "@api/context";
 import { readAnyCookie, SESSION_COOKIE } from "@api/cookies";
 import { tooManyRequests } from "@api/errors";
-
-interface RateLimitOptions {
-	limit: number;
-	windowMs: number;
-	/** Distinguishes buckets, so a spent sign-in allowance does not also block reading a page. */
-	name: string;
-}
+import { SECOND_MS } from "@config/constants";
 
 interface Window {
 	count: number;
@@ -122,7 +116,11 @@ export function clientAddress(context: Context, trustProxy: boolean): string {
  */
 export function rateLimit(
 	limiters: { perCaller: RateLimiter; perAddress: RateLimiter },
-	options: Pick<RateLimitOptions, "name"> & { trustProxy: boolean },
+	options: {
+		/** Distinguishes buckets, so a spent sign-in allowance does not also block reading a page. */
+		name: string;
+		trustProxy: boolean;
+	},
 ): ReturnType<typeof createMiddleware<ApiBindings>> {
 	return createMiddleware<ApiBindings>(async (context, next) => {
 		const [address, ...rest] = callerKeys(context, options.trustProxy);
@@ -134,7 +132,7 @@ export function rateLimit(
 
 		const refused = results.filter((result) => !result.allowed);
 		if (refused.length > 0) {
-			throw tooManyRequests(Math.max(1, Math.ceil(Math.max(...refused.map((one) => one.retryAfterMs)) / 1_000)));
+			throw tooManyRequests(Math.max(1, Math.ceil(Math.max(...refused.map((one) => one.retryAfterMs)) / SECOND_MS)));
 		}
 
 		await next();

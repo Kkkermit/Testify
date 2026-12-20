@@ -33,6 +33,19 @@ describe("ErrorThrottle", () => {
 });
 
 describe("reportSurvivable", () => {
+	/** Five jobs each said "something failed and was contained", and none of them said the database was full. */
+	it("names a full database instead of logging a contained failure", () => {
+		const logger = loggerSpy();
+		const full = new Error(
+			"you are over your space quota, using 512 MB of 512 MB. Writes are blocked on your cluster.",
+		);
+
+		reportSurvivable(logger as never, new ErrorThrottle(), "JOB_REMINDERS", full, 0);
+
+		expect(logger.error).not.toHaveBeenCalled();
+		expect(logger.warn).toHaveBeenCalledWith(expect.anything(), expect.stringContaining("MongoDB is full"));
+	});
+
 	/** Everything past this point exists to keep the bot up, so the log has to say that it is still up. */
 	it("says the bot is still running", () => {
 		const logger = loggerSpy();

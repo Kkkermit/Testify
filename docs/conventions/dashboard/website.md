@@ -15,8 +15,10 @@ listener. Five things about it are load-bearing:
 - **The docs are the repository's own Markdown, bundled at build time.** `docs.pages.ts` names a file, or sections
   of one by heading, per page, and `?raw` imports through the `@repo` alias pull them in as their own chunks — so a
   copy's docs describe the code it runs, and nothing is fetched to read them. `docs.pages.test.ts` fails on a section
-  that no longer exists, which is what catches a renamed heading. The Dockerfile copies `README.md`,
-  `docs/` and `.env.example` into the build stage for this, and `.dockerignore` keeps only the pictures out.
+  that no longer exists, which is what catches a renamed heading. A link to a file goes to the page showing it whole,
+  or to the one source marked `home` when pages show only sections of it, as `/docs/features` is for `features.md`.
+  The Dockerfile copies `README.md`, `docs/` and `.env.example` into the build stage for this, and `.dockerignore`
+  keeps only the pictures out.
 - **Markdown is lexed by marked and drawn as React elements, never as HTML.** A raw HTML token is dropped and its
   entities decoded; `dangerouslySetInnerHTML` stays banned, and a link with any scheme but `http`, `https` or `mailto`
   is drawn as its text (`SAFE_SCHEME`). A link to a file a docs page shows goes to that page, any
@@ -44,40 +46,95 @@ listener. Five things about it are load-bearing:
   TTL, written whenever the page reads them, so the chart reaches past a fortnight. Without a token, or with one
   GitHub refuses, the card says how to add one rather than drawing zeros.
 
-**A link to the website unfurls as the bot.** Discord and every other site that previews a link read the page's
-HTML and run none of its script, and the brand test keeps the bot's name out of `index.html`, so `serveDashboard`
-fills the head as it sends the page (`readLinkPreview`, `withPreview` in `src/lib/site/linkPreview.util.ts`): the
-bot's name as the title, the landing page's sentence (`strings.site.preview`), its banner across the card or its
-picture beside the text, as PNG because not every unfurler reads WebP, and the page's own address under
-`DASHBOARD_BASE_URL`. Three things about it are load-bearing: everything written is escaped, since the name is
-whatever the owner typed; the head is filled through replacer functions, so a `$&` in a name stays literal; and the
-page waits at most `PREVIEW_WAIT_MS` for Discord, then goes out with the name alone, and a preview that throws costs
-the card and never the page.
+**A link to the website unfurls as the bot.** Discord and every other site that previews a link read the page's HTML and
+run none of its script, and the brand test keeps the bot's name out of `index.html`, so `serveDashboard` fills the head
+as it sends the page (`readLinkPreview`, `withPreview` in `src/lib/site/linkPreview.util.ts`): the bot's name as the
+title, a page's own description or, on a page the build did not write, `strings.site.preview` (the same sentence as
+English `landing.description`), its banner across the card or its picture beside the text, as PNG because not every
+unfurler reads WebP, and the page's own address under `DASHBOARD_BASE_URL`. Three things about it are load-bearing:
+everything written is escaped, since the name is whatever the owner typed; the head is filled through replacer
+functions, so a `$&` in a name stays literal; and the page waits at most `PREVIEW_WAIT_MS` for Discord, then goes out
+with the name alone, and a preview that throws costs the card and never the page.
 
-**Only the website is indexable.** `security.ts` sends `X-Robots-Tag: noindex` on every path but `/`, `/docs`, a
-docs page, `/source-code`, `/terms` and `/privacy` (`indexable`), and `robots.txt` says the same; a source file is
-GitHub's to be found by, not this copy's. `serveDashboard` answers a path with a file extension under
-`/source-code/` with the page rather than a 404, because `src/core/loader.ts` is a route there, not an asset.
+**Only the website is indexable.** `security.ts` sends `X-Robots-Tag: noindex` on every path but `/`, the home page in
+each other language (`/de`, `/fr` and the rest, from `BOT_LANGUAGES`), `/docs`, a docs page, a help article
+(`/docs/guides/<id>`), `/terms`, `/privacy` and the four icons a search result shows beside the site (`indexable`), and
+`robots.txt` says the same, which `wellKnown.test.ts` holds it to, along with a home for every language the dashboard's
+`LOCALES` lists. The source browser is not indexed: a crawler sees an empty shell titled like the home page there, and a
+source file is GitHub's to be found by, not this copy's. `serveDashboard` answers a path with a file extension under
+`/source-code/` with the page rather than a 404, because `src/core/loader.ts` is a route there, not an asset. A
+`/docs/<slug>` that names no pre-rendered page, and a help article this copy hides or never had, gets the app, which
+draws its own not-found, with a 404 and `noindex`, so a mistyped address is never a page a search engine keeps.
 
 **Every public page is also plain HTML, for a reader that runs no script.** Most AI crawlers and some search engines
-never run the app, so they used to see an empty `<div id="root">`. Three things about it are load-bearing:
+never run the app, so they used to see an empty `<div id="root">`. Four things about it are load-bearing:
 
 - **It is written at build time, from the website's own code.** `npm run build` runs `dashboard/scripts/prerender.ts`
-  after `vite build`. It loads `features/docs/prerender.ts` through Vite, so the page list, `sourcesOf`, the heading
-  ids and `destinationOf` are the ones the website uses; it writes `dist/prerender/pages.json`, `llms.txt`,
-  `llms-full.txt` and `docs/<page>.md`. A raw HTML tag in a file is dropped, as the website drops it, and
-  `verify:bundle` fails a build without these files.
-- **`serveDashboard` puts a page's HTML inside `#root`**, which React replaces when it mounts, with the page's own
-  title in the format `usePageTitle` gives it, its summary as the description, and a canonical link. The landing page
-  also carries `SoftwareApplication` structured data, with `<` escaped so no bot name can end the block. The build's
+  after `vite build`. It loads `features/docs/prerender.ts` through Vite, so the page list, `sourcesOf`, the heading ids
+  and `destinationOf` are the ones the website uses; it writes `dist/prerender/pages.json`, `llms.txt`, `llms-full.txt`
+  and `docs/<page>.md`. A raw HTML tag in a file is dropped, as the website drops it, and `verify:bundle` fails a build
+  without these files. `/terms` and `/privacy` are written from `legal.content.ts` and the English strings
+  (`features/legal/prerender.ts`), without the operator's card, which only the running bot knows, and the home pages
+  from the landing page's own strings (`features/site/prerender.ts`, below). A link to a heading inside a section a docs
+  page shows lands on that page (`pagesByHeading`), not in the source browser; the in-browser docs, which load one
+  page's files at a time, still send it there.
+- **`serveDashboard` puts a page's HTML inside `#root`**, which React replaces when it mounts, with the page's own title
+  in the format `usePageTitle` gives it, on the link card too, its summary as the description, and a canonical link.
+  `filledIn` writes what only the running bot knows, escaped: `{bot}` is its name, so the legal pages describe the copy
+  that serves them, `{prefix}` its default prefix, and a link between `<!--invite-->` markers gets the invite once
+  Discord has said which application the bot is, and is dropped until then; the docs' own `{bot}` and `{prefix}` open
+  with `&#123;` so they are shown, not filled. The home page in every language carries `SoftwareApplication`, `WebSite`
+  and `Organization` structured data, the first in that page's language, its `sameAs` the repository and `profiles` from
+  `testify.config.json`, which is empty unless a copy names its own listings; every other page carries a
+  `BreadcrumbList` of the pages above it. Every block has `<` escaped so no bot name can end it. The build's
   `pages.json` itself answers 404.
-- **Only a public address is ever published.** The canonical link, `/sitemap.xml` and the `Sitemap:` line added to
-  `robots.txt` all need `DASHBOARD_BASE_URL`; without it there is no sitemap, rather than one full of `localhost`.
+- **The help articles are written by the server, not the build**, because which ones exist and what they say
+  depends on the copy: its name, prefix, facts and switched-off features. `guideAt` in `src/lib/site/` reads them
+  from `supportDesk`, the same desk `/api/support` answers from, and draws each from `articleBlocks`, the blocks the
+  website draws, so a link the website would not follow is text here too. Each goes inside the guides page the build
+  wrote, which keeps the docs navigation, with the article's own title, its first paragraph as the description and
+  its related guides; `/docs/guides` lists every written article by topic (`articlesByTopic`, which the website groups
+  by too), and the sitemap names each.
+- **Only a public address is ever published.** The canonical link, the structured data's addresses, `/sitemap.xml`
+  and the `Sitemap:` line added to `robots.txt` all need `DASHBOARD_BASE_URL`; without it there is no sitemap, rather
+  than one full of `localhost`. With an `https` address and `INDEXNOW_KEY`, the bot serves `/<key>.txt` and, once the
+  website is listening, posts the sitemap's own list, help articles included, to IndexNow once per start; a failure
+  is one `[WEBSITE]` warning and nothing else, and the call is not recorded on the status page.
+
+**The home page has an address in each language**, `/` for English and `/de`, `/es`, `/fr`, `/it`, `/ja`, `/nl` and
+`/ru` for the rest (`homePath` in `i18n/languages.ts`), so a search engine can show each reader the version in their
+language. Five things about it are load-bearing:
+
+- **Every version is built from the same strings the landing page draws.** `prerenderHomes` walks `FEATURES`,
+  `QUESTIONS`, `START_EXAMPLES` and `SELF_HOST_STEPS` with an i18next instance of its own over all eight dictionaries,
+  so plurals and placeholders come out as the app writes them, and it imports no React. Each has the hero, the feature
+  cards with their commands, the setup steps, the questions, a link to `/docs` and to the repository, and the eight
+  languages as links. `prerender.test.ts` holds every version to the same elements in the same order, since the eight
+  are equivalents only while they say the same thing. They describe the copy as built, with the dashboard and every
+  feature on; the app, once it runs, leaves out what this copy has switched off.
+- **The build says what each page is; the server says it in the head.** A home's record in `pages.json` names its
+  `lang`, which `withLanguage` puts on `<html lang>`, and its `alternates`, all eight and `x-default` for `/`.
+  `withAlternates` writes them as `<link rel="alternate" hreflang>` at absolute addresses, and the sitemap repeats them
+  as `xhtml:link` beside each home, both only under `DASHBOARD_BASE_URL`, like the canonical link. A page with no
+  `lang` stays English, which every docs page is.
+- **A language's home is not a page under the English one.** `isHome` knows the homes as the pages `/` names as its
+  versions, and each gets the home page's structured data rather than a `BreadcrumbList` that would file `/fr` under
+  `/`. Its title and description are its own language's `landing.pageTitle` and `landing.description`.
+- **The address decides the language.** i18next's `address` detector reads a language's home before the stored choice
+  and the browser's, and the route gives `LandingPage` its `locale`, which `useLanguageHome` applies on every arrival,
+  so Back and Forward between versions change it too. `/` names no language and opens in the reader's own choice, as
+  every other page does; a move to it from the language links or the header's select carries the chosen language in
+  the history entry's state, so picking English shows English there. On a home page the select goes to the chosen
+  language's home rather than changing the language in place (`useGoToLanguageHome`), and the header's name links to
+  the home in the language being read. A language reached by its address is kept like a choice.
+- **Each version links all eight**, `LanguageLinks` on the page and the same list in the pre-rendered HTML, each a plain
+  link named in its own language from `LOCALE_NAMES`, with `hreflang` and `lang`, so a crawler that never runs the app
+  still finds every version from any one of them.
 
 **The language is chosen on the site and kept through sign-in.** `LanguageSelect` sits in the site's header and on
-`/sign-in`, and writes the same `testify:locale` the Appearance screen does, so somebody who picks German on the
-landing page signs in to a dashboard already in German. Everything the site draws is translated; the docs' bodies
-are the repository's English, and a page read in another language says so (`docs.englishOnly`).
+`/sign-in`, and writes the same `testify:locale` the Appearance screen does, so somebody who picks German on the landing
+page, or arrives at `/de`, signs in to a dashboard already in German. Everything the site draws is translated; the docs'
+bodies are the repository's English, and a page read in another language says so (`docs.englishOnly`).
 
 **Appearance belongs to the reader, so it needs no account.** `/appearance` sits outside `RequireAuth` under
 `ReaderShell`, which draws it in the website for somebody signed out, or on a host with no dashboard, and in the

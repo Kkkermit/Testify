@@ -1,6 +1,5 @@
 import { Collection, DiscordAPIError } from "discord.js";
 import { Hono } from "hono";
-import { answerLikeTheApp, withSession } from "../helpers/apiHarness";
 import { type ApiBindings } from "@api/context";
 import { control } from "@api/routes/control";
 import { type Env } from "@config/env";
@@ -17,6 +16,7 @@ import { getWelcome } from "@database/repositories/welcomeRepository";
 import { AnalyticsUnavailable } from "@lib/bot/shardlensReader.util";
 import { oneGuildActivity } from "@lib/bot/usageReport.util";
 import { type OwnerGuildDetail } from "@testify/shared";
+import { answerLikeTheApp, withSession } from "@tests/helpers/apiHarness";
 
 jest.mock("@core/shutdown", () => ({ shutdown: jest.fn(() => Promise.resolve()) }));
 jest.mock("@database/repositories/botSettingsRepository", () => ({
@@ -157,22 +157,18 @@ describe("deleting logs", () => {
 });
 
 describe("pausing and resuming", () => {
-	it("resumes", async () => {
+	it("resumes a paused bot, and records both in the audit log", async () => {
 		const client = clientFor({ paused: true, pausedAt: Date.now() });
 		await send("/gateway", { method: "POST", body: { action: "resume" }, client });
+		await send("/gateway", { method: "POST", body: { action: "pause" } });
 
 		expect(client.paused).toBe(false);
 		expect(client.pausedAt).toBeNull();
+		expect(jest.mocked(recordAudit).mock.calls.map(([entry]) => entry.action)).toEqual(["bot.resume", "bot.pause"]);
 	});
 
 	it("refuses an action it does not have", async () => {
 		expect((await send("/gateway", { method: "POST", body: { action: "restart" } })).status).toBe(400);
-	});
-
-	it("records both in the audit log", async () => {
-		await send("/gateway", { method: "POST", body: { action: "pause" } });
-
-		expect(recordAudit).toHaveBeenCalledWith(expect.objectContaining({ action: "bot.pause" }));
 	});
 });
 
@@ -363,10 +359,13 @@ describe("music sources", () => {
 		);
 	});
 
-	it.each([{}, { sources: "spotify" }, { sources: null }])("refuses %p", async (body) => {
-		const response = await send("/music", { method: "PUT", body });
+	it("refuses a body that names no source it offers", async () => {
+		const bodies = [{}, { sources: "spotify" }, { sources: null }];
+		const statuses = await Promise.all(
+			bodies.map(async (body) => (await send("/music", { method: "PUT", body })).status),
+		);
 
-		expect(response.status).toBe(400);
+		expect(statuses).toEqual([400, 400, 400]);
 		expect(saveBotSettings).not.toHaveBeenCalled();
 	});
 

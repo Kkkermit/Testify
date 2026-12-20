@@ -66,9 +66,10 @@ describe("the giveaways page", () => {
 	});
 
 	it("has no automatically detectable accessibility violations", async () => {
-		const { container } = renderPage();
+		const { container, settled } = renderPage();
 		await screen.findByRole("heading", { name: "A copy of the game" });
 
+		await settled();
 		await expectNoViolations(container);
 	});
 });

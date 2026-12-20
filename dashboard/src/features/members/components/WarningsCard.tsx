@@ -2,8 +2,7 @@ import { WARNING_LIMITS, type MemberDetail, warningProblem } from "@testify/shar
 import { Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ConfirmField, Field, RowActions, SettingRows, Warning } from "@/components/form";
-import { FIELD } from "@/components/form/fieldStyles";
+import { ConfirmField, FIELD, Field, RowActions, SettingRows, Warning } from "@/components/form";
 import { Button, DividedList } from "@/components/primitives";
 import { permissionLabel } from "@/features/commands/permissions.labels";
 import { canChangeWarnings, clearConfirmed, warningSummary } from "@/features/members/memberDetail.utils";

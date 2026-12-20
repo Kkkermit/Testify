@@ -31,7 +31,7 @@ describe("the guild overview", () => {
 			}),
 		);
 
-		const { container } = renderPage();
+		const { container, settled } = renderPage();
 
 		const tools = await screen.findByRole("heading", { name: "Your screens" });
 		const list = tools.parentElement?.querySelector("ul");
@@ -48,6 +48,7 @@ describe("the guild overview", () => {
 		]);
 		expect(screen.queryByRole("heading", { name: /features/i })).toBeNull();
 		expect(asked).toEqual([]);
+		await settled();
 		await expectNoViolations(container);
 	});
 
@@ -222,9 +223,10 @@ describe("the feature grid", () => {
 
 describe("GuildOverviewPage accessibility", () => {
 	it("has no automatically detectable violations", async () => {
-		const { container } = renderPage();
+		const { container, settled } = renderPage();
 		await screen.findByText("Test Server");
 
+		await settled();
 		await expectNoViolations(container);
 	});
 });

@@ -1,6 +1,6 @@
 {
 	"name": "testify",
-	"version": "2.8.0",
+	"version": "2.8.1",
 	"private": true,
 	"description": "Self-hosted, all-in-one Discord bot in TypeScript: every command works as slash and prefix, with a web dashboard",
 	"main": "dist/index.js",
@@ -13,7 +13,7 @@
 	"bugs": {
 		"url": "https://github.com/Kkkermit/Testify/issues"
 	},
-	"homepage": "https://github.com/Kkkermit/Testify#readme",
+	"homepage": "https://testify.lol/",
 	"funding": {
 		"type": "buymeacoffee",
 		"url": "https://buymeacoffee.com/kkermit"
@@ -51,7 +51,6 @@
 		"dashboard:dev": "npm run dev --workspace dashboard",
 		"dashboard:fixtures": "tsx dashboard/fixtures/server.ts",
 		"db:wipe": "tsx scripts/wipeDatabase.ts",
-		"db:wipe:dev": "tsx scripts/wipeDatabase.ts --dev",
 		"dev": "cross-env NODE_ENV=development tsx watch --clear-screen=false --conditions=development src/index.ts",
 		"dev:all": "tsx scripts/devAll.ts",
 		"config:schema": "tsx scripts/generateConfigSchema.ts",
@@ -72,8 +71,7 @@
 		"test": "jest --projects jest.config.ts dashboard/jest.config.ts",
 		"test:coverage": "npm run test:coverage:bot && npm run test:coverage:dashboard",
 		"test:coverage:bot": "jest --coverage",
-		"test:coverage:dashboard": "jest --config dashboard/jest.config.ts --coverage",
-		"test:watch": "jest --watch",
+		"test:coverage:dashboard": "jest --config dashboard/jest.coverage.config.ts --coverage",
 		"typecheck": "tsc --noEmit --incremental --tsBuildInfoFile node_modules/.cache/tsc/bot.tsbuildinfo && npm run typecheck --workspace @testify/dashboard",
 		"verify:bundle": "tsx scripts/verifyBundle.ts"
 	},

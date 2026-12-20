@@ -1,7 +1,6 @@
 import { Collection } from "discord.js";
 import { Hono } from "hono";
 import { Types } from "mongoose";
-import { answerLikeTheApp, withSession } from "../helpers/apiHarness";
 import { type ApiBindings } from "@api/context";
 import { owner } from "@api/routes/owner";
 import { type TestifyClient } from "@core/client";
@@ -11,6 +10,7 @@ import { recordAudit } from "@database/repositories/dashboardAuditRepository";
 import { directMessagePage, findDirectMessageById } from "@database/repositories/profileRepository";
 import { replyToDirectMessage } from "@lib/bot";
 import { ACTIVITY_DEFAULTS, type ActivityPage, type DirectMessagePage } from "@testify/shared";
+import { answerLikeTheApp, withSession } from "@tests/helpers/apiHarness";
 
 jest.mock("@database/repositories/activityRepository", () => ({
 	activityPage: jest.fn(),

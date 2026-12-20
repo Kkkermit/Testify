@@ -158,7 +158,7 @@ describe("the legal pages", () => {
 		// `recordPrefixRun` sends a value only for a fixed choice, and `recordEvent` passes the server and never a user.
 		expect(lens).toMatch(/option\.value !== null && choices\.has\(option\.name\)/);
 		expect(text).toMatch(/the names of the options you gave it and, for one with a fixed list, the choice you picked/);
-		expect(lens).toMatch(/track\(event, values, context\(guildId\)\)/);
+		expect(lens).toMatch(/track\(event, values, inGuild\(guildId\)\)/);
 		expect(lens).not.toMatch(/userId/);
 		expect(text).toMatch(/counts what the bot does with nobody named: .* but never the question/);
 		expect(text).toMatch(/Each of those carries the server it happened in and never who/);
@@ -250,9 +250,11 @@ describe("the legal pages", () => {
 			`Log lines: the bot’s last ${String(starts)} starts, at most ${perRun.toLocaleString("en-GB")} lines`,
 		);
 
-		const seconds = Number(
-			/expireAfterSeconds: (\d+)/.exec(botSource("src/database/models/verification.schema.ts"))?.[1],
-		);
+		const seconds = (
+			/expireAfterSeconds: ([\d *]+)/.exec(botSource("src/database/models/verification.schema.ts"))?.[1] ?? ""
+		)
+			.split("*")
+			.reduce((product, factor) => product * Number(factor), 1);
 		expect(text).toContain(`Verification codes: ${String(seconds / 60)} minutes`);
 
 		const maxDays = /DASHBOARD_SESSION_TTL_DAYS: .*\.max\((\d+)\)/.exec(botSource("src/config/env.ts"))?.[1];
@@ -308,7 +310,8 @@ describe("the legal pages", () => {
 	});
 
 	it("has no automatically detectable accessibility violations", async () => {
-		const { container } = renderWithProviders(<LegalPage document={PRIVACY} />, { path: "/privacy" });
+		const { container, settled } = renderWithProviders(<LegalPage document={PRIVACY} />, { path: "/privacy" });
+		await settled();
 
 		await expectNoViolations(container);
 	});

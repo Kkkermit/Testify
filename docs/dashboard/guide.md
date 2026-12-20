@@ -173,8 +173,8 @@ and CI both do.
 - **`resolve.dedupe` plus explicit `react` / `react-dom` aliases**, resolved through
   `createRequire(import.meta.url)` so they find whichever copy the app itself imports rather than a hardcoded
   path that breaks the day the hoisting changes.
-- **`manualChunks`** gives the docs' Markdown renderer its own chunk and everything else from `node_modules` a
-  `vendor` chunk, so an app change does not invalidate the whole cache.
+- **`manualChunks`** gives the docs' Markdown renderer and React a chunk each and everything else from `node_modules`
+  a `vendor` chunk, so an app change does not invalidate the whole cache and no chunk passes Vite's 500 kB warning.
 - An alias from `@testify/shared` to its **source**, so no build step sits between editing shared and seeing it.
 
 ## 5. Directory layout
@@ -586,13 +586,14 @@ Six rules, each with a test behind it:
 cp src/i18n/locales/en.json src/i18n/locales/it.json   # then translate the values
 ```
 
-then add `"it"` to `LOCALES` and its endonym to `LOCALE_NAMES` in `src/i18n/index.ts`. `locales.test.ts` fails
+then add `"it"` to `LOCALES` and its endonym to `LOCALE_NAMES` in `src/i18n/languages.ts`. `locales.test.ts` fails
 on any key English has that the new file does not, on a stale key left behind by a rename, on a changed
 `{{placeholder}}`, and on a plural missing a form the language picks — `Intl.PluralRules` says which forms those are.
 
 **The language is chosen anywhere.** The site's header (from 640px) and the sign-in screen carry `LanguageSelect`,
 and the Appearance screen the flag picker; all three write the same `testify:locale`, so a choice made on the landing
-page is the one the dashboard opens in. Appearance needs no account, and every site page links it.
+page is the one the dashboard opens in. On a home page the header's select goes to that language's home, `/de` or
+`/fr`, whose address then sets the language. Appearance needs no account, and every site page links it.
 
 **What is deliberately not translated:** anything a server has typed itself — a welcome message, a ticket panel,
 a role name — the bot's own replies inside Discord, and the repository's own Markdown on the docs pages, which say
@@ -833,7 +834,7 @@ precisely the screen you want when something is wrong.
   could lock every one of them out of their own bot.
 - **Leaving a server is confirmed by name, and the audit record is written before `guild.leave()`** — afterwards
   the name is no longer readable from the cache and the record would say only that something was left.
-- **There is no "start the bot".** Pause is a flag `runChecks` honours; shut down really ends the process behind
+- **There is no "start the bot".** Pause is a flag `checkCommand` honours; shut down really ends the process behind
   a typed confirmation.
 - **Testify never phones home.** The runtime tab reports its version and links the releases page; it does not
   check for a newer one.
@@ -1561,7 +1562,7 @@ npm run test:coverage   # the 75/75/75/75 gates
 npm run build           # includes verify:bundle — fails on a second React copy or a compiled light-dark()
 ```
 
-The first load was held to **200 kB gzipped** and is now past it — `vendor` alone is about 208 kB after the
+The first load was held to **200 kB gzipped** and is now past it — `vendor` and `react` are about 209 kB after the
 react-router 8 and i18next 27 upgrades, with the English dictionary another 60 — so anything added to `vendor` needs a
 measurement rather than an assumption, and bringing it back down is on the upkeep list in `docs/future-feature.md`:
 

@@ -2,6 +2,7 @@ import { ChannelType, type Guild, type GuildMember, GuildVerificationLevel } fro
 import { DAY_MS } from "@config/constants";
 import { toError } from "@core/errors";
 import { type Logger } from "@core/logger";
+import { reportStorageFull } from "@core/storageFull";
 import { type ServerDay } from "@database/models/insights.schema";
 import {
 	dayKey,
@@ -9,8 +10,8 @@ import {
 	recentMoves,
 	recordMove,
 	saveActivity,
-	since,
 	UnsavedActivity,
+	windowStartDay,
 } from "@database/repositories/insightsRepository";
 import { readerSees } from "@lib/discord/channels.util";
 import { activity } from "@lib/info/activity.util";
@@ -35,6 +36,7 @@ export async function flushActivity(logger: Pick<Logger, "debug" | "warn">): Pro
 		await saveActivity(batch);
 	} catch (error) {
 		activity.restore(error instanceof UnsavedActivity ? error.unsaved : batch);
+		if (reportStorageFull(logger, "INSIGHTS", error)) return;
 		logger.warn({ err: toError(error) }, "[INSIGHTS] Could not save activity counts. They will be retried.");
 	}
 }
@@ -117,7 +119,7 @@ export async function readInsights(
 ): Promise<InsightsReport> {
 	const [server, rows, joins, leaves] = await Promise.all([
 		serverFacts(guild),
-		readInsightRows(guild.id, since(days, now)),
+		readInsightRows(guild.id, windowStartDay(days, now)),
 		recentMoves(guild.id, "join"),
 		recentMoves(guild.id, "leave"),
 	]);

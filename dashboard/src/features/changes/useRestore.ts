@@ -13,14 +13,13 @@ function entryOf(restore: ChangeRestore): Restorable {
 	return RESTORABLE[restore.action];
 }
 
-export function useCurrentSetting(guildId: string, restore: ChangeRestore, enabled: boolean): UseQueryResult<unknown> {
+export function useCurrentSetting(guildId: string, restore: ChangeRestore): UseQueryResult<unknown> {
 	const entry = entryOf(restore);
 	const path = entry.read ?? entry.path;
 
 	return useQuery({
 		queryKey: keys.guild(guildId).restoreRead(path),
 		queryFn: () => api.get<unknown>(`/guilds/${guildId}${path}`),
-		enabled,
 		staleTime: 0,
 	});
 }

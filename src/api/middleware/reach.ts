@@ -16,7 +16,7 @@ export function holdsPermission(context: Context<ApiBindings>, ...flags: bigint[
 	return context.get("isOwner") === true || context.get("member")?.permissions.has(flags) === true;
 }
 
-/** The permission the matching Discord command asks for; a bot owner, who need not be a member, is not asked. */
+/** The permission the matching Discord command asks for. */
 export function demandPermission(context: Context<ApiBindings>, ...flags: bigint[]): void {
 	if (!holdsPermission(context, ...flags)) {
 		const names = new PermissionsBitField(flags).toArray().map(humanisePermission).join(" and ");
@@ -82,8 +82,8 @@ function collect(value: unknown, key: string, found: Named, depth = 0): Named {
 }
 
 /**
- * Every channel and role a write names must be in this server, and a channel must be one its person can see — and post
- * in, where the bot will post — so a hand-written request cannot aim the bot at another server or a hidden channel.
+ * Every channel and role a write names must be in this server, and its person must be able to see each channel and post
+ * in any the bot will post in, so a hand-written request cannot aim the bot at another server or a hidden channel.
  */
 export const requireReach = createMiddleware<ApiBindings>(async (context, next) => {
 	if (context.req.method === "GET" || context.req.method === "HEAD") {

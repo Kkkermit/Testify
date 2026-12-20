@@ -10,13 +10,13 @@ import {
 } from "@testify/shared";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ConfirmField, Field, Refusal, RowActions, Warning } from "@/components/form";
-import { FIELD, SELECT } from "@/components/form/fieldStyles";
+import { ConfirmField, FIELD, Field, Refusal, RowActions, SELECT, Warning } from "@/components/form";
 import { Button, Card, CARD_HEADING } from "@/components/primitives";
 import { durationText } from "@/features/cases/cases.utils";
 import { ACTION_LABELS, type MemberAction, SKIP_LABELS } from "@/features/members/directory.utils";
 import { type BulkRequest, useBulkAction } from "@/features/members/useDirectory";
 import { useAddWarning } from "@/features/warnings/useWarnings";
+import { type TranslationKey } from "@/i18n";
 import { cn } from "@/lib/cn";
 import { problemText } from "@/lib/problemText";
 import { sanitiseInput } from "@/lib/sanitise";
@@ -25,15 +25,7 @@ type Minutes = (typeof MEMBER_TIMEOUT_MINUTES)[number];
 
 const DELETE_DAYS = Array.from({ length: WARN_LIMITS.maxDeleteDays + 1 }, (_, days) => days);
 
-const CONFIRM_LABELS: Record<
-	MemberAction,
-	| "directory.giveConfirm"
-	| "directory.takeConfirm"
-	| "members.timeoutConfirm"
-	| "directory.warnConfirm"
-	| "members.kickConfirm"
-	| "members.banConfirm"
-> = {
+const CONFIRM_LABELS: Record<MemberAction, TranslationKey> = {
 	give: "directory.giveConfirm",
 	take: "directory.takeConfirm",
 	timeout: "members.timeoutConfirm",

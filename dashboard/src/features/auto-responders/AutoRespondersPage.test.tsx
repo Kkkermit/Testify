@@ -69,9 +69,10 @@ describe("the auto-responders page", () => {
 	});
 
 	it("has no automatically detectable accessibility violations", async () => {
-		const { container } = renderPage();
+		const { container, settled } = renderPage();
 		await row("rules");
 
+		await settled();
 		await expectNoViolations(container);
 	});
 });

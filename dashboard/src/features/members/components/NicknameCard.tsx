@@ -1,8 +1,7 @@
 import { MEMBER_ACTION_LIMITS, type MemberDetail } from "@testify/shared";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Field, RowActions, SettingRows } from "@/components/form";
-import { FIELD } from "@/components/form/fieldStyles";
+import { FIELD, Field, RowActions, SettingRows } from "@/components/form";
 import { Button } from "@/components/primitives";
 import { sanitiseInput } from "@/lib/sanitise";
 

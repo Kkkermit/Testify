@@ -2,7 +2,7 @@ import { type Guild, type GuildMember, type Invite, PermissionFlagsBits } from "
 import { type TestifyClient } from "@core/client";
 import { toError } from "@core/errors";
 import { getInviteSettings, markLeft, recordJoin, standingOf } from "@database/repositories/inviteRepository";
-import { formatNumber } from "@lib/format/format.util";
+import { escapeMarkdown, formatNumber } from "@lib/format/format.util";
 import { type InviteSnapshot, usedInvite } from "@testify/shared";
 
 /** Which invite brought each member, told apart by comparing every invite's use count before and after a join. */
@@ -122,7 +122,7 @@ async function postJoin(
 	}
 
 	const inviterId = how.invite?.inviterId ?? null;
-	let line = `📨 ${member} (${member.user.username}) joined`;
+	let line = `📨 ${member} (${escapeMarkdown(member.user.username)}) joined`;
 	if (how.vanity) line += " with the server's own link.";
 	else if (inviterId === null) line += ", but I could not tell which invite they used.";
 	else {

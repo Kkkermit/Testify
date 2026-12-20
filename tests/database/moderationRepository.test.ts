@@ -1,5 +1,5 @@
-import { describeWithMongo } from "../helpers/mongo";
 import { getWarnings, recordWarning } from "@database/repositories/moderationRepository";
+import { describeWithMongo } from "@tests/helpers/mongo";
 
 const GUILD = "111111111111111111";
 const ALICE = "222222222222222222";

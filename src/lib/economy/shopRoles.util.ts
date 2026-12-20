@@ -31,7 +31,6 @@ export async function readShopRoles(guild: Guild): Promise<ShopRole[]> {
 	});
 }
 
-/** What the shop's Roles tab shows one member. */
 export async function rolesForSale(guild: Guild, member: GuildMember | null): Promise<RoleForSale[]> {
 	const roles = await readShopRoles(guild);
 

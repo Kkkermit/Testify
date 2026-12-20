@@ -79,7 +79,7 @@ question, because the privacy notice promises it is not kept. The notice names b
 (`legal.commandsL3`, `legal.commandsL6`); change it with them. The error post carries the triage buttons
 (`triageRow`), which recolour it pending, solved or unsolved.
 
-**Owner-only commands refuse everybody else before anything else is asked, and say so.** `runChecks` tests
+**Owner-only commands refuse everybody else before anything else is asked, and say so.** `checkCommand` tests
 `ownerOnly` first — ahead of the pause, the blacklist and the switches — so an attempt is always refused as that and
 always recorded: `reportOwnerAttempt` logs it at `warn` as `[OWNER_COMMAND]` with the options tried, and posts it to
 `CHANNEL_EVAL_LOG`, falling back to `CHANNEL_ERROR_LOG`, at most once a minute per person and command with a count of

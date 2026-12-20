@@ -1,4 +1,4 @@
-import { type CaseAction, CASE_LIMITS, type ModCase } from "@testify/shared";
+import { type CaseAction, CASE_ACTIONS, CASE_LIMITS, type ModCase } from "@testify/shared";
 import { Gavel } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -27,7 +27,7 @@ import {
 	Skeleton,
 	Summary,
 } from "@/components/primitives";
-import { ACTION_LABELS, ACTION_ORDER, durationText, isCaseAction } from "@/features/cases/cases.utils";
+import { ACTION_LABELS, durationText } from "@/features/cases/cases.utils";
 import { useCases, useCaseSettings, useUpdateCaseSettings } from "@/features/cases/useCases";
 import { NeedsPermissionPanel } from "@/features/guild-overview/components/NeedsPermission";
 import { useGuildOverview } from "@/features/guild-overview/useGuildOverview";
@@ -148,12 +148,12 @@ function CaseList({ guildId }: { guildId: string }): React.JSX.Element {
 							className={SELECT}
 							value={action ?? ""}
 							onChange={(event) => {
-								setAction(isCaseAction(event.target.value) ? event.target.value : null);
+								setAction(CASE_ACTIONS.find((entry) => entry === event.target.value) ?? null);
 								setPage(1);
 							}}
 						>
 							<option value="">{t("cases.anyAction")}</option>
-							{ACTION_ORDER.map((entry) => (
+							{CASE_ACTIONS.map((entry) => (
 								<option key={entry} value={entry}>
 									{t(ACTION_LABELS[entry])}
 								</option>

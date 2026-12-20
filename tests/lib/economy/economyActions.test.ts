@@ -1,7 +1,7 @@
-import { describeWithMongo } from "../../helpers/mongo";
 import { ECONOMY, ECONOMY_COOLDOWNS } from "@config/constants";
 import { addInventoryItem, findAccount, getOrCreateAccount } from "@database/repositories/economyRepository";
 import { claimDaily, useItem } from "@lib/economy/economyActions.util";
+import { describeWithMongo } from "@tests/helpers/mongo";
 
 const GUILD = "900000000000000001";
 const ALICE = "100000000000000001";

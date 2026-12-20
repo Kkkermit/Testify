@@ -1,10 +1,10 @@
 import { PermissionFlagsBits } from "discord.js";
-import { settingsOf, treasurePanel } from "@buttons/treasure";
 import { TREASURE_DEFAULTS } from "@config/constants";
 import { defineCommand, inGuild } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import { getTreasureConfig, saveTreasureConfig } from "@database/repositories/treasureRepository";
 import { embed, reply, successEmbed } from "@lib/discord";
+import { readTreasure, treasurePanel } from "@lib/economy";
 import { formatDuration, formatNumber } from "@lib/format";
 import { recordsSettings } from "@lib/settings";
 
@@ -113,9 +113,8 @@ export default recordsSettings(
 
 		async run(interaction) {
 			const guild = inGuild(interaction);
-			const config = await getTreasureConfig(guild.id);
 
-			await reply(interaction, treasurePanel(settingsOf(config), config !== null));
+			await reply(interaction, treasurePanel(await readTreasure(guild.id)));
 		},
 	}),
 );

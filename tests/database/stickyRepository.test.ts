@@ -1,5 +1,5 @@
-import { describeWithMongo } from "../helpers/mongo";
 import { bumpSticky, listSticky, removeSticky, setSticky } from "@database/repositories/stickyRepository";
+import { describeWithMongo } from "@tests/helpers/mongo";
 
 const GUILD = "900000000000000001";
 const CHANNEL = "400000000000000001";

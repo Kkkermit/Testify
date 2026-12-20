@@ -113,7 +113,7 @@ export function bigText(text: string): string[] {
 	const glyphs = [...plain].map((character) => LETTERS[character]).filter((glyph) => glyph !== undefined);
 	if (glyphs.length === 0) return [];
 
-	return Array.from({ length: 6 }, (_unused, line) => glyphs.map((glyph) => glyph[line] ?? "").join(""));
+	return Array.from({ length: 6 }, (_, line) => glyphs.map((glyph) => glyph[line] ?? "").join(""));
 }
 
 interface BannerFacts {

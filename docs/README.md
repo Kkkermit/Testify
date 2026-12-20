@@ -17,6 +17,7 @@ Everything written down about this project, in one place. Start with whichever r
 | New to Discord bots, coding or GitHub     | [`new-here.md`](new-here.md) — the words and tools, and your first contribution                                                                                             |
 | Running the bot for the first time        | [`setup.md`](setup.md) — create the bot, the database and the settings, step by step                                                                                        |
 | Finding out what it does                  | [`features.md`](features.md) — every feature, slash and prefix, and switching features off                                                                                  |
+| Comparing it with MEE6, Dyno or Carl-bot  | [`comparison.md`](comparison.md) — what it covers, how it differs, and the questions to ask of any bot                                                                      |
 | Hosting it in Docker, Railway or a VPS    | [`hosting.md`](hosting.md) — the image, compose, and the traps                                                                                                              |
 | Switching on analytics                    | [`analytics.md`](analytics.md) — one setting inside the bot, or a collector you run                                                                                         |
 | Looking for what a command does           | [`commands.md`](commands.md) — every one, generated from the code                                                                                                           |
@@ -42,9 +43,11 @@ Everything written down about this project, in one place. Start with whichever r
 | [`new-here.md`](new-here.md)                           | The words the docs use, and a first contribution step by step                    |
 | [`setup.md`](setup.md)                                 | Running your own copy: requirements, every step, Docker, updating, npm scripts   |
 | [`features.md`](features.md)                           | What the bot does, slash and prefix, the categories and switching features off   |
+| [`comparison.md`](comparison.md)                       | Testify beside MEE6, Dyno and Carl-bot, and the questions to ask of any bot      |
 | [`commands.md`](commands.md)                           | Every command, subcommand and alias. **Generated** — run `npm run docs:commands` |
 | [`website-and-dashboard.md`](website-and-dashboard.md) | The website and the dashboard: turning them on, who sees what, going online      |
 | [`faq.md`](faq.md)                                     | Questions people ask, and the troubleshooting table                              |
+| [`showcase.md`](showcase.md)                           | Servers that asked to be listed as using Testify, and how to add yours           |
 | [`contributing.md`](contributing.md)                   | Branches, commit format, house style and what CI will check                      |
 | [`customising.md`](customising.md)                     | Your links, who runs it and the prefix in `testify.config.json`, and forks       |
 | [`analytics.md`](analytics.md)                         | Shardlens analytics: inside the bot, or a collector you run, and on Railway      |
