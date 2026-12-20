@@ -24,6 +24,7 @@ import { Avatar } from "@/components/primitives";
 import { DiscordMarkdown } from "@/features/tickets/components/DiscordMarkdown";
 import { Emoji, Picture, usePicture } from "@/features/tickets/components/TranscriptPictures";
 import { cn } from "@/lib/cn";
+import { hexFromInteger } from "@/lib/colour";
 import { dateAndTime } from "@/lib/datetime";
 import { formatUnit } from "@/lib/intl";
 import { personName } from "@/lib/people";
@@ -32,8 +33,6 @@ import { personName } from "@/lib/people";
 const GROUP_WITHIN_MS = 7 * 60 * 1000;
 
 const PICTURE = /^image\/(png|jpeg|gif|webp)$/;
-
-const hex = (color: number): string => `#${color.toString(16).padStart(6, "0")}`;
 
 interface Group {
 	authorId: string;
@@ -86,7 +85,11 @@ function Name({ transcript, id }: { transcript: TicketTranscript; id: string }):
 	return (
 		<span className="inline-flex items-center gap-1 font-semibold wrap-anywhere">
 			{color !== 0 && (
-				<span aria-hidden="true" className="size-2 shrink-0 rounded-full" style={{ backgroundColor: hex(color) }} />
+				<span
+					aria-hidden="true"
+					className="size-2 shrink-0 rounded-full"
+					style={{ backgroundColor: hexFromInteger(color) }}
+				/>
 			)}
 			{name}
 		</span>
@@ -348,7 +351,7 @@ function StickerPicture({ sticker }: { sticker: TranscriptMessage["stickers"][nu
 
 /** A bot's card, with the colour it chose for its edge, which is the bot's choice rather than a part of this design. */
 function Embed({ embed, transcript }: { embed: TranscriptEmbed; transcript: TicketTranscript }): React.JSX.Element {
-	const edge = embed.color === null ? undefined : { borderLeftColor: hex(embed.color) };
+	const edge = embed.color === null ? undefined : { borderLeftColor: hexFromInteger(embed.color) };
 	const titleHref = embed.url === null ? null : safeHref(embed.url);
 	const footer = [embed.footer?.text ?? null, embed.timestamp === null ? null : dateAndTime(embed.timestamp)].filter(
 		(bit): bit is string => bit !== null && bit !== "",
@@ -551,7 +554,7 @@ function Component({
 						"border-border bg-background rounded-field flex max-w-xl flex-col gap-2 border p-3",
 						component.accent !== null && "border-l-4",
 					)}
-					style={component.accent === null ? undefined : { borderLeftColor: hex(component.accent) }}
+					style={component.accent === null ? undefined : { borderLeftColor: hexFromInteger(component.accent) }}
 				>
 					{component.children.map((child, index) => (
 						<Component key={index} component={child} transcript={transcript} />

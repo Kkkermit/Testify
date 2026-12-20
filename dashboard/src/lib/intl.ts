@@ -38,6 +38,9 @@ export function languageName(tag: string): string {
 	}
 }
 
+/** Shown for a figure that could not be read, which is not the same as zero. */
+export const NO_FIGURE = "—";
+
 export function formatNumber(value: number): string {
 	return numberFormat({}).format(value);
 }

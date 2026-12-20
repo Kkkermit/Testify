@@ -3,8 +3,8 @@ import { Info } from "lucide-react";
 import { Trans, useTranslation } from "react-i18next";
 import { Warning } from "@/components/form";
 import { Card, CARD_HEADING } from "@/components/primitives";
-import { hexColour } from "@/features/owner/runner.utils";
 import { type TranslationKey } from "@/i18n";
+import { hexFromInteger } from "@/lib/colour";
 import { clockTime } from "@/lib/datetime";
 
 const DROPPED: Record<DroppedOutput, TranslationKey> = {
@@ -50,7 +50,7 @@ export function RunOutputs({ result }: { result: CommandRunResult }): React.JSX.
 					);
 				}
 
-				const accent = hexColour(output.colour);
+				const accent = output.colour === null ? null : hexFromInteger(output.colour);
 
 				return (
 					<article

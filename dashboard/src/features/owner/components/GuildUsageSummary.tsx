@@ -4,10 +4,10 @@ import { Avatar, Card, DataList, Figure, UsageBars } from "@/components/primitiv
 import { permissionLabel } from "@/features/commands/permissions.labels";
 import { RunFigures } from "@/features/owner/components/RunFigures";
 import { UsagePanel } from "@/features/owner/components/UsagePanel";
-import { commandBar, countOrDash, NO_FIGURE, surfaceBars } from "@/features/owner/owner.utils";
+import { commandBar, countOrDash, surfaceBars } from "@/features/owner/owner.utils";
 import { HISTORY_LABELS } from "@/features/owner/usage/usage.utils";
 import { dateAndTime } from "@/lib/datetime";
-import { formatNumber } from "@/lib/intl";
+import { formatNumber, NO_FIGURE } from "@/lib/intl";
 
 export function GuildUsageSummary({ report }: { report: GuildUsageReport }): React.JSX.Element {
 	const { t } = useTranslation();

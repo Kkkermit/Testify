@@ -11,7 +11,7 @@ import { ColumnBars } from "@/features/owner/components/DayBars";
 import { FigureStrip } from "@/features/owner/components/FigureStrip";
 import { RunFigures } from "@/features/owner/components/RunFigures";
 import { UsagePanel as Panel } from "@/features/owner/components/UsagePanel";
-import { countOrDash, formatMs, NO_FIGURE, searchWith, shareOrDash, surfaceBars } from "@/features/owner/owner.utils";
+import { countOrDash, formatMs, searchWith, shareOrDash, surfaceBars } from "@/features/owner/owner.utils";
 import { kindLabel } from "@/features/owner/usage/runs.utils";
 import {
 	CHANNEL_TYPE_LABELS,
@@ -24,7 +24,7 @@ import {
 import { codeLabel, formBars, guildBar } from "@/features/owner/usage/usageBars";
 import { useCommandReport } from "@/features/owner/useOwner";
 import { dateAndTime } from "@/lib/datetime";
-import { languageName } from "@/lib/intl";
+import { languageName, NO_FIGURE } from "@/lib/intl";
 
 const BACK = { command: null };
 const PREFIX_KIND = "message_command";

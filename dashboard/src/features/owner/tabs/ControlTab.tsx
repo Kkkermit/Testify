@@ -14,7 +14,6 @@ import { Field, FIELD, Refusal, SavingIndicator, savingStateOf, Toggle, Warning 
 import { Badge, Button, Card, CARD_HEADING, SegmentedControl, Skeleton } from "@/components/primitives";
 import { useBot } from "@/features/auth/useBot";
 import { SWITCHES } from "@/features/owner/audit.utils";
-import { NO_FIGURE } from "@/features/owner/owner.utils";
 import { useActivitySettings, useSetActivitySettings } from "@/features/owner/useAudit";
 import {
 	useBotControl,
@@ -28,7 +27,7 @@ import { useFeatureOn } from "@/features/site/useFeaturesOff";
 import { type TranslationKey } from "@/i18n";
 import { cn } from "@/lib/cn";
 import { dateAndTime } from "@/lib/datetime";
-import { formatNumber, formatUnit } from "@/lib/intl";
+import { formatNumber, formatUnit, NO_FIGURE } from "@/lib/intl";
 import { sanitiseInput } from "@/lib/sanitise";
 
 const SOURCE_LABELS: Record<MusicSourceChoice, { label: TranslationKey; hint: TranslationKey }> = {

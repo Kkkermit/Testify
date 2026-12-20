@@ -12,7 +12,7 @@ import {
 	readAutoResponders,
 	removeAutoResponder,
 } from "@lib/autoResponders";
-import { modalForm, redrawPanel } from "@lib/discord";
+import { formValue, modalForm, redrawPanel } from "@lib/discord";
 import { AUTO_RESPONDER_LIMITS, type AutoResponder } from "@testify/shared";
 
 function responderForm(action: string, args: string[], responder?: AutoResponder): ReturnType<typeof modalForm> {
@@ -42,11 +42,7 @@ function responderForm(action: string, args: string[], responder?: AutoResponder
 }
 
 function typed(interaction: ComponentInteraction): { trigger: string; reply: string } {
-	if (!interaction.isModalSubmit()) throw new UserFacingError("Open the form again and fill it in.");
-	return {
-		trigger: interaction.fields.getTextInputValue("trigger"),
-		reply: interaction.fields.getTextInputValue("reply"),
-	};
+	return { trigger: formValue(interaction, "trigger"), reply: formValue(interaction, "reply") };
 }
 
 export default defineButton({

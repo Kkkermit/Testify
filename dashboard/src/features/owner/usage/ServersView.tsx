@@ -6,11 +6,11 @@ import { CohortTable } from "@/features/owner/components/CohortTable";
 import { DayBars } from "@/features/owner/components/DayBars";
 import { FigureStrip } from "@/features/owner/components/FigureStrip";
 import { UsagePanel as Panel } from "@/features/owner/components/UsagePanel";
-import { NO_FIGURE, shareOrDash } from "@/features/owner/owner.utils";
+import { shareOrDash } from "@/features/owner/owner.utils";
 import { labelOf, LIFETIME_LABELS, tallyBars, WEBHOOK_LABELS } from "@/features/owner/usage/usage.utils";
 import { codeLabel } from "@/features/owner/usage/usageBars";
 import { useGrowth } from "@/features/owner/useOwner";
-import { formatNumber } from "@/lib/intl";
+import { formatNumber, NO_FIGURE } from "@/lib/intl";
 
 export function ServersView({ days }: { days: number }): React.JSX.Element {
 	const { t } = useTranslation();

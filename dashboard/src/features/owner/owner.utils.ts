@@ -17,7 +17,7 @@ import { categoryLabel } from "@/features/commands/categories.labels";
 import { type TranslationKey } from "@/i18n";
 import { ApiError } from "@/lib/api";
 import { dayAndMonth } from "@/lib/datetime";
-import { formatNumber, formatPercent, formatUnit } from "@/lib/intl";
+import { formatNumber, formatPercent, formatUnit, NO_FIGURE } from "@/lib/intl";
 import { oneOf } from "@/lib/oneOf";
 
 export const WINDOWS = ANALYTICS_WINDOWS.map((days) => ({ value: days, label: `${String(days)}d` }));
@@ -30,9 +30,6 @@ export function windowFrom(raw: string | null): AnalyticsWindow {
 export function levelFrom(raw: string | null): ReportedLogLevel {
 	return oneOf(LOG_LEVELS, raw, "trace");
 }
-
-/** Shown for a figure that could not be read, which is not the same as zero. */
-export const NO_FIGURE = "—";
 
 export const countOrDash = (count: number | null | undefined): string =>
 	count === null || count === undefined ? NO_FIGURE : formatNumber(count);

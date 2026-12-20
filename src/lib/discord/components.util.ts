@@ -15,7 +15,8 @@ import {
 	TextInputStyle,
 } from "discord.js";
 import { theme } from "@config/theme";
-import { customId } from "@core/button";
+import { type ComponentInteraction, customId } from "@core/button";
+import { UserFacingError } from "@core/errors";
 import { truncate } from "@lib/format/format.util";
 
 /** Discord's caps on component text; discord.js throws on anything longer, which fails the whole message. */
@@ -254,4 +255,10 @@ export function modalForm(options: {
 	);
 
 	return modal;
+}
+
+/** What was typed into a `modalForm` field; any other press is told to open the form again. */
+export function formValue(interaction: ComponentInteraction, fieldId: string): string {
+	if (!interaction.isModalSubmit()) throw new UserFacingError("Open the form again and fill it in.");
+	return interaction.fields.getTextInputValue(fieldId);
 }

@@ -1,7 +1,7 @@
 import { type HistoryLevel, type StatusDay, type StatusLevel } from "@testify/shared";
 import { type BadgeTone } from "@/components/primitives";
 import { type TranslationKey } from "@/i18n";
-import { formatPercent, formatUnit } from "@/lib/intl";
+import { formatPercent, formatUnit, NO_FIGURE } from "@/lib/intl";
 
 export const LEVEL_TONE: Record<StatusLevel, BadgeTone> = {
 	operational: "success",
@@ -62,7 +62,7 @@ export function uptimePercent(share: number): string {
 }
 
 export function millis(value: number | null): string {
-	return value === null ? "—" : formatUnit(Math.round(value), "millisecond");
+	return value === null ? NO_FIGURE : formatUnit(Math.round(value), "millisecond");
 }
 
 const SERVICE_NAMES: Record<string, string> = {

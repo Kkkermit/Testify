@@ -97,6 +97,11 @@ export function readHex(value: string | null): Rgb | null {
 	return value !== null && /^#[0-9a-f]{6}$/.test(value) ? fromHex(value.slice(1)) : null;
 }
 
+/** Discord sends a colour as an integer; CSS wants six hex digits. */
+export function hexFromInteger(colour: number): string {
+	return `#${colour.toString(16).padStart(6, "0")}`;
+}
+
 export function toHex({ r, g, b }: Rgb): string {
 	return `#${[r, g, b].map((channel) => channel.toString(16).padStart(2, "0")).join("")}`;
 }
