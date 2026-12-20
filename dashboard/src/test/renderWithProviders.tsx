@@ -9,7 +9,8 @@ export function renderWithProviders(
 	ui: ReactElement,
 	options: { route?: string; path?: string } = {},
 ): RenderResult & { client: QueryClient; search: () => string; pathname: () => string } {
-	const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+	// A query with its own retry would otherwise wait a second and then two before the test sees its failure.
+	const client = new QueryClient({ defaultOptions: { queries: { retry: false, retryDelay: 0 } } });
 
 	const router = createMemoryRouter([{ path: options.path ?? "/", element: <UndoProvider>{ui}</UndoProvider> }], {
 		initialEntries: [options.route ?? options.path ?? "/"],
