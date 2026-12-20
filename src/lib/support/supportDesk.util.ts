@@ -1,3 +1,4 @@
+import { HOUR_MS, MINUTE_MS } from "@config/constants";
 import { instanceConfig } from "@config/instance";
 import { botName } from "@core/brand";
 import { type TestifyClient } from "@core/client";
@@ -26,7 +27,7 @@ import {
 /** Answers a question with a vetted article or with nothing, and checks every answer for secrets on the way out. */
 
 const MODEL_CALLS_PER_HOUR = 120;
-const CACHE_MS = 10 * 60_000;
+const CACHE_MS = 10 * MINUTE_MS;
 const CACHE_SIZE = 500;
 const SUGGESTIONS = 10;
 
@@ -37,7 +38,7 @@ export class HourlyBudget {
 
 	constructor(
 		readonly limit: number,
-		readonly windowMs = 3_600_000,
+		readonly windowMs = HOUR_MS,
 	) {}
 
 	take(now: number): boolean {

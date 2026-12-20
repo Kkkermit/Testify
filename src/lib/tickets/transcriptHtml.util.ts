@@ -1,3 +1,4 @@
+import { MINUTE_MS, SECOND_MS } from "@config/constants";
 import { escapeHtml } from "@lib/site/linkPreview.util";
 import { embeddedData, embeddedPictures } from "@lib/tickets/transcript.util";
 import {
@@ -28,7 +29,7 @@ import {
  */
 
 /** Messages from one person this close together are drawn under one name, as Discord draws them. */
-const GROUP_WITHIN_MS = 7 * 60 * 1000;
+const GROUP_WITHIN_MS = 7 * MINUTE_MS;
 
 const IMAGE_HOSTS = [...TRANSCRIPT_IMAGE_HOSTS].map((host) => `https://${host}`).join(" ");
 
@@ -44,7 +45,7 @@ const TIME = new Intl.DateTimeFormat("en-GB", { timeStyle: "short", timeZone: "U
 const when = (iso: string): string => DATE_AND_TIME.format(new Date(iso));
 
 function stamp(seconds: number, style: string): string {
-	const date = new Date(seconds * 1000);
+	const date = new Date(seconds * SECOND_MS);
 	if (Number.isNaN(date.getTime())) return "";
 	if (style === "t" || style === "T") return TIME.format(date);
 	if (style === "d" || style === "D") return LONG_DATE.format(date);
