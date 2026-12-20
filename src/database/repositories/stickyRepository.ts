@@ -1,11 +1,5 @@
 import { Sticky, type StickyMessage } from "@database/models/sticky.schema";
-
-const UPSERT = {
-	upsert: true as const,
-	returnDocument: "after" as const,
-	lean: true as const,
-	setDefaultsOnInsert: true as const,
-};
+import { UPSERT } from "@database/query.util";
 
 export async function listSticky(guildId: string): Promise<StickyMessage[]> {
 	return Sticky.find({ guildId }).lean<StickyMessage[]>().exec();

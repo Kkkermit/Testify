@@ -1,12 +1,6 @@
 import { DAY_MS, HOUR_MS, WEEK_MS } from "@config/constants";
 import { Lottery, type LotteryDraw, type LotteryFrequency, type LotteryRecord } from "@database/models/lottery.schema";
-
-const UPSERT = {
-	upsert: true as const,
-	returnDocument: "after" as const,
-	lean: true as const,
-	setDefaultsOnInsert: true as const,
-};
+import { UPSERT } from "@database/query.util";
 
 export function intervalFor(frequency: LotteryFrequency): number {
 	switch (frequency) {

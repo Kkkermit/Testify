@@ -1,4 +1,5 @@
 import { BotSettingsConfig, type BotSettingsRecord } from "@database/models/botSettings.schema";
+import { UPSERT } from "@database/query.util";
 import { ReadCache } from "@database/readCache.util";
 import { ACTIVITY_DEFAULTS, type ActivitySettings, type ActivitySettingsPatch } from "@testify/shared";
 
@@ -42,11 +43,7 @@ export async function saveBotSettings(
 	updatedBy: string | null,
 ): Promise<void> {
 	try {
-		await BotSettingsConfig.findOneAndUpdate(
-			{ scope: SCOPE },
-			{ $set: { ...changes, updatedBy } },
-			{ upsert: true, returnDocument: "after", lean: true, setDefaultsOnInsert: true },
-		).exec();
+		await BotSettingsConfig.findOneAndUpdate({ scope: SCOPE }, { $set: { ...changes, updatedBy } }, UPSERT).exec();
 	} finally {
 		cache.forget(SCOPE);
 	}

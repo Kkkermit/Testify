@@ -1,9 +1,10 @@
 import { MusicSettingsConfig, type MusicSettingsRecord } from "@database/models/musicSettings.schema";
+import { UPSERT } from "@database/query.util";
 import { ReadCache } from "@database/readCache.util";
 
 /** Whether music runs in a server and who may drive it; cached like the prefix, and each write clears its entry. */
 
-/** What a server that has never been configured gets: on, and open to everybody. */
+/** Null for a server never configured, which has music on and open to everybody. */
 export type StoredMusicSettings = Pick<MusicSettingsRecord, "enabled" | "djRoleIds"> | null;
 
 const cache = new ReadCache<StoredMusicSettings>();
@@ -23,11 +24,7 @@ export async function saveMusicSettings(
 	updatedBy: string | null,
 ): Promise<void> {
 	try {
-		await MusicSettingsConfig.findOneAndUpdate(
-			{ guildId },
-			{ $set: { ...changes, updatedBy } },
-			{ upsert: true, returnDocument: "after", lean: true, setDefaultsOnInsert: true },
-		).exec();
+		await MusicSettingsConfig.findOneAndUpdate({ guildId }, { $set: { ...changes, updatedBy } }, UPSERT).exec();
 	} finally {
 		cache.forget(guildId);
 	}

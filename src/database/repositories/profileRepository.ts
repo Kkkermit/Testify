@@ -1,13 +1,7 @@
 import { type QueryFilter, Types } from "mongoose";
 import { DmLog, type DmLogEntry } from "@database/models/moderation.schema";
 import { Profile, type UserProfile } from "@database/models/profile.schema";
-
-const UPSERT = {
-	upsert: true as const,
-	returnDocument: "after" as const,
-	lean: true as const,
-	setDefaultsOnInsert: true as const,
-};
+import { UPSERT } from "@database/query.util";
 
 export async function getProfile(userId: string): Promise<UserProfile | null> {
 	return Profile.findOne({ userId }).lean<UserProfile>().exec();

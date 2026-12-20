@@ -1,5 +1,6 @@
 import { CACHE } from "@config/constants";
 import { Blacklist, type BlacklistEntry } from "@database/models/moderation.schema";
+import { UPSERT } from "@database/query.util";
 import { ReadCache } from "@database/readCache.util";
 
 /** The blacklist gate runs before every command on both surfaces, so each answer is cached briefly. */
@@ -14,7 +15,7 @@ export async function addToBlacklist(userId: string, reason: string): Promise<Bl
 		return (await Blacklist.findOneAndUpdate(
 			{ userId },
 			{ $set: { reason }, $setOnInsert: { userId } },
-			{ upsert: true, returnDocument: "after", lean: true, setDefaultsOnInsert: true },
+			UPSERT,
 		).exec()) as BlacklistEntry;
 	} finally {
 		cache.forget(userId);

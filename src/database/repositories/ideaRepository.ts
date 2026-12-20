@@ -39,7 +39,7 @@ export async function saveIdeaSettings(
 	changes: Partial<StoredIdeaSettings>,
 	updatedBy: string | null,
 ): Promise<StoredIdeaSettings> {
-	const row = await IdeaSettingsConfig.findOneAndUpdate(
+	return IdeaSettingsConfig.findOneAndUpdate(
 		{ guildId },
 		{ $set: { ...changes, updatedBy } },
 		{ upsert: true, returnDocument: "after", setDefaultsOnInsert: true },
@@ -47,8 +47,6 @@ export async function saveIdeaSettings(
 		.select("enabled channelId")
 		.lean<StoredIdeaSettings>()
 		.exec();
-
-	return row;
 }
 
 /** Each idea's number comes from one atomic counter, so two posted at once can never share one. */

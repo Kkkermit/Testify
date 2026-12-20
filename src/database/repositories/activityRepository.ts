@@ -2,13 +2,10 @@ import { mongo, type QueryFilter, Types } from "mongoose";
 import { isDuplicateKey } from "@database/duplicateKey.util";
 import { ActivityLog, type ActivityRecord } from "@database/models/activityLog.schema";
 import { DmLog } from "@database/models/moderation.schema";
+import { literalPattern } from "@database/query.util";
 import { ACTIVITY_KINDS, type ActivityKind, type ActivityQuery, type ActivitySummary } from "@testify/shared";
 
 export type StoredActivity = ActivityRecord & { _id: Types.ObjectId };
-
-function literally(text: string): RegExp {
-	return new RegExp(text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
-}
 
 /** The driver gives each entry its `_id` as it sends it, so a batch sent again after it landed in part finds those. */
 function alreadyWritten(error: unknown): boolean {
@@ -34,7 +31,7 @@ function filterOf(query: Omit<ActivityQuery, "before">): QueryFilter<ActivityRec
 	if (query.developer === "true") filter.developer = true;
 	if (query.user !== undefined) filter.actorId = query.user;
 	if (query.guild !== undefined) filter.guildId = query.guild;
-	if (query.q !== undefined && query.q !== "") filter.name = literally(query.q);
+	if (query.q !== undefined && query.q !== "") filter.name = literalPattern(query.q);
 	return filter;
 }
 
