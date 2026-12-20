@@ -34,6 +34,7 @@ import { type Env } from "@config/env";
 import { instanceConfig } from "@config/instance";
 import { type TestifyClient } from "@core/client";
 import { toError } from "@core/errors";
+import { reportStorageFull } from "@core/storageFull";
 import { botVersion, siteUrl } from "@lib/bot";
 import { announcePages, GitHubReader, guidesOf, readLinkPreview } from "@lib/site";
 import { APPEAL_LIMITS, PARTNER_PATH } from "@testify/shared";
@@ -129,7 +130,7 @@ export function createApi(client: TestifyClient, env: Env): Hono<ApiBindings> {
 					? `[API] ${error.service} did not answer a request. The page offers a retry; nothing in the bot failed.`
 					: `[API] ${error.service} refused a request. ${error.advice}`,
 			);
-		} else if (problem.status >= 500) {
+		} else if (problem.status >= 500 && !reportStorageFull(client.logger, "API", error)) {
 			client.logger.error(
 				{ err: toError(error), path: context.req.path, method: context.req.method },
 				"[API_ERROR] A dashboard request failed",

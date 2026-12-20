@@ -18,4 +18,5 @@ export * from "./paths";
 export * from "./prefix";
 export * from "./resilience";
 export * from "./shutdown";
+export * from "./storageFull";
 export * from "./terminal";

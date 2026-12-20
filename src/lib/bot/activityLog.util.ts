@@ -5,6 +5,7 @@ import { type TestifyClient } from "@core/client";
 import { type Command, type CommandInput, commandWithSubcommand, givenOptions } from "@core/command";
 import { toError } from "@core/errors";
 import { type Logger } from "@core/logger";
+import { reportStorageFull } from "@core/storageFull";
 import { type ActivityRecord } from "@database/models/activityLog.schema";
 import { appendActivity } from "@database/repositories/activityRepository";
 import { getActivitySettings } from "@database/repositories/botSettingsRepository";
@@ -107,7 +108,7 @@ export class ActivityRecorder {
 		} catch (error) {
 			this.waiting = [...batch.filter((item) => !this.erasedSince(item)), ...this.waiting];
 			this.trimWaiting();
-			if (!this.failing) {
+			if (!this.failing && !reportStorageFull(logger, "ACTIVITY", error)) {
 				logger.warn(
 					{ err: toError(error) },
 					"[ACTIVITY] The audit trail could not be written. Entries are held in memory until the database answers.",

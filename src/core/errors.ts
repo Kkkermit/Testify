@@ -6,6 +6,7 @@ import { type TestifyClient } from "@core/client";
 import { type Command, type CommandInput, commandWithSubcommand, dispatch, givenOptions } from "@core/command";
 import { readerLanguage, say } from "@core/language";
 import { scrubSecrets } from "@core/logRing";
+import { reportStorageFull } from "@core/storageFull";
 import { triageRow } from "@lib/bot/errorTriage.util";
 import { logAuthor, loggedOptionsText, loggedUser, loggedUserText, placeFields } from "@lib/bot/logFields.util";
 import { measured } from "@lib/bot/shardlens.util";
@@ -123,6 +124,11 @@ async function reportFailure(
 	if (error instanceof ServiceError) {
 		client.logger.error({ err: error, command: label }, "[COMMAND_ERROR] A command failed.");
 		await tell(interaction, failureEmbed(say(readerLanguage(interaction), "serviceDown", { service: error.service })));
+		return null;
+	}
+
+	if (reportStorageFull(client.logger, label, error)) {
+		await tell(interaction, failureEmbed(say(readerLanguage(interaction), "storageFull")));
 		return null;
 	}
 
