@@ -1,5 +1,5 @@
-import { treasurePanel } from "@buttons/treasure";
 import { normaliseTreasure } from "@lib/economy/treasureActions.util";
+import { treasurePanel } from "@lib/economy/treasurePanel.util";
 
 const CONFIGURED = {
 	guildId: "g1",

@@ -1,11 +1,10 @@
 import { PermissionFlagsBits } from "discord.js";
-import { treasurePanel } from "@buttons/treasure";
 import { TREASURE_DEFAULTS } from "@config/constants";
 import { defineCommand, inGuild } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import { getTreasureConfig, saveTreasureConfig } from "@database/repositories/treasureRepository";
 import { embed, reply, successEmbed } from "@lib/discord";
-import { readTreasure } from "@lib/economy";
+import { readTreasure, treasurePanel } from "@lib/economy";
 import { formatDuration, formatNumber } from "@lib/format";
 import { recordsSettings } from "@lib/settings";
 
