@@ -1,4 +1,5 @@
 import { type Env } from "@config/env";
+import { strings } from "@config/strings";
 import { type TestifyClient } from "@core/client";
 import { botIdentity } from "@lib/bot/botIdentity.util";
 import { type LinkPreview, PREVIEW_WAIT_MS, readLinkPreview, withPreview } from "@lib/site/linkPreview.util";
@@ -26,6 +27,7 @@ const preview = (overrides: Partial<LinkPreview> = {}): LinkPreview => ({
 	imageUrl: BANNER,
 	wide: true,
 	url: "https://bot.example/",
+	clientId: null,
 	...overrides,
 });
 
@@ -83,6 +85,14 @@ describe("withPreview", () => {
 		expect(page).toContain('content="a &amp; b"');
 	});
 
+	/** A search result cuts a description off at about 160 characters, so the sentence has to end before that. */
+	it("describes the bot in a sentence a search result shows whole", () => {
+		const description = strings.site.preview("Testify");
+
+		expect(description.length).toBeLessThan(160);
+		expect(description).toMatch(/^Testify is a free, open-source Discord bot: .*web dashboard in eight languages\.$/);
+	});
+
 	it("leaves a shell with no head alone", () => {
 		expect(withPreview("<div id=root></div>", preview())).toBe("<div id=root></div>");
 	});
@@ -97,10 +107,11 @@ describe("readLinkPreview", () => {
 
 		expect(read).toEqual({
 			name: "Helper",
-			description: expect.stringContaining("Helper brings moderation") as unknown,
+			description: expect.stringContaining("Helper is a free, open-source Discord bot") as unknown,
 			imageUrl: BANNER,
 			wide: true,
 			url: "https://bot.example/docs",
+			clientId: "1",
 		});
 		expect(bannerURL).toHaveBeenCalledWith({ extension: "png", size: 1024, forceStatic: true });
 	});

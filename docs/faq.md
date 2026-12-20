@@ -17,6 +17,9 @@ logging and welcome messages, plus an economy, a casino and music. The differenc
 code is open, and you can run your own copy, with your own name and picture, keeping your server's data in a database
 you control.
 
+[Testify compared with MEE6, Dyno and Carl-bot](comparison.md) goes further: what it covers, and the questions to ask
+of any bot before you add it.
+
 ### Can I use it to learn discord.js, or as a template for my own bot?
 
 Yes. Each command is one TypeScript file that runs as both a slash command and a prefix command, the bot finds a new

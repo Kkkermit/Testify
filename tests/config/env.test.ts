@@ -97,6 +97,23 @@ describe("loadEnv", () => {
 		expect(() => loadEnv()).toThrow(/DISCORD_DEV_GUILD_ID/);
 	});
 
+	/** The key becomes a file name on the site and goes into IndexNow's request, so it is held to what IndexNow accepts. */
+	it("takes an IndexNow key of 8 to 128 letters, digits or dashes, and refuses anything else", () => {
+		const refused = ["short1", "a".repeat(129), "with space1", "../../etc/passwd", "key.txt.key"].filter((key) => {
+			setEnv({ ...VALID, INDEXNOW_KEY: key });
+			try {
+				loadEnv();
+				return false;
+			} catch {
+				return true;
+			}
+		});
+		setEnv({ ...VALID, INDEXNOW_KEY: "3f1c-9b2e-Key0" });
+
+		expect(refused).toHaveLength(5);
+		expect(loadEnv().INDEXNOW_KEY).toBe("3f1c-9b2e-Key0");
+	});
+
 	it("still rejects a required setting left blank", () => {
 		setEnv({ ...VALID, DISCORD_TOKEN: "" });
 		expect(() => loadEnv()).toThrow(/DISCORD_TOKEN/);

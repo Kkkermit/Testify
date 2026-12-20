@@ -16,10 +16,10 @@ afterEach(async () => {
 });
 
 describe("the site's header", () => {
-	/** The landing page is where a reader first arrives, so the language is chosen there and kept through sign-in. */
+	/** A reader of the docs chooses a language too, and it is kept through sign-in. */
 	it("changes the language from the site, and keeps it where the dashboard reads it", async () => {
 		const user = userEvent.setup();
-		renderWithProviders(<SiteShell />);
+		renderWithProviders(<SiteShell />, { path: "/docs" });
 
 		await user.selectOptions(await screen.findByRole("combobox", { name: "Language" }), "de");
 
@@ -27,6 +27,25 @@ describe("the site's header", () => {
 		expect(await screen.findAllByRole("link", { name: "Doku" })).toHaveLength(2);
 		expect(screen.getAllByRole("link", { name: "Quellcode" })).toHaveLength(2);
 		expect(localStorage.getItem("testify:locale")).toBe("de");
+	});
+
+	/** On a home page the address names the language, so picking another goes to that language's home. */
+	it("goes to the chosen language's home from a home page, and back to the root for English", async () => {
+		const user = userEvent.setup();
+		const shell = renderWithProviders(<SiteShell />, { path: "/:home?", route: "/" });
+
+		await user.selectOptions(await screen.findByRole("combobox", { name: "Language" }), "ja");
+		expect(shell.pathname()).toBe("/ja");
+
+		await user.selectOptions(screen.getByRole("combobox", { name: "Language" }), "en");
+		expect(shell.pathname()).toBe("/");
+	});
+
+	it("links the bot's name to the home page in the language being read", async () => {
+		await i18next.changeLanguage("nl");
+		renderWithProviders(<SiteShell />, { path: "/docs" });
+
+		expect(await screen.findByRole("link", { name: /startpagina/ })).toHaveAttribute("href", "/nl");
 	});
 
 	/** Theme and language belong to the reader, so the website reaches them without an account. */

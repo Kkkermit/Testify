@@ -3,6 +3,7 @@ coverage
 node_modules
 assets
 package-lock.json
+.claude/worktrees
 
 # Third-party skills, vendored verbatim. Reformatting them would make every upstream update a conflict.
 # Testify's own skills and this folder's README are formatted like the rest of the repository.

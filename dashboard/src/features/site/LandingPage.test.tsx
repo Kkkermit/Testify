@@ -133,6 +133,26 @@ describe("the landing page", () => {
 		]);
 	});
 
+	/** A crawler reaches the other languages' versions only by links it can follow, each named in its own language. */
+	it("links the home page in every language, by each language's own name", async () => {
+		renderWithProviders(<LandingPage />);
+
+		const links = within(await screen.findByRole("navigation", { name: "Language" })).getAllByRole("link");
+		expect(
+			links.map((link) => [link.textContent, link.getAttribute("href"), link.getAttribute("hreflang"), link.lang]),
+		).toEqual([
+			["English", "/", "en", "en"],
+			["Deutsch", "/de", "de", "de"],
+			["Español", "/es", "es", "es"],
+			["Français", "/fr", "fr", "fr"],
+			["Italiano", "/it", "it", "it"],
+			["日本語", "/ja", "ja", "ja"],
+			["Nederlands", "/nl", "nl", "nl"],
+			["Русский", "/ru", "ru", "ru"],
+		]);
+		expect(links.filter((link) => link.getAttribute("aria-current") !== null).map((link) => link.lang)).toEqual(["en"]);
+	});
+
 	it("passes axe", async () => {
 		const { container } = renderWithProviders(<LandingPage />);
 

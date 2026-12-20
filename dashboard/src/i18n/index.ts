@@ -2,33 +2,18 @@ import i18next, { type ParseKeys } from "i18next";
 import LanguageDetector from "i18next-browser-languagedetector";
 import resourcesToBackend from "i18next-resources-to-backend";
 import { initReactI18next } from "react-i18next";
+import { isLocale, languageOfAddress, LOCALES } from "@/i18n/languages";
 import en from "@/i18n/locales/en.json";
 import { BUILT_IN_BOT_NAME } from "@/lib/brand";
 import { formatNumber } from "@/lib/intl";
 
+export { homePath, isLocale, languageOfAddress, type Locale, LOCALE_NAMES, LOCALES } from "@/i18n/languages";
+
 export type TranslationKey = ParseKeys<"translation">;
-
-export const LOCALES = ["en", "de", "es", "fr", "it", "ja", "nl", "ru"] as const;
-export type Locale = (typeof LOCALES)[number];
-
-export const LOCALE_NAMES: Record<Locale, string> = {
-	en: "English",
-	de: "Deutsch",
-	es: "Español",
-	fr: "Français",
-	it: "Italiano",
-	ja: "日本語",
-	nl: "Nederlands",
-	ru: "Русский",
-};
 
 const LOCALE_STORAGE_KEY = "testify:locale";
 
 const BOT_NAMED = "botNamed";
-
-export function isLocale(value: unknown): value is Locale {
-	return LOCALES.some((locale) => locale === value);
-}
 
 /** A browser's language as a tag `Intl` accepts: Chromium on a POSIX host reports `en-US@posix`, which throws. */
 export function readableTag(language: string): string {
@@ -44,9 +29,17 @@ const lazyDictionaries = resourcesToBackend(
 	async (language: string) => (await import(`./locales/${language}.json`)) as { default: Record<string, unknown> },
 );
 
+const detector = new LanguageDetector();
+// A language home's address outranks a stored choice, so a link to `/fr` opens in French for everybody.
+detector.addDetector({
+	name: "address",
+	lookup: () =>
+		typeof window === "undefined" ? undefined : (languageOfAddress(window.location.pathname) ?? undefined),
+});
+
 void i18next
 	.use(lazyDictionaries)
-	.use(LanguageDetector)
+	.use(detector)
 	.use(initReactI18next)
 	.init({
 		resources: { en: { translation: en } },
@@ -59,7 +52,7 @@ void i18next
 		// `es-419` and `de-AT` should get Spanish and German rather than falling through to English.
 		nonExplicitSupportedLngs: true,
 		detection: {
-			order: ["localStorage", "navigator"],
+			order: ["address", "localStorage", "navigator"],
 			lookupLocalStorage: LOCALE_STORAGE_KEY,
 			caches: ["localStorage"],
 			convertDetectedLanguage: readableTag,

@@ -34,7 +34,7 @@ import { instanceConfig } from "@config/instance";
 import { type TestifyClient } from "@core/client";
 import { toError } from "@core/errors";
 import { botVersion, siteUrl } from "@lib/bot";
-import { GitHubReader, readLinkPreview } from "@lib/site";
+import { announcePages, GitHubReader, guidesOf, readLinkPreview } from "@lib/site";
 import { APPEAL_LIMITS, PARTNER_PATH } from "@testify/shared";
 
 /** Bodies are config patches, never uploads. */
@@ -159,6 +159,15 @@ export function createApi(client: TestifyClient, env: Env): Hono<ApiBindings> {
 	app.route("/api/status", status);
 	app.route(PARTNER_PATH, partner);
 
+	// IndexNow reads the key back from the site, which is how it knows the pages it was sent came from the owner.
+	const indexNowKey = env.INDEXNOW_KEY;
+	if (indexNowKey !== undefined) {
+		app.get(`/${indexNowKey}.txt`, (context) => {
+			context.header("Content-Type", "text/plain; charset=utf-8");
+			return context.body(indexNowKey);
+		});
+	}
+
 	// Without the dashboard these do not exist at all, rather than answering every request with a refusal.
 	if (env.DASHBOARD_ENABLED) {
 		app.route("/api/auth", auth);
@@ -219,7 +228,13 @@ export function startApi(client: TestifyClient, env: Env, options: ListenOptions
 	const app = createApi(client, env);
 
 	// After the API and nowhere else: it is a catch-all, so anything registered behind it never runs.
-	serveDashboard(app, dashboardRoot(), (path) => readLinkPreview(client, env, path), env.DASHBOARD_BASE_URL ?? null);
+	const published = serveDashboard(
+		app,
+		dashboardRoot(),
+		(path) => readLinkPreview(client, env, path),
+		env.DASHBOARD_BASE_URL ?? null,
+		guidesOf(client),
+	);
 
 	const { promise: ready, resolve: listening, reject: failed } = Promise.withResolvers<number>();
 
@@ -260,6 +275,11 @@ export function startApi(client: TestifyClient, env: Env, options: ListenOptions
 	}
 
 	attempt(retries);
+	// Once the site can answer IndexNow's check for the key; a website that never listens has nothing to announce.
+	void ready.then(
+		() => announcePages(env, published, client.logger),
+		() => undefined,
+	);
 
 	const running: RunningApi = {
 		ready,

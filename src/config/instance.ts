@@ -22,6 +22,7 @@ export interface InstanceConfig {
 	defaultPrefix: string;
 	greetInviter: boolean;
 	hostingPartner: HostingPartner | null;
+	profiles: readonly string[];
 }
 
 export const INSTANCE_DEFAULTS: Readonly<InstanceConfig> = Object.freeze({
@@ -32,6 +33,7 @@ export const INSTANCE_DEFAULTS: Readonly<InstanceConfig> = Object.freeze({
 	defaultPrefix: DEFAULT_PREFIX,
 	greetInviter: true,
 	hostingPartner: null,
+	profiles: Object.freeze([]),
 });
 
 const httpsLink = z
@@ -91,6 +93,13 @@ export const instanceFileSchema = z.strictObject({
 		.nullable()
 		.describe(
 			"A paid host the website, the dashboard's sidebar and the bot's info replies link to, labelled as an affiliate link. null shows nothing.",
+		)
+		.optional(),
+	profiles: z
+		.array(httpsLink)
+		.max(20, "lists too many pages")
+		.describe(
+			"Your bot's own pages elsewhere, such as its listing on a bot directory, which search engines are told are the same bot as the website.",
 		)
 		.optional(),
 });

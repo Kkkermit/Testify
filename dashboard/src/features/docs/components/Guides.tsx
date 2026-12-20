@@ -1,3 +1,4 @@
+import { articlesByTopic } from "@testify/shared";
 import { ArrowLeft } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
@@ -5,7 +6,6 @@ import { Card, CARD_HEADING, Skeleton } from "@/components/primitives";
 import { INLINE_TARGET } from "@/components/primitives/targetStyles";
 import { ArticleBody } from "@/features/help/components/ArticleBody";
 import { TOPIC_LABELS } from "@/features/help/help.labels";
-import { articlesByTopic } from "@/features/help/help.utils";
 import { useSupportArticle, useSupportSearch } from "@/features/help/useSupport";
 import { SiteError } from "@/features/site/components/SiteError";
 import { cn } from "@/lib/cn";

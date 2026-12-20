@@ -205,8 +205,8 @@ Every string the dashboard renders lives in `dashboard/src/i18n/locales/`. Engli
 German, French, Italian, Russian, Dutch and Japanese are translated from it.
 
 - **To add a language,** copy `en.json`, translate the values, and add the code and its endonym — the word the
-  language calls itself — to `LOCALES` and `LOCALE_NAMES` in `dashboard/src/i18n/index.ts`, then draw its flag in
-  `dashboard/src/components/brand/FlagIcon.tsx`.
+  language calls itself — to `LOCALES` and `LOCALE_NAMES` in `dashboard/src/i18n/languages.ts`, then draw its flag in
+  `dashboard/src/components/brand/FlagIcon.tsx` and allow its home page, `/<code>`, in `dashboard/public/robots.txt`.
 - **To fix a wording,** edit `en.json` and the seven files beside it.
 
 The tests name anything missed: a key English has that yours does not, a stale key left by a rename, or a changed

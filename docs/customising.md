@@ -41,6 +41,7 @@ cp testify.config.example.json testify.config.json     # or copy the example and
 | `defaultPrefix`  | The prefix a server starts with until it picks its own                                  | `t?`                          |
 | `greetInviter`   | Whether whoever adds the bot to a server gets a getting-started message                 | `true`                        |
 | `hostingPartner` | A paid host the website and the bot's replies link to, labelled as an affiliate link    | Nothing is shown              |
+| `profiles`       | Your bot's own pages elsewhere, such as a bot directory listing, as `https://` links    | None                          |
 
 A filled-in one looks like this:
 
@@ -77,6 +78,17 @@ If people other than you use your bot, say who runs it. The privacy notice tells
 their data and about a blacklist entry; with `operator` set, both the privacy notice and the terms open with a card
 naming you and linking your contact, which is an email address or an `https://` page. Where the GDPR or the UK GDPR
 applies, the operator is the controller of the data, and has to be identifiable.
+
+### Your bot's other pages
+
+The website's home page tells search engines what the bot is, in structured data they read, including which other
+pages are the same bot: your repository, and whatever you list in `profiles`, such as its page on a bot directory.
+Only `https://` links are taken, up to 20, and the list is empty unless you fill it, so a copy never claims the
+original's listings as its own.
+
+```json
+{ "profiles": ["https://top.gg/bot/your-application-id"] }
+```
 
 ### The default prefix
 

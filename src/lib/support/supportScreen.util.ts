@@ -4,21 +4,10 @@ import { button, linkButton, row } from "@lib/discord/components.util";
 import { container, containerMessage, divider, sectionWithButton, text } from "@lib/discord/containers.util";
 import { type ContainerMessage, type ContainerPart } from "@lib/discord/discord.types";
 import { truncate } from "@lib/format/format.util";
-import { SUPPORT_PANEL_ID } from "@lib/support/support.constants";
+import { SUPPORT_PANEL_ID, SUPPORT_TOPIC_LABELS } from "@lib/support/support.constants";
 import { linkTarget, type SupportArticleLink, type SupportReply, type SupportTopic } from "@testify/shared";
 
 /** The support answer as a Discord message: the article, then a button beside each related one. */
-
-const TOPIC_LABELS: Record<SupportTopic, string> = {
-	"getting-started": "Getting started",
-	dashboard: "Using the dashboard",
-	setup: "Setting up features",
-	moderation: "Moderation",
-	community: "Economy, games and fun",
-	music: "Music",
-	troubleshooting: "Fixing problems",
-	commands: "Command reference",
-};
 
 const TOPIC_EMOJI: Record<SupportTopic, string> = {
 	"getting-started": "🚀",
@@ -75,7 +64,7 @@ export function supportScreen(reply: SupportReply, options: SupportScreenOptions
 	} else {
 		const { topic, title, body } = reply.answer;
 		parts.push(
-			text(`-# ${TOPIC_EMOJI[topic]} ${TOPIC_LABELS[topic]}\n## ${title}`),
+			text(`-# ${TOPIC_EMOJI[topic]} ${SUPPORT_TOPIC_LABELS[topic]}\n## ${title}`),
 			text(discordMarkdown(body, options.dashboard)),
 		);
 	}

@@ -586,13 +586,14 @@ Six rules, each with a test behind it:
 cp src/i18n/locales/en.json src/i18n/locales/it.json   # then translate the values
 ```
 
-then add `"it"` to `LOCALES` and its endonym to `LOCALE_NAMES` in `src/i18n/index.ts`. `locales.test.ts` fails
+then add `"it"` to `LOCALES` and its endonym to `LOCALE_NAMES` in `src/i18n/languages.ts`. `locales.test.ts` fails
 on any key English has that the new file does not, on a stale key left behind by a rename, on a changed
 `{{placeholder}}`, and on a plural missing a form the language picks — `Intl.PluralRules` says which forms those are.
 
 **The language is chosen anywhere.** The site's header (from 640px) and the sign-in screen carry `LanguageSelect`,
 and the Appearance screen the flag picker; all three write the same `testify:locale`, so a choice made on the landing
-page is the one the dashboard opens in. Appearance needs no account, and every site page links it.
+page is the one the dashboard opens in. On a home page the header's select goes to that language's home, `/de` or
+`/fr`, whose address then sets the language. Appearance needs no account, and every site page links it.
 
 **What is deliberately not translated:** anything a server has typed itself — a welcome message, a ticket panel,
 a role name — the bot's own replies inside Discord, and the repository's own Markdown on the docs pages, which say

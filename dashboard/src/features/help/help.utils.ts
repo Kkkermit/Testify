@@ -1,11 +1,4 @@
-import {
-	type BotFeature,
-	isSuggested,
-	type SupportCatalogueEntry,
-	SUPPORT_TOPICS,
-	type SupportSearch,
-	type SupportTopic,
-} from "@testify/shared";
+import { type BotFeature, isSuggested, type SupportCatalogueEntry, type SupportSearch } from "@testify/shared";
 import { type LucideIcon } from "lucide-react";
 import { allNavItems, navigationFor, type NavGroup } from "@/config/navigation";
 import { type TranslationKey } from "@/i18n";
@@ -42,19 +35,4 @@ export function suggestionsFor(
 		.filter(isSuggested)
 		.slice(0, limit)
 		.map((hit) => hit.entry);
-}
-
-interface TopicGroup {
-	topic: SupportTopic;
-	articles: SupportCatalogueEntry[];
-}
-
-export function articlesByTopic(entries: readonly SupportCatalogueEntry[]): TopicGroup[] {
-	return SUPPORT_TOPICS.filter((topic) => topic !== "commands").flatMap((topic) => {
-		const articles = entries
-			.filter((entry) => entry.kind === "article" && entry.topic === topic)
-			.toSorted((left, right) => left.title.localeCompare(right.title));
-
-		return articles.length === 0 ? [] : [{ topic, articles }];
-	});
 }

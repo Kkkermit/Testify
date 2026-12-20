@@ -5,7 +5,7 @@ import importX from "eslint-plugin-import-x";
 import ts from "typescript-eslint";
 
 export default defineConfig(
-	// Build output at any depth, and `.claude/skills`, which is vendored.
+	// Build output at any depth, `.claude/skills`, which is vendored, and the separate checkouts a coding agent makes.
 	{
 		ignores: [
 			"**/dist/**",
@@ -15,6 +15,7 @@ export default defineConfig(
 			"site/**",
 			".codebase-notes/**",
 			".claude/skills/**",
+			".claude/worktrees/**",
 		],
 	},
 	js.configs.recommended,

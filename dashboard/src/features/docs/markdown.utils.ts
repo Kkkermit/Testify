@@ -61,6 +61,11 @@ function headingsOf(lines: readonly string[]): Heading[] {
 	return found;
 }
 
+/** The text of every heading in a piece of Markdown, in order, leaving fenced code alone. */
+export function headingTexts(markdown: string): string[] {
+	return headingsOf(markdown.split("\n")).map((heading) => heading.text);
+}
+
 export function sectionsOf(markdown: string, names: readonly string[]): (string | null)[] {
 	const lines = markdown.split("\n");
 	const headings = headingsOf(lines);
@@ -104,6 +109,8 @@ export interface LinkContext {
 	anchors: ReadonlySet<string>;
 	pagesByFile: Readonly<Record<string, string>>;
 	pagesBySection: Readonly<Record<string, string>>;
+	/** Every heading inside a section a page shows, keyed as `pagesBySection` is, when it has been read. */
+	pagesByHeading?: Readonly<Record<string, string>>;
 	repository: string;
 }
 
@@ -138,7 +145,8 @@ export function destinationOf(href: string, context: LinkContext): Destination {
 	const path = normalisePath(`${directoryOf(context.file)}/${rawPath}`);
 	if (path === null) return { kind: "external", href: `${context.repository}/blob/HEAD/${rawPath}` };
 
-	const section = hash === "" ? undefined : context.pagesBySection[`${path}#${anchorName(hash)}`];
+	const heading = `${path}#${anchorName(hash)}`;
+	const section = hash === "" ? undefined : (context.pagesBySection[heading] ?? context.pagesByHeading?.[heading]);
 	if (section !== undefined) return { kind: "route", to: `/docs/${section}#${hash}` };
 
 	const page = context.pagesByFile[path];

@@ -19,6 +19,7 @@ your own computer until you put a web server in front of it (see [Putting it on 
 | ------------------- | -------------------------------------------------------------------------------------------------------- |
 | `SITE_ENABLED`      | `false` switches the website off. With the dashboard off too, the bot opens no port at all               |
 | `SITE_GITHUB_TOKEN` | Optional. A GitHub token raises GitHub's limit of 60 requests an hour and shows the repository's traffic |
+| `INDEXNOW_KEY`      | Optional. Tells Bing and other search engines about the site's pages each time the bot starts            |
 
 The docs on the website are this repository's own Markdown files, built into the page, so they always match the version
 you run. The source code browser and the repository's numbers come from GitHub when somebody opens that page, and are
@@ -32,8 +33,27 @@ JavaScript can read it. With `DASHBOARD_BASE_URL` set to the site's public addre
 `/sitemap.xml`, names it in `robots.txt`, and gives each page a canonical address. [`/llms.txt`](https://llmstxt.org)
 lists the docs for AI tools, and each docs page is also available as Markdown at `/docs/<page>.md`.
 
+The home page has its own address in each of the eight languages: `/` in English, and `/de`, `/es`, `/fr`, `/it`,
+`/ja`, `/nl` and `/ru`. Each version tells search engines about the others, so a search in French can show the French
+page.
+
+The home page also tells search engines, in structured data, the bot's name, what it is, the release it runs, its
+invite link and its logo. List your bot's other pages, such as a bot directory listing, in `profiles` in
+`testify.config.json` ([Make it your own](customising.md#your-bots-other-pages)) and they are named as the same bot.
+
 To get the site into search results sooner, add it to [Google Search Console](https://search.google.com/search-console)
 and [Bing Webmaster Tools](https://www.bing.com/webmasters), and submit `https://<your-address>/sitemap.xml` in each.
+
+[IndexNow](https://www.indexnow.org) goes further for Bing, Yandex, Seznam and Naver: with `INDEXNOW_KEY` set and
+`DASHBOARD_BASE_URL` an `https://` address, the bot sends them every page in the sitemap each time it starts. Google
+does not take part. The key is any 8 to 128 letters, digits or dashes you make up, and it is not a secret: the site
+serves it at `/<key>.txt` so the search engines can check the pages came from you. To make one:
+
+```bash
+node -e "console.log(crypto.randomUUID())"
+```
+
+Leave it blank to send nothing. If IndexNow refuses or cannot be reached, the bot logs one warning and carries on.
 
 ## The dashboard
 

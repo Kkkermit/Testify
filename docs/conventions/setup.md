@@ -25,8 +25,8 @@ optional matcher — see [the support assistant](decisions/support.md)),
 `SHARDLENS_URL`, `SHARDLENS_INGEST_KEY`, `SHARDLENS_READ_KEY` and `SHARDLENS_ACTIVITY_KEY` (to a collector the owner runs
 elsewhere), with the owner console's usage read back from it — see
 [analytics](decisions/analytics.md)),
-`SITE_ENABLED` and `SITE_GITHUB_TOKEN` (the website, on unless switched off — see
-[the website](dashboard/website.md)), and the `DASHBOARD_*` block — off unless
+`SITE_ENABLED`, `SITE_GITHUB_TOKEN` and `INDEXNOW_KEY` (the website, on unless switched off, and the key IndexNow
+checks — see [the website](dashboard/website.md)), and the `DASHBOARD_*` block — off unless
 you want the web dashboard, and covered in [the dashboard](dashboard/README.md).
 
 Then:
