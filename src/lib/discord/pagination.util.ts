@@ -7,7 +7,6 @@ import { withPageFooter } from "@lib/discord/embeds.util";
 interface PageOptions<T> {
 	items: T[];
 	pageSize: number;
-	/** The button id that owns the navigation controls. */
 	id: string;
 	ownerId: string;
 	/** Extra state carried in the custom ID so a page can be rebuilt from nothing. */
@@ -36,7 +35,7 @@ export function buildPage<T>(options: PageOptions<T>, page = 0): RenderedPage {
 	return { embeds: [rendered], components };
 }
 
-/** Turns a list into a paged view with working arrows. */
+/** The handler behind `buildPage`'s arrows, which reads the list again through `resolve` on every press. */
 export function paginatedButton<T>(config: {
 	id: string;
 	pageSize: number;

@@ -151,10 +151,7 @@ function loaded(font: FallbackFont): string {
 	return font.family;
 }
 
-/**
- * The bundled families that can draw a cluster, in the order to try them. A font is loaded only when it is reached, so
- * a card that draws only Japanese never loads the Korean or Chinese font.
- */
+/** The bundled families that can draw a cluster, in the order to try them, each loaded only once it is reached. */
 export function* fallbackFamilies(cluster: string, fonts: Fallback = fallbackFonts()): Generator<string> {
 	if (EMOJI.test(cluster)) {
 		if (fonts.emoji !== null) yield loaded(fonts.emoji);
