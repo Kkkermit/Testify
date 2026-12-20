@@ -2,7 +2,7 @@ import { DiscordAPIError, type Guild, type GuildMember, RESTJSONErrorCodes } fro
 import { type OauthGuild } from "@api/discord";
 
 /** Reused outright inside this window; Discord limits `/users/@me/guilds` tightly. */
-export const FRESH_MS = 30_000;
+const FRESH_MS = 30_000;
 /** Served instead of an error while Discord is refusing, for up to this long after it was fetched. */
 export const STALE_MS = 15 * 60_000;
 const MAX_ENTRIES = 1_000;

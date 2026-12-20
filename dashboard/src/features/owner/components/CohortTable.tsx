@@ -4,7 +4,7 @@ import { formatNumber } from "@/lib/intl";
 
 const COLUMNS = 8;
 
-export interface CohortRow {
+interface CohortRow {
 	cohort: string;
 	size: number;
 	/** What each later period holds, already worded: a share of `size` or a count. */

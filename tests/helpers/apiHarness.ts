@@ -8,7 +8,7 @@ import { type TestifyClient } from "@core/client";
 
 /** The real app signed the way the page signs, for tests that need `createApi` rather than one router. */
 
-export const CSRF = "csrf-secret-value";
+const CSRF = "csrf-secret-value";
 
 export const API_ENV = {
 	DISCORD_CLIENT_ID: "100000000000000009",

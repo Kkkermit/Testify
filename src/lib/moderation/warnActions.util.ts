@@ -138,7 +138,7 @@ export function warnProblemText(problem: WarnProblem, step: WarnStep): string {
 	}
 }
 
-export interface Issued {
+interface Issued {
 	entry: WarnEntry;
 	outcome: WarnOutcome;
 	notified: boolean;

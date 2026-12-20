@@ -13,7 +13,7 @@ import { type ChannelToolList, type ToolChannel } from "@testify/shared";
 
 /** Locking a channel and its slowmode: the one path `/lock`, `/unlock`, `/slowmode` and the dashboard share. */
 
-export function isLocked(channel: GuildBasedChannel, guild: Guild): boolean {
+function isLocked(channel: GuildBasedChannel, guild: Guild): boolean {
 	if (!("permissionOverwrites" in channel)) return false;
 	return channel.permissionOverwrites.cache.get(guild.id)?.deny.has(PermissionFlagsBits.SendMessages) === true;
 }

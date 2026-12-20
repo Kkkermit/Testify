@@ -37,7 +37,7 @@ export interface PrerenderedPage {
 	alternates?: Record<string, string>;
 }
 
-export interface PrerenderedSite {
+interface PrerenderedSite {
 	pages: Record<string, PrerenderedPage>;
 	/** Each docs page as Markdown, by slug, for `/docs/<slug>.md`. */
 	markdown: Record<string, string>;

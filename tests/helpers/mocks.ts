@@ -37,7 +37,7 @@ export const OWNER_ID = "100000000000000001";
 export const USER_ID = "200000000000000002";
 export const GUILD_ID = "400000000000000004";
 export const CHANNEL_ID = "500000000000000005";
-export const ROLE_ID = "600000000000000006";
+const ROLE_ID = "600000000000000006";
 export const BOT_ID = "700000000000000007";
 
 export function createMockUser(overrides: Overrides<User> = {}): User {
@@ -247,15 +247,7 @@ export function createMockInteraction(setup: MockInteractionSetup = {}): ChatInp
 	return merge(base, overrides as Overrides<typeof base>);
 }
 
-/** The same, for a command invoked through its subcommand. */
-export function createMockSubcommandInteraction(
-	subcommand: string,
-	setup: Omit<MockInteractionSetup, "subcommand"> = {},
-): ReturnType<typeof createMockInteraction> {
-	return createMockInteraction({ ...setup, subcommand });
-}
-
-export interface MockMessageSetup {
+interface MockMessageSetup {
 	content?: string;
 	inGuild?: boolean;
 	mentions?: User[];

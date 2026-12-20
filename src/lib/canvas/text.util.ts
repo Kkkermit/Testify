@@ -263,7 +263,7 @@ export function fontCovers(ctx: SKRSContext2D, family: string, cluster: string):
 	return found;
 }
 
-export interface Run {
+interface Run {
 	text: string;
 	family: string;
 }
@@ -414,7 +414,7 @@ export function drawText(ctx: SKRSContext2D, text: string, x: number, y: number,
 /** Characters only a Chinese, a Japanese and a Korean font draw, so finding all three means all three are there. */
 const CJK_PROBES = ["们", "日本", "한"];
 
-export interface CardFonts {
+interface CardFonts {
 	emoji: CardFontSource;
 	cjk: CardFontSource;
 }

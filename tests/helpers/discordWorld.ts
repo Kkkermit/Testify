@@ -36,11 +36,11 @@ export const WORLD = {
 	vip: "300000000000000004",
 } as const;
 
-export function apiUser(id: string, username: string, extra: Partial<APIUser> = {}): APIUser {
+function apiUser(id: string, username: string, extra: Partial<APIUser> = {}): APIUser {
 	return { id, username, global_name: null, avatar: null, discriminator: "0", ...extra };
 }
 
-export function apiRole(id: string, name: string, color: number, position: number): APIRole {
+function apiRole(id: string, name: string, color: number, position: number): APIRole {
 	return {
 		id,
 		name,
@@ -57,7 +57,7 @@ export function apiRole(id: string, name: string, color: number, position: numbe
 	};
 }
 
-export function apiMember(roles: string[], extra: Partial<APIGuildMember> = {}): Omit<APIGuildMember, "user"> {
+function apiMember(roles: string[], extra: Partial<APIGuildMember> = {}): Omit<APIGuildMember, "user"> {
 	return {
 		roles,
 		nick: null,
@@ -98,7 +98,7 @@ export function apiMessage(author: APIUser, extra: Partial<APIMessage> & { membe
 	} as APIMessage;
 }
 
-export interface TicketWorld {
+interface TicketWorld {
 	client: Client<true>;
 	guild: Guild;
 	channel: TextChannel;

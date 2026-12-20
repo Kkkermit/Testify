@@ -142,7 +142,7 @@ async function reportFailure(
 }
 
 /** Somewhere only the person who asked can see: never over a public reply, and never over a button's message. */
-export async function tell(interaction: Answerable, embed: EmbedBuilder): Promise<void> {
+async function tell(interaction: Answerable, embed: EmbedBuilder): Promise<void> {
 	const privately = { embeds: [embed], flags: MessageFlags.Ephemeral } as const;
 
 	try {

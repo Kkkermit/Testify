@@ -150,7 +150,7 @@ export function withAlternates(index: string, versions: readonly LanguageVersion
 }
 
 /** What only the running bot knows, which the build leaves a place for. */
-export interface CopyFacts {
+interface CopyFacts {
 	bot: string;
 	prefix: string;
 	/** Null until Discord has said which application the bot is, which leaves the invite link out. */
@@ -181,7 +181,7 @@ function withJsonLd(index: string, data: Record<string, unknown>): string {
 }
 
 /** What the home page says about the site beyond the bot's own card. */
-export interface SiteFacts {
+interface SiteFacts {
 	/** The public address, without which there is no site to describe and no logo to point at. */
 	base: string | null;
 	repository: string;

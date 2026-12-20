@@ -126,7 +126,7 @@ export async function refreshTokens(
 export const MAX_RETRY_WAIT_MS = 3_000;
 
 /** Discord's `Retry-After` header in milliseconds, or null when it sent none that can be read. */
-export function retryAfterMs(response: Response): number | null {
+function retryAfterMs(response: Response): number | null {
 	const seconds = Number(response.headers.get("retry-after"));
 	return Number.isFinite(seconds) && seconds > 0 ? Math.ceil(seconds * 1_000) : null;
 }

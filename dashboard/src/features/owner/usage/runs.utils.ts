@@ -11,7 +11,7 @@ export function idFromLookup(text: string): string | null {
 
 export const OUTCOME_CHOICES = ["all", "failed", "ok"] as const;
 
-export type OutcomeChoice = (typeof OUTCOME_CHOICES)[number];
+type OutcomeChoice = (typeof OUTCOME_CHOICES)[number];
 
 export const OUTCOME_CHOICE_LABELS: Record<OutcomeChoice, TranslationKey> = {
 	all: "owner.runs.outcomeAll",
@@ -70,7 +70,7 @@ export function logsFor(row: Pick<RunRow, "outcome" | "guildId">): string | null
 	return `/owner?${new URLSearchParams({ tab: "logs", level: "error", q: row.guildId }).toString()}`;
 }
 
-export interface RunsIn {
+interface RunsIn {
 	guildId: string;
 	name: string;
 }

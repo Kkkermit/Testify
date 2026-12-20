@@ -238,7 +238,7 @@ function withEphemeral<T extends { flags?: unknown }>(options: T | undefined): T
 	return { ...options, flags: flags.add(MessageFlags.Ephemeral).bitfield } as T;
 }
 
-export function privately(interaction: CommandInput): CommandInput {
+function privately(interaction: CommandInput): CommandInput {
 	if (interaction.tidyAway !== undefined) {
 		interaction.tidyAway();
 		return interaction;

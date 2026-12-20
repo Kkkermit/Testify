@@ -14,7 +14,7 @@ export interface LogRecord {
 	context: Record<string, unknown>;
 }
 
-export type LogInput = Omit<LogRecord, "seq">;
+type LogInput = Omit<LogRecord, "seq">;
 
 export const LOG_RANK: Record<LogLevel, number> = { trace: 10, debug: 20, info: 30, warn: 40, error: 50, fatal: 60 };
 

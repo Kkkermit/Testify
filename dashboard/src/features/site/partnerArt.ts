@@ -3,7 +3,7 @@ import blipHostBadgeDark from "@/assets/partners/bliphost/partner-dark.svg";
 import blipHostBadgeLight from "@/assets/partners/bliphost/partner-light.svg";
 
 /** A host's own artwork from its brand page, served from this site so the Content-Security-Policy stays as it is. */
-export interface PartnerArt {
+interface PartnerArt {
 	badgeLight: string;
 	badgeDark: string;
 	scene: string;

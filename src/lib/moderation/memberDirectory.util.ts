@@ -141,7 +141,7 @@ async function collect(
 	}
 }
 
-export function rowOf(
+function rowOf(
 	member: GuildMember,
 	reader: DirectoryReader,
 	counts: Map<string, number> | null,

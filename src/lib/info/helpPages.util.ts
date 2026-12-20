@@ -24,7 +24,7 @@ import { embed } from "@lib/discord/embeds.util";
 import { formatDuration, truncate } from "@lib/format/format.util";
 import { HELP_HOME } from "@lib/info/info.constants";
 
-export type Surface = "slash" | "prefix";
+type Surface = "slash" | "prefix";
 
 type Row = ActionRowBuilder<MessageActionRowComponentBuilder>;
 

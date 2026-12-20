@@ -135,7 +135,7 @@ describe("a suite whose dependency is missing", () => {
 		expect(suites.length).toBeGreaterThan(50);
 	});
 
-	it.each(["if (!mongoAvailable()) return", "if (!available) return", "if (!connected) return"])(
+	it.each(["if (!available) return", "if (!connected) return"])(
 		"reports as skipped rather than passed — no test bails out with `%s`",
 		(pattern) => {
 			const offenders = suites

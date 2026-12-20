@@ -6,7 +6,7 @@ import { assetPath } from "@core/paths";
 
 /** What a command shows in Discord's menus, in the languages filed under `assets/locales/commands`. */
 
-export interface CommandString {
+interface CommandString {
 	key: string;
 	text: string;
 }
@@ -31,7 +31,7 @@ export function menuStrings(menu: ContextMenu): CommandString[] {
 	return [{ key: menuKey(menu), text: menu.name }];
 }
 
-export type CommandTranslations = Partial<Record<TranslatedLanguage, Readonly<Record<string, string>>>>;
+type CommandTranslations = Partial<Record<TranslatedLanguage, Readonly<Record<string, string>>>>;
 
 export function readCommandTranslations(): CommandTranslations {
 	const found: CommandTranslations = {};

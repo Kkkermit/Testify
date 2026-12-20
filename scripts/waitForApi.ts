@@ -21,7 +21,7 @@ export function timeoutMs(argv: string[], fallback = 180_000): number {
 	return Number.isFinite(given) && given > 0 ? given : fallback;
 }
 
-export interface DashboardEnv {
+interface DashboardEnv {
 	enabled: boolean;
 	port: number;
 }

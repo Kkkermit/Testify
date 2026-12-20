@@ -15,10 +15,6 @@ export function workerDatabase(workerId: string): string {
 	return `testify-test-${workerId}`;
 }
 
-export function mongoAvailable(): boolean {
-	return testUri() !== undefined;
-}
-
 /**
  * The driver loads `os` with a dynamic import, which Jest refuses without `--experimental-vm-modules`, and it then sends
  * no client metadata, which the server refuses; handing it `os` here keeps the import out of the sandbox.

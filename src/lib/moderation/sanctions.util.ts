@@ -16,7 +16,7 @@ interface Sanctioned {
 	notified: boolean;
 }
 
-export interface Moderator {
+interface Moderator {
 	id: string;
 	name: string;
 }

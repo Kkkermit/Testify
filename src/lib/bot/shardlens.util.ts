@@ -254,7 +254,7 @@ export async function measured(client: TestifyClient, interaction: unknown, work
 	await watch.run(interaction as Interaction, work);
 }
 
-export interface PrefixRun {
+interface PrefixRun {
 	/** The command's own name, after aliases, never what was typed. */
 	command: string;
 	subcommand: string | null;
