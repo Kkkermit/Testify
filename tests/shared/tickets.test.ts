@@ -39,12 +39,17 @@ describe("ticketBlocked", () => {
 		staffRoleId: "300000000000000003",
 	};
 
-	it.each([
-		["panelChannelId", /where the panel is posted/i],
-		["categoryId", /category/i],
-		["transcriptChannelId", /transcripts/i],
-		["staffRoleId", /role/i],
-	] as const)("asks for %s when it is missing", (field, expected) => {
-		expect(problemText(ticketBlocked({ ...complete, [field]: null }))).toMatch(expected);
+	it("asks for each destination that is missing, by what it is for", () => {
+		const asked = {
+			panelChannelId: /where the panel is posted/i,
+			categoryId: /category/i,
+			transcriptChannelId: /transcripts/i,
+			staffRoleId: /role/i,
+		};
+
+		const unasked = Object.entries(asked).filter(
+			([field, expected]) => !expected.test(problemText(ticketBlocked({ ...complete, [field]: null })) ?? ""),
+		);
+		expect(unasked.map(([field]) => field)).toEqual([]);
 	});
 });

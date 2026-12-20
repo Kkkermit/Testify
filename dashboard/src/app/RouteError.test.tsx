@@ -93,12 +93,14 @@ describe("the route error screen", () => {
 });
 
 describe("classifyRouteError", () => {
-	it.each([
-		"Failed to fetch dynamically imported module: /src/a.tsx",
-		"error loading dynamically imported module: /src/a.tsx",
-		"Importing a module script failed.",
-	])("reads %s as a moved module", (message) => {
-		expect(classifyRouteError(new TypeError(message))).toBe("stale");
+	it("reads Chrome's, Firefox's and Safari's failed module import as a moved module", () => {
+		const messages = [
+			"Failed to fetch dynamically imported module: /src/a.tsx",
+			"error loading dynamically imported module: /src/a.tsx",
+			"Importing a module script failed.",
+		];
+
+		expect(messages.filter((message) => classifyRouteError(new TypeError(message)) !== "stale")).toEqual([]);
 	});
 });
 

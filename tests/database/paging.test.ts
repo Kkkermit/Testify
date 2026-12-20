@@ -53,11 +53,15 @@ describe("a paged read", () => {
 		expect(endsWithId(sortSpecOf(levelModel))).toBe(true);
 	});
 
-	it.each(["wallet", "bank"] as const)("breaks the tie on the %s leaderboard", async (field) => {
+	it("breaks the tie on the wallet and bank leaderboards", async () => {
 		const { getLeaderboard } = await import("@database/repositories/economyRepository");
-		await getLeaderboard("900000000000000001", 10, field, 10);
+		const tieBroken = [];
+		for (const field of ["wallet", "bank"] as const) {
+			await getLeaderboard("900000000000000001", 10, field, 10);
+			tieBroken.push(endsWithId(sortSpecOf(economyModel)));
+		}
 
-		expect(endsWithId(sortSpecOf(economyModel))).toBe(true);
+		expect(tieBroken).toEqual([true, true]);
 	});
 
 	/** The total board is an aggregation over a computed field, so its sort is a pipeline stage instead. */

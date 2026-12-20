@@ -143,14 +143,17 @@ describe("sorting and searching the owner guild list", () => {
 		return body.items.map((guild) => guild.name);
 	}
 
-	it.each([
-		["members", ["alpha", "Charlie", "Bravo"]],
-		["fewest", ["Bravo", "Charlie", "alpha"]],
-		["newest", ["Charlie", "Bravo", "alpha"]],
-		["oldest", ["alpha", "Bravo", "Charlie"]],
-		["name", ["alpha", "Bravo", "Charlie"]],
-	])("sorts by %s", async (sort, expected) => {
-		expect(await names(`?sort=${sort}`)).toEqual(expected);
+	it("sorts by members, fewest, newest, oldest and name, ignoring case", async () => {
+		const sorts = ["members", "fewest", "newest", "oldest", "name"];
+		const orders = await Promise.all(sorts.map(async (sort) => [sort, await names(`?sort=${sort}`)] as const));
+
+		expect(Object.fromEntries(orders)).toEqual({
+			members: ["alpha", "Charlie", "Bravo"],
+			fewest: ["Bravo", "Charlie", "alpha"],
+			newest: ["Charlie", "Bravo", "alpha"],
+			oldest: ["alpha", "Bravo", "Charlie"],
+			name: ["alpha", "Bravo", "Charlie"],
+		});
 	});
 
 	/** A pasted ID is that server and no other, even though its digits appear inside other IDs. */
