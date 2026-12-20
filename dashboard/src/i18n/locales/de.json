@@ -3267,7 +3267,7 @@
 			"featuresOffSummary": "Betreibe den Bot ohne Musik, Casino oder anderes, das du nicht brauchst.",
 			"compared": "Im Vergleich zu MEE6, Dyno und Carl-bot",
 			"comparedSummary": "Eine kostenlose Open-Source-Alternative zu gehosteten Bots: was sie abdeckt, worin sie sich unterscheidet und was du jeden Bot fragen solltest.",
-			"showcase": "Wer Testify nutzt",
+			"showcase": "Wer {{bot}} nutzt",
 			"showcaseSummary": "Server, deren Verwaltung um einen Eintrag gebeten hat, und wie du deinen hinzufügst oder entfernst.",
 			"docker": "Docker",
 			"dockerSummary": "Bot und Datenbank mit Docker Compose, und wo sie sonst laufen können.",
