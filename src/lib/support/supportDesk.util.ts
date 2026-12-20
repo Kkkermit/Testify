@@ -1,4 +1,5 @@
 import { HOUR_MS, MINUTE_MS } from "@config/constants";
+import { secretValues } from "@config/env";
 import { instanceConfig } from "@config/instance";
 import { botName } from "@core/brand";
 import { type TestifyClient } from "@core/client";
@@ -7,7 +8,7 @@ import { type Logger } from "@core/logger";
 import { LENS_EVENTS, recordEvent } from "@lib/bot/shardlens.util";
 import { type SupportContext, type SupportEntry, type SupportPicker } from "@lib/support/support.types";
 import { commandEntries, fillPlaceholders, linkEntries, loadArticles } from "@lib/support/supportArticles.util";
-import { findLeak, secretsOf } from "@lib/support/supportGuard.util";
+import { findLeak } from "@lib/support/supportGuard.util";
 import { createClaudePicker } from "@lib/support/supportModel.util";
 import {
 	isConfident,
@@ -278,7 +279,7 @@ let desk: SupportDesk | null = null;
 export function supportDesk(client: TestifyClient): SupportDesk {
 	if (desk !== null) return desk;
 
-	const secrets = secretsOf(client.env);
+	const secrets = secretValues(client.env);
 	const entries = buildEntries(client, secrets);
 	const bot = botName();
 	const apiKey = client.env.SUPPORT_AI_API_KEY;
