@@ -12,7 +12,7 @@ jest.mock("@database/repositories/ideaRepository", () => ({ listIdeas: jest.fn()
 jest.mock("@database/repositories/ticketRepository", () => ({ listOpenTickets: jest.fn() }));
 jest.mock("@lib/discord/channels.util", () => ({ canPostInChannel: jest.fn() }));
 jest.mock("@lib/tickets/openTickets.util", () => ({
-	nameOf: jest.fn((_client: unknown, _guild: unknown, id: string) => Promise.resolve(`name-${id}`)),
+	displayNameOf: jest.fn((_client: unknown, _guild: unknown, id: string) => Promise.resolve(`name-${id}`)),
 }));
 
 const guild = {

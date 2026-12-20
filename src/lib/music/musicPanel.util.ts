@@ -62,7 +62,7 @@ export interface PanelState {
  * Whoever uploaded a track chose its title and artist, so they are text and never Markdown. Discord's link syntax also
  * breaks on a bracket in the label and on whitespace in the address.
  */
-export function link(label: string, url: string): string {
+export function markdownLink(label: string, url: string): string {
 	const shown = escapeMarkdown(label);
 	if (/[\s<>()]/.test(url)) return shown;
 
@@ -80,7 +80,7 @@ export function trackLine(track: Track): string {
 function headlineFor(track: Track): string {
 	const author = track.author === null ? "" : `\n-# ${escapeMarkdown(truncate(track.author, 60))}`;
 
-	return `${SOURCE_EMOJI[track.source]} **${link(truncate(track.title, TITLE_MAX), track.url)}**${author}`;
+	return `${SOURCE_EMOJI[track.source]} **${markdownLink(truncate(track.title, TITLE_MAX), track.url)}**${author}`;
 }
 
 /** The bar in box characters inside a code span, so every cell is the same width as the head moves. */
@@ -277,7 +277,7 @@ export function musicPanel(state: PanelState, userId: string): ContainerMessage 
 		parts.push(
 			gallery(state.card, `Now playing: ${track.title}${author}`),
 			text(
-				`${progress}\n-# ${SOURCE_EMOJI[track.source]} ${link(`Open on ${MUSIC_SOURCE_NAMES[track.source]}`, track.url)}`,
+				`${progress}\n-# ${SOURCE_EMOJI[track.source]} ${markdownLink(`Open on ${MUSIC_SOURCE_NAMES[track.source]}`, track.url)}`,
 			),
 		);
 	}
