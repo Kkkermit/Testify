@@ -285,8 +285,15 @@ export interface MarkdownNames {
 	channels: Record<string, string | undefined>;
 }
 
+/** What a mention reads as when its person, role or channel is not among the names; each surface words it. */
+export interface UnnamedMentions {
+	user: string;
+	role: string;
+	channel: string;
+}
+
 /** The words a reader would see, without the markers: for a one-line preview of a message being replied to. */
-export function markdownPreview(source: string, names: MarkdownNames): string {
+export function markdownPreview(source: string, names: MarkdownNames, unnamed: UnnamedMentions): string {
 	const text = (nodes: MarkdownNode[]): string =>
 		nodes
 			.map((node) => {
@@ -298,11 +305,11 @@ export function markdownPreview(source: string, names: MarkdownNames): string {
 					case "break":
 						return " ";
 					case "user":
-						return `@${names.people[node.id]?.name ?? "unknown-user"}`;
+						return `@${names.people[node.id]?.name ?? unnamed.user}`;
 					case "role":
-						return `@${names.roles[node.id]?.name ?? "deleted-role"}`;
+						return `@${names.roles[node.id]?.name ?? unnamed.role}`;
 					case "channel":
-						return `#${names.channels[node.id] ?? "unknown-channel"}`;
+						return `#${names.channels[node.id] ?? unnamed.channel}`;
 					case "everyone":
 						return `@${node.name}`;
 					case "emoji":

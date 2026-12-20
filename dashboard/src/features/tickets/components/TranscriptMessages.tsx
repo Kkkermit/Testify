@@ -229,7 +229,12 @@ function Context({
 			</p>
 		);
 	}
-	const preview = markdownPreview(message.reply.content, transcript).slice(0, 100);
+	const unnamed = {
+		user: t("tickets.unknownUser"),
+		role: t("tickets.unknownRole"),
+		channel: t("tickets.unknownChannel"),
+	};
+	const preview = markdownPreview(message.reply.content, transcript, unnamed).slice(0, 100);
 	return (
 		<p className="text-muted-foreground flex min-w-0 items-center gap-1 pl-13 text-xs">
 			<CornerDownRight size={12} aria-hidden="true" className="shrink-0" />
