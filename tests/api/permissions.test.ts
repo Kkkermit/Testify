@@ -136,6 +136,23 @@ describe("requireGuild", () => {
 		expect((await appFor(state, MANAGER).request(`/guilds/${GUILD}/thing`)).status).toBe(403);
 	});
 
+	/** Every route sub-app applies it as well as `guilds`, which once fetched the member and the access record twice. */
+	it("checks once when a sub-app applies it again under the guilds router", async () => {
+		const state = fake();
+		const app = new Hono<ApiBindings>();
+		app.use("*", async (context, next) => {
+			context.set("client", clientFor(state));
+			context.set("session", { _id: "s", userId: MANAGER } as never);
+			await next();
+		});
+		app.use("/guilds/:guildId/*", requireGuild);
+		app.get("/guilds/:guildId/thing", requireGuild, (context) => context.json({ guild: context.get("guild")?.id }));
+		answerLikeTheApp(app);
+
+		expect((await app.request(`/guilds/${GUILD}/thing`)).status).toBe(200);
+		expect(state.fetched).toEqual([MANAGER]);
+	});
+
 	/** The bot owner need not be in a server to support it. */
 	it("lets a bot owner through without being in the guild", async () => {
 		const state = fake({ membersInGuild: new Set(), managers: new Set() });
