@@ -5,7 +5,9 @@
             ██║   ███████╗███████║   ██║   ██║██║        ██║
             ╚═╝   ╚══════╝╚══════╝   ╚═╝   ╚═╝╚═╝        ╚═╝    -->
 
-<img align="center" alt="Testify: a Discord bot, shown with its web dashboard, music player and rank card" src="docs/banner.png">
+<a href="https://testify.lol/"><img align="center" alt="Testify: a Discord bot, shown with its web dashboard, music player and rank card" src="docs/banner.png"></a>
+
+<h1 align="center">Testify</h1>
 
 <p align="center">
   <a href="https://github.com/Kkkermit/Testify/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/Kkkermit/Testify/ci.yml?style=for-the-badge&label=CI&logo=githubactions&logoColor=white"></a>
@@ -25,9 +27,8 @@ dashboard.</h3>
   <br><sub>The Blip Host button is an affiliate link: the author earns a share of your first payment if you buy through it.</sub>
 </p>
 
-<p align="center"><sub>If Testify saves you time, a star on GitHub is the easiest way to help other people find it.</sub></p>
-
 <p align="center">
+  <a href="https://testify.lol/">Website</a> ·
   <a href="#add-testify-to-your-server">Add it to your server</a> ·
   <a href="#quick-start">Run your own copy</a> ·
   <a href="#one-click-hosting">Have it hosted for you</a> ·
@@ -37,8 +38,8 @@ dashboard.</h3>
 </p>
 
 > [!TIP]
-> If Testify is useful to you, or you have borrowed any of its code, please leave a star. It tells us the
-> project is worth continuing.
+> If Testify is useful to you, or you have borrowed any of its code, please leave a star. It helps other people
+> find it, and tells us the project is worth continuing.
 
 ## What is Testify?
 
@@ -82,6 +83,8 @@ At a glance:
 <td colspan="2" align="center"><img alt="The dashboard's server overview: member counts, a permission warning, which features are on, and recent changes" src="docs/dashboard/screenshots/overview.png"><br><sub><b>The dashboard</b>, showing one server</sub></td>
 </tr>
 </table>
+
+**Who uses it:** [servers that asked to be listed](docs/showcase.md); add yours.
 
 ## Add Testify to your server
 

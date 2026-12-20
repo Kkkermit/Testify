@@ -47,6 +47,7 @@ Everything written down about this project, in one place. Start with whichever r
 | [`commands.md`](commands.md)                           | Every command, subcommand and alias. **Generated** — run `npm run docs:commands` |
 | [`website-and-dashboard.md`](website-and-dashboard.md) | The website and the dashboard: turning them on, who sees what, going online      |
 | [`faq.md`](faq.md)                                     | Questions people ask, and the troubleshooting table                              |
+| [`showcase.md`](showcase.md)                           | Servers that asked to be listed as using Testify, and how to add yours           |
 | [`contributing.md`](contributing.md)                   | Branches, commit format, house style and what CI will check                      |
 | [`customising.md`](customising.md)                     | Your links, who runs it and the prefix in `testify.config.json`, and forks       |
 | [`analytics.md`](analytics.md)                         | Shardlens analytics: inside the bot, or a collector you run, and on Railway      |
