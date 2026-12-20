@@ -18,7 +18,16 @@ async function probe(): Promise<boolean> {
 	}
 }
 
-void probe().then((healthy) => {
-	process.stdout.write(healthy ? "healthy\n" : "unhealthy\n");
+function answer(healthy: boolean, line: string): void {
+	process.stdout.write(`${line}\n`);
 	process.exit(healthy ? 0 : 1);
-});
+}
+
+void probe().then(
+	(healthy) => {
+		answer(healthy, healthy ? "healthy" : "unhealthy");
+	},
+	() => {
+		answer(false, "unhealthy: the environment is invalid, and starting the bot says why");
+	},
+);
