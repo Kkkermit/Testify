@@ -23,7 +23,7 @@ export function OwnerPage(): React.JSX.Element {
 	const [params, setParams] = useSearchParams();
 	const tab = ownerTabFrom(params.get("tab"));
 
-	/** `replace` is for a value that changes as it is typed — a history entry per keystroke makes Back useless. */
+	/** `replace` is for a value that changes as it is typed, where a history entry per keystroke makes Back useless. */
 	function put(key: string, value: string | null, replace = false): void {
 		setParams(
 			(current) => {

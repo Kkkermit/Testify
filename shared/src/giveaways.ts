@@ -3,9 +3,7 @@ import { type Problem, problem } from "./problems";
 import { snowflake } from "./schemas";
 import { plainLine } from "./text";
 
-/**
- * Giveaway bounds shared by the form and the API; the duration crosses as milliseconds, so only the bot parses `3d`.
- */
+/** The duration crosses as milliseconds, so only the bot parses `3d`. */
 
 export const GIVEAWAY_LIMITS = {
 	maxPrize: 256,

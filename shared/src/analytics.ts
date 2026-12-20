@@ -65,7 +65,7 @@ export interface UsageReport {
 	/** Every command the bot has, so "used 0 times" is a number rather than an absence. */
 	commandsTotal: number;
 	surfaces: { slash: number; prefix: number };
-	/** One entry per day in the window, zero-filled, oldest first — a chart needs the gaps. */
+	/** One entry per day in the window, zero-filled and oldest first, since a chart needs the gaps. */
 	daily: UsageDay[];
 	mostUsed: CommandUsageRow[];
 	leastUsed: CommandUsageRow[];
@@ -85,7 +85,6 @@ export interface GuildUsageReport {
 	guild: GuildUsageRow & { joinedAt: string | null };
 	days: number;
 	detailDays: number;
-	/** As in `UsageReport`, for this server. */
 	countedBefore: number;
 	runs: number;
 	failures: number;
@@ -291,7 +290,6 @@ export interface GrowthReport {
 	activation: { joined: number; activated: number; rate: number | null };
 	/** Servers the bot is in, and how many of them have run nothing for 30 days. */
 	installs: { active: number; inactive: number } | null;
-	/** How big a server was when it added the bot. */
 	sizeAtInstall: Tally[];
 	/** How long a server that left had kept the bot. */
 	lifetimes: Tally[];

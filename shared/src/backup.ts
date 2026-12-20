@@ -90,7 +90,6 @@ const OTHER_FILES: readonly (readonly number[])[] = [
 const startsWith = (bytes: Uint8Array, signature: readonly number[]): boolean =>
 	signature.every((byte, index) => bytes[index] === byte);
 
-/** Whether a file starts like a program or a script, judged on its first bytes alone. */
 export function runsAsProgram(head: Uint8Array): boolean {
 	return PROGRAMS.some((signature) => startsWith(head, signature));
 }

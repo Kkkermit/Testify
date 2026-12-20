@@ -310,7 +310,6 @@ export function routeIsOff(off: ReadonlySet<BotFeature>, path: string): BotFeatu
 	);
 }
 
-/** The off feature a dashboard path belongs to, or null. */
 export function screenIsOff(off: ReadonlySet<BotFeature>, path: string): BotFeature | null {
 	return (
 		BOT_FEATURE_KEYS.find(

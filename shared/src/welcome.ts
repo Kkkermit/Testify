@@ -51,7 +51,7 @@ export interface WelcomeConfigResponse {
 	channelId: string | null;
 	message: string;
 	style: WelcomeStyle;
-	/** The image itself is never sent — it is a Buffer in the database and megabytes on the wire. */
+	/** The image itself is never sent: it is a Buffer in the database and megabytes on the wire. */
 	hasBackground: boolean;
 }
 
