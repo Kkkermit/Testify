@@ -29,7 +29,7 @@ export function escapeHtml(text: string): string {
 }
 
 /** A card titled with the page it shows, or with the bot's name alone where no page title is given. */
-export function previewTags(preview: LinkPreview, title = preview.name): string {
+function previewTags(preview: LinkPreview, title = preview.name): string {
 	const tags: [string, string, string][] = [
 		["name", "description", preview.description],
 		["property", "og:type", "website"],

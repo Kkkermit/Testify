@@ -3,8 +3,6 @@ import { getTreasureConfig, saveTreasureConfig } from "@database/repositories/tr
 import { problemText } from "@lib/format/problemText.util";
 import { TREASURE_DEFAULTS, type TreasurePatch, type TreasureSettings, treasureProblem } from "@testify/shared";
 
-export { TREASURE_LIMITS, treasureProblem } from "@testify/shared";
-
 /** Falls back to the defaults so an unconfigured guild still renders a full panel. */
 export function normaliseTreasure(config: TreasureConfigSettings | null): TreasureSettings {
 	return {

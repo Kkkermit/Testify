@@ -10,7 +10,7 @@ export const INDEXNOW_ENDPOINT = "https://api.indexnow.org/indexnow";
 /** The most addresses IndexNow takes in one request. */
 const MOST_URLS = 10_000;
 
-export interface IndexNowRequest {
+interface IndexNowRequest {
 	host: string;
 	key: string;
 	keyLocation: string;
@@ -18,7 +18,7 @@ export interface IndexNowRequest {
 }
 
 /** What to send, or null without an https address, a key to prove the site is the owner's, or a page to name. */
-export function indexNowRequest(
+function indexNowRequest(
 	env: Pick<Env, "DASHBOARD_BASE_URL" | "INDEXNOW_KEY">,
 	paths: readonly string[],
 ): IndexNowRequest | null {

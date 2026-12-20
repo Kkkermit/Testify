@@ -1,7 +1,7 @@
 import { type ActionRowBuilder, ButtonStyle, type MessageActionRowComponentBuilder } from "discord.js";
 import { type Category } from "@config/categories";
 import { customId } from "@core/button";
-import { button, disableAll, row } from "@lib/discord/components.util";
+import { button, row } from "@lib/discord/components.util";
 import { type RenderedScreen } from "@lib/discord/discord.types";
 import { embed } from "@lib/discord/embeds.util";
 
@@ -10,7 +10,6 @@ import { embed } from "@lib/discord/embeds.util";
 interface SettingsField {
 	label: string;
 	value: string;
-	inline?: boolean;
 }
 
 interface SettingsAction {
@@ -18,8 +17,6 @@ interface SettingsAction {
 	action: string;
 	label: string;
 	style?: ButtonStyle;
-	emoji?: string;
-	disabled?: boolean;
 }
 
 interface SettingsPanelOptions {
@@ -30,11 +27,6 @@ interface SettingsPanelOptions {
 	fields: SettingsField[];
 	/** Up to five per row; they are wrapped automatically. */
 	actions: SettingsAction[];
-	/** Trailing args on every button, so the handler knows what it is editing. */
-	args?: (string | number)[];
-	footer?: string;
-	/** Greys everything out — for a panel that has been superseded. */
-	disabled?: boolean;
 }
 
 export function settingsPanel(options: SettingsPanelOptions): RenderedScreen {
@@ -45,11 +37,9 @@ export function settingsPanel(options: SettingsPanelOptions): RenderedScreen {
 			row(
 				...options.actions.slice(index, index + 5).map((action) =>
 					button({
-						id: customId(options.id, action.action, ...(options.args ?? [])),
+						id: customId(options.id, action.action),
 						label: action.label,
 						style: action.style ?? ButtonStyle.Secondary,
-						...(action.emoji !== undefined ? { emoji: action.emoji } : {}),
-						...(action.disabled !== undefined ? { disabled: action.disabled } : {}),
 					}),
 				),
 			),
@@ -62,15 +52,10 @@ export function settingsPanel(options: SettingsPanelOptions): RenderedScreen {
 				category: options.category,
 				title: options.title,
 				...(options.description !== undefined ? { description: options.description } : {}),
-				fields: options.fields.map((field) => ({
-					name: field.label,
-					value: field.value,
-					inline: field.inline ?? true,
-				})),
-				...(options.footer !== undefined ? { footer: options.footer } : {}),
+				fields: options.fields.map((field) => ({ name: field.label, value: field.value, inline: true })),
 			}),
 		],
-		components: options.disabled === true ? disableAll(rows) : rows,
+		components: rows,
 	};
 }
 
