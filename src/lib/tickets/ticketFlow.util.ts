@@ -169,7 +169,6 @@ export function canJoinTicket(
 	return picked !== undefined && !picked.bot && picked.id !== ticket.ownerId && inServer;
 }
 
-/** Adds somebody who is not on the ticket and removes somebody who is. */
 export async function toggleTicketMember(
 	channel: TextChannel,
 	ticket: TicketRecord,

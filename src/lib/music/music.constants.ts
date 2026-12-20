@@ -11,7 +11,6 @@ export const MIN_VOLUME = 0;
 /** Past this the filter clips rather than getting louder, so it is a ceiling rather than a preference. */
 export const MAX_VOLUME = 200;
 
-/** What one press of the panel's louder or quieter button moves. */
 export const VOLUME_STEP = 10;
 
 export const MUSIC_ID = "music";

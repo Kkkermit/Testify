@@ -97,7 +97,6 @@ export function ageFromText(text: string): number | null {
 	return minutes <= RAID_LIMITS.maxAccountAgeMinutes ? minutes : null;
 }
 
-/** A typed whole number inside the bounds, or null for anything else. */
 export function wholeNumber(text: string, min: number, max: number): number | null {
 	const trimmed = text.trim();
 	if (!/^\d+$/.test(trimmed)) return null;

@@ -50,7 +50,6 @@ export function clearUpcoming(state: QueueState): QueueState {
 	return { ...state, tracks: state.tracks.slice(0, state.index + 1) };
 }
 
-/** Shuffles only what has not played yet; `random` is injectable for tests. */
 export function shuffleUpcoming(state: QueueState, random: () => number = Math.random): QueueState {
 	const played = state.tracks.slice(0, state.index + 1);
 	const upcoming = [...state.tracks.slice(state.index + 1)];

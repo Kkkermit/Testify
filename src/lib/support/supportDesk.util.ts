@@ -85,7 +85,6 @@ export class SupportDesk {
 		this.#now = options.now ?? Date.now;
 	}
 
-	/** The reply, and whether the model or search chose it. */
 	async answer(question: string, context: SupportContext): Promise<{ reply: SupportReply; by: ChosenBy }> {
 		const hits = this.#search.search(question);
 		const { chosen, by } = await this.#choose(question, hits);
