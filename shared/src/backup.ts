@@ -205,7 +205,7 @@ export interface BackupStep {
 	unchanged: boolean;
 }
 
-export interface BackupPlan {
+interface BackupPlan {
 	steps: BackupStep[];
 	/** Sections whose values this server's routes would refuse as malformed, such as a file edited by hand. */
 	unusable: RestorableAction[];

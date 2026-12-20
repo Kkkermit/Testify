@@ -146,7 +146,7 @@ export type CardFontSource = "system" | "bundled" | "missing";
  */
 export type AddressProblem = "local" | "http";
 
-export interface DashboardAddress {
+interface DashboardAddress {
 	/** `DASHBOARD_BASE_URL`, or null when it is not set. */
 	configured: string | null;
 	problems: AddressProblem[];
@@ -576,7 +576,7 @@ export const RUN_OUTCOMES = ["ok", "error", "timeout", "no_response"] as const;
 export type RunOutcome = (typeof RUN_OUTCOMES)[number];
 
 /** `failed` is every outcome but `ok`. */
-export const RUN_FILTERS = ["failed", ...RUN_OUTCOMES] as const;
+const RUN_FILTERS = ["failed", ...RUN_OUTCOMES] as const;
 
 /** Each page of the log is one read the collector records in its access log. */
 export const RUN_LIMITS = { perPage: 25 } as const;

@@ -279,7 +279,7 @@ export function parseDiscordMarkdown(source: string): MarkdownNode[] {
 }
 
 /** Who a mention names, for drawing `<@id>` as the person's name. */
-export interface MarkdownNames {
+interface MarkdownNames {
 	people: Record<string, { name: string } | undefined>;
 	roles: Record<string, { name: string } | undefined>;
 	channels: Record<string, string | undefined>;

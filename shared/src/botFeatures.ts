@@ -24,7 +24,7 @@ export const BOT_FEATURE_KEYS = [
 
 export type BotFeature = (typeof BOT_FEATURE_KEYS)[number];
 
-export interface BotFeatureParts {
+interface BotFeatureParts {
 	/** What the start-up log calls it. */
 	label: string;
 	/** Commands, or `command subcommand` for one subcommand of a command another feature shares. */

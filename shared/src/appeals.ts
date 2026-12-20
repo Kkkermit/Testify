@@ -21,7 +21,7 @@ export const APPEAL_STATUSES = ["open", "accepted", "refused"] as const;
 
 export type AppealStatus = (typeof APPEAL_STATUSES)[number];
 
-export type AppealCooldown = (typeof APPEAL_LIMITS.cooldownChoices)[number];
+type AppealCooldown = (typeof APPEAL_LIMITS.cooldownChoices)[number];
 
 export interface AppealSettings {
 	enabled: boolean;
