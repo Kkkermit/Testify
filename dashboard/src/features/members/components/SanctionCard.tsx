@@ -2,8 +2,7 @@ import { type MemberDetail, type ReaderPermission, WARN_LIMITS, WARNING_LIMITS, 
 import { Ban, DoorOpen } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ConfirmField, Field, RowActions, SettingRows, Warning } from "@/components/form";
-import { FIELD, SELECT } from "@/components/form/fieldStyles";
+import { ConfirmField, FIELD, Field, RowActions, SELECT, SettingRows, Warning } from "@/components/form";
 import { Button } from "@/components/primitives";
 import { NeedsPermission } from "@/features/guild-overview/components/NeedsPermission";
 import { clearConfirmed } from "@/features/members/memberDetail.utils";

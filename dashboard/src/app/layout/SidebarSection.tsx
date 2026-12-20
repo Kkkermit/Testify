@@ -27,7 +27,6 @@ export function SidebarSection({
 	}
 
 	const Icon = section.icon;
-	const collapsible = expanded || undefined;
 
 	return (
 		<li>
@@ -61,7 +60,7 @@ export function SidebarSection({
 					expanded
 						? "ml-[9px] border-l border-border pl-[9px]"
 						: "lg:ml-[9px] lg:border-l lg:border-border lg:pl-[9px]",
-					open ? "" : collapsible === true ? "hidden" : "lg:hidden",
+					open ? "" : expanded ? "hidden" : "lg:hidden",
 				)}
 			>
 				{section.items.map((item) => (

@@ -22,7 +22,7 @@ export function RestorePanel({
 	onDone: () => void;
 }): React.JSX.Element {
 	const { t } = useTranslation();
-	const current = useCurrentSetting(guildId, restore, true);
+	const current = useCurrentSetting(guildId, restore);
 	const channels = useChannels(guildId);
 	const roles = useRoles(guildId);
 	const putBack = usePutBack(guildId);

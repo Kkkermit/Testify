@@ -1,4 +1,4 @@
-import { type CaseAction, CASE_ACTIONS } from "@testify/shared";
+import { type CaseAction } from "@testify/shared";
 import { type TranslationKey } from "@/i18n";
 import { formatUnit } from "@/lib/intl";
 
@@ -11,12 +11,6 @@ export const ACTION_LABELS: Record<CaseAction, TranslationKey> = {
 	softban: "cases.softban",
 	unban: "cases.unban",
 };
-
-export const ACTION_ORDER = CASE_ACTIONS;
-
-export function isCaseAction(value: string): value is CaseAction {
-	return (CASE_ACTIONS as readonly string[]).includes(value);
-}
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
