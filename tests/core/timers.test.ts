@@ -9,7 +9,7 @@ describe("TimerRegistry", () => {
 
 	beforeEach(() => {
 		jest.useFakeTimers();
-		timers = new TimerRegistry();
+		timers = new TimerRegistry({ error: jest.fn() } as never);
 	});
 
 	afterEach(() => {
