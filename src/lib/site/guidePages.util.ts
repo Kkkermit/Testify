@@ -14,8 +14,6 @@ import {
 	type SupportCatalogueEntry,
 } from "@testify/shared";
 
-/** Each help article as a page of the website, written by the server because which ones exist depends on this copy. */
-
 export const GUIDES_PATH = "/docs/guides";
 
 /** Search results cut a description at about this length, so it ends at a word before then. */
@@ -50,7 +48,6 @@ export function guidesOf(client: TestifyClient): GuideSource {
 	};
 }
 
-/** The address of every article the guides page lists, in the order it lists them. */
 export function guidePaths(source: GuideSource): string[] {
 	return articlesByTopic(source.catalogue()).flatMap((group) =>
 		group.articles.map((article) => `${GUIDES_PATH}/${article.id}`),

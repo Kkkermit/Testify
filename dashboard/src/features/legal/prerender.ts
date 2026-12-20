@@ -23,7 +23,6 @@ function english(key: TranslationKey, values: Record<string, string> = {}): stri
 /** Where the date goes in the line saying when the text last changed, filled once the rest is escaped. */
 const DATE = "{date}";
 
-/** The day the text last changed, as the English page prints it. */
 function updatedOn(day: string): string {
 	return `<time datetime="${escapeHtml(day)}">${escapeHtml(calendarDate(day))}</time>`;
 }
