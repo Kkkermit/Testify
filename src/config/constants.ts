@@ -50,6 +50,7 @@ export const INTERVALS = {
 	scheduledMessageCheckMs: 30 * SECOND_MS,
 	birthdayCheckMs: HOUR_MS,
 	tempVoiceSweepMs: 10 * MINUTE_MS,
+	noticeAckSweepMs: 15 * MINUTE_MS,
 	fixedStatsRefreshMs: 5 * MINUTE_MS,
 	passiveIncomeMs: HOUR_MS,
 } as const;

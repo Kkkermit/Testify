@@ -141,6 +141,7 @@ export const handlers = [
 	http.post("/api/guilds/:guildId/backup/program", () => new HttpResponse(null, { status: 204 })),
 	http.get("/api/notices", () => HttpResponse.json(quietFeed)),
 	http.post("/api/notices/seen", () => HttpResponse.json(quietFeed)),
+	http.post("/api/notices/:noticeId/ack", () => HttpResponse.json(quietFeed)),
 	http.get("/api/auth/setup", () => HttpResponse.json(configured)),
 	http.get("/api/bot", () => HttpResponse.json(botProfile)),
 	http.get("/api/commands", () => HttpResponse.json(catalogue)),

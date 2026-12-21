@@ -2,7 +2,8 @@
 
 `/bot-notifications` and the dashboard's **Notifications** page show what the bot's owners want everybody to know —
 music being down, say. The owners post, edit and remove them from the same command's panel and from the owner
-console's Notifications tab (`/owner?tab=notifications`), both through `src/lib/notices/`. Five things about it are load-bearing:
+console's Notifications tab (`/owner?tab=notifications`), both through `src/lib/notices/`. Seven things about it are
+load-bearing:
 
 - **Only `DISCORD_OWNER_IDS` can change one, on either surface.** The panel's handler is `ownerOnly` and also asks
   `client.isOwner` on every press and every form, so a panel somebody else can reach changes nothing; everybody else
@@ -29,6 +30,16 @@ console's Notifications tab (`/owner?tab=notifications`), both through `src/lib/
 - **A reader is two times and nothing else.** `noticereaders` holds a user id, when they last read the notifications
   and when they were last told about one, and expires `NOTICE_LIMITS.readerDays` (90) after the later of the two. The
   privacy notice says so (`legal.storedP3`, `legal.retentionL17`).
+- **A thumbs up is one per person, goes with its notification, and only the owners see who.** Anybody shown the board
+  may press 👍 on one that is up (`buttons/noticeAck.ts`, `POST /api/notices/:noticeId/ack`). `claimNoticeAck` lets
+  the unique index on `{ noticeId, userId }` refuse a second from either surface, and checks the notification is still
+  there after its write. Each row's `expiresAt` is its notification's `endsAt`, which `updateNotice` moves and
+  `deleteNotice` clears with it; a cleanup that failed or edits that crossed a claim can still leave one out of step,
+  so every 15 minutes `sweepNoticeAcks` matches each end to its notification's and deletes any whose notification has
+  gone. Only a private message, read from its
+  flags (`pressedPrivately`), shows somebody their own, an owner's controls or who gave one, and who only to an owner.
+  Delete my data waits for their writes on the way (`noticeWritesSettled`). Like marking them read, it writes no audit
+  record; `ERASURE` and `legal.storedP3`/`retentionL17` cover it.
 
 On the dashboard, `NoticeBanner` sits above every screen in `AppShell` while anything is unread and never on
 `/notifications`, which marks them read once they are on screen and keeps the "New" badges from its first answer, so

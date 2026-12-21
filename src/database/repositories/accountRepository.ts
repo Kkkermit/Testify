@@ -26,7 +26,7 @@ import { ModCaseEntry, ModCaseSettings } from "@database/models/modCase.schema";
 import { DmLog, Softban, WarnLadderConfig, Warnings } from "@database/models/moderation.schema";
 import { ModmailSettingsConfig, ModmailThread } from "@database/models/modmail.schema";
 import { MusicSettingsConfig } from "@database/models/musicSettings.schema";
-import { BotNotice, NoticeReader } from "@database/models/notice.schema";
+import { BotNotice, NoticeAck, NoticeReader } from "@database/models/notice.schema";
 import { Profile } from "@database/models/profile.schema";
 import { RaidSettingsConfig } from "@database/models/raid.schema";
 import { Reminder } from "@database/models/reminder.schema";
@@ -92,6 +92,7 @@ export const ERASURE = {
 	modmailsettings: { updatedBy: "anonymise" },
 	modmailthreads: { userId: "delete", closedBy: "anonymise" },
 	musicsettings: { updatedBy: "anonymise" },
+	noticeacks: { userId: "delete" },
 	noticereaders: { userId: "delete" },
 	Profile: { userId: "delete" },
 	raidsettings: { updatedBy: "anonymise" },
@@ -153,6 +154,7 @@ export async function eraseUserData(userId: string): Promise<ErasedPost[]> {
 		MemberDays.deleteMany({ userId }).exec(),
 		MemberMoves.deleteMany({ userId }).exec(),
 		ModmailThread.deleteMany({ userId }).exec(),
+		NoticeAck.deleteMany({ userId }).exec(),
 		NoticeReader.deleteMany({ userId }).exec(),
 		PendingVerify.deleteMany({ userId }).exec(),
 		Profile.deleteMany({ userId }).exec(),

@@ -6,25 +6,33 @@ import { type Env } from "@config/env";
 import { type TestifyClient } from "@core/client";
 import { recordAudit } from "@database/repositories/dashboardAuditRepository";
 import {
+	ackCounts,
+	claimNoticeAck,
 	createNotice,
 	deleteNotice,
 	findNotice,
 	listNotices,
 	markNoticesSeen,
+	noticeAckers,
+	noticesAckedBy,
 	readerState,
 	updateNotice,
 } from "@database/repositories/noticeRepository";
-import { type Notice, type NoticeFeed } from "@testify/shared";
+import { type Notice, type NoticeFeed, type OwnerNotice } from "@testify/shared";
 import { answerLikeTheApp } from "@tests/helpers/apiHarness";
 
 jest.mock("@database/repositories/dashboardAuditRepository", () => ({ recordAudit: jest.fn(() => Promise.resolve()) }));
 jest.mock("@database/repositories/noticeRepository", () => ({
+	ackCounts: jest.fn(),
+	claimNoticeAck: jest.fn(),
 	createNotice: jest.fn(),
 	deleteNotice: jest.fn(),
 	findNotice: jest.fn(),
 	listNotices: jest.fn(),
 	markNoticeHinted: jest.fn(),
 	markNoticesSeen: jest.fn(),
+	noticeAckers: jest.fn(),
+	noticesAckedBy: jest.fn(),
 	readerState: jest.fn(),
 	updateNotice: jest.fn(),
 }));
@@ -41,10 +49,18 @@ const MUSIC: Notice = {
 	updatedAt: "2026-10-31T10:00:00.000Z",
 };
 
+const OTHER = "100000000000000009";
+
+const USERS = {
+	fetch: jest.fn((id: string) =>
+		id === MEMBER ? Promise.resolve({ tag: "member" }) : Promise.reject(new Error("gone")),
+	),
+};
+
 function app(userId: string | null): Hono<ApiBindings> {
 	const instance = new Hono<ApiBindings>();
 	instance.use("*", async (context, next) => {
-		context.set("client", { isOwner: (id: string) => id === OWNER } as unknown as TestifyClient);
+		context.set("client", { isOwner: (id: string) => id === OWNER, users: USERS } as unknown as TestifyClient);
 		context.set("env", {} as Env);
 		context.set("oauth", null);
 		if (userId !== null) context.set("session", { _id: "s", userId, username: "someone" } as never);
@@ -65,6 +81,10 @@ async function send(userId: string | null, method: string, path: string, body?: 
 }
 
 beforeEach(() => {
+	jest.mocked(claimNoticeAck).mockResolvedValue("claimed");
+	jest.mocked(ackCounts).mockResolvedValue(new Map([[MUSIC.id, 2]]));
+	jest.mocked(noticesAckedBy).mockResolvedValue(new Set());
+	jest.mocked(noticeAckers).mockResolvedValue([MEMBER, OTHER]);
 	jest.mocked(listNotices).mockResolvedValue([MUSIC]);
 	jest.mocked(readerState).mockResolvedValue({ seenAt: null, hintedAt: null });
 	jest.mocked(markNoticesSeen).mockResolvedValue();
@@ -80,7 +100,7 @@ beforeEach(() => {
 describe("a signed-in person's notifications", () => {
 	it("are read for whoever is signed in, and marked read only when the page says so", async () => {
 		const feed = (await (await send(MEMBER, "GET", "/notices")).json()) as NoticeFeed;
-		expect(feed).toEqual({ notices: [MUSIC], unread: 1 });
+		expect(feed).toEqual({ notices: [{ ...MUSIC, ackCount: 2, acknowledged: false }], unread: 1 });
 		expect(markNoticesSeen).not.toHaveBeenCalled();
 
 		const read = (await (await send(MEMBER, "POST", "/notices/seen")).json()) as NoticeFeed;
@@ -90,6 +110,40 @@ describe("a signed-in person's notifications", () => {
 
 	it("refuse somebody signed out", async () => {
 		expect((await send(null, "GET", "/notices")).status).toBe(401);
+		expect((await send(null, "POST", `/notices/${MUSIC.id}/ack`)).status).toBe(401);
+		expect(claimNoticeAck).not.toHaveBeenCalled();
+	});
+});
+
+describe("a signed-in person's thumbs up", () => {
+	/** Only the owners see who gave one, so a reader's answers carry counts and their own, never anybody's id or name. */
+	it("answers a second press with the same feed, not an error, naming nobody", async () => {
+		jest.mocked(claimNoticeAck).mockResolvedValueOnce("claimed").mockResolvedValueOnce("already");
+		jest.mocked(noticesAckedBy).mockResolvedValue(new Set([MUSIC.id]));
+
+		const first = await send(MEMBER, "POST", `/notices/${MUSIC.id}/ack`);
+		const again = await send(MEMBER, "POST", `/notices/${MUSIC.id}/ack`);
+
+		expect([first.status, again.status]).toEqual([200, 200]);
+		const body = await again.text();
+		expect(JSON.parse(body)).toEqual({ notices: [{ ...MUSIC, ackCount: 2, acknowledged: true }], unread: 1 });
+		expect(body).not.toMatch(new RegExp(`${OTHER}|${MEMBER}|member`));
+		expect(jest.mocked(claimNoticeAck).mock.calls).toEqual([
+			[MUSIC.id, MEMBER],
+			[MUSIC.id, MEMBER],
+		]);
+		expect(recordAudit).not.toHaveBeenCalled();
+	});
+
+	it("refuses a malformed id with 400 and one not up with 404", async () => {
+		const malformed = await send(MEMBER, "POST", "/notices/not-an-id/ack");
+		expect(malformed.status).toBe(400);
+		expect(claimNoticeAck).not.toHaveBeenCalled();
+
+		jest.mocked(claimNoticeAck).mockResolvedValueOnce("gone");
+		const gone = await send(MEMBER, "POST", `/notices/${MUSIC.id}/ack`);
+		expect(gone.status).toBe(404);
+		expect(((await gone.json()) as { error: { code: string } }).error.code).toBe("notice_not_found");
 	});
 });
 
@@ -146,6 +200,28 @@ describe("the owner's notification routes", () => {
 
 		expect(response.status).toBe(400);
 		expect(((await response.json()) as { error: { message: string } }).error.message).toMatch(/Remove one/);
+	});
+
+	it("list every one with who gave it a thumbs up, to an owner only", async () => {
+		const quiet: Notice = { ...MUSIC, id: "b".repeat(24), title: "Quiet" };
+		jest.mocked(listNotices).mockResolvedValueOnce([MUSIC, quiet]);
+		jest.mocked(noticeAckers).mockResolvedValueOnce([MEMBER, OTHER]).mockResolvedValueOnce([]);
+
+		const listed = (await (await send(OWNER, "GET", "/owner/notices")).json()) as OwnerNotice[];
+
+		expect(listed).toEqual([
+			{
+				...MUSIC,
+				ackCount: 2,
+				ackedBy: [
+					{ id: MEMBER, name: "member" },
+					{ id: OTHER, name: null },
+				],
+			},
+			{ ...quiet, ackCount: 0, ackedBy: [] },
+		]);
+		expect(jest.mocked(ackCounts).mock.calls).toEqual([[[MUSIC.id, quiet.id]]]);
+		expect((await send(MEMBER, "GET", "/owner/notices")).status).toBe(404);
 	});
 
 	it("tell everybody again, and remove", async () => {

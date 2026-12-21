@@ -1,4 +1,4 @@
-import { type NoticeTone } from "@testify/shared";
+import { type NoticeFeed, type NoticeTone } from "@testify/shared";
 import { type BadgeTone } from "@/components/primitives/Badge";
 import { type TranslationKey } from "@/i18n";
 
@@ -23,4 +23,16 @@ const EDIT_GRACE_MS = 60_000;
 
 export function wasEdited(notice: { publishedAt: string; updatedAt: string }): boolean {
 	return Date.parse(notice.updatedAt) - Date.parse(notice.publishedAt) > EDIT_GRACE_MS;
+}
+
+/** The optimistic feed: the reader's thumbs up, counted once. */
+export function acknowledgedIn(feed: NoticeFeed, noticeId: string): NoticeFeed {
+	return {
+		...feed,
+		notices: feed.notices.map((notice) =>
+			notice.id !== noticeId || notice.acknowledged
+				? notice
+				: { ...notice, acknowledged: true, ackCount: notice.ackCount + 1 },
+		),
+	};
 }

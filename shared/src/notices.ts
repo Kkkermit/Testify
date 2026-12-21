@@ -14,6 +14,8 @@ export const NOTICE_LIMITS = {
 	maxUpDays: 90,
 	/** A reader record unused this long is dropped, and every notification then counts as new to them. */
 	readerDays: 90,
+	/** How many of the newest the owners see by name. */
+	ackNames: 25,
 } as const;
 
 export const NOTICE_TONES = ["info", "problem", "fixed"] as const;
@@ -32,10 +34,29 @@ export interface Notice {
 	updatedAt: string;
 }
 
+export interface FeedNotice extends Notice {
+	ackCount: number;
+	acknowledged: boolean;
+}
+
 export interface NoticeFeed {
-	notices: Notice[];
+	notices: FeedNotice[];
 	unread: number;
 }
+
+/** `name` is null when Discord no longer knows the account. */
+export interface NoticeAcker {
+	id: string;
+	name: string | null;
+}
+
+/** `ackedBy` is newest first, at most `NOTICE_LIMITS.ackNames`. */
+export interface NoticeAcks {
+	ackCount: number;
+	ackedBy: NoticeAcker[];
+}
+
+export type OwnerNotice = Notice & NoticeAcks;
 
 const when = z.iso.datetime({ offset: true });
 
@@ -68,7 +89,7 @@ export const noticeParams = z.object({
 	noticeId: z.string().regex(/^[a-f\d]{24}$/, "must be a notification id"),
 });
 
-function isLive(notice: Pick<Notice, "publishedAt" | "endsAt">, now: Date): boolean {
+export function isNoticeLive(notice: Pick<Notice, "publishedAt" | "endsAt">, now: Date): boolean {
 	const at = now.getTime();
 	return Date.parse(notice.publishedAt) <= at && (notice.endsAt === null || Date.parse(notice.endsAt) > at);
 }
@@ -78,7 +99,7 @@ export function isScheduled(notice: Pick<Notice, "publishedAt">, now: Date): boo
 }
 
 export function liveNotices<T extends Pick<Notice, "publishedAt" | "endsAt">>(notices: readonly T[], now: Date): T[] {
-	return notices.filter((notice) => isLive(notice, now));
+	return notices.filter((notice) => isNoticeLive(notice, now));
 }
 
 /** Why a notification's times cannot be saved; the start is judged against the clock only when it is being moved. */

@@ -1,29 +1,41 @@
 import { UserFacingError } from "@core/errors";
 import {
+	ackCounts,
 	createNotice,
 	findNotice,
 	listNotices,
 	markNoticeHinted,
 	markNoticesSeen,
+	noticeAckers,
+	noticesAckedBy,
 	readerState,
 	updateNotice,
 } from "@database/repositories/noticeRepository";
 import {
 	allNotices,
 	changeNotice,
+	markNoticesRead,
 	mentionNewNotices,
+	noticeBoardFor,
 	postNotice,
 	readNoticeFeed,
+	type UserNames,
+	whoAcknowledged,
 } from "@lib/notices/noticeActions.util";
-import { type Notice } from "@testify/shared";
+import { NOTICE_ACK_ID } from "@lib/notices/notices.constants";
+import { type Notice, NOTICE_LIMITS } from "@testify/shared";
+import { buttonsOf, idsOf, textOf } from "@tests/helpers/containers";
 
 jest.mock("@database/repositories/noticeRepository", () => ({
+	ackCounts: jest.fn(() => Promise.resolve(new Map())),
 	createNotice: jest.fn(),
 	deleteNotice: jest.fn(),
 	findNotice: jest.fn(),
 	listNotices: jest.fn(),
 	markNoticeHinted: jest.fn(() => Promise.resolve()),
 	markNoticesSeen: jest.fn(() => Promise.resolve()),
+	noticeAckers: jest.fn(() => Promise.resolve([])),
+	noticesAckedBy: jest.fn(() => Promise.resolve(new Set())),
 	readerState: jest.fn(),
 	updateNotice: jest.fn(),
 }));
@@ -46,7 +58,12 @@ function reader(seenAt: string | null, hintedAt: string | null = null): void {
 	});
 }
 
+const fed = (entry: Notice, ackCount = 0, acknowledged = false) => ({ ...entry, ackCount, acknowledged });
+
 beforeEach(() => {
+	jest.mocked(ackCounts).mockResolvedValue(new Map());
+	jest.mocked(noticesAckedBy).mockResolvedValue(new Set());
+	jest.mocked(noticeAckers).mockResolvedValue([]);
 	jest.mocked(listNotices).mockResolvedValue([NEWER, OLDER]);
 	jest.mocked(markNoticeHinted).mockResolvedValue();
 	jest.mocked(markNoticesSeen).mockResolvedValue();
@@ -57,14 +74,83 @@ describe("readNoticeFeed", () => {
 	it("counts what was published since the reader last looked", async () => {
 		reader("2026-10-31T00:00:00.000Z");
 
-		expect(await readNoticeFeed(USER)).toEqual({ notices: [NEWER, OLDER], unread: 1 });
+		expect(await readNoticeFeed(USER)).toEqual({ notices: [fed(NEWER), fed(OLDER)], unread: 1 });
 		expect(markNoticesSeen).not.toHaveBeenCalled();
 	});
 
 	it("counts every one for somebody who has never looked, and none once they have read them", async () => {
 		expect((await readNoticeFeed(USER)).unread).toBe(2);
-		expect(await readNoticeFeed(USER, { markRead: true })).toEqual({ notices: [NEWER, OLDER], unread: 0 });
+		expect(await readNoticeFeed(USER, { markRead: true })).toEqual({
+			notices: [fed(NEWER), fed(OLDER)],
+			unread: 0,
+		});
 		expect(markNoticesSeen).toHaveBeenCalledWith(USER);
+	});
+
+	it("counts each one's thumbs up and says which the reader gave", async () => {
+		jest.mocked(ackCounts).mockResolvedValue(new Map([[NEWER.id, 4]]));
+		jest.mocked(noticesAckedBy).mockResolvedValue(new Set([NEWER.id]));
+
+		expect((await readNoticeFeed(USER)).notices).toEqual([fed(NEWER, 4, true), fed(OLDER)]);
+		expect(noticesAckedBy).toHaveBeenCalledWith(USER, [NEWER.id, OLDER.id]);
+	});
+});
+
+describe("markNoticesRead", () => {
+	it("marks them read only while one is up", async () => {
+		await markNoticesRead(USER);
+		jest.mocked(listNotices).mockResolvedValue([WAITING]);
+		await markNoticesRead(USER);
+
+		expect(markNoticesSeen).toHaveBeenCalledTimes(1);
+	});
+});
+
+describe("noticeBoardFor", () => {
+	it("gives a reader what is up, an owner every one, and nobody's own on a board the channel sees", async () => {
+		jest.mocked(listNotices).mockResolvedValue([WAITING, NEWER]);
+
+		const readers = await noticeBoardFor({ ownerId: null, readerId: null });
+		const owners = await noticeBoardFor({ ownerId: USER, readerId: USER });
+
+		expect(idsOf(readers)).toEqual([`${NOTICE_ACK_ID}:give:${NEWER.id}`]);
+		expect(textOf(readers)).not.toContain(WAITING.title);
+		expect(textOf(owners)).toContain(WAITING.title);
+		expect(buttonsOf(owners).filter((entry) => String(entry["custom_id"]).startsWith(NOTICE_ACK_ID))).toHaveLength(1);
+		expect(jest.mocked(noticesAckedBy).mock.calls).toEqual([[USER, [WAITING.id, NEWER.id]]]);
+	});
+});
+
+describe("whoAcknowledged", () => {
+	const users = (known: Record<string, string>): UserNames => ({
+		fetch: (id: string) =>
+			known[id] === undefined ? Promise.reject(new Error("Unknown User")) : Promise.resolve({ tag: known[id] }),
+	});
+	const ids = (count: number): string[] => Array.from({ length: count }, (_, index) => String(index + 1));
+
+	/** The count and the names are read apart, so the count never says fewer than the names nor more than a short list. */
+	it("names each from Discord, and keeps the count and the names in step", async () => {
+		const full = ids(NOTICE_LIMITS.ackNames);
+		jest.mocked(noticeAckers).mockResolvedValueOnce(["1", "2", "3"]).mockResolvedValueOnce([]).mockResolvedValue(full);
+		jest
+			.mocked(ackCounts)
+			.mockResolvedValueOnce(new Map([[NEWER.id, 2]]))
+			.mockResolvedValueOnce(new Map([[NEWER.id, 2]]))
+			.mockResolvedValueOnce(new Map([[NEWER.id, 40]]))
+			.mockResolvedValueOnce(new Map());
+
+		expect(await whoAcknowledged(users({ "1": "one", "2": "two" }), NEWER.id)).toEqual({
+			ackCount: 3,
+			ackedBy: [
+				{ id: "1", name: "one" },
+				{ id: "2", name: "two" },
+				{ id: "3", name: null },
+			],
+		});
+		const counted = [];
+		for (let run = 0; run < 3; run += 1) counted.push((await whoAcknowledged(users({}), NEWER.id)).ackCount);
+		expect(counted).toEqual([0, 40, full.length]);
+		expect(noticeAckers).toHaveBeenCalledWith(NEWER.id, NOTICE_LIMITS.ackNames);
 	});
 });
 
@@ -163,7 +249,7 @@ describe("notifications with a time", () => {
 		reader(NEWER.publishedAt);
 		const tell = jest.fn(() => Promise.resolve());
 
-		expect(await readNoticeFeed(USER)).toEqual({ notices: [NEWER], unread: 0 });
+		expect(await readNoticeFeed(USER)).toEqual({ notices: [fed(NEWER)], unread: 0 });
 		await mentionNewNotices(USER, tell);
 		expect(tell).not.toHaveBeenCalled();
 		expect(await allNotices()).toEqual([WAITING, NEWER]);

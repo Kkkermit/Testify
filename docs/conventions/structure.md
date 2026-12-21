@@ -33,7 +33,7 @@ src/
 │   └── strings.ts        User-facing copy
 ├── commands/<category>/  119 files. Deeper `subcommands/` folders are NOT auto-loaded.
 ├── events/               36 handlers in command, community, create, logging, ready and message
-├── buttons/              53 component handlers, keyed by custom-ID prefix
+├── buttons/              54 component handlers, keyed by custom-ID prefix
 ├── menus/                4 right-click actions, on a member or a message
 ├── lib/                  253 helpers in 34 domain folders, each behind its own index.ts barrel
 │   ├── discord/          components, containers, embeds, reply, pagination, channel pickers
@@ -52,8 +52,8 @@ src/
 │   ├── models/           51 Mongoose schemas, one file per feature
 │   ├── repositories/     52 query layers, one per feature. Commands never touch a model directly.
 │   └── readCache.util.ts, duplicateKey.util.ts, recordFilter.util.ts — what every repository shares
-├── jobs/                 11 scheduled jobs (lottery, income, bot stats, softbans, heartbeat, casino hands, reminders,
-│                         scheduled messages, join-to-create channels, birthdays, music download folders)
+├── jobs/                 12 scheduled jobs (lottery, income, bot stats, softbans, heartbeat, casino hands, reminders,
+│                         scheduled messages, join-to-create channels, birthdays, music download folders, thumbs up)
 └── api/                  The website's and the dashboard's HTTP API — see docs/conventions/dashboard/.
 
 tests/                    Mirrors src/. 411 suites; the dashboard's 203 sit beside its code.

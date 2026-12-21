@@ -1,7 +1,7 @@
 import { parseCustomId } from "@core/button";
 import { scheduleEditor, scheduleHub } from "@lib/scheduledMessages/scheduledMessagePanel.util";
 import { SCHEDULE_LIMITS, type ScheduledMessage } from "@testify/shared";
-import { idsOf, textOf } from "@tests/helpers/containers";
+import { componentCountOf, idsOf, textOf } from "@tests/helpers/containers";
 
 const OWNER = "100000000000000001";
 
@@ -17,20 +17,9 @@ const schedule = (index: number, overrides: Partial<ScheduledMessage> = {}): Sch
 
 const full = Array.from({ length: SCHEDULE_LIMITS.maxPerGuild }, (_, index) => schedule(index));
 
-function componentCount(value: unknown): number {
-	if (typeof value !== "object" || value === null) return 0;
-	const node = value as { type?: number; components?: unknown[]; accessory?: unknown };
-	const own = typeof node.type === "number" ? 1 : 0;
-	return (
-		own +
-		(node.components ?? []).reduce<number>((total, child) => total + componentCount(child), 0) +
-		componentCount(node.accessory)
-	);
-}
-
 describe("scheduleHub", () => {
 	it("fits a full server inside Discord's component limit", () => {
-		expect(componentCount(scheduleHub(full, OWNER).components[0]?.toJSON())).toBeLessThanOrEqual(40);
+		expect(componentCountOf(scheduleHub(full, OWNER))).toBeLessThanOrEqual(40);
 	});
 
 	it("puts the owner last in every control, as the router expects", () => {

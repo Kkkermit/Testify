@@ -1,6 +1,6 @@
 import { defineCommand } from "@core/command";
 import { reply } from "@lib/discord";
-import { allNotices, noticeBoard, readNoticeFeed } from "@lib/notices";
+import { markNoticesRead, noticeBoardFor } from "@lib/notices";
 
 export default defineCommand({
 	name: "bot-notifications",
@@ -10,9 +10,17 @@ export default defineCommand({
 	private: true,
 
 	async run(interaction, client) {
-		const { notices } = await readNoticeFeed(interaction.user.id, { markRead: true });
-		const ownerId = client.isOwner(interaction.user.id) ? interaction.user.id : null;
+		const userId = interaction.user.id;
+		await markNoticesRead(userId);
 
-		await reply(interaction, noticeBoard(ownerId === null ? notices : await allNotices(), ownerId));
+		// Only a prefix run has `replyBriefly`, and its answer is seen by the whole channel.
+		const seenByChannel = interaction.replyBriefly !== undefined;
+		await reply(
+			interaction,
+			await noticeBoardFor({
+				ownerId: client.isOwner(userId) ? userId : null,
+				readerId: seenByChannel ? null : userId,
+			}),
+		);
 	},
 });

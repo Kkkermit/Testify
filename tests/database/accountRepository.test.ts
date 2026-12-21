@@ -28,7 +28,7 @@ import { ModCaseEntry, ModCaseSettings } from "@database/models/modCase.schema";
 import { Blacklist, DmLog, Softban, WarnLadderConfig, Warnings } from "@database/models/moderation.schema";
 import { ModmailSettingsConfig, ModmailThread } from "@database/models/modmail.schema";
 import { MusicSettingsConfig } from "@database/models/musicSettings.schema";
-import { BotNotice, NoticeReader } from "@database/models/notice.schema";
+import { BotNotice, NoticeAck, NoticeReader } from "@database/models/notice.schema";
 import { Profile } from "@database/models/profile.schema";
 import { RaidSettingsConfig } from "@database/models/raid.schema";
 import { Reminder } from "@database/models/reminder.schema";
@@ -43,6 +43,9 @@ import { TreasureConfig } from "@database/models/treasure.schema";
 import { TuningConfig } from "@database/models/tuning.schema";
 import { PendingVerify, VerifyConfig } from "@database/models/verification.schema";
 import { ERASURE, eraseUserData } from "@database/repositories/accountRepository";
+import { createNotice } from "@database/repositories/noticeRepository";
+import { eraseAccount } from "@lib/account/accountActions.util";
+import { acknowledgeNotice } from "@lib/notices/noticeActions.util";
 import { DELETED_USER_ID, DELETED_USER_NAME } from "@testify/shared";
 import { describeWithMongo } from "@tests/helpers/mongo";
 
@@ -75,6 +78,7 @@ const NOT_A_PERSON = new Set([
 	"logChannelId",
 	"memberChannelId",
 	"messageId",
+	"noticeId",
 	"petId",
 	"pingRoleId",
 	"postId",
@@ -167,6 +171,7 @@ const THEIRS = [
 	MemberDays,
 	MemberMoves,
 	ModmailThread,
+	NoticeAck,
 	NoticeReader,
 	PendingVerify,
 	Profile,
@@ -401,5 +406,41 @@ describeWithMongo("eraseUserData", () => {
 		const round = await RouletteRound.collection.findOne({ guildId: GUILD });
 		expect(round).toMatchObject({ hostId: DELETED_USER_ID, hostName: DELETED_USER_NAME });
 		expect(Object.keys((round?.["players"] ?? {}) as object)).toEqual([OTHER]);
+	});
+});
+
+describeWithMongo("Delete my data with a thumbs up on its way", () => {
+	/** The claim had checked the notification before the erasure and wrote after it, leaving a row of an erased person. */
+	it("waits for a thumbs up still being claimed, so nothing of theirs lands after the erasure", async () => {
+		const notice = await createNotice({ title: "Music is down", body: "Soon.", tone: "problem" }, OTHER);
+		let release = (): void => undefined;
+		const held = new Promise<void>((resolve) => (release = resolve));
+		const findOne = BotNotice.findOne.bind(BotNotice);
+		jest.spyOn(BotNotice, "findOne").mockImplementationOnce(((...args: Parameters<typeof findOne>) =>
+			findOne(...args).transform(async (row: unknown) => {
+				await held;
+				return row;
+			})) as never);
+		const deleteMany = NoticeAck.deleteMany.bind(NoticeAck);
+		let erased = (): void => undefined;
+		const erasedAcks = new Promise<void>((resolve) => (erased = resolve));
+		jest.spyOn(NoticeAck, "deleteMany").mockImplementation(((...args: Parameters<typeof deleteMany>) => {
+			erased();
+			return deleteMany(...args);
+		}) as never);
+		const client = {
+			env: {},
+			shardlens: null,
+			channels: { fetch: jest.fn() },
+			logger: { debug: jest.fn(), info: jest.fn(), warn: jest.fn() },
+		} as never;
+
+		const claim = acknowledgeNotice(notice?.id ?? "", PERSON);
+		const erasing = eraseAccount(client, PERSON);
+		await Promise.race([erasedAcks, new Promise((resolve) => setTimeout(resolve, 200))]);
+		release();
+		await Promise.all([claim, erasing]);
+
+		expect(await NoticeAck.countDocuments({ userId: PERSON })).toBe(0);
 	});
 });
