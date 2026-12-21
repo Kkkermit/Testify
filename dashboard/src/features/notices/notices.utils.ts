@@ -25,7 +25,7 @@ export function wasEdited(notice: { publishedAt: string; updatedAt: string }): b
 	return Date.parse(notice.updatedAt) - Date.parse(notice.publishedAt) > EDIT_GRACE_MS;
 }
 
-/** The feed as it will be once the reader's thumbs up lands: theirs, and counted once. */
+/** The optimistic feed: the reader's thumbs up, counted once. */
 export function acknowledgedIn(feed: NoticeFeed, noticeId: string): NoticeFeed {
 	return {
 		...feed,

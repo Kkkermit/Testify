@@ -17,10 +17,7 @@ notices.post("/seen", async (context) =>
 	context.json(await readNoticeFeed(sessionOf(context).userId, { markRead: true })),
 );
 
-/**
- * The reader's own thumbs up, once per person whichever surface gave it, so asking again answers the same feed; like
- * marking them read, it is theirs and writes no audit record.
- */
+/** The reader's own, like marking them read, so it writes no audit record. */
 notices.post("/:noticeId/ack", async (context) => {
 	const { noticeId } = parseParams(context, noticeParams);
 	const { userId } = sessionOf(context);

@@ -14,7 +14,7 @@ export const NOTICE_LIMITS = {
 	maxUpDays: 90,
 	/** A reader record unused this long is dropped, and every notification then counts as new to them. */
 	readerDays: 90,
-	/** The owners see this many of the newest to give one a thumbs up by name, and how many more there are. */
+	/** How many of the newest the owners see by name. */
 	ackNames: 25,
 } as const;
 
@@ -34,30 +34,29 @@ export interface Notice {
 	updatedAt: string;
 }
 
-/** A notification's thumbs up as one reader sees them: how many, and whether one is theirs. */
-export interface NoticeAckState {
+export interface FeedNotice extends Notice {
 	ackCount: number;
 	acknowledged: boolean;
 }
-
-export type FeedNotice = Notice & NoticeAckState;
 
 export interface NoticeFeed {
 	notices: FeedNotice[];
 	unread: number;
 }
 
-/** Somebody who gave a notification a thumbs up; `name` is null when Discord no longer knows the account. */
+/** `name` is null when Discord no longer knows the account. */
 export interface NoticeAcker {
 	id: string;
 	name: string | null;
 }
 
-/** What the owners see of one: who gave it a thumbs up, newest first, at most `NOTICE_LIMITS.ackNames` by name. */
-export interface OwnerNotice extends Notice {
+/** `ackedBy` is newest first, at most `NOTICE_LIMITS.ackNames`. */
+export interface NoticeAcks {
 	ackCount: number;
 	ackedBy: NoticeAcker[];
 }
+
+export type OwnerNotice = Notice & NoticeAcks;
 
 const when = z.iso.datetime({ offset: true });
 

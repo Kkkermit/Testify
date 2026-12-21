@@ -12,6 +12,7 @@ import {
 	type GrowthReport,
 	type GuildUsageReport,
 	type GuildUsageRow,
+	HOUR_MS,
 	type LiveRead,
 	type ManageableGuild,
 	type MeResponse,
@@ -1226,7 +1227,6 @@ function unknownCommand(names: (string | null)[]): Response | null {
 
 const daysIn = (request: Request): number => windowOf(new URL(request.url).searchParams.get("days"));
 
-const HOUR_MS = 3_600_000;
 const ACKERS = ["kermit", "piggy", "fozzie", "gonzo", "animal", "rowlf", "scooter", "beaker", "statler", "waldorf"];
 
 /** Two up, one with thumbs up from others and one the reader gave too, and one the owners have waiting. */

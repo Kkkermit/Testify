@@ -19,7 +19,7 @@ export default defineButton({
 		);
 		if (refused !== null) throw new UserFacingError(refusalText(refused));
 
-		const [noticeId = "", boardOwner] = context.args;
+		const [noticeId = ""] = context.args;
 		const claim = await acknowledgeNotice(noticeId, userId);
 		if (claim === "gone") throw new UserFacingError("That notification is not up any more.");
 		if (claim === "already") {
@@ -30,11 +30,14 @@ export default defineButton({
 			return;
 		}
 
-		// Somebody taken off the owners' list since the board was drawn gets it back without the controls.
-		const ownerId = boardOwner !== undefined && context.client.isOwner(boardOwner) ? boardOwner : null;
+		// A board the channel sees is redrawn as anybody would see it, whoever posted it and whoever pressed.
+		const privately = pressedPrivately(interaction);
 		await redrawPanel(
 			interaction,
-			await noticeBoardFor({ ownerId, readerId: pressedPrivately(interaction) ? userId : null }),
+			await noticeBoardFor({
+				ownerId: privately && context.client.isOwner(userId) ? userId : null,
+				readerId: privately ? userId : null,
+			}),
 		);
 	},
 });

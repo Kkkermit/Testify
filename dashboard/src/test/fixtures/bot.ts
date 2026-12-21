@@ -114,7 +114,6 @@ export const supportReply: SupportReply = {
 	related: [{ id: "role-order", title: "The bot cannot give or remove a role", topic: "troubleshooting" }],
 };
 
-/** As a reader's feed and the owners' list both carry it: three thumbs up, none of them the reader's. */
 export const musicNotice: FeedNotice & OwnerNotice = {
 	id: "a".repeat(24),
 	title: "Music is down",

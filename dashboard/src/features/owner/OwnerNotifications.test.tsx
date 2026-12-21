@@ -189,7 +189,6 @@ describe("the notifications card", () => {
 		expect(screen.queryByRole("button", { name: "Post a notification" })).toBeNull();
 	});
 
-	/** Only the owners see who gave one, by the name Discord has for them and by id for an account it no longer knows. */
 	it("says who gave each a thumbs up, and how many more there are", async () => {
 		const ackedBy = musicNotice.ackedBy;
 		server.use(

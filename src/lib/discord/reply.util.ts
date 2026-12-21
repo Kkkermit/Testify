@@ -21,8 +21,10 @@ export async function redrawPanel(interaction: ComponentInteraction, panel: Cont
 	}
 }
 
-/** Whether the message a press or form came from is one only the presser can see, so it may show them what is theirs. */
+/** Whether the message a press or form came from is ephemeral. */
 export function pressedPrivately(interaction: ComponentInteraction): boolean {
-	const message = interaction.isMessageComponent() || interaction.isFromMessage() ? interaction.message : null;
-	return message?.flags.has(MessageFlags.Ephemeral) ?? false;
+	if (interaction.isMessageComponent() || interaction.isFromMessage()) {
+		return interaction.message.flags.has(MessageFlags.Ephemeral);
+	}
+	return true;
 }

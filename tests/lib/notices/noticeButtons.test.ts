@@ -1,7 +1,10 @@
 import { MessageFlags, MessageFlagsBitField } from "discord.js";
+import noticeAck from "@buttons/noticeAck";
 import notices from "@buttons/notices";
+import { checkOpenControl } from "@core/checks";
 import { UserFacingError } from "@core/errors";
 import {
+	acknowledgeNotice,
 	changeNotice,
 	noticeBoard,
 	noticeBoardFor,
@@ -13,8 +16,13 @@ import {
 import { type Notice } from "@testify/shared";
 import { textOf } from "@tests/helpers/containers";
 
+jest.mock("@core/checks", () => ({
+	...jest.requireActual<object>("@core/checks"),
+	checkOpenControl: jest.fn(() => Promise.resolve(null)),
+}));
 jest.mock("@lib/notices", () => ({
 	...jest.requireActual<object>("@lib/notices"),
+	acknowledgeNotice: jest.fn(),
 	changeNotice: jest.fn(),
 	noticeBoardFor: jest.fn(),
 	postNotice: jest.fn(),
@@ -24,6 +32,7 @@ jest.mock("@lib/notices", () => ({
 }));
 
 const OWNER = "100000000000000001";
+const READER = "200000000000000002";
 const MUSIC: Notice = {
 	id: "a".repeat(24),
 	title: "Music is down",
@@ -55,11 +64,14 @@ function pressed(
 	};
 }
 
-const USERS = { cache: new Map(), fetch: jest.fn() };
+const USERS = { fetch: jest.fn() };
 
 function context(action: string, owner: boolean, ...args: string[]) {
 	return { client: { isOwner: () => owner, users: USERS } as never, action, args: [...args, OWNER] };
 }
+
+const names = (interaction: ReturnType<typeof pressed>): string =>
+	interaction.update.mock.calls.map(([panel]) => textOf(panel as never)).join("\n");
 
 beforeEach(() => {
 	jest
@@ -113,17 +125,18 @@ describe("the notifications panel's controls", () => {
 		expect(changeNotice).toHaveBeenCalledWith(MUSIC.id, { notifyAgain: true });
 	});
 
-	/** The owners are the only ones who see who gave one, and only on the one they opened. */
-	it("shows an owner who gave the one they open a thumbs up", async () => {
-		jest
-			.mocked(whoAcknowledged)
-			.mockResolvedValue({ ackCount: 1, ackedBy: [{ id: "100000000000000002", name: "reader" }] });
-		const interaction = pressed("select", {}, [MUSIC.id]);
+	/** A prefix run posts the owner's panel where the whole channel sees it, so who gave one is shown only in private. */
+	it("shows an owner who gave the one they open a thumbs up, only where nobody else can see it", async () => {
+		jest.mocked(whoAcknowledged).mockResolvedValue({ ackCount: 1, ackedBy: [{ id: READER, name: "reader" }] });
+		const inPrivate = pressed("select", {}, [MUSIC.id], MessageFlags.Ephemeral);
+		const inPublic = pressed("select", {}, [MUSIC.id]);
 
-		await notices.run(interaction as never, context("open", true));
+		await notices.run(inPrivate as never, context("open", true));
+		await notices.run(inPublic as never, context("open", true));
 
-		expect(whoAcknowledged).toHaveBeenCalledWith(USERS, MUSIC.id);
-		expect(textOf(interaction.update.mock.calls[0]?.[0] as never)).toContain("reader");
+		expect(names(inPrivate)).toContain("reader");
+		expect(names(inPublic)).not.toMatch(/reader|Thumbs up/);
+		expect(whoAcknowledged).toHaveBeenCalledTimes(1);
 	});
 
 	/** A prefix run posts the board where the whole channel sees it, so "you gave one" there would be about the owner. */
@@ -185,5 +198,71 @@ describe("timing on the panel", () => {
 		const patch = jest.mocked(changeNotice).mock.calls[0]?.[1];
 		expect(Date.parse(patch?.endsAt ?? "") - before).toBeGreaterThanOrEqual(6 * HOUR_MS);
 		expect(Date.parse(patch?.endsAt ?? "") - before).toBeLessThan(6 * HOUR_MS + 5_000);
+	});
+});
+
+describe("the thumbs up on a notification", () => {
+	const ACK = { action: "give", args: [MUSIC.id] };
+
+	function press(userId: string, flags = 0) {
+		return {
+			guildId: "900000000000000001",
+			locale: "en-GB",
+			user: { id: userId },
+			message: { flags: new MessageFlagsBitField(flags) },
+			isButton: () => true,
+			isMessageComponent: () => true,
+			isModalSubmit: () => false,
+			update: jest.fn(() => Promise.resolve()),
+			reply: jest.fn((_answer: unknown) => Promise.resolve()),
+		};
+	}
+
+	const as = (owners: string[]) => ({ ...ACK, client: { isOwner: (id: string) => owners.includes(id) } as never });
+
+	beforeEach(() => {
+		jest.mocked(acknowledgeNotice).mockResolvedValue("claimed");
+		jest.mocked(noticeBoardFor).mockResolvedValue(noticeBoard([], null));
+	});
+
+	/** A public board is redrawn as anybody sees it, so neither an owner's controls nor somebody's own thumbs up go there. */
+	it("gives the presser's thumbs up and draws the board for whoever can see it", async () => {
+		const cases = [
+			{ who: READER, flags: MessageFlags.Ephemeral, view: { ownerId: null, readerId: READER } },
+			{ who: READER, flags: 0, view: { ownerId: null, readerId: null } },
+			{ who: OWNER, flags: MessageFlags.Ephemeral, view: { ownerId: OWNER, readerId: OWNER } },
+			{ who: OWNER, flags: 0, view: { ownerId: null, readerId: null } },
+		];
+		for (const { who, flags } of cases) await noticeAck.run(press(who, flags) as never, as([OWNER]));
+
+		expect(jest.mocked(acknowledgeNotice).mock.calls).toEqual(cases.map(({ who }) => [MUSIC.id, who]));
+		expect(jest.mocked(noticeBoardFor).mock.calls.map(([view]) => view)).toEqual(cases.map(({ view }) => view));
+	});
+
+	it("tells a second press privately, refuses one that is not up, and leaves the board alone", async () => {
+		jest.mocked(acknowledgeNotice).mockResolvedValueOnce("already").mockResolvedValueOnce("gone");
+		const again = press(READER);
+		const gone = press(READER);
+
+		await noticeAck.run(again as never, as([]));
+		await expect(noticeAck.run(gone as never, as([]))).rejects.toThrow(/not up any more/);
+
+		const answer = again.reply.mock.calls[0]?.[0] as { flags: number; embeds: { data: { description: string } }[] };
+		expect(answer.flags).toBe(MessageFlags.Ephemeral);
+		expect(answer.embeds[0]?.data.description).toMatch(/already gave this notification a thumbs up/);
+		expect([again.update, gone.update].every((update) => update.mock.calls.length === 0)).toBe(true);
+	});
+
+	it("asks the open controls first, in a server and in a direct message", async () => {
+		jest.mocked(checkOpenControl).mockResolvedValueOnce(null).mockResolvedValueOnce("The bot is paused.");
+
+		await noticeAck.run({ ...press(READER), guildId: null } as never, as([]));
+		await expect(noticeAck.run(press(READER) as never, as([]))).rejects.toBeInstanceOf(UserFacingError);
+
+		expect(jest.mocked(checkOpenControl).mock.calls.map(([, who]) => who.guildId)).toEqual([
+			null,
+			"900000000000000001",
+		]);
+		expect(acknowledgeNotice).toHaveBeenCalledTimes(1);
 	});
 });

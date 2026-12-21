@@ -26,13 +26,15 @@ export function useMarkNoticesSeen(): UseMutationResult<NoticeFeed, Error, void>
 
 	return useMutation({
 		mutationFn: () => api.post<NoticeFeed>("/notices/seen", {}),
+		// Only the count, so a thumbs up given while this was on its way is not put back.
 		onSuccess: (feed) => {
-			client.setQueryData(keys.notices(), feed);
+			client.setQueryData<NoticeFeed>(keys.notices(), (current) =>
+				current === undefined ? feed : { ...current, unread: feed.unread },
+			);
 		},
 	});
 }
 
-/** Shows the thumbs up at once, and the server's feed decides once it answers; giving it again changes nothing there. */
 export function useAcknowledgeNotice(): UseMutationResult<NoticeFeed, Error, string> {
 	return useOptimisticMutation(
 		keys.notices(),

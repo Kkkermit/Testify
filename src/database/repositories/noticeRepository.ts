@@ -93,7 +93,6 @@ export async function updateNotice(id: string, change: NoticePatch): Promise<Not
 	}
 }
 
-/** Its thumbs up go with it. */
 export async function deleteNotice(id: string): Promise<boolean> {
 	if (!isValidObjectId(id)) return false;
 	try {
@@ -109,12 +108,7 @@ export type AckClaim = "claimed" | "already" | "gone";
 
 type Ending = Pick<Row, "endsAt">;
 
-const sameEnd = (a: Date | null, b: Date | null): boolean => (a?.getTime() ?? null) === (b?.getTime() ?? null);
-
-/**
- * One thumbs up per person on a notification that is up, claimed by the unique index in the write itself; one that is
- * waiting to go up, has ended or has gone is refused.
- */
+/** The unique index refuses a second claim, so two at once count once; one not up is "gone". */
 export async function claimNoticeAck(noticeId: string, userId: string, now = new Date()): Promise<AckClaim> {
 	if (!isValidObjectId(noticeId)) return "gone";
 	const notice = await BotNotice.findOne({ _id: noticeId, publishedAt: { $lte: now }, ...notEnded(now) }, { endsAt: 1 })
@@ -122,24 +116,32 @@ export async function claimNoticeAck(noticeId: string, userId: string, now = new
 		.exec();
 	if (notice === null) return "gone";
 
-	const expiresAt = notice.endsAt ?? null;
 	try {
-		await NoticeAck.create({ noticeId, userId, at: now, expiresAt });
+		await NoticeAck.create({ noticeId, userId, at: now, expiresAt: notice.endsAt ?? null });
 	} catch (error) {
 		if (isDuplicateKey(error)) return "already";
 		throw error;
 	}
 
-	// A removal or a new end that crossed the claim would otherwise leave this one outliving its notification.
-	const after = await BotNotice.findById(noticeId, { endsAt: 1 }).lean<Ending>().exec();
-	if (after === null) {
+	// A removal that crossed the claim would otherwise leave this one behind its notification.
+	if ((await BotNotice.exists({ _id: noticeId }).exec()) === null) {
 		await NoticeAck.deleteOne({ noticeId, userId }).exec();
 		return "gone";
 	}
-	if (!sameEnd(after.endsAt ?? null, expiresAt)) {
-		await NoticeAck.updateOne({ noticeId, userId, expiresAt }, { $set: { expiresAt: after.endsAt ?? null } }).exec();
-	}
 	return "claimed";
+}
+
+/** Puts right what a failed cleanup or crossing edits left: each end matches its notification's, and none outlives it. */
+export async function tidyNoticeAcks(before = new Date()): Promise<void> {
+	const notices = await BotNotice.find({}, { endsAt: 1 }).lean<(Ending & { _id: Types.ObjectId })[]>().exec();
+	await Promise.all(
+		notices.map(async ({ _id, endsAt = null }) =>
+			NoticeAck.updateMany({ noticeId: _id, expiresAt: { $ne: endsAt } }, { $set: { expiresAt: endsAt } }).exec(),
+		),
+	);
+	// One claimed while this runs is newer than `before`, whether or not its notification was read above.
+	const kept = notices.map((notice) => notice._id);
+	await NoticeAck.deleteMany({ noticeId: { $nin: kept }, at: { $lt: before } }).exec();
 }
 
 const objectIds = (ids: readonly string[]): Types.ObjectId[] =>
@@ -156,8 +158,7 @@ export async function ackCounts(noticeIds: readonly string[]): Promise<Map<strin
 	return new Map(rows.map((row) => [row._id.toString(), row.count]));
 }
 
-/** Which of these one person gave a thumbs up. */
-export async function ackedBy(userId: string, noticeIds: readonly string[]): Promise<Set<string>> {
+export async function noticesAckedBy(userId: string, noticeIds: readonly string[]): Promise<Set<string>> {
 	const ids = objectIds(noticeIds);
 	if (ids.length === 0) return new Set();
 
@@ -167,7 +168,7 @@ export async function ackedBy(userId: string, noticeIds: readonly string[]): Pro
 	return new Set(rows.map((row) => row.noticeId.toString()));
 }
 
-/** The user ids of the newest to give one a thumbs up. */
+/** Newest first. */
 export async function noticeAckers(noticeId: string, limit: number): Promise<string[]> {
 	if (!isValidObjectId(noticeId)) return [];
 	const rows = await NoticeAck.find({ noticeId }, { userId: 1 })

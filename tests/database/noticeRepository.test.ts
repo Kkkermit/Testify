@@ -1,7 +1,6 @@
 import { BotNotice, NoticeAck, NoticeReader } from "@database/models/notice.schema";
 import {
 	ackCounts,
-	ackedBy,
 	claimNoticeAck,
 	clearNoticeCache,
 	createNotice,
@@ -11,7 +10,9 @@ import {
 	markNoticeHinted,
 	markNoticesSeen,
 	noticeAckers,
+	noticesAckedBy,
 	readerState,
+	tidyNoticeAcks,
 	updateNotice,
 } from "@database/repositories/noticeRepository";
 import { NOTICE_LIMITS, type NoticeInput } from "@testify/shared";
@@ -143,15 +144,6 @@ describeWithMongo("a thumbs up on a notification", () => {
 		return notice.id;
 	}
 
-	/** Once per person whichever surface asks, so a second press counts nothing and says why. */
-	it("is given once, and a second claim changes nothing", async () => {
-		const id = await posted();
-
-		expect(await claimNoticeAck(id, READER)).toBe("claimed");
-		expect(await claimNoticeAck(id, READER)).toBe("already");
-		expect(await NoticeAck.countDocuments({ noticeId: id })).toBe(1);
-	});
-
 	/** Claimed by the unique index in the write itself, so two presses at once cannot both count. */
 	it("leaves one row when the same person claims twice at once", async () => {
 		const id = await posted();
@@ -181,18 +173,17 @@ describeWithMongo("a thumbs up on a notification", () => {
 		expect(await NoticeAck.countDocuments()).toBe(0);
 	});
 
-	it("counts each notification's, knows whose are whose, and lists the newest first", async () => {
+	it("counts per notification, finds a reader's own, and lists givers newest first", async () => {
 		const first = await posted();
 		const second = await posted({ title: "Second" });
 		await claimNoticeAck(first, READER);
-		await new Promise((resolve) => setTimeout(resolve, 5));
-		await claimNoticeAck(first, OTHER_READER);
+		await claimNoticeAck(first, OTHER_READER, fromNow(HOUR_MS));
 		await claimNoticeAck(second, OTHER_READER);
 
 		const counts = await ackCounts([first, second, "a".repeat(24), "not-an-id"]);
 		expect(Object.fromEntries(counts)).toEqual({ [first]: 2, [second]: 1 });
-		expect(await ackedBy(READER, [first, second])).toEqual(new Set([first]));
-		expect(await ackedBy(READER, [])).toEqual(new Set());
+		expect(await noticesAckedBy(READER, [first, second])).toEqual(new Set([first]));
+		expect(await noticesAckedBy(READER, [])).toEqual(new Set());
 		expect(await noticeAckers(first, 5)).toEqual([OTHER_READER, READER]);
 		expect(await noticeAckers(first, 1)).toEqual([OTHER_READER]);
 	});
@@ -229,21 +220,41 @@ describeWithMongo("a thumbs up on a notification", () => {
 		expect((await NoticeAck.findOne({ noticeId: id }).lean().exec())?.expiresAt).toEqual(later);
 	});
 
-	/** A removal or a new end landing between the check and the write must not leave this one behind. */
-	it("drops or corrects a claim that a removal or a new end crossed", async () => {
-		const removed = await posted();
-		const later = fromNow(48 * HOUR_MS);
-		const moved = await posted({ title: "Moved" });
-		const original = BotNotice.findById.bind(BotNotice);
-		const findById = jest.spyOn(BotNotice, "findById");
-		findById.mockImplementationOnce(() => original("f".repeat(24)));
-		findById.mockImplementationOnce(() => original(moved).transform(() => ({ endsAt: later })));
+	/** A removal and its cleanup landing between the claim's check and its write must not leave the thumbs up behind. */
+	it("drops a claim that a removal crossed", async () => {
+		const id = await posted();
+		const create = NoticeAck.create.bind(NoticeAck);
+		jest.spyOn(NoticeAck, "create").mockImplementationOnce(async (...args: Parameters<typeof create>) => {
+			await deleteNotice(id);
+			return create(...args);
+		});
 
-		expect(await claimNoticeAck(removed, READER)).toBe("gone");
-		expect(await claimNoticeAck(moved, READER)).toBe("claimed");
-		findById.mockRestore();
+		expect(await claimNoticeAck(id, READER)).toBe("gone");
+		expect(await NoticeAck.countDocuments({ noticeId: id })).toBe(0);
+	});
 
-		expect(await NoticeAck.countDocuments({ noticeId: removed })).toBe(0);
-		expect((await NoticeAck.findOne({ noticeId: moved }).lean().exec())?.expiresAt).toEqual(later);
+	/** A cleanup that failed, or edits that crossed a claim, leave one out of step with its notification for good. */
+	it("sweeps away those whose notification has gone, and puts every other end right", async () => {
+		const endsAt = fromNow(26 * HOUR_MS);
+		const kept = await posted({ endsAt: endsAt.toISOString() });
+		await claimNoticeAck(kept, READER);
+		await NoticeAck.updateOne({ noticeId: kept }, { $set: { expiresAt: null } }).exec();
+		const gone = "f".repeat(24);
+		const before = new Date();
+		await NoticeAck.create([
+			{ noticeId: gone, userId: READER, at: fromNow(-HOUR_MS), expiresAt: null },
+			{ noticeId: gone, userId: OTHER_READER, at: fromNow(HOUR_MS), expiresAt: null },
+		]);
+
+		await tidyNoticeAcks(before);
+
+		const left = await NoticeAck.find({}, { noticeId: 1, userId: 1, expiresAt: 1, _id: 0 })
+			.sort({ userId: 1 })
+			.lean()
+			.exec();
+		expect(left.map((row) => [row.noticeId.toString(), row.userId, row.expiresAt])).toEqual([
+			[kept, READER, endsAt],
+			[gone, OTHER_READER, null],
+		]);
 	});
 });

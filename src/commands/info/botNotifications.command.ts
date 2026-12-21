@@ -13,7 +13,7 @@ export default defineCommand({
 		const userId = interaction.user.id;
 		await markNoticesRead(userId);
 
-		// A prefix run answers where the whole channel sees it, so only a slash run shows somebody their own thumbs up.
+		// Only a prefix run has `replyBriefly`, and its answer is seen by the whole channel.
 		const seenByChannel = interaction.replyBriefly !== undefined;
 		await reply(
 			interaction,

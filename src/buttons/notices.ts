@@ -113,7 +113,7 @@ export default defineButton({
 				await noticeBoardFor({ ownerId, readerId: pressedPrivately(interaction) ? ownerId : null }, note),
 			);
 		const editor = async (notice: Notice, shown: { note?: string; confirmingRemove?: boolean } = {}): Promise<void> => {
-			const acks = isScheduled(notice, new Date()) ? undefined : await whoAcknowledged(context.client.users, notice.id);
+			const acks = pressedPrivately(interaction) ? await whoAcknowledged(context.client.users, notice.id) : undefined;
 			await redrawPanel(
 				interaction,
 				noticeEditor({ notice, ...shown, ...(acks === undefined ? {} : { acks }) }, ownerId),

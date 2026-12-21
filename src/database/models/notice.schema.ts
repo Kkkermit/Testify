@@ -70,6 +70,7 @@ const noticeAckSchema = new Schema<NoticeAckRecord>({
 });
 
 noticeAckSchema.index({ noticeId: 1, userId: 1 }, { unique: true });
+noticeAckSchema.index({ noticeId: 1, at: -1, _id: -1 });
 noticeAckSchema.index({ userId: 1 });
 noticeAckSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 

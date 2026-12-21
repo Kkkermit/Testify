@@ -1,13 +1,13 @@
 import { UserFacingError } from "@core/errors";
 import {
 	ackCounts,
-	ackedBy,
 	createNotice,
 	findNotice,
 	listNotices,
 	markNoticeHinted,
 	markNoticesSeen,
 	noticeAckers,
+	noticesAckedBy,
 	readerState,
 	updateNotice,
 } from "@database/repositories/noticeRepository";
@@ -17,7 +17,6 @@ import {
 	markNoticesRead,
 	mentionNewNotices,
 	noticeBoardFor,
-	ownerNoticeList,
 	postNotice,
 	readNoticeFeed,
 	type UserNames,
@@ -29,7 +28,6 @@ import { buttonsOf, idsOf, textOf } from "@tests/helpers/containers";
 
 jest.mock("@database/repositories/noticeRepository", () => ({
 	ackCounts: jest.fn(() => Promise.resolve(new Map())),
-	ackedBy: jest.fn(() => Promise.resolve(new Set())),
 	createNotice: jest.fn(),
 	deleteNotice: jest.fn(),
 	findNotice: jest.fn(),
@@ -37,6 +35,7 @@ jest.mock("@database/repositories/noticeRepository", () => ({
 	markNoticeHinted: jest.fn(() => Promise.resolve()),
 	markNoticesSeen: jest.fn(() => Promise.resolve()),
 	noticeAckers: jest.fn(() => Promise.resolve([])),
+	noticesAckedBy: jest.fn(() => Promise.resolve(new Set())),
 	readerState: jest.fn(),
 	updateNotice: jest.fn(),
 }));
@@ -63,7 +62,7 @@ const fed = (entry: Notice, ackCount = 0, acknowledged = false) => ({ ...entry, 
 
 beforeEach(() => {
 	jest.mocked(ackCounts).mockResolvedValue(new Map());
-	jest.mocked(ackedBy).mockResolvedValue(new Set());
+	jest.mocked(noticesAckedBy).mockResolvedValue(new Set());
 	jest.mocked(noticeAckers).mockResolvedValue([]);
 	jest.mocked(listNotices).mockResolvedValue([NEWER, OLDER]);
 	jest.mocked(markNoticeHinted).mockResolvedValue();
@@ -90,10 +89,10 @@ describe("readNoticeFeed", () => {
 
 	it("counts each one's thumbs up and says which the reader gave", async () => {
 		jest.mocked(ackCounts).mockResolvedValue(new Map([[NEWER.id, 4]]));
-		jest.mocked(ackedBy).mockResolvedValue(new Set([NEWER.id]));
+		jest.mocked(noticesAckedBy).mockResolvedValue(new Set([NEWER.id]));
 
 		expect((await readNoticeFeed(USER)).notices).toEqual([fed(NEWER, 4, true), fed(OLDER)]);
-		expect(ackedBy).toHaveBeenCalledWith(USER, [NEWER.id, OLDER.id]);
+		expect(noticesAckedBy).toHaveBeenCalledWith(USER, [NEWER.id, OLDER.id]);
 	});
 });
 
@@ -108,7 +107,6 @@ describe("markNoticesRead", () => {
 });
 
 describe("noticeBoardFor", () => {
-	/** A reader is never shown one waiting to go up, and a board the channel sees asks nobody's own thumbs up. */
 	it("gives a reader what is up, an owner every one, and nobody's own on a board the channel sees", async () => {
 		jest.mocked(listNotices).mockResolvedValue([WAITING, NEWER]);
 
@@ -119,51 +117,40 @@ describe("noticeBoardFor", () => {
 		expect(textOf(readers)).not.toContain(WAITING.title);
 		expect(textOf(owners)).toContain(WAITING.title);
 		expect(buttonsOf(owners).filter((entry) => String(entry["custom_id"]).startsWith(NOTICE_ACK_ID))).toHaveLength(1);
-		expect(jest.mocked(ackedBy).mock.calls).toEqual([[USER, [WAITING.id, NEWER.id]]]);
+		expect(jest.mocked(noticesAckedBy).mock.calls).toEqual([[USER, [WAITING.id, NEWER.id]]]);
 	});
 });
 
-describe("who gave a thumbs up", () => {
-	function users(known: Record<string, string>, fetched: Record<string, string> = {}): UserNames {
-		return {
-			cache: { get: (id: string) => (known[id] === undefined ? undefined : { tag: known[id] }) },
-			fetch: jest.fn((id: string) =>
-				fetched[id] === undefined ? Promise.reject(new Error("Unknown User")) : Promise.resolve({ tag: fetched[id] }),
-			),
-		};
-	}
+describe("whoAcknowledged", () => {
+	const users = (known: Record<string, string>): UserNames => ({
+		fetch: (id: string) =>
+			known[id] === undefined ? Promise.reject(new Error("Unknown User")) : Promise.resolve({ tag: known[id] }),
+	});
+	const ids = (count: number): string[] => Array.from({ length: count }, (_, index) => String(index + 1));
 
-	/** Discord is asked only about somebody it has not already told the bot about, and a deleted account is its id. */
-	it("names each from the cache, then from Discord, and leaves a name Discord does not know empty", async () => {
-		jest.mocked(ackCounts).mockResolvedValue(new Map([[NEWER.id, 40]]));
-		jest.mocked(noticeAckers).mockResolvedValue(["1", "2", "3"]);
-		const lookup = users({ "1": "cached" }, { "2": "fetched" });
+	/** The count and the names are read apart, so the count never says fewer than the names nor more than a short list. */
+	it("names each from Discord, and keeps the count and the names in step", async () => {
+		const full = ids(NOTICE_LIMITS.ackNames);
+		jest.mocked(noticeAckers).mockResolvedValueOnce(["1", "2", "3"]).mockResolvedValueOnce([]).mockResolvedValue(full);
+		jest
+			.mocked(ackCounts)
+			.mockResolvedValueOnce(new Map([[NEWER.id, 2]]))
+			.mockResolvedValueOnce(new Map([[NEWER.id, 2]]))
+			.mockResolvedValueOnce(new Map([[NEWER.id, 40]]))
+			.mockResolvedValueOnce(new Map());
 
-		expect(await whoAcknowledged(lookup, NEWER.id)).toEqual({
-			ackCount: 40,
+		expect(await whoAcknowledged(users({ "1": "one", "2": "two" }), NEWER.id)).toEqual({
+			ackCount: 3,
 			ackedBy: [
-				{ id: "1", name: "cached" },
-				{ id: "2", name: "fetched" },
+				{ id: "1", name: "one" },
+				{ id: "2", name: "two" },
 				{ id: "3", name: null },
 			],
 		});
-		expect(lookup.fetch).not.toHaveBeenCalledWith("1");
+		const counted = [];
+		for (let run = 0; run < 3; run += 1) counted.push((await whoAcknowledged(users({}), NEWER.id)).ackCount);
+		expect(counted).toEqual([0, 40, full.length]);
 		expect(noticeAckers).toHaveBeenCalledWith(NEWER.id, NOTICE_LIMITS.ackNames);
-	});
-
-	it("asks nothing more of one nobody gave a thumbs up", async () => {
-		expect(await whoAcknowledged(users({}), NEWER.id)).toEqual({ ackCount: 0, ackedBy: [] });
-		expect(noticeAckers).not.toHaveBeenCalled();
-	});
-
-	it("lists every one for the owners with who gave each", async () => {
-		jest.mocked(ackCounts).mockImplementation((ids) => Promise.resolve(new Map(ids.map((id) => [id, 1]))));
-		jest.mocked(noticeAckers).mockResolvedValue(["1"]);
-
-		expect(await ownerNoticeList(users({ "1": "reader" }))).toEqual([
-			{ ...NEWER, ackCount: 1, ackedBy: [{ id: "1", name: "reader" }] },
-			{ ...OLDER, ackCount: 1, ackedBy: [{ id: "1", name: "reader" }] },
-		]);
 	});
 });
 

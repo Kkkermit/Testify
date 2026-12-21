@@ -5,6 +5,7 @@ import { announceBirthdays } from "@jobs/birthdays.util";
 import { settleIdleHands } from "@jobs/casinoSweep.util";
 import { runLotteryDraws } from "@jobs/lotteryDraw.util";
 import { sweepMusicScratch } from "@jobs/musicScratchSweep.util";
+import { sweepNoticeAcks } from "@jobs/noticeAckSweep.util";
 import { payPassiveIncome } from "@jobs/passiveIncome.util";
 import { refreshBotStats } from "@jobs/refreshBotStats.util";
 import { deliverDueReminders } from "@jobs/reminders.util";
@@ -46,6 +47,7 @@ export default defineEvent({
 		// Once soon after start-up for what emptied while the bot was away, then as a backstop.
 		after("temp-voice-first", 30 * SECOND_MS, () => sweepTempVoice(client));
 		every("temp-voice", INTERVALS.tempVoiceSweepMs, () => sweepTempVoice(client));
+		every("notice-acks", INTERVALS.noticeAckSweepMs, () => sweepNoticeAcks());
 		// Once, because only a run that died mid-track leaves a download folder behind.
 		after("music-scratch", 30 * SECOND_MS, () => sweepMusicScratch(client));
 		// The manager ends giveaways on its own timer, which only starts once something creates it.

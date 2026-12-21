@@ -8,7 +8,7 @@ import { activityRecorder } from "@lib/bot/activityLog.util";
 import { type AnalyticsErasure, forgetInAnalytics } from "@lib/bot/analyticsChoice.util";
 import { forgetInGiveaways } from "@lib/giveaways/giveaways.util";
 import { activity } from "@lib/info/activity.util";
-import { forgetNoticeHint } from "@lib/notices/noticeActions.util";
+import { forgetNoticeHint, noticeWritesSettled } from "@lib/notices/noticeActions.util";
 import { DELETED_USER_ID } from "@testify/shared";
 
 /**
@@ -21,7 +21,7 @@ export async function eraseAccount(client: TestifyClient, userId: string): Promi
 	forgetNoticeHint(userId);
 	logRing.forget(userId);
 	forgetInGiveaways(userId, DELETED_USER_ID);
-	await activityRecorder.settled();
+	await Promise.all([activityRecorder.settled(), noticeWritesSettled(userId)]);
 	const [posts, , analytics] = await Promise.all([
 		eraseUserData(userId),
 		forgetInLogs(userId),

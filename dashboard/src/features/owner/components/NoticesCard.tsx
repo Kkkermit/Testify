@@ -186,21 +186,17 @@ function NoticeForm({
 	);
 }
 
-/** Who gave one a thumbs up, newest first, by name where Discord knows them and by id where it does not. */
 function AckedBy({ notice }: { notice: OwnerNotice }): React.JSX.Element {
 	const { t } = useTranslation();
-	const names = notice.ackedBy.map((acker) => acker.name ?? acker.id).join(t("common.listSeparator"));
+	const listed = notice.ackedBy.map((acker) => acker.name ?? acker.id).join(t("common.listSeparator"));
 	const more = notice.ackCount - notice.ackedBy.length;
+	const names = more > 0 ? t("owner.noticeAckedOthers", { count: more, names: listed }) : listed;
 
 	return (
 		<p className="text-muted-foreground flex items-start gap-2 text-xs">
 			<ThumbsUp size={14} aria-hidden="true" className="mt-px shrink-0" />
 			<span className="min-w-0 break-words">
-				{notice.ackCount === 0
-					? t("owner.noticeAckedNone")
-					: more > 0
-						? t("owner.noticeAckedMore", { count: notice.ackCount, names, more })
-						: t("owner.noticeAcked", { count: notice.ackCount, names })}
+				{notice.ackCount === 0 ? t("owner.noticeAckedNone") : t("owner.noticeAcked", { count: notice.ackCount, names })}
 			</span>
 		</p>
 	);

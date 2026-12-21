@@ -1,4 +1,4 @@
-import { ButtonStyle, type EmbedBuilder } from "discord.js";
+import { type ButtonBuilder, ButtonStyle, type EmbedBuilder } from "discord.js";
 import { botName } from "@core/brand";
 import { customId } from "@core/button";
 import { button, option, row, select } from "@lib/discord/components.util";
@@ -22,11 +22,11 @@ import {
 	type Notice,
 	NOTICE_LIMITS,
 	NOTICE_TONES,
+	type NoticeAcks,
 	type NoticeTone,
-	type OwnerNotice,
 } from "@testify/shared";
 
-type QuietPanel = ContainerMessage & { allowedMentions: { parse: [] } };
+export type QuietPanel = ContainerMessage & { allowedMentions: { parse: [] } };
 
 const NOTICE_TONE_LOOK: Record<NoticeTone, { emoji: string; label: string }> = {
 	info: { emoji: "📣", label: "Notice" },
@@ -58,15 +58,14 @@ function noticeText(notice: Notice, now: Date): string {
 	);
 }
 
-/** Whoever presses it gives it a thumbs up; the owner's id keeps their controls when the board is drawn again. */
-function ackButton(notice: FeedNotice, ownerId: string | null): ReturnType<typeof button> {
+function ackButton(notice: FeedNotice): ButtonBuilder {
 	const count = formatNumber(notice.ackCount);
 
 	return button({
-		id: customId(NOTICE_ACK_ID, "give", notice.id, ...(ownerId === null ? [] : [ownerId])),
+		id: customId(NOTICE_ACK_ID, "give", notice.id),
 		emoji: "👍",
 		label: notice.acknowledged
-			? `You gave a thumbs up · ${count}`
+			? `You gave this a thumbs up · ${count}`
 			: notice.ackCount === 0
 				? "Thumbs up"
 				: `Thumbs up · ${count}`,
@@ -75,10 +74,7 @@ function ackButton(notice: FeedNotice, ownerId: string | null): ReturnType<typeo
 	});
 }
 
-/**
- * Every notification, newest first, each one up with its thumbs up beside it; one of the bot's owners also gets the
- * controls, so `ownerId` is null for anybody else.
- */
+/** Every notification, newest first; one of the bot's owners also gets the controls, so `ownerId` is null for anybody else. */
 export function noticeBoard(
 	notices: readonly FeedNotice[],
 	ownerId: string | null,
@@ -101,7 +97,7 @@ export function noticeBoard(
 		parts.push(
 			divider(),
 			isNoticeLive(notice, now)
-				? sectionWithButton(noticeText(notice, now), ackButton(notice, ownerId))
+				? sectionWithButton(noticeText(notice, now), ackButton(notice))
 				: text(noticeText(notice, now)),
 		);
 	}
@@ -156,11 +152,10 @@ interface NoticeEditorState {
 	notice: Notice;
 	note?: string;
 	confirmingRemove?: boolean;
-	acks?: Pick<OwnerNotice, "ackCount" | "ackedBy">;
+	acks?: NoticeAcks;
 }
 
-/** Who gave one a thumbs up, by name where Discord knows them and by id where it does not. */
-function ackRow(acks: Pick<OwnerNotice, "ackCount" | "ackedBy">): ScreenRow {
+function ackRow(acks: NoticeAcks): ScreenRow {
 	if (acks.ackCount === 0) return { label: "👍 Thumbs up", value: "Nobody yet." };
 
 	const names = acks.ackedBy.map((acker) => (acker.name === null ? `\`${acker.id}\`` : escapeMarkdown(acker.name)));

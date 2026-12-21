@@ -66,8 +66,8 @@ current. In Discord, `/help` shows the same list.
 - `/ask`, a help desk that answers from written help articles
 - Any command can be switched off for one server, or by the bot's owner for every server
 - The slash command menus and the bot's common replies in eight languages, following each person's Discord language
-- Notices from the bot's owners, for example when music is down, which anybody can give a thumbs up to say they have
-  seen one, while only the owners see who did
+- Notices from the bot's owners, for example when music is down; anybody can give one a thumbs up, and only the
+  owners see who
 
 ## In Discord
 

@@ -3,10 +3,10 @@ import { type ContainerMessage } from "@lib/discord/discord.types";
 import { nextTone, noticeBoard, noticeEditor, noticeHint } from "@lib/notices/noticePanel.util";
 import { NOTICE_ACK_ID, NOTICE_PANEL_ID } from "@lib/notices/notices.constants";
 import { type FeedNotice, NOTICE_LIMITS, NOTICE_TONES, type NoticeTone } from "@testify/shared";
-import { buttonsOf, idsOf, textOf } from "@tests/helpers/containers";
+import { buttonsOf, componentCountOf, idsOf, textOf } from "@tests/helpers/containers";
 
 const OWNER = "100000000000000001";
-const BEFORE_ANY = new Date("2026-10-31T09:00:00.000Z");
+const NOW = new Date("2026-10-31T12:00:00.000Z");
 
 function notice(index: number, overrides: Partial<FeedNotice> = {}): FeedNotice {
 	return {
@@ -22,17 +22,6 @@ function notice(index: number, overrides: Partial<FeedNotice> = {}): FeedNotice 
 		...overrides,
 	};
 }
-
-/** Every component in the tree, the container itself included, which is what Discord's 40 counts. */
-function componentCount(value: unknown): number {
-	if (typeof value !== "object" || value === null) return 0;
-	const node = value as { type?: number; components?: unknown[]; accessory?: unknown };
-	const own = typeof node.type === "number" ? 1 : 0;
-	const children = (node.components ?? []).reduce<number>((total, child) => total + componentCount(child), 0);
-	return own + children + componentCount(node.accessory);
-}
-
-const countOf = (panel: ContainerMessage): number => componentCount(panel.components[0]?.toJSON());
 
 const thumbsOf = (panel: ContainerMessage): Record<string, unknown>[] =>
 	buttonsOf(panel).filter((entry) => parseCustomId(String(entry["custom_id"])).id === NOTICE_ACK_ID);
@@ -51,15 +40,6 @@ describe("noticeBoard", () => {
 
 		expect(ids.map((id) => parseCustomId(id).action).sort()).toEqual(["new", "new", "new", "open"]);
 		for (const id of ids) expect(parseCustomId(id).args.at(-1)).toBe(OWNER);
-	});
-
-	/** Pressing it draws the board again, and an owner's board has to come back with the owner's controls on it. */
-	it("puts the owner in the thumbs up on an owner's board, and nobody in it on anybody else's", () => {
-		const [onOwners] = idsOf(noticeBoard([notice(1)], OWNER));
-		const [onReaders] = idsOf(noticeBoard([notice(1)], null));
-
-		expect(parseCustomId(onOwners ?? "")).toEqual({ id: NOTICE_ACK_ID, action: "give", args: [notice(1).id, OWNER] });
-		expect(parseCustomId(onReaders ?? "")).toEqual({ id: NOTICE_ACK_ID, action: "give", args: [notice(1).id] });
 	});
 
 	it("stops an owner posting past the cap", () => {
@@ -93,7 +73,7 @@ describe("noticeBoard", () => {
 
 		expect(thumbsOf(board)).toHaveLength(NOTICE_LIMITS.maxActive);
 		expect(textOf(board).length).toBeLessThanOrEqual(4_000);
-		expect(countOf(board)).toBeLessThanOrEqual(40);
+		expect(componentCountOf(board)).toBeLessThanOrEqual(40);
 	});
 
 	it("counts the thumbs up on each, and shows the reader the ones they gave as given", () => {
@@ -105,21 +85,18 @@ describe("noticeBoard", () => {
 		expect(thumbsOf(board).map((entry) => [entry["label"], entry["disabled"]])).toEqual([
 			["Thumbs up", false],
 			["Thumbs up · 1,234", false],
-			["You gave a thumbs up · 3", true],
+			["You gave this a thumbs up · 3", true],
 		]);
 	});
 
-	/** Nobody is told about one before it goes up, so nobody can give it a thumbs up either. */
-	it("gives one still waiting to go up no thumbs up", () => {
-		const board = noticeBoard(
-			[notice(1), notice(2, { publishedAt: "2026-11-01T09:00:00.000Z" })],
-			OWNER,
-			undefined,
-			new Date("2026-10-31T12:00:00.000Z"),
-		);
+	/** Nobody is told about one before it goes up, so nobody can give it a thumbs up, and it has none to list. */
+	it("gives one still waiting to go up no thumbs up, on the board or on its own screen", () => {
+		const waiting = notice(2, { publishedAt: "2026-11-01T09:00:00.000Z" });
+		const board = noticeBoard([notice(1), waiting], OWNER, undefined, NOW);
+		const screen = noticeEditor({ notice: waiting, acks: { ackCount: 0, ackedBy: [] } }, OWNER, NOW);
 
-		expect(thumbsOf(board).map((entry) => parseCustomId(String(entry["custom_id"])).args[0])).toEqual([notice(1).id]);
-		expect(thumbsOf(noticeBoard([notice(1)], OWNER, undefined, BEFORE_ANY))).toEqual([]);
+		expect(thumbsOf(board).map((entry) => parseCustomId(String(entry["custom_id"])).args)).toEqual([[notice(1).id]]);
+		expect(textOf(screen)).not.toContain("Thumbs up");
 	});
 
 	/** An owner's words may mention anybody, and the panel must not ping them for it. */
@@ -168,19 +145,6 @@ describe("noticeEditor", () => {
 			"Nobody yet.",
 		);
 	});
-
-	it("leaves the thumbs up off one still waiting to go up", () => {
-		const waiting = notice(1, { publishedAt: "2026-11-01T09:00:00.000Z" });
-		const text = textOf(
-			noticeEditor(
-				{ notice: waiting, acks: { ackCount: 0, ackedBy: [] } },
-				OWNER,
-				new Date("2026-10-31T12:00:00.000Z"),
-			),
-		);
-
-		expect(text).not.toContain("Thumbs up");
-	});
 });
 
 describe("nextTone", () => {
@@ -207,7 +171,6 @@ describe("noticeHint", () => {
 });
 
 describe("a notification with a time", () => {
-	const NOW = new Date("2026-10-31T12:00:00.000Z");
 	const waiting = notice(1, { publishedAt: "2026-11-01T09:00:00.000Z", endsAt: "2026-11-02T09:00:00.000Z" });
 	const actionsOf = (panel: ReturnType<typeof noticeEditor>): string[] =>
 		idsOf(panel).map((id) => parseCustomId(id).action);
