@@ -15,11 +15,22 @@ const MAX_PORT = 65_535;
 /** MongoDB's code for a database user refused what it asked. */
 const UNAUTHORIZED = 13;
 
+/** Shardlens's own bounds on how long single events are kept; the collector refuses to start outside them. */
+const MIN_RAW_DAYS = 7;
+const MAX_RAW_DAYS = 90;
+
 /** The port asked for, or null for one that is not a port, which then falls back to the default. */
 export function collectorPort(value: string | undefined): number | null {
 	if (value === undefined) return COLLECTOR_PORT;
 	const port = /^\d{1,5}$/.test(value) ? Number(value) : 0;
 	return port >= 1 && port <= MAX_PORT ? port : null;
+}
+
+/** The days asked for, undefined to leave it to Shardlens's Settings, or null for a number Shardlens would refuse. */
+export function rawRetentionDays(value: string | undefined): number | undefined | null {
+	if (value === undefined) return undefined;
+	const days = /^\d{1,2}$/.test(value) ? Number(value) : 0;
+	return days >= MIN_RAW_DAYS && days <= MAX_RAW_DAYS ? days : null;
 }
 
 /** The collector's own rule for its audit key: 32 bytes once read as base64. */
@@ -62,6 +73,14 @@ export async function startInBotCollector(client: TestifyClient): Promise<LensTa
 		auditKey = undefined;
 	}
 
+	let rawDays = rawRetentionDays(env.SHARDLENS_RAW_RETENTION_DAYS);
+	if (rawDays === null) {
+		logger.warn(
+			`[SHARDLENS] SHARDLENS_RAW_RETENTION_DAYS is not a whole number from ${String(MIN_RAW_DAYS)} to ${String(MAX_RAW_DAYS)}, so Shardlens's own Settings decide how long single events are kept.`,
+		);
+		rawDays = undefined;
+	}
+
 	try {
 		// Loaded only when asked for, so its web server stays out of every other install's memory.
 		const { startMongoCollector } = await import("@shardlens/collector/mongodb");
@@ -70,6 +89,7 @@ export async function startInBotCollector(client: TestifyClient): Promise<LensTa
 			appId: env.DISCORD_CLIENT_ID,
 			dashboard: { port, host: LOOPBACK },
 			...(auditKey === undefined ? {} : { mode: "audit" as const, auditKey }),
+			...(rawDays === undefined ? {} : { rawRetentionDays: rawDays }),
 		});
 
 		// A port another process holds leaves the collector storing events but answering no reads.

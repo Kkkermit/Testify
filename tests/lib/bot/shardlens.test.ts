@@ -197,6 +197,26 @@ describe("the collector inside the bot", () => {
 		expect(asked.every((url) => url.startsWith("http://localhost/"))).toBe(true);
 	});
 
+	/**
+	 * Every send and every gauge inside the bot is a write to its own database, which filled Atlas's free 512 MB; a
+	 * collector elsewhere keeps the SDK's own pace.
+	 */
+	it("sends every 10 seconds and gauges every 5 minutes inside the bot, and leaves a collector elsewhere alone", async () => {
+		mockInBot = OWN;
+		const inBot = clientWith(IN_BOT).client;
+		const elsewhere = clientWith(CONFIGURED).client;
+		running.push(inBot, elsewhere);
+
+		await startShardlens(inBot);
+		const own = jest.mocked(createShardlens).mock.calls.at(-1)?.[1];
+		await startShardlens(elsewhere);
+		const theirs = jest.mocked(createShardlens).mock.calls.at(-1)?.[1];
+
+		expect(own).toMatchObject({ flushIntervalMs: 10_000, gaugeIntervalMs: 300_000 });
+		expect(theirs?.flushIntervalMs).toBeUndefined();
+		expect(theirs?.gaugeIntervalMs).toBeUndefined();
+	});
+
 	/** The SDK names a collector by the address it sends to, which in the bot is only a placeholder. */
 	it("names MongoDB, not the placeholder address, when it cannot be reached", async () => {
 		mockInBot = { ...OWN, inBot: { send: () => Promise.reject(new Error("down")), close: () => Promise.resolve() } };

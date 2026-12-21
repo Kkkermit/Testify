@@ -4,6 +4,7 @@ import {
 	COLLECTOR_PORT,
 	collectorPort,
 	isAuditKey,
+	rawRetentionDays,
 	startAdvice,
 	startInBotCollector,
 } from "@lib/bot/mongoCollector.util";
@@ -91,6 +92,22 @@ describe("startInBotCollector", () => {
 		expect(JSON.stringify(wrong.warned)).not.toContain("short");
 	});
 
+	/** Shardlens refuses to start on a number of days outside 7 to 90, which would have cost every figure for the run. */
+	it("keeps single events for the days asked, and leaves a wrong number to Shardlens's own Settings", async () => {
+		const asked = await startedWith({ SHARDLENS_RAW_RETENTION_DAYS: "14" });
+		expect(asked.options).toMatchObject({ rawRetentionDays: 14 });
+		expect(asked.warned).toEqual([]);
+
+		expect((await startedWith({})).options).not.toHaveProperty("rawRetentionDays");
+
+		const wrong = await startedWith({ SHARDLENS_RAW_RETENTION_DAYS: "120" });
+		expect(wrong.options).toMatchObject({ uri: URI });
+		expect(wrong.options).not.toHaveProperty("rawRetentionDays");
+		expect(wrong.warned.map(([message]) => message)).toEqual([
+			"[SHARDLENS] SHARDLENS_RAW_RETENTION_DAYS is not a whole number from 7 to 90, so Shardlens's own Settings decide how long single events are kept.",
+		]);
+	});
+
 	/** The collector listens before the website, so on the website's port it would leave the website none. */
 	it("keeps off the website's port, and only while the website listens", async () => {
 		const shared = await startedWith({ SITE_ENABLED: true, DASHBOARD_PORT: COLLECTOR_PORT });
@@ -130,13 +147,20 @@ describe("startInBotCollector", () => {
 });
 
 describe("the collector's settings", () => {
-	it("reads a port, an audit key and the failures with a fix", () => {
+	it("reads a port, the days to keep, an audit key and the failures with a fix", () => {
 		const wrong = [
 			[collectorPort(undefined), COLLECTOR_PORT],
 			[collectorPort("9090"), 9090],
 			[collectorPort("0"), null],
 			[collectorPort("65536"), null],
 			[collectorPort("80 80"), null],
+			[rawRetentionDays(undefined), undefined],
+			[rawRetentionDays("7"), 7],
+			[rawRetentionDays("90"), 90],
+			[rawRetentionDays("6"), null],
+			[rawRetentionDays("91"), null],
+			[rawRetentionDays("14.5"), null],
+			[rawRetentionDays("two weeks"), null],
 			[isAuditKey(AUDIT_KEY), true],
 			[isAuditKey(Buffer.alloc(31).toString("base64")), false],
 			[startAdvice(Object.assign(new Error(), { code: 13 }))?.includes("readWrite"), true],

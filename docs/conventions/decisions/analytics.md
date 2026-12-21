@@ -25,6 +25,12 @@ collections beside the bot's. These things about it are load-bearing:
   is on, so a leftover `SHARDLENS_URL` is warned about and never used. A collector that cannot start is a `warn`
   naming the fix where there is one (`startAdvice`: a database user that may not create collections) and the run
   goes without analytics rather than falling back. It is closed last on shutdown, after the SDK has flushed into it.
+  Every send and every gauge it takes is a write to the bot's own database, which filled Atlas's free 512 MB, so
+  `startShardlens` gives the SDK Shardlens's own MongoDB pace, a flush every 10 seconds, and gauges every 5 minutes:
+  the console reads memory and the event loop by the day, and shard pings still go every 30 seconds. A collector
+  elsewhere keeps the SDK's defaults. `SHARDLENS_RAW_RETENTION_DAYS` reaches `startMongoCollector` as
+  `rawRetentionDays` only as a whole number from 7 to 90, since the collector refuses to start on anything else and
+  the run would count nothing: a wrong one is a `warn`, and Shardlens's own Settings decide.
   Who ran what needs `SHARDLENS_AUDIT_KEY`, which Shardlens never keeps in the database, so it is a setting; without
   one, or with one that is not 32 bytes, nobody is named. The console says its own dashboard opens only on the bot's
   machine (`inBot` on the status and the setup answer), and `npx shardlens dashboard` opens it from any computer with
@@ -84,7 +90,8 @@ collections beside the bot's. These things about it are load-bearing:
   counts current at one server every two seconds of the bot's REST budget.
 - **Nothing here is wrapped in a `try`.** The SDK never throws into the bot and counts its own failures; its lines go
   to the logger tagged `[SHARDLENS]`.
-- **Shutdown flushes it before the archive closes and the client goes**, and Delete my data calls
+- **Shutdown flushes it before the archive closes and the client goes**, in half the step, since the SDK can then take
+  another second spooling what it could not send; and Delete my data calls
   `client.shardlens?.forgetUser`, which asks the collector to delete what it holds under the person's hashes and, in
   audit mode, under their user id.
 - **An opt-out is stored, and read before the SDK starts.** `/privacy opt-out` writes `analyticsoptouts` (a user id

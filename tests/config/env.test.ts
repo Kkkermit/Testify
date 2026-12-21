@@ -255,6 +255,7 @@ describe("the Shardlens settings", () => {
 			{ SHARDLENS_INGEST_KEY: "wrong" },
 			{ SHARDLENS_READ_KEY: read },
 			{ SHARDLENS_ACTIVITY_KEY: "slk_read_not_an_activity_key" },
+			{ SHARDLENS_RAW_RETENTION_DAYS: "forever" },
 		];
 
 		for (const settings of cases) {

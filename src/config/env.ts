@@ -112,6 +112,8 @@ const fields = z.object({
 	SHARDLENS_PORT: z.string().optional(),
 	// 32 random bytes in base64, for who ran what from the collector inside the bot.
 	SHARDLENS_AUDIT_KEY: z.string().optional(),
+	// Days the collector inside the bot keeps single events, 7 to 90; blank leaves it to Shardlens's own Settings.
+	SHARDLENS_RAW_RETENTION_DAYS: z.string().optional(),
 	// Where `testify.config.json` is, when it is not beside `.env`. Only docker-compose.yml sets it.
 	TESTIFY_CONFIG: z.string().min(1).optional(),
 	// The same settings as the file, as its JSON text, for a host with nowhere to put a file. Read instead of any file.

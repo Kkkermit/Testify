@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createShardlens, type Shardlens } from "@shardlens/discordjs";
 import { BaseInteraction, type Interaction, type Message } from "discord.js";
+import { MINUTE_MS, SECOND_MS } from "@config/constants";
 import { type LensTarget, type TestifyClient } from "@core/client";
 import { type Command, type GivenOption, subcommandsOf } from "@core/command";
 import { toError, UserFacingError } from "@core/errors";
@@ -131,6 +132,12 @@ const watches = new WeakMap<Shardlens, Watch>();
  */
 const IN_PROCESS = { endpoint: "http://localhost", apiKey: "slk_ingest_in_process" } as const;
 
+/** A send to the collector in the bot writes to the bot's own database, so it keeps Shardlens's own pace for MongoDB. */
+const IN_BOT_FLUSH_MS = 10 * SECOND_MS;
+
+/** The owner console reads memory and the event loop by the day, and shard pings still go every 30 seconds. */
+const IN_BOT_GAUGE_MS = 5 * MINUTE_MS;
+
 /** The SDK starts its own lines with its name, which the tag already says. */
 function sdkLine(message: string, inBot: boolean): string {
 	const line = message.replace(/^Shardlens:\s*/, "");
@@ -203,7 +210,12 @@ export async function startShardlens(client: TestifyClient): Promise<Shardlens |
 	const sending =
 		target.inBot === null
 			? { endpoint: target.url, apiKey: target.ingestKey }
-			: { ...IN_PROCESS, fetch: target.inBot.send };
+			: {
+					...IN_PROCESS,
+					fetch: target.inBot.send,
+					flushIntervalMs: IN_BOT_FLUSH_MS,
+					gaugeIntervalMs: IN_BOT_GAUGE_MS,
+				};
 	const choices = choiceOptions(client.commands.values());
 	const lens = createShardlens(client, {
 		...sending,
