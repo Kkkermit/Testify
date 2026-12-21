@@ -1,7 +1,7 @@
 import { type Context, Hono } from "hono";
 import { auditChange } from "@api/audit";
 import { type ApiBindings, guildIdOf } from "@api/context";
-import { requireGuild } from "@api/middleware/session";
+import { requireGuild, requireOwner } from "@api/middleware/session";
 import { parseBody } from "@api/validate";
 import {
 	disabledGlobally,
@@ -64,6 +64,9 @@ guildCommandToggles.put("/", async (context) => {
 });
 
 export const globalCommandToggles = new Hono<ApiBindings>();
+
+// Guards itself as well as sitting under `owner`, so the global switch-off stays owner-only however it is remounted.
+globalCommandToggles.use("*", requireOwner);
 
 globalCommandToggles.get("/", async (context) => {
 	const body: CommandToggleState = {
