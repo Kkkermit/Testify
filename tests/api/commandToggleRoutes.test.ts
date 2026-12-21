@@ -23,6 +23,7 @@ jest.mock("@database/repositories/dashboardAuditRepository", () => ({ recordAudi
 
 const GUILD = "900000000000000001";
 const OWNER = "100000000000000001";
+const MANAGER = "100000000000000002";
 
 const globalList = jest.mocked(disabledGlobally);
 const guildList = jest.mocked(disabledInGuild);
@@ -156,5 +157,19 @@ describe("the bot-wide switches", () => {
 		await send("/owner/commands", "PUT", { disabled: ["ban"] });
 
 		expect(recordAudit).toHaveBeenCalledWith(expect.objectContaining({ action: "commands.toggle-global" }));
+	});
+
+	/** It guards itself, not only its mount point, so the global switch-off refuses a non-owner however it is wired up. */
+	it("refuses a signed-in non-owner with a 404 and never reaches the switches", async () => {
+		for (const method of ["GET", "PUT"] as const) {
+			const response = await send(
+				"/owner/commands",
+				method,
+				method === "GET" ? undefined : { disabled: ["ban"] },
+				MANAGER,
+			);
+			expect(response.status).toBe(404);
+		}
+		expect(saved).not.toHaveBeenCalled();
 	});
 });
