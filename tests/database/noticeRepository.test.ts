@@ -1,5 +1,8 @@
-import { BotNotice, NoticeReader } from "@database/models/notice.schema";
+import { BotNotice, NoticeAck, NoticeReader } from "@database/models/notice.schema";
 import {
+	ackCounts,
+	ackedBy,
+	claimNoticeAck,
 	clearNoticeCache,
 	createNotice,
 	deleteNotice,
@@ -7,6 +10,7 @@ import {
 	listNotices,
 	markNoticeHinted,
 	markNoticesSeen,
+	noticeAckers,
 	readerState,
 	updateNotice,
 } from "@database/repositories/noticeRepository";
@@ -15,6 +19,7 @@ import { describeWithMongo } from "@tests/helpers/mongo";
 
 const OWNER = "100000000000000001";
 const READER = "100000000000000002";
+const OTHER_READER = "100000000000000003";
 const MUSIC_DOWN: NoticeInput = { title: "Music is down", body: "YouTube is refusing the bot.", tone: "problem" };
 const HOUR_MS = 60 * 60 * 1000;
 const fromNow = (ms: number): Date => new Date(Date.now() + ms);
@@ -128,5 +133,117 @@ describeWithMongo("the notice repository", () => {
 		expect(await readerState(READER)).toEqual({ seenAt: later, hintedAt: later });
 		const row = await NoticeReader.findOne({ userId: READER }).lean().exec();
 		expect(row?.expiresAt.getTime()).toBe(later.getTime() + NOTICE_LIMITS.readerDays * 24 * 60 * 60 * 1000);
+	});
+});
+
+describeWithMongo("a thumbs up on a notification", () => {
+	async function posted(input: Partial<NoticeInput> = {}): Promise<string> {
+		const notice = await createNotice({ ...MUSIC_DOWN, ...input }, OWNER);
+		if (notice === null) throw new Error("not posted");
+		return notice.id;
+	}
+
+	/** Once per person whichever surface asks, so a second press counts nothing and says why. */
+	it("is given once, and a second claim changes nothing", async () => {
+		const id = await posted();
+
+		expect(await claimNoticeAck(id, READER)).toBe("claimed");
+		expect(await claimNoticeAck(id, READER)).toBe("already");
+		expect(await NoticeAck.countDocuments({ noticeId: id })).toBe(1);
+	});
+
+	/** Claimed by the unique index in the write itself, so two presses at once cannot both count. */
+	it("leaves one row when the same person claims twice at once", async () => {
+		const id = await posted();
+
+		const claims = await Promise.all([claimNoticeAck(id, READER), claimNoticeAck(id, READER)]);
+
+		expect(claims.sort()).toEqual(["already", "claimed"]);
+		expect(await NoticeAck.countDocuments({ noticeId: id, userId: READER })).toBe(1);
+	});
+
+	it("refuses one waiting to go up, one that has ended, one removed and an id that is not one", async () => {
+		const waiting = await posted({ startsAt: fromNow(HOUR_MS).toISOString() });
+		const ended = await BotNotice.create({
+			...MUSIC_DOWN,
+			authorId: OWNER,
+			publishedAt: fromNow(-2 * HOUR_MS),
+			endsAt: fromNow(-1),
+		});
+		const removed = await posted({ title: "Removed" });
+		await deleteNotice(removed);
+
+		const claims = await Promise.all(
+			[waiting, ended._id.toString(), removed, "not-an-id"].map(async (id) => claimNoticeAck(id, READER)),
+		);
+
+		expect(claims).toEqual(["gone", "gone", "gone", "gone"]);
+		expect(await NoticeAck.countDocuments()).toBe(0);
+	});
+
+	it("counts each notification's, knows whose are whose, and lists the newest first", async () => {
+		const first = await posted();
+		const second = await posted({ title: "Second" });
+		await claimNoticeAck(first, READER);
+		await new Promise((resolve) => setTimeout(resolve, 5));
+		await claimNoticeAck(first, OTHER_READER);
+		await claimNoticeAck(second, OTHER_READER);
+
+		const counts = await ackCounts([first, second, "a".repeat(24), "not-an-id"]);
+		expect(Object.fromEntries(counts)).toEqual({ [first]: 2, [second]: 1 });
+		expect(await ackedBy(READER, [first, second])).toEqual(new Set([first]));
+		expect(await ackedBy(READER, [])).toEqual(new Set());
+		expect(await noticeAckers(first, 5)).toEqual([OTHER_READER, READER]);
+		expect(await noticeAckers(first, 1)).toEqual([OTHER_READER]);
+	});
+
+	it("goes when its notification is removed, and leaves another's alone", async () => {
+		const kept = await posted();
+		const removed = await posted({ title: "Removed" });
+		await claimNoticeAck(kept, READER);
+		await claimNoticeAck(removed, READER);
+
+		await deleteNotice(removed);
+
+		expect(await NoticeAck.countDocuments({ noticeId: removed })).toBe(0);
+		expect(await NoticeAck.countDocuments({ noticeId: kept })).toBe(1);
+	});
+
+	/** The TTL takes a thumbs up when it takes the notification, so none outlives the one it was given to. */
+	it("expires with its notification, and follows a change to when that comes down", async () => {
+		await NoticeAck.init();
+		expect(await NoticeAck.listIndexes()).toContainEqual(
+			expect.objectContaining({ key: { expiresAt: 1 }, expireAfterSeconds: 0 }),
+		);
+
+		const endsAt = fromNow(26 * HOUR_MS);
+		const id = await posted({ endsAt: endsAt.toISOString() });
+		await claimNoticeAck(id, READER);
+		expect((await NoticeAck.findOne({ noticeId: id }).lean().exec())?.expiresAt).toEqual(endsAt);
+
+		await updateNotice(id, { endsAt: null });
+		expect((await NoticeAck.findOne({ noticeId: id }).lean().exec())?.expiresAt).toBeNull();
+
+		const later = fromNow(48 * HOUR_MS);
+		await updateNotice(id, { endsAt: later.toISOString() });
+		expect((await NoticeAck.findOne({ noticeId: id }).lean().exec())?.expiresAt).toEqual(later);
+	});
+
+	/** A removal or a new end landing between the check and the write must not leave this one behind. */
+	it("drops or corrects a claim that a removal or a new end crossed", async () => {
+		const removed = await posted();
+		const later = fromNow(48 * HOUR_MS);
+		const moved = await posted({ title: "Moved" });
+		const original = BotNotice.findById.bind(BotNotice);
+		const findById = jest.spyOn(BotNotice, "findById");
+		findById.mockImplementationOnce(() => original("f".repeat(24)));
+		findById.mockImplementationOnce(() => original(moved).transform(() => ({ endsAt: later })));
+
+		expect(await claimNoticeAck(removed, READER)).toBe("gone");
+		expect(await claimNoticeAck(moved, READER)).toBe("claimed");
+		findById.mockRestore();
+
+		expect(await NoticeAck.countDocuments({ noticeId: removed })).toBe(0);
+		expect((await NoticeAck.findOne({ noticeId: moved }).lean().exec())?.expiresAt).toEqual(later);
 	});
 });

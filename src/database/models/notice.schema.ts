@@ -1,4 +1,4 @@
-import { model, Schema } from "mongoose";
+import { model, Schema, type Types } from "mongoose";
 import { NOTICE_TONES, type NoticeTone } from "@testify/shared";
 
 /** A note from the bot's owners to everybody who uses it; bot-wide, so no server is named. */
@@ -52,3 +52,25 @@ noticeReaderSchema.index({ userId: 1 }, { unique: true });
 noticeReaderSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 
 export const NoticeReader = model<NoticeReaderRecord>("noticereaders", noticeReaderSchema);
+
+/** One person's thumbs up on one notification, which goes when the notification does. */
+export interface NoticeAckRecord {
+	noticeId: Types.ObjectId;
+	userId: string;
+	at: Date;
+	/** The notification's own end, so the TTL takes both together; null while it stays up until it is removed. */
+	expiresAt: Date | null;
+}
+
+const noticeAckSchema = new Schema<NoticeAckRecord>({
+	noticeId: { type: Schema.Types.ObjectId, required: true },
+	userId: { type: String, required: true },
+	at: { type: Date, required: true },
+	expiresAt: { type: Date, default: null },
+});
+
+noticeAckSchema.index({ noticeId: 1, userId: 1 }, { unique: true });
+noticeAckSchema.index({ userId: 1 });
+noticeAckSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+
+export const NoticeAck = model<NoticeAckRecord>("noticeacks", noticeAckSchema);

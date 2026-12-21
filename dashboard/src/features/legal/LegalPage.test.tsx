@@ -213,6 +213,15 @@ describe("the legal pages", () => {
 		expect(text).toContain(`When you last read the notifications: ${String(readers)} days`);
 		expect(text).toContain(`deleted ${String(readers)} days after you last read the notifications`);
 
+		// A thumbs up lives exactly as long as its notification: the TTL on its end, and the delete that takes both.
+		expect(text).toContain("A thumbs up you gave a notification: until that notification is removed or comes down");
+		expect(text).toContain("the bot’s owners can see who gave one");
+		const notices = botSource("src/database/models/notice.schema.ts");
+		expect(notices).toContain("noticeAckSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });");
+		expect(botSource("src/database/repositories/noticeRepository.ts")).toContain(
+			"await NoticeAck.deleteMany({ noticeId: id }).exec();",
+		);
+
 		const appeals = /keepDays: (\d+)/.exec(botSource("shared/src/appeals.ts"))?.[1];
 		expect(text).toContain(`Ban appeals: ${String(appeals)} days after staff decide`);
 

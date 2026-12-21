@@ -29,7 +29,7 @@ export function erasePanel(userId: string, notice?: string): ContainerMessage {
 			[
 				"### What goes",
 				"- Your wallet, bank, items and pets, your casino records, your levels and XP, and your lottery tickets.",
-				"- Your birthdays, reminders, away notes and profile, the ideas you posted and their posts, and your votes on other ideas.",
+				"- Your birthdays, reminders, away notes and profile, the ideas you posted and their posts, your votes on other ideas, and the thumbs up you gave the bot’s notifications.",
 				`- The commands you ran, how many messages you sent each day, when you joined or left, the messages you sent ${botName()} directly, and every dashboard sign-in.`,
 			].join("\n"),
 		),

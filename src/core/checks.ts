@@ -165,10 +165,13 @@ function pausedRefusal(language: BotLanguage): string {
 	return say(language, "paused", { bot: botName() });
 }
 
-/** The gates a control anybody may press passes, since whoever posted it having passed them says nothing about them. */
+/**
+ * The gates a control anybody may press passes, since whoever posted it having passed them says nothing about them; one
+ * in a direct message has no server to be switched off in.
+ */
 export async function checkOpenControl(
 	client: TestifyClient,
-	who: { userId: string; guildId: string; locale?: string | null },
+	who: { userId: string; guildId: string | null; locale?: string | null },
 	command: string,
 ): Promise<CheckFailure> {
 	const language = readerLanguage(who);

@@ -51,7 +51,7 @@ A few screens worth knowing first:
 | [Compare](https://testify.lol/guilds/compare)      | Two to four of your servers side by side, feature by feature                |
 | [Commands](https://testify.lol/commands)           | Every command, searchable                                                   |
 | [Help](https://testify.lol/help)                   | First steps, and questions answered from the help articles                  |
-| [Notifications](https://testify.lol/notifications) | What the bot's owners want everybody to know                                |
+| [Notifications](https://testify.lol/notifications) | What the bot's owners want everybody to know, each with a thumbs up to give |
 | [Your account](https://testify.lol/account)        | Your profile, reminders, sign-ins, what you've changed, and Delete my data  |
 | [Appeals](https://testify.lol/appeals)             | Appealing a ban from a server that takes appeals                            |
 | [Status](https://testify.lol/status)               | Whether the bot is up, with 30 days of history. Public                      |

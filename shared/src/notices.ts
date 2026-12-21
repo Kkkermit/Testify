@@ -14,6 +14,8 @@ export const NOTICE_LIMITS = {
 	maxUpDays: 90,
 	/** A reader record unused this long is dropped, and every notification then counts as new to them. */
 	readerDays: 90,
+	/** The owners see this many of the newest to give one a thumbs up by name, and how many more there are. */
+	ackNames: 25,
 } as const;
 
 export const NOTICE_TONES = ["info", "problem", "fixed"] as const;
@@ -32,9 +34,29 @@ export interface Notice {
 	updatedAt: string;
 }
 
+/** A notification's thumbs up as one reader sees them: how many, and whether one is theirs. */
+export interface NoticeAckState {
+	ackCount: number;
+	acknowledged: boolean;
+}
+
+export type FeedNotice = Notice & NoticeAckState;
+
 export interface NoticeFeed {
-	notices: Notice[];
+	notices: FeedNotice[];
 	unread: number;
+}
+
+/** Somebody who gave a notification a thumbs up; `name` is null when Discord no longer knows the account. */
+export interface NoticeAcker {
+	id: string;
+	name: string | null;
+}
+
+/** What the owners see of one: who gave it a thumbs up, newest first, at most `NOTICE_LIMITS.ackNames` by name. */
+export interface OwnerNotice extends Notice {
+	ackCount: number;
+	ackedBy: NoticeAcker[];
 }
 
 const when = z.iso.datetime({ offset: true });
@@ -68,7 +90,7 @@ export const noticeParams = z.object({
 	noticeId: z.string().regex(/^[a-f\d]{24}$/, "must be a notification id"),
 });
 
-function isLive(notice: Pick<Notice, "publishedAt" | "endsAt">, now: Date): boolean {
+export function isNoticeLive(notice: Pick<Notice, "publishedAt" | "endsAt">, now: Date): boolean {
 	const at = now.getTime();
 	return Date.parse(notice.publishedAt) <= at && (notice.endsAt === null || Date.parse(notice.endsAt) > at);
 }
@@ -78,7 +100,7 @@ export function isScheduled(notice: Pick<Notice, "publishedAt">, now: Date): boo
 }
 
 export function liveNotices<T extends Pick<Notice, "publishedAt" | "endsAt">>(notices: readonly T[], now: Date): T[] {
-	return notices.filter((notice) => isLive(notice, now));
+	return notices.filter((notice) => isNoticeLive(notice, now));
 }
 
 /** Why a notification's times cannot be saved; the start is judged against the clock only when it is being moved. */

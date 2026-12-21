@@ -1300,7 +1300,7 @@ All behind `requireOwner`, which answers **404** so a manager never learns the c
 | Find out what broke   | `/owner?tab=logs` → level filter and a search that matches message **and** context                     |
 | Run a command         | `/owner?tab=run` → pick one → the form is generated from its own options → the reply is drawn below    |
 | Block somebody        | `/owner?tab=blacklist` → paste an ID, give a reason → the row appears with a name if Discord knows one |
-| Tell everybody        | `/owner?tab=notifications` → post now or later, and choose how long it stays up                        |
+| Tell everybody        | `/owner?tab=notifications` → post now or later, set how long it stays up, see who gave a thumbs up     |
 | Leave a server        | `/owner` → the server's detail card → type its name → Leave                                            |
 | Pause or stop the bot | `/owner?tab=control` → Pause is reversible here; Shut down is typed and final                          |
 

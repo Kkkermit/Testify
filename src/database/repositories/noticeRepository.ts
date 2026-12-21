@@ -1,6 +1,13 @@
-import { isValidObjectId, type Types } from "mongoose";
+import { isValidObjectId, Types } from "mongoose";
 import { DAY_MS } from "@config/constants";
-import { BotNotice, NoticeReader, type NoticeReaderRecord, type NoticeRecord } from "@database/models/notice.schema";
+import { isDuplicateKey } from "@database/duplicateKey.util";
+import {
+	BotNotice,
+	NoticeAck,
+	NoticeReader,
+	type NoticeReaderRecord,
+	type NoticeRecord,
+} from "@database/models/notice.schema";
 import { ReadCache } from "@database/readCache.util";
 import { type Notice, NOTICE_LIMITS, type NoticeInput, type NoticePatch } from "@testify/shared";
 
@@ -26,8 +33,8 @@ function toNotice(row: Row): Notice {
 }
 
 /** The TTL sweeps a minute or so late, so an end that has passed is asked about directly; `null` matches a missing field. */
-function notEnded(): Record<string, unknown> {
-	return { $or: [{ endsAt: null }, { endsAt: { $gt: new Date() } }] };
+function notEnded(now = new Date()): Record<string, unknown> {
+	return { $or: [{ endsAt: null }, { endsAt: { $gt: now } }] };
 }
 
 /** Every one not yet taken down, including those waiting to go up, newest first; readers are shown only the live ones. */
@@ -77,19 +84,98 @@ export async function updateNotice(id: string, change: NoticePatch): Promise<Not
 
 	try {
 		const row = await BotNotice.findByIdAndUpdate(id, { $set: set }, { returnDocument: "after" }).lean<Row>().exec();
+		if (row !== null && endsAt !== undefined) {
+			await NoticeAck.updateMany({ noticeId: id }, { $set: { expiresAt: row.endsAt ?? null } }).exec();
+		}
 		return row === null ? null : toNotice(row);
 	} finally {
 		cache.forget(EVERY_NOTICE);
 	}
 }
 
+/** Its thumbs up go with it. */
 export async function deleteNotice(id: string): Promise<boolean> {
 	if (!isValidObjectId(id)) return false;
 	try {
-		return (await BotNotice.deleteOne({ _id: id }).exec()).deletedCount > 0;
+		const deleted = (await BotNotice.deleteOne({ _id: id }).exec()).deletedCount > 0;
+		await NoticeAck.deleteMany({ noticeId: id }).exec();
+		return deleted;
 	} finally {
 		cache.forget(EVERY_NOTICE);
 	}
+}
+
+export type AckClaim = "claimed" | "already" | "gone";
+
+type Ending = Pick<Row, "endsAt">;
+
+const sameEnd = (a: Date | null, b: Date | null): boolean => (a?.getTime() ?? null) === (b?.getTime() ?? null);
+
+/**
+ * One thumbs up per person on a notification that is up, claimed by the unique index in the write itself; one that is
+ * waiting to go up, has ended or has gone is refused.
+ */
+export async function claimNoticeAck(noticeId: string, userId: string, now = new Date()): Promise<AckClaim> {
+	if (!isValidObjectId(noticeId)) return "gone";
+	const notice = await BotNotice.findOne({ _id: noticeId, publishedAt: { $lte: now }, ...notEnded(now) }, { endsAt: 1 })
+		.lean<Ending>()
+		.exec();
+	if (notice === null) return "gone";
+
+	const expiresAt = notice.endsAt ?? null;
+	try {
+		await NoticeAck.create({ noticeId, userId, at: now, expiresAt });
+	} catch (error) {
+		if (isDuplicateKey(error)) return "already";
+		throw error;
+	}
+
+	// A removal or a new end that crossed the claim would otherwise leave this one outliving its notification.
+	const after = await BotNotice.findById(noticeId, { endsAt: 1 }).lean<Ending>().exec();
+	if (after === null) {
+		await NoticeAck.deleteOne({ noticeId, userId }).exec();
+		return "gone";
+	}
+	if (!sameEnd(after.endsAt ?? null, expiresAt)) {
+		await NoticeAck.updateOne({ noticeId, userId, expiresAt }, { $set: { expiresAt: after.endsAt ?? null } }).exec();
+	}
+	return "claimed";
+}
+
+const objectIds = (ids: readonly string[]): Types.ObjectId[] =>
+	ids.filter((id) => isValidObjectId(id)).map((id) => new Types.ObjectId(id));
+
+export async function ackCounts(noticeIds: readonly string[]): Promise<Map<string, number>> {
+	const ids = objectIds(noticeIds);
+	if (ids.length === 0) return new Map();
+
+	const rows = await NoticeAck.aggregate<{ _id: Types.ObjectId; count: number }>([
+		{ $match: { noticeId: { $in: ids } } },
+		{ $group: { _id: "$noticeId", count: { $sum: 1 } } },
+	]).exec();
+	return new Map(rows.map((row) => [row._id.toString(), row.count]));
+}
+
+/** Which of these one person gave a thumbs up. */
+export async function ackedBy(userId: string, noticeIds: readonly string[]): Promise<Set<string>> {
+	const ids = objectIds(noticeIds);
+	if (ids.length === 0) return new Set();
+
+	const rows = await NoticeAck.find({ userId, noticeId: { $in: ids } }, { noticeId: 1 })
+		.lean<{ noticeId: Types.ObjectId }[]>()
+		.exec();
+	return new Set(rows.map((row) => row.noticeId.toString()));
+}
+
+/** The user ids of the newest to give one a thumbs up. */
+export async function noticeAckers(noticeId: string, limit: number): Promise<string[]> {
+	if (!isValidObjectId(noticeId)) return [];
+	const rows = await NoticeAck.find({ noticeId }, { userId: 1 })
+		.sort({ at: -1, _id: -1 })
+		.limit(limit)
+		.lean<{ userId: string }[]>()
+		.exec();
+	return rows.map((row) => row.userId);
 }
 
 interface ReaderState {

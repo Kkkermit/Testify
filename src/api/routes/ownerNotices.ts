@@ -3,14 +3,14 @@ import { auditChange } from "@api/audit";
 import { type ApiBindings } from "@api/context";
 import { requireOwner } from "@api/middleware/session";
 import { parseBody, parseParams } from "@api/validate";
-import { allNotices, changeNotice, postNotice, readNotice, removeNotice } from "@lib/notices";
+import { changeNotice, ownerNoticeList, postNotice, readNotice, removeNotice } from "@lib/notices";
 import { noticeInput, noticeParams, noticePatch } from "@testify/shared";
 
 export const ownerNotices = new Hono<ApiBindings>();
 
 ownerNotices.use("*", requireOwner);
 
-ownerNotices.get("/", async (context) => context.json(await allNotices()));
+ownerNotices.get("/", async (context) => context.json(await ownerNoticeList(context.get("client").users)));
 
 ownerNotices.post("/", async (context) => {
 	const input = await parseBody(context, noticeInput);

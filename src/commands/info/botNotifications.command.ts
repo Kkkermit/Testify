@@ -1,6 +1,6 @@
 import { defineCommand } from "@core/command";
 import { reply } from "@lib/discord";
-import { allNotices, noticeBoard, readNoticeFeed } from "@lib/notices";
+import { markNoticesRead, noticeBoardFor } from "@lib/notices";
 
 export default defineCommand({
 	name: "bot-notifications",
@@ -10,9 +10,17 @@ export default defineCommand({
 	private: true,
 
 	async run(interaction, client) {
-		const { notices } = await readNoticeFeed(interaction.user.id, { markRead: true });
-		const ownerId = client.isOwner(interaction.user.id) ? interaction.user.id : null;
+		const userId = interaction.user.id;
+		await markNoticesRead(userId);
 
-		await reply(interaction, noticeBoard(ownerId === null ? notices : await allNotices(), ownerId));
+		// A prefix run answers where the whole channel sees it, so only a slash run shows somebody their own thumbs up.
+		const seenByChannel = interaction.replyBriefly !== undefined;
+		await reply(
+			interaction,
+			await noticeBoardFor({
+				ownerId: client.isOwner(userId) ? userId : null,
+				readerId: seenByChannel ? null : userId,
+			}),
+		);
 	},
 });

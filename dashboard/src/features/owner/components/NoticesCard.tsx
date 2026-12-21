@@ -6,8 +6,9 @@ import {
 	noticeInput,
 	type NoticeInput,
 	type NoticeTone,
+	type OwnerNotice,
 } from "@testify/shared";
-import { BellRing, Pencil, Send, Trash2 } from "lucide-react";
+import { BellRing, Pencil, Send, ThumbsUp, Trash2 } from "lucide-react";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ErrorState } from "@/app/ErrorState";
@@ -185,7 +186,27 @@ function NoticeForm({
 	);
 }
 
-function NoticeRow({ notice }: { notice: Notice }): React.JSX.Element {
+/** Who gave one a thumbs up, newest first, by name where Discord knows them and by id where it does not. */
+function AckedBy({ notice }: { notice: OwnerNotice }): React.JSX.Element {
+	const { t } = useTranslation();
+	const names = notice.ackedBy.map((acker) => acker.name ?? acker.id).join(t("common.listSeparator"));
+	const more = notice.ackCount - notice.ackedBy.length;
+
+	return (
+		<p className="text-muted-foreground flex items-start gap-2 text-xs">
+			<ThumbsUp size={14} aria-hidden="true" className="mt-px shrink-0" />
+			<span className="min-w-0 break-words">
+				{notice.ackCount === 0
+					? t("owner.noticeAckedNone")
+					: more > 0
+						? t("owner.noticeAckedMore", { count: notice.ackCount, names, more })
+						: t("owner.noticeAcked", { count: notice.ackCount, names })}
+			</span>
+		</p>
+	);
+}
+
+function NoticeRow({ notice }: { notice: OwnerNotice }): React.JSX.Element {
 	const { t } = useTranslation();
 	const change = useChangeNotice();
 	const remove = useRemoveNotice();
@@ -230,6 +251,7 @@ function NoticeRow({ notice }: { notice: Notice }): React.JSX.Element {
 							: t("notices.posted", { when: dateAndTime(notice.publishedAt) })}
 						{notice.endsAt !== null && ` · ${t("owner.noticeComesDown", { when: dateAndTime(notice.endsAt) })}`}
 					</p>
+					{!waiting && <AckedBy notice={notice} />}
 
 					{confirming ? (
 						<div className="flex flex-wrap items-center gap-2">

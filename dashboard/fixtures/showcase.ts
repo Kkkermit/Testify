@@ -7,6 +7,7 @@ import {
 	type CommandCatalogue,
 	type CommandReport,
 	type CommandSummary,
+	type FeedNotice,
 	type FunnelReport,
 	type GrowthReport,
 	type GuildUsageReport,
@@ -14,9 +15,12 @@ import {
 	type LiveRead,
 	type ManageableGuild,
 	type MeResponse,
+	type NoticeFeed,
+	NOTICE_LIMITS,
 	type OwnerGuildDetail,
 	type OwnerGuildPage,
 	type OwnerGuildRow,
+	type OwnerNotice,
 	type OwnerStats,
 	type PanelsReport,
 	type ReliabilityReport,
@@ -1222,8 +1226,77 @@ function unknownCommand(names: (string | null)[]): Response | null {
 
 const daysIn = (request: Request): number => windowOf(new URL(request.url).searchParams.get("days"));
 
+const HOUR_MS = 3_600_000;
+const ACKERS = ["kermit", "piggy", "fozzie", "gonzo", "animal", "rowlf", "scooter", "beaker", "statler", "waldorf"];
+
+/** Two up, one with thumbs up from others and one the reader gave too, and one the owners have waiting. */
+function showcaseNotices(given: ReadonlySet<string>, now = Date.now()): OwnerNotice[] {
+	const notices: (Omit<OwnerNotice, "ackedBy"> & { named: number })[] = [
+		{
+			id: "c".repeat(24),
+			title: "Music is back",
+			body: "YouTube plays again. Thanks for bearing with us while it was down.",
+			tone: "fixed",
+			publishedAt: new Date(now - 2 * HOUR_MS).toISOString(),
+			endsAt: new Date(now + 46 * HOUR_MS).toISOString(),
+			updatedAt: new Date(now - 2 * HOUR_MS).toISOString(),
+			ackCount: 41 + (given.has("c".repeat(24)) ? 1 : 0),
+			named: NOTICE_LIMITS.ackNames,
+		},
+		{
+			id: "d".repeat(24),
+			title: "Casino maintenance tonight",
+			body: "Blackjack and roulette are off from 22:00 to 23:00 UTC.\nYour chips are safe.",
+			tone: "info",
+			publishedAt: new Date(now - 26 * HOUR_MS).toISOString(),
+			endsAt: null,
+			updatedAt: new Date(now - 20 * HOUR_MS).toISOString(),
+			ackCount: 5,
+			named: 5,
+		},
+		{
+			id: "e".repeat(24),
+			title: "New level-up cards",
+			body: "Rank cards get a new look next week.",
+			tone: "info",
+			publishedAt: new Date(now + 30 * HOUR_MS).toISOString(),
+			endsAt: null,
+			updatedAt: new Date(now - HOUR_MS).toISOString(),
+			ackCount: 0,
+			named: 0,
+		},
+	];
+
+	return notices.map(({ named, ...notice }) => ({
+		...notice,
+		ackedBy: Array.from({ length: named }, (_, index) => ({
+			id: String(100_000_000_000_000_010n + BigInt(index)),
+			name:
+				index === 3
+					? null
+					: `${ACKERS[index % ACKERS.length] ?? "reader"}${index >= ACKERS.length ? String(index) : ""}`,
+		})),
+	}));
+}
+
+const givenHere = new Set(["d".repeat(24)]);
+
+function showcaseFeed(): NoticeFeed {
+	const now = Date.now();
+	const notices = showcaseNotices(givenHere, now)
+		.filter((notice) => Date.parse(notice.publishedAt) <= now)
+		.map(({ ackedBy: _ackedBy, ...notice }): FeedNotice => ({ ...notice, acknowledged: givenHere.has(notice.id) }));
+	return { notices, unread: 0 };
+}
+
 export const showcaseHandlers = [
 	http.get("/api/auth/me", () => HttpResponse.json(me)),
+	http.get("/api/notices", () => HttpResponse.json(showcaseFeed())),
+	http.post("/api/notices/:noticeId/ack", ({ params }) => {
+		givenHere.add(String(params.noticeId));
+		return HttpResponse.json(showcaseFeed());
+	}),
+	http.get("/api/owner/notices", () => HttpResponse.json(showcaseNotices(givenHere))),
 	http.get("/api/commands", () => HttpResponse.json(catalogue)),
 	http.post("/api/screens", () => new HttpResponse(null, { status: 204 })),
 	http.get("/api/owner/stats", () => HttpResponse.json(stats)),

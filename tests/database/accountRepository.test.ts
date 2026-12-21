@@ -28,7 +28,7 @@ import { ModCaseEntry, ModCaseSettings } from "@database/models/modCase.schema";
 import { Blacklist, DmLog, Softban, WarnLadderConfig, Warnings } from "@database/models/moderation.schema";
 import { ModmailSettingsConfig, ModmailThread } from "@database/models/modmail.schema";
 import { MusicSettingsConfig } from "@database/models/musicSettings.schema";
-import { BotNotice, NoticeReader } from "@database/models/notice.schema";
+import { BotNotice, NoticeAck, NoticeReader } from "@database/models/notice.schema";
 import { Profile } from "@database/models/profile.schema";
 import { RaidSettingsConfig } from "@database/models/raid.schema";
 import { Reminder } from "@database/models/reminder.schema";
@@ -75,6 +75,7 @@ const NOT_A_PERSON = new Set([
 	"logChannelId",
 	"memberChannelId",
 	"messageId",
+	"noticeId",
 	"petId",
 	"pingRoleId",
 	"postId",
@@ -167,6 +168,7 @@ const THEIRS = [
 	MemberDays,
 	MemberMoves,
 	ModmailThread,
+	NoticeAck,
 	NoticeReader,
 	PendingVerify,
 	Profile,

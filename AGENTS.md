@@ -94,8 +94,8 @@ Generated files are regenerated, never edited: `docs/commands.md`, `assets/local
 ## Rules for data
 
 - **Every per-server record carries `guildId`, and every query filters on it.** Seven things are global on purpose: the
-  blacklist, the user profile, reminders, notification read state, analytics opt-outs, the owner's audit trail and the
-  direct messages kept with it. In-memory state and cooldowns are keyed by server.
+  blacklist, the user profile, reminders, notification read state and thumbs up, analytics opt-outs, the owner's audit
+  trail and the direct messages kept with it. In-memory state and cooldowns are keyed by server.
   [multi-guild.md](docs/conventions/multi-guild.md)
 - **Commands and handlers use repositories, never models.** Money moves atomically (`$inc`, `debitWallet` with its
   result checked), the price is taken before the goods are given, and a cooldown or one-of slot is claimed in the update

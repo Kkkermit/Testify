@@ -6,6 +6,8 @@ import {
 	type UseQueryResult,
 } from "@tanstack/react-query";
 import { type NoticeFeed } from "@testify/shared";
+import { acknowledgedIn } from "@/features/notices/notices.utils";
+import { useOptimisticMutation } from "@/hooks/useOptimisticMutation";
 import { api } from "@/lib/api";
 import { keys } from "@/lib/queries";
 
@@ -28,4 +30,13 @@ export function useMarkNoticesSeen(): UseMutationResult<NoticeFeed, Error, void>
 			client.setQueryData(keys.notices(), feed);
 		},
 	});
+}
+
+/** Shows the thumbs up at once, and the server's feed decides once it answers; giving it again changes nothing there. */
+export function useAcknowledgeNotice(): UseMutationResult<NoticeFeed, Error, string> {
+	return useOptimisticMutation(
+		keys.notices(),
+		(noticeId: string) => api.post<NoticeFeed>(`/notices/${noticeId}/ack`, {}),
+		acknowledgedIn,
+	);
 }

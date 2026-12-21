@@ -2,13 +2,29 @@ import { ButtonStyle, type EmbedBuilder } from "discord.js";
 import { botName } from "@core/brand";
 import { customId } from "@core/button";
 import { button, option, row, select } from "@lib/discord/components.util";
-import { container, containerMessage, divider, text, withoutPings } from "@lib/discord/containers.util";
+import {
+	container,
+	containerMessage,
+	divider,
+	sectionWithButton,
+	text,
+	withoutPings,
+} from "@lib/discord/containers.util";
 import { type ContainerMessage, type ContainerPart } from "@lib/discord/discord.types";
 import { embed } from "@lib/discord/embeds.util";
-import { discordTime, escapeMarkdown } from "@lib/format/format.util";
-import { NOTICE_PANEL_ID } from "@lib/notices/notices.constants";
-import { settingsScreen, type ScreenAction } from "@lib/settings/settingsScreen.util";
-import { isScheduled, type Notice, NOTICE_LIMITS, NOTICE_TONES, type NoticeTone } from "@testify/shared";
+import { discordTime, escapeMarkdown, formatNumber } from "@lib/format/format.util";
+import { NOTICE_ACK_ID, NOTICE_PANEL_ID } from "@lib/notices/notices.constants";
+import { settingsScreen, type ScreenAction, type ScreenRow } from "@lib/settings/settingsScreen.util";
+import {
+	type FeedNotice,
+	isNoticeLive,
+	isScheduled,
+	type Notice,
+	NOTICE_LIMITS,
+	NOTICE_TONES,
+	type NoticeTone,
+	type OwnerNotice,
+} from "@testify/shared";
 
 type QuietPanel = ContainerMessage & { allowedMentions: { parse: [] } };
 
@@ -42,9 +58,29 @@ function noticeText(notice: Notice, now: Date): string {
 	);
 }
 
-/** Every notification, newest first; one of the bot's owners also gets the controls, so `ownerId` is null for anybody else. */
+/** Whoever presses it gives it a thumbs up; the owner's id keeps their controls when the board is drawn again. */
+function ackButton(notice: FeedNotice, ownerId: string | null): ReturnType<typeof button> {
+	const count = formatNumber(notice.ackCount);
+
+	return button({
+		id: customId(NOTICE_ACK_ID, "give", notice.id, ...(ownerId === null ? [] : [ownerId])),
+		emoji: "👍",
+		label: notice.acknowledged
+			? `You gave a thumbs up · ${count}`
+			: notice.ackCount === 0
+				? "Thumbs up"
+				: `Thumbs up · ${count}`,
+		style: notice.acknowledged ? ButtonStyle.Success : ButtonStyle.Secondary,
+		disabled: notice.acknowledged,
+	});
+}
+
+/**
+ * Every notification, newest first, each one up with its thumbs up beside it; one of the bot's owners also gets the
+ * controls, so `ownerId` is null for anybody else.
+ */
 export function noticeBoard(
-	notices: readonly Notice[],
+	notices: readonly FeedNotice[],
 	ownerId: string | null,
 	note?: string,
 	now = new Date(),
@@ -61,7 +97,14 @@ export function noticeBoard(
 			),
 		);
 	}
-	for (const notice of notices) parts.push(divider(), text(noticeText(notice, now)));
+	for (const notice of notices) {
+		parts.push(
+			divider(),
+			isNoticeLive(notice, now)
+				? sectionWithButton(noticeText(notice, now), ackButton(notice, ownerId))
+				: text(noticeText(notice, now)),
+		);
+	}
 
 	if (ownerId !== null) {
 		const full = notices.length >= NOTICE_LIMITS.maxActive;
@@ -113,6 +156,19 @@ interface NoticeEditorState {
 	notice: Notice;
 	note?: string;
 	confirmingRemove?: boolean;
+	acks?: Pick<OwnerNotice, "ackCount" | "ackedBy">;
+}
+
+/** Who gave one a thumbs up, by name where Discord knows them and by id where it does not. */
+function ackRow(acks: Pick<OwnerNotice, "ackCount" | "ackedBy">): ScreenRow {
+	if (acks.ackCount === 0) return { label: "👍 Thumbs up", value: "Nobody yet." };
+
+	const names = acks.ackedBy.map((acker) => (acker.name === null ? `\`${acker.id}\`` : escapeMarkdown(acker.name)));
+	const more = acks.ackCount - acks.ackedBy.length;
+	return {
+		label: `👍 Thumbs up · ${formatNumber(acks.ackCount)}`,
+		value: `${names.join(", ")}${more > 0 ? ` and ${formatNumber(more)} more` : ""}`,
+	};
 }
 
 /** One notification, for the bot's owners: its words, its kind and when it goes up and comes down, each applied on the press. */
@@ -165,6 +221,7 @@ export function noticeEditor(state: NoticeEditorState, ownerId: string, now = ne
 					value: notice.endsAt === null ? "When it is removed" : fullStamp(notice.endsAt),
 					action: { action: "end", label: "Change", args },
 				},
+				...(waiting || state.acks === undefined ? [] : [ackRow(state.acks)]),
 			],
 			actions,
 		}),

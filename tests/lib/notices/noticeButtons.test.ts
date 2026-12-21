@@ -1,16 +1,26 @@
+import { MessageFlags, MessageFlagsBitField } from "discord.js";
 import notices from "@buttons/notices";
 import { UserFacingError } from "@core/errors";
-import { allNotices, changeNotice, postNotice, readNotice, removeNotice } from "@lib/notices";
+import {
+	changeNotice,
+	noticeBoard,
+	noticeBoardFor,
+	postNotice,
+	readNotice,
+	removeNotice,
+	whoAcknowledged,
+} from "@lib/notices";
 import { type Notice } from "@testify/shared";
 import { textOf } from "@tests/helpers/containers";
 
 jest.mock("@lib/notices", () => ({
 	...jest.requireActual<object>("@lib/notices"),
-	allNotices: jest.fn(),
 	changeNotice: jest.fn(),
+	noticeBoardFor: jest.fn(),
 	postNotice: jest.fn(),
 	readNotice: jest.fn(),
 	removeNotice: jest.fn(),
+	whoAcknowledged: jest.fn(),
 }));
 
 const OWNER = "100000000000000001";
@@ -24,9 +34,15 @@ const MUSIC: Notice = {
 	updatedAt: "2026-10-31T10:00:00.000Z",
 };
 
-function pressed(kind: "button" | "modal" | "select", fields: Record<string, string> = {}, values: string[] = []) {
+function pressed(
+	kind: "button" | "modal" | "select",
+	fields: Record<string, string> = {},
+	values: string[] = [],
+	flags = 0,
+) {
 	return {
 		user: { id: OWNER },
+		message: { flags: new MessageFlagsBitField(flags) },
 		values,
 		isButton: () => kind === "button",
 		isModalSubmit: () => kind === "modal",
@@ -39,12 +55,19 @@ function pressed(kind: "button" | "modal" | "select", fields: Record<string, str
 	};
 }
 
+const USERS = { cache: new Map(), fetch: jest.fn() };
+
 function context(action: string, owner: boolean, ...args: string[]) {
-	return { client: { isOwner: () => owner } as never, action, args: [...args, OWNER] };
+	return { client: { isOwner: () => owner, users: USERS } as never, action, args: [...args, OWNER] };
 }
 
 beforeEach(() => {
-	jest.mocked(allNotices).mockResolvedValue([MUSIC]);
+	jest
+		.mocked(noticeBoardFor)
+		.mockImplementation((view, note) =>
+			Promise.resolve(noticeBoard([{ ...MUSIC, ackCount: 0, acknowledged: false }], view.ownerId, note)),
+		);
+	jest.mocked(whoAcknowledged).mockResolvedValue({ ackCount: 0, ackedBy: [] });
 	jest.mocked(readNotice).mockResolvedValue(MUSIC);
 	jest.mocked(changeNotice).mockResolvedValue(MUSIC);
 	jest
@@ -88,6 +111,30 @@ describe("the notifications panel's controls", () => {
 		await notices.run(pressed("button") as never, context("again", true, MUSIC.id));
 
 		expect(changeNotice).toHaveBeenCalledWith(MUSIC.id, { notifyAgain: true });
+	});
+
+	/** The owners are the only ones who see who gave one, and only on the one they opened. */
+	it("shows an owner who gave the one they open a thumbs up", async () => {
+		jest
+			.mocked(whoAcknowledged)
+			.mockResolvedValue({ ackCount: 1, ackedBy: [{ id: "100000000000000002", name: "reader" }] });
+		const interaction = pressed("select", {}, [MUSIC.id]);
+
+		await notices.run(interaction as never, context("open", true));
+
+		expect(whoAcknowledged).toHaveBeenCalledWith(USERS, MUSIC.id);
+		expect(textOf(interaction.update.mock.calls[0]?.[0] as never)).toContain("reader");
+	});
+
+	/** A prefix run posts the board where the whole channel sees it, so "you gave one" there would be about the owner. */
+	it("shows an owner their own thumbs up only on a board nobody else can see", async () => {
+		await notices.run(pressed("button", {}, [], MessageFlags.Ephemeral) as never, context("board", true));
+		await notices.run(pressed("button") as never, context("board", true));
+
+		expect(jest.mocked(noticeBoardFor).mock.calls.map(([view]) => view)).toEqual([
+			{ ownerId: OWNER, readerId: OWNER },
+			{ ownerId: OWNER, readerId: null },
+		]);
 	});
 
 	it("asks before removing, then removes and goes back to the list", async () => {

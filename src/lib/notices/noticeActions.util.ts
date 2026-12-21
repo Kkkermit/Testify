@@ -1,20 +1,28 @@
 import { toError, UserFacingError } from "@core/errors";
 import { type Logger } from "@core/logger";
 import {
+	type AckClaim,
+	ackCounts,
+	ackedBy,
+	claimNoticeAck,
 	createNotice,
 	deleteNotice,
 	findNotice,
 	listNotices,
 	markNoticeHinted,
 	markNoticesSeen,
+	noticeAckers,
 	readerState,
 	updateNotice,
 } from "@database/repositories/noticeRepository";
 import { problemText } from "@lib/format/problemText.util";
+import { noticeBoard } from "@lib/notices/noticePanel.util";
 import {
 	isScheduled,
 	liveNotices,
 	type Notice,
+	type NoticeAcker,
+	type NoticeAckState,
 	type NoticeFeed,
 	noticeInput,
 	type NoticeInput,
@@ -22,6 +30,7 @@ import {
 	noticePatch,
 	type NoticePatch,
 	noticeTimingBlocked,
+	type OwnerNotice,
 	unreadNotices,
 } from "@testify/shared";
 
@@ -102,16 +111,86 @@ export async function readNotice(id: string): Promise<Notice> {
 	return notice;
 }
 
+/** How many gave each a thumbs up, and whether `readerId` did; a board the whole channel sees has no reader. */
+export async function withAcks<T extends Notice>(
+	notices: readonly T[],
+	readerId: string | null,
+): Promise<(T & NoticeAckState)[]> {
+	const ids = notices.map((notice) => notice.id);
+	const [counts, given] = await Promise.all([
+		ackCounts(ids),
+		readerId === null ? new Set<string>() : ackedBy(readerId, ids),
+	]);
+	return notices.map((notice) => ({
+		...notice,
+		ackCount: counts.get(notice.id) ?? 0,
+		acknowledged: given.has(notice.id),
+	}));
+}
+
 /** What somebody has to read, and how much of it is new to them; reading it here marks it read when asked to. */
 export async function readNoticeFeed(userId: string, options: { markRead?: boolean } = {}): Promise<NoticeFeed> {
 	const [all, reader] = await Promise.all([listNotices(), readerState(userId)]);
-	const notices = liveNotices(all, new Date());
+	const notices = await withAcks(liveNotices(all, new Date()), userId);
 	if (options.markRead === true) {
 		if (notices.length > 0) await markNoticesSeen(userId);
 		return { notices, unread: 0 };
 	}
 
 	return { notices, unread: unreadNotices(notices, reader.seenAt?.toISOString() ?? null) };
+}
+
+/**
+ * The board as one person is shown it: an owner sees every one with the controls, anybody else only what is up, and
+ * `readerId` is null where the whole channel sees it, so nobody's own thumbs up shows there.
+ */
+export async function noticeBoardFor(
+	view: { ownerId: string | null; readerId: string | null },
+	note?: string,
+): Promise<ReturnType<typeof noticeBoard>> {
+	const now = new Date();
+	const notices = view.ownerId === null ? liveNotices(await listNotices(), now) : await allNotices(now);
+	return noticeBoard(await withAcks(notices, view.readerId), view.ownerId, note, now);
+}
+
+/** Everything up now counts as read by them, and the hint for it as given. */
+export async function markNoticesRead(userId: string): Promise<void> {
+	if (liveNotices(await listNotices(), new Date()).length > 0) await markNoticesSeen(userId);
+}
+
+/** A thumbs up from one person on one notification that is up; a second, from either surface, changes nothing. */
+export async function acknowledgeNotice(noticeId: string, userId: string): Promise<AckClaim> {
+	return claimNoticeAck(noticeId, userId);
+}
+
+/** Enough of Discord's user manager to name somebody: the cache first, then Discord itself. */
+export interface UserNames {
+	cache: { get(id: string): { tag: string } | undefined };
+	fetch(id: string): Promise<{ tag: string }>;
+}
+
+async function nameOf(users: UserNames, id: string): Promise<string | null> {
+	const known = users.cache.get(id) ?? (await users.fetch(id).catch(() => null));
+	return known?.tag ?? null;
+}
+
+/** How many gave one a thumbs up and who, newest first, for its owners only. */
+export async function whoAcknowledged(
+	users: UserNames,
+	noticeId: string,
+): Promise<Pick<OwnerNotice, "ackCount" | "ackedBy">> {
+	const ackCount = (await ackCounts([noticeId])).get(noticeId) ?? 0;
+	if (ackCount === 0) return { ackCount, ackedBy: [] };
+
+	const ids = await noticeAckers(noticeId, NOTICE_LIMITS.ackNames);
+	const ackedBy: NoticeAcker[] = await Promise.all(ids.map(async (id) => ({ id, name: await nameOf(users, id) })));
+	return { ackCount, ackedBy };
+}
+
+/** For the owners: every one, those waiting to go up included, with who gave each a thumbs up. */
+export async function ownerNoticeList(users: UserNames, now = new Date()): Promise<OwnerNotice[]> {
+	const notices = await allNotices(now);
+	return Promise.all(notices.map(async (notice) => ({ ...notice, ...(await whoAcknowledged(users, notice.id)) })));
 }
 
 /** People already told about the newest notification, so the read after each of their commands is skipped. */

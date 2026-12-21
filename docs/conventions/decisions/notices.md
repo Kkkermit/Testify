@@ -2,7 +2,8 @@
 
 `/bot-notifications` and the dashboard's **Notifications** page show what the bot's owners want everybody to know —
 music being down, say. The owners post, edit and remove them from the same command's panel and from the owner
-console's Notifications tab (`/owner?tab=notifications`), both through `src/lib/notices/`. Five things about it are load-bearing:
+console's Notifications tab (`/owner?tab=notifications`), both through `src/lib/notices/`. Seven things about it are
+load-bearing:
 
 - **Only `DISCORD_OWNER_IDS` can change one, on either surface.** The panel's handler is `ownerOnly` and also asks
   `client.isOwner` on every press and every form, so a panel somebody else can reach changes nothing; everybody else
@@ -29,6 +30,23 @@ console's Notifications tab (`/owner?tab=notifications`), both through `src/lib/
 - **A reader is two times and nothing else.** `noticereaders` holds a user id, when they last read the notifications
   and when they were last told about one, and expires `NOTICE_LIMITS.readerDays` (90) after the later of the two. The
   privacy notice says so (`legal.storedP3`, `legal.retentionL17`).
+- **A thumbs up is one per person, lives as long as its notification, and only the owners see who.** Every notification
+  that is up carries 👍 on the board (`noticeBoard`, pressed through `buttons/noticeAck.ts`, which anybody shown the
+  board may press) and on the dashboard's Notifications page (`POST /api/notices/:noticeId/ack`); one waiting to go up
+  or ended has none, and the claim refuses it. Nobody has to press it, and there is no undo. `noticeacks` holds
+  `{ noticeId, userId, at }` with a unique index on the pair, and `claimNoticeAck` inserts and lets that index refuse a
+  second, so two presses at once count once whichever surface they came from; a second press in Discord is told
+  privately, and the dashboard shows it as given. Each row's `expiresAt` is its notification's `endsAt`, so the same
+  kind of TTL takes both together, `updateNotice` moves it when the end moves, and `deleteNotice` deletes them with
+  their notification; the claim reads the notification again after its write, so a removal or a new end that crossed it
+  cannot leave one behind. A slash run of `/bot-notifications` is private, so it shows the reader the ones they gave; a
+  prefix run answers where the channel sees it, so it shows counts only, and a redraw tells which it is from the
+  message's own flags (`pressedPrivately`), never from memory. On an owner's board the button carries their id, so a
+  press by anybody redraws it with their controls while they are still an owner. Readers see how many; only the owners
+  see who — on the notification's own screen in Discord and in the owner console — the newest `NOTICE_LIMITS.ackNames`
+  by name from Discord, or by id where Discord no longer knows the account. It is the reader's own, like marking them
+  read, so it writes no audit record. Delete my data deletes them (`ERASURE`), and the privacy notice says how long they
+  are kept (`legal.storedP3`, `legal.retentionL17`).
 
 On the dashboard, `NoticeBanner` sits above every screen in `AppShell` while anything is unread and never on
 `/notifications`, which marks them read once they are on screen and keeps the "New" badges from its first answer, so
