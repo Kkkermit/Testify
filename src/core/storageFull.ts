@@ -4,13 +4,20 @@ import { type Logger } from "@core/logger";
 /** A full database stays full until someone frees space, so saying so once every ten minutes is enough. */
 export const STORAGE_FULL_EVERY_MS = 10 * MINUTE_MS;
 
+/** How far down a chain of `cause`s to look, since a repository may wrap the driver's error in its own. */
+const CAUSE_DEPTH = 5;
+
 /** Atlas's "512 MB of 512 MB" when MongoDB refused a write for being over its storage quota, else null. */
 export function storageFull(reason: unknown): string | null {
-	if (!(reason instanceof Error)) return null;
+	let error = reason;
 
-	const match = /over your space quota(?:, using ([^.]+))?/i.exec(reason.message);
-	if (match === null) return null;
-	return match[1] ?? "over its quota";
+	for (let depth = 0; depth < CAUSE_DEPTH && error instanceof Error; depth += 1) {
+		const match = /over your space quota(?:, using ([^.]+))?/i.exec(error.message);
+		if (match !== null) return match[1] ?? "over its quota";
+		error = error.cause;
+	}
+
+	return null;
 }
 
 /** One warning however many jobs, requests and handlers a full database breaks, with how many it refused since. */

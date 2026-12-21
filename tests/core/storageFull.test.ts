@@ -8,6 +8,13 @@ describe("storageFull", () => {
 		expect(storageFull(atlasRefusal())).toBe("512 MB of 512 MB");
 	});
 
+	/** The insights save wraps the driver's error in its own, and every minute's flush logged it anyway. */
+	it("finds the refusal inside an error that wraps it", () => {
+		const wrapped = new Error("Some activity counts could not be saved.", { cause: atlasRefusal() });
+
+		expect(storageFull(wrapped)).toBe("512 MB of 512 MB");
+	});
+
 	it("leaves every other failure alone", () => {
 		expect(storageFull(new Error("E11000 duplicate key error"))).toBeNull();
 		expect(storageFull("you are over your space quota")).toBeNull();

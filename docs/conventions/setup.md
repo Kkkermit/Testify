@@ -21,7 +21,8 @@ own question rather than after the last one. To do it by hand, copy `.env.exampl
 the `CHANNEL_*_LOG` channels (error, guild, DM, slash command, prefix command, bug report, suggestion and eval — see
 [logging](logging.md)), `SUPPORT_AI_API_KEY` and `SUPPORT_AI_MODEL` (the support assistant's
 optional matcher — see [the support assistant](decisions/support.md)),
-`SHARDLENS_MONGODB`, `SHARDLENS_PORT` and `SHARDLENS_AUDIT_KEY` (analytics in a collector inside the bot, on its MongoDB), or
+`SHARDLENS_MONGODB`, `SHARDLENS_PORT`, `SHARDLENS_AUDIT_KEY`, `SHARDLENS_RAW_RETENTION_DAYS` and
+`SHARDLENS_SETTINGS_KEY` (analytics in a collector inside the bot, on its MongoDB), or
 `SHARDLENS_URL`, `SHARDLENS_INGEST_KEY`, `SHARDLENS_READ_KEY` and `SHARDLENS_ACTIVITY_KEY` (to a collector the owner runs
 elsewhere), with the owner console's usage read back from it — see
 [analytics](decisions/analytics.md)),

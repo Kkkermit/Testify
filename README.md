@@ -1,13 +1,9 @@
-<!--     ████████╗███████╗███████╗████████╗██╗███████╗██╗   ██╗
-         ╚══██╔══╝██╔════╝██╔════╝╚══██╔══╝██║██╔════╝╚██╗ ██╔╝
-            ██║   █████╗  ███████╗   ██║   ██║█████╗   ╚████╔╝
-            ██║   ██╔══╝  ╚════██║   ██║   ██║██╔══╝    ╚██╔╝
-            ██║   ███████╗███████║   ██║   ██║██║        ██║
-            ╚═╝   ╚══════╝╚══════╝   ╚═╝   ╚═╝╚═╝        ╚═╝    -->
-
-<a href="https://testify.lol/"><img align="center" alt="Testify: a Discord bot, shown with its web dashboard, music player and rank card" src="docs/banner.png"></a>
+<a href="https://testify.lol/"><img align="center" alt="Testify, a free Discord bot, shown with its web dashboard, music player and rank card" src="docs/banner.png"></a>
 
 <h1 align="center">Testify</h1>
+
+<h3 align="center">A free, open-source Discord bot for moderation, an economy, music, levels and more, with a web
+dashboard.</h3>
 
 <p align="center">
   <a href="https://github.com/Kkkermit/Testify/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/Kkkermit/Testify/ci.yml?style=for-the-badge&label=CI&logo=githubactions&logoColor=white"></a>
@@ -17,9 +13,6 @@
   <a href="https://discord.gg/xcMVwAVjSD"><img alt="Support server on Discord" src="https://img.shields.io/badge/support-Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white"></a>
 </p>
 
-<h3 align="center">A free, open-source Discord bot for moderation, an economy, music, levelling and more, with a web
-dashboard.</h3>
-
 <p align="center">
   <a href="https://discord.com/oauth2/authorize?client_id=1211784897627168778&permissions=1374821936374&scope=bot+applications.commands"><img alt="Invite Testify to your server" src="https://img.shields.io/badge/Invite_Testify-to_your_server-5865F2?style=for-the-badge&logo=discord&logoColor=white"></a>
   <a href="https://bliphost.com/r/ya5n8emp"><img alt="1-Click Deploy on Blip Host" src="docs/images/partners/bliphost-deploy.svg"></a>
@@ -28,51 +21,49 @@ dashboard.</h3>
 </p>
 
 <p align="center">
-  <a href="https://testify.lol/">Website</a> ·
+  <a href="https://testify.lol/"><b>Website</b></a> ·
   <a href="#add-testify-to-your-server">Add it to your server</a> ·
   <a href="#quick-start">Run your own copy</a> ·
-  <a href="#one-click-hosting">Have it hosted for you</a> ·
   <a href="docs/features.md">Features</a> ·
+  <a href="docs/commands.md">Commands</a> ·
   <a href="docs/README.md">Docs</a> ·
   <a href="docs/new-here.md">New here?</a>
 </p>
 
 > [!TIP]
-> If Testify is useful to you, or you have borrowed any of its code, please leave a star. It helps other people
-> find it, and tells us the project is worth continuing.
+> If Testify is useful to you, or you've used any of its code, please give it a star. It helps other people find the
+> project, and shows it's worth keeping going.
 
 ## What is Testify?
 
-Testify is a free, open-source Discord bot that does the jobs most servers add several bots for: moderation, an economy
-and casino, levelling, music, tickets, giveaways, games and community tools. Server admins set it up with commands in
-Discord, or on a web dashboard.
+Testify is an all-in-one Discord bot: it does the jobs most servers need several bots for. It covers moderation, an
+economy and casino, levels and XP, music, tickets, giveaways, games and community tools, and server admins set it up
+with commands in Discord or on a web dashboard.
 
-Every command works two ways: as a slash command, such as `/ban`, and as a message with a prefix, such as `t?ban`.
-Both run the same code.
+Every command works two ways: as a slash command, such as `/ban`, and as a prefix command, such as `t?ban`. Both run
+the same code.
 
-You can add the copy of Testify that is already running, or host your own. Every feature is free, with no premium tier,
-and the code is yours to use, change and share under the [MIT licence](LICENSE). Comparing it with MEE6, Dyno or
-Carl-bot? [The FAQ sets out the differences](docs/faq.md#how-is-testify-different-from-mee6-dyno-or-carl-bot).
+You can add the copy that's already running, or host your own. Every feature is free, there's no premium tier, and the
+code is yours to use, change and share under the [MIT licence](LICENSE). Looking for an open-source alternative to
+MEE6, Dyno or Carl-bot? [See how they compare](docs/comparison.md).
 
-At a glance:
-
-- Over 90 commands, with more than 150 subcommands
-- Written in TypeScript, on [discord.js](https://discord.js.org) v14 and Node.js 24
-- Data kept in MongoDB, where a free MongoDB Atlas database is enough
-- A web dashboard built with React, in eight languages
-- Runs with npm on Windows, macOS and Linux, or from a Docker image for amd64 and arm64
+- **92 commands** and 153 subcommands, each a slash command and a prefix command
+- **A web dashboard** for server admins, in eight languages
+- **Built with TypeScript**, on [discord.js](https://discord.js.org) v14 and Node.js 24, with MongoDB for data
+- **Easy to host yourself** with npm on Windows, macOS and Linux, or with Docker on amd64 and arm64
 
 ## Features
 
-- **Moderation:** bans, timeouts, warnings that escalate, numbered cases, raid protection, mod mail, ban appeals,
-  tickets and audit logs
-- **Economy and levelling:** wallets, jobs, a shop, pets, leaderboards, XP, role rewards and rank cards
-- **Casino:** roulette, blackjack, slots, hi-lo, coinflip and dice
-- **Music:** YouTube and SoundCloud, controlled from one panel
-- **Community:** giveaways, role menus, an idea board, a starboard, reminders, birthdays, polls and welcome cards
-- **A web dashboard** for server admins, in eight languages
+| Area                    | What you get                                                                           |
+| ----------------------- | -------------------------------------------------------------------------------------- |
+| 🛡️ **Moderation**       | Bans, timeouts, escalating warnings, raid protection, mod mail, appeals and audit logs |
+| 🎫 **Support**          | Tickets with claiming and transcripts, and a help desk that answers from articles      |
+| 💰 **Economy & levels** | Wallets, jobs, a shop, pets, leaderboards, XP, role rewards and rank cards             |
+| 🎰 **Casino**           | Roulette, blackjack, slots, hi-lo, coinflip and dice                                   |
+| 🎵 **Music**            | YouTube and SoundCloud, controlled from one panel                                      |
+| 🎉 **Community**        | Giveaways, role menus, ideas, a starboard, reminders, birthdays and welcome cards      |
 
-[See every feature](docs/features.md), or the [full list of commands](docs/commands.md).
+[See every feature](docs/features.md), or look up any command in the [command list](docs/commands.md).
 
 <table>
 <tr>
@@ -84,12 +75,12 @@ At a glance:
 </tr>
 </table>
 
-**Who uses it:** [servers that asked to be listed](docs/showcase.md); add yours.
+**Who uses it?** See the [servers that asked to be listed](docs/showcase.md), and add yours.
 
 ## Add Testify to your server
 
-Click **Invite Testify** above, choose a server where you have the **Manage Server** permission, and confirm. Then type
-`/help` in that server to see what it can do. There is nothing to install.
+Click **Invite Testify** above, pick a server where you have the **Manage Server** permission, and confirm. Then type
+`/help` in that server to see what it can do. There's nothing to install.
 
 ## Quick start
 
@@ -98,28 +89,28 @@ To run your own copy, you need:
 - [Node.js](https://nodejs.org) 24.11 or newer, and [Git](https://git-scm.com/downloads)
 - A bot application and its token from the [Discord Developer Portal](https://discord.com/developers/applications),
   with the **Server Members** and **Message Content** intents turned on
-- A MongoDB database. [MongoDB Atlas](https://www.mongodb.com/cloud/atlas/register) has a free tier
+- A MongoDB database: on your own machine, in Docker, or hosted, such as
+  [MongoDB Atlas](https://www.mongodb.com/cloud/atlas/register), whose free tier is enough to start with
 
 Then, in a terminal:
 
 ```bash
 git clone https://github.com/Kkkermit/Testify.git
 cd Testify
-npm ci                   # installs the bot's dependencies
+npm ci                   # installs the dependencies
 npm run setup -- --dev   # asks for your token, IDs and database, and writes .env.development
-npm run dev              # starts the bot, and restarts it when you change a file
+npm run dev              # starts the bot, and restarts it whenever you change a file
 ```
 
 Never share your `.env` files: they hold your bot's token and your database password.
 
-Doing this for the first time? [Setting up Testify](docs/setup.md) explains every step, from creating the bot in
-Discord to running it for your servers. To run it in Docker instead, see
-[Running it in Docker](docs/setup.md#running-it-in-docker).
+First time? [Setting up Testify](docs/setup.md) walks through every step, from creating the bot in Discord to running
+it. To use Docker instead, see [Running it in Docker](docs/setup.md#running-it-in-docker).
 
 ## One-click hosting
 
-No server of your own? Blip Host is a paid hosting service, separate from Testify, that can run a copy for you. You
-bring your bot's token, and it sets up the database and the dashboard's address.
+No server of your own? Blip Host, a paid hosting service separate from Testify, can run a copy for you. You bring your
+bot's token, and it sets up the database and the dashboard's address.
 
 <p>
   <a href="https://bliphost.com/r/ya5n8emp"><img alt="1-Click Deploy on Blip Host" src="docs/images/partners/bliphost-deploy.svg"></a>
@@ -127,53 +118,63 @@ bring your bot's token, and it sets up the database and the dashboard's address.
 </p>
 
 Everything your bot sends to and receives from Discord passes through Blip Host's proxy, which can read it, and music
-is off there by default. [Blip Host](docs/hosting.md#blip-host) in the hosting guide covers who they are and what to
-check first.
+is off there by default. The hosting guide's [Blip Host section](docs/hosting.md#blip-host) covers who they are and
+what to check first.
 
 ## Documentation
 
-| Read this                                                      | To                                                          |
+| Read                                                           | To                                                          |
 | -------------------------------------------------------------- | ----------------------------------------------------------- |
 | [New here?](docs/new-here.md)                                  | Learn the words and tools, and make your first contribution |
 | [Setting up Testify](docs/setup.md)                            | Run your own copy, step by step                             |
-| [Features](docs/features.md)                                   | See what the bot does, and switch off what you don't want   |
-| [Commands](docs/commands.md)                                   | Look up any command, its options and its short names        |
-| [The website and the dashboard](docs/website-and-dashboard.md) | Turn on the dashboard and put it on the internet safely     |
-| [Hosting](docs/hosting.md)                                     | Run it with Docker, on Railway or on a server of your own   |
-| [Make it your own](docs/customising.md)                        | Use your own links, prefix and name                         |
-| [Analytics](docs/analytics.md)                                 | See which commands are used, if you want to                 |
+| [Features](docs/features.md)                                   | See what the bot does, and switch off what you don't need   |
+| [The website and the dashboard](docs/website-and-dashboard.md) | Turn on the dashboard and put it online safely              |
+| [Hosting](docs/hosting.md)                                     | Run it with Docker, on Railway or on your own server        |
+| [Make it your own](docs/customising.md)                        | Use your own name, prefix and links                         |
+| [Analytics](docs/analytics.md)                                 | See which commands get used, if you want to                 |
 | [Questions and troubleshooting](docs/faq.md)                   | Fix a problem, or find a quick answer                       |
 | [Security](docs/security.md)                                   | Report a vulnerability, and see how data is handled         |
 | [Contributing](docs/contributing.md)                           | Change the code and open a pull request                     |
-| [How it is built](docs/articles/README.md)                     | Read how parts of the bot work, and why                     |
+| [How it's built](docs/articles/README.md)                      | Read how parts of the bot work, and why                     |
 
-Every document is listed in [`docs/README.md`](docs/README.md), and most are also on the website each copy of the
-bot serves.
+Every document is listed in [`docs/README.md`](docs/README.md), and most are also on the website, at
+[testify.lol/docs](https://testify.lol/docs).
 
 ## Contributing
 
-Contributions are welcome, from code to typo fixes and translations, and first-timers are welcome too. If you have not
-contributed to an open-source project before, [New here?](docs/new-here.md#making-your-first-contribution) walks you
-through it, and the issues labelled
+All contributions are welcome, from code to typo fixes and translations, and so are first-timers. If you
+haven't contributed to an open-source project before, [New here?](docs/new-here.md#making-your-first-contribution)
+walks you through it, and issues labelled
 [good first issue](https://github.com/Kkkermit/Testify/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)
 are a good place to start.
 
-Pull requests go into the `develop` branch. Before you open one, run `npm run check`, which runs the same checks as CI.
+Pull requests go into the `develop` branch. Before opening one, run `npm run check`, which runs the same checks as CI.
 [Contributing](docs/contributing.md) covers the rest, and everyone taking part follows the
 [code of conduct](docs/code-of-conduct.md).
 
 <p align="center">
   <a href="https://github.com/Kkkermit/Testify/graphs/contributors">
-    <img alt="Everybody who has contributed to Testify" src="https://contrib.rocks/image?repo=Kkkermit/Testify" />
+    <img alt="Everyone who has contributed to Testify" src="https://contrib.rocks/image?repo=Kkkermit/Testify" />
   </a>
 </p>
 
 ## Support
 
 For help with setup or anything else, join the [Discord server](https://discord.gg/xcMVwAVjSD). To report a bug or
-suggest a feature, [open an issue](https://github.com/Kkkermit/Testify/issues/new/choose).
+suggest a feature, [open an issue](https://github.com/Kkkermit/Testify/issues/new/choose). If Testify is useful to
+you, you can [buy the author a coffee](https://buymeacoffee.com/kkermit).
 
-If Testify is useful to you, you can [buy the author a coffee](https://buymeacoffee.com/kkermit).
+## Star history
+
+<p align="center">
+<a href="https://www.star-history.com/#Kkkermit/Testify&Date">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=Kkkermit/Testify&type=Date&theme=dark" />
+    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=Kkkermit/Testify&type=Date" />
+    <img alt="Testify's GitHub stars over time" src="https://api.star-history.com/svg?repos=Kkkermit/Testify&type=Date" />
+  </picture>
+</a>
+</p>
 
 ## Licence
 
@@ -182,6 +183,6 @@ Copyright (c) 2024-2026 Kkermit (Kkermit on Discord, [Kkkermit](https://github.c
 Released under the [MIT licence](LICENSE). You may use, change, share and sell it, as long as the copyright notice and
 the licence text in [`LICENSE`](LICENSE) stay in every copy and every project built from it.
 
-The cards' fonts are not covered by it: Inter, Space Grotesk and Noto Sans CJK are under the SIL Open Font Licence,
-and the emoji are [Twemoji](https://github.com/twitter/twemoji) by Twitter, under CC-BY 4.0. Their licences are next to
-them in [`assets/fonts`](assets/fonts).
+The fonts and emoji on the image cards aren't covered by it. Inter, Space Grotesk and Noto Sans CJK are under the SIL
+Open Font Licence, and the emoji are [Twemoji](https://github.com/twitter/twemoji) by Twitter, under CC-BY 4.0. Their
+licences sit beside them in [`assets/fonts`](assets/fonts).

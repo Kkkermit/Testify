@@ -3,9 +3,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createShardlens, type Shardlens } from "@shardlens/discordjs";
 import { BaseInteraction, type Interaction, type Message } from "discord.js";
+import { MINUTE_MS, SECOND_MS } from "@config/constants";
+import { type Env } from "@config/env";
 import { type LensTarget, type TestifyClient } from "@core/client";
 import { type Command, type GivenOption, subcommandsOf } from "@core/command";
 import { toError, UserFacingError } from "@core/errors";
+import { ErrorThrottle } from "@core/resilience";
 import { readOptOuts } from "@database/repositories/analyticsOptOutRepository";
 import { startInBotCollector } from "@lib/bot/mongoCollector.util";
 import { botVersion } from "@lib/bot/runtime.util";
@@ -131,6 +134,12 @@ const watches = new WeakMap<Shardlens, Watch>();
  */
 const IN_PROCESS = { endpoint: "http://localhost", apiKey: "slk_ingest_in_process" } as const;
 
+/** A send to the collector in the bot writes to the bot's own database, so it keeps Shardlens's own pace for MongoDB. */
+const IN_BOT_FLUSH_MS = 10 * SECOND_MS;
+
+/** The owner console reads memory and the event loop by the day, and shard pings still go every 30 seconds. */
+const IN_BOT_GAUGE_MS = 5 * MINUTE_MS;
+
 /** The SDK starts its own lines with its name, which the tag already says. */
 function sdkLine(message: string, inBot: boolean): string {
 	const line = message.replace(/^Shardlens:\s*/, "");
@@ -165,6 +174,33 @@ function spoolFor(client: TestifyClient, target: LensTarget): string {
 		: spoolDir("mongodb", client.env.MONGODB_URI, client.env.DISCORD_CLIENT_ID);
 }
 
+/** Whether this install asked for analytics, whether or not they started this run. */
+export function shardlensConfigured(env: Env): boolean {
+	return env.SHARDLENS_MONGODB === "true" || env.SHARDLENS_URL !== undefined || env.SHARDLENS_INGEST_KEY !== undefined;
+}
+
+/** The SDK already warns when the collector cannot be reached, so these say nothing new while it is away. */
+const SAID_BY_THE_SDK = new Set(["network", "config"]);
+
+/** What the SDK caught and carried on from, which it only counts; a failure that repeats is one line, then a summary. */
+function reportSdkFailure(client: TestifyClient, throttle: ErrorThrottle, name: string, error: unknown): void {
+	const err = error === undefined ? undefined : toError(error);
+	const verdict = throttle.consider(`${name}:${err?.name ?? ""}:${err?.message ?? ""}`);
+	if (verdict === null) return;
+
+	const context = {
+		...(err === undefined ? {} : { err }),
+		where: name,
+		...(verdict.suppressed > 0 ? { repeatedSince: verdict.suppressed } : {}),
+	};
+	const message =
+		verdict.suppressed > 0
+			? `[SHARDLENS] The SDK is still catching failures in ${name}, ${String(verdict.suppressed)} more since the last line, and carrying on.`
+			: `[SHARDLENS] The SDK caught a failure in ${name} and carried on.`;
+	if (SAID_BY_THE_SDK.has(name)) client.logger.debug(context, message);
+	else client.logger.warn(context, message);
+}
+
 /** `true` runs the collector inside the bot; anything but `false` or blank is said once and read as off. */
 function inBotAsked(client: TestifyClient): boolean {
 	const value = client.env.SHARDLENS_MONGODB;
@@ -177,7 +213,7 @@ function inBotAsked(client: TestifyClient): boolean {
 export async function startShardlens(client: TestifyClient): Promise<Shardlens | null> {
 	const env = client.env;
 	const inBot = inBotAsked(client);
-	if (!inBot && env.SHARDLENS_URL === undefined && env.SHARDLENS_INGEST_KEY === undefined) return null;
+	if (!shardlensConfigured(env)) return null;
 
 	let optedOut: string[];
 	try {
@@ -203,7 +239,12 @@ export async function startShardlens(client: TestifyClient): Promise<Shardlens |
 	const sending =
 		target.inBot === null
 			? { endpoint: target.url, apiKey: target.ingestKey }
-			: { ...IN_PROCESS, fetch: target.inBot.send };
+			: {
+					...IN_PROCESS,
+					fetch: target.inBot.send,
+					flushIntervalMs: IN_BOT_FLUSH_MS,
+					gaugeIntervalMs: IN_BOT_GAUGE_MS,
+				};
 	const choices = choiceOptions(client.commands.values());
 	const lens = createShardlens(client, {
 		...sending,
@@ -232,8 +273,10 @@ export async function startShardlens(client: TestifyClient): Promise<Shardlens |
 		lastProblem: null,
 		choices: new Set(choices),
 	};
-	lens.on("error", (name) => {
+	const throttle = new ErrorThrottle();
+	lens.on("error", (name, error) => {
 		watch.lastProblem = { name, at: Date.now() };
+		reportSdkFailure(client, throttle, name, error);
 	});
 	watches.set(lens, watch);
 	client.shardlens = lens;

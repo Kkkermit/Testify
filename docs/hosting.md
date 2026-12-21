@@ -289,8 +289,8 @@ reference.
      builds their indexes again. Keep `shardlens_apps`, `shardlens_secrets` and `shardlens_settings`.
    - The bot's own records of what happens, such as the audit trail, insights and status samples, delete themselves
      after a set number of days, so what is left grows with servers and members rather than with time.
-3. Keep it from filling again: lower Shardlens's **Settings → Data retention**, give Shardlens a database of its own
-   ([analytics.md](analytics.md)), or move to a paid Atlas tier.
+3. Keep it from filling again: set `SHARDLENS_RAW_RETENTION_DAYS` so Shardlens keeps single events for fewer days, give
+   Shardlens a database of its own ([analytics.md](analytics.md#how-much-room-it-takes)), or move to a paid Atlas tier.
 
 ## What has been verified
 

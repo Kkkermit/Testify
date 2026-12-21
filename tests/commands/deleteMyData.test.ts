@@ -9,7 +9,7 @@ import { eraseAccount } from "@lib/account/accountActions.util";
 import { eraseConfirmForm, erasePanel } from "@lib/account/erasePanel.util";
 import { buttonsOf, textOf } from "@tests/helpers/containers";
 
-jest.mock("@lib/account/accountActions.util", () => ({ eraseAccount: jest.fn(() => Promise.resolve()) }));
+jest.mock("@lib/account/accountActions.util", () => ({ eraseAccount: jest.fn(() => Promise.resolve("erased")) }));
 
 const USER = "100000000000000002";
 const client = {} as TestifyClient;
@@ -137,6 +137,17 @@ describe("the delete-my-data buttons", () => {
 			expect(interaction.deferUpdate).toHaveBeenCalled();
 			expect(textOf(interaction.editReply.mock.calls[0]?.[0] as never)).toContain("Your data has been deleted");
 		}
+	});
+
+	/** The usage analytics can be out of reach, and telling them everything was gone would be untrue. */
+	it("says what the usage analytics still hold, and how to delete it, when they could not be reached", async () => {
+		jest.mocked(eraseAccount).mockResolvedValueOnce("failed");
+		const interaction = await press("erase", USER);
+
+		const said = textOf(interaction.editReply.mock.calls[0]?.[0] as never);
+		expect(said).toContain("except the usage analytics");
+		expect(said).toContain("/privacy erase");
+		expect(said).not.toMatch(/Everything \S+ kept about you is gone/);
 	});
 
 	/** The router refuses anybody whose id is not last; the handler checks again rather than trusting it. */

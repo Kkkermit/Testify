@@ -9,6 +9,11 @@ export const eraseAccountSchema = z.object({ confirm: z.string().max(64) });
 
 export type EraseAccountRequest = z.infer<typeof eraseAccountSchema>;
 
+export interface EraseAccountAnswer {
+	/** The usage analytics could not be reached, so what they hold is still there until `/privacy erase` reaches them. */
+	analyticsLeft: boolean;
+}
+
 /** Written where a server's record needs a name, and translated wherever the dashboard shows one. */
 export const DELETED_USER_NAME = "Deleted user";
 

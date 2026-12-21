@@ -54,7 +54,7 @@ jest.mock("@database/repositories/dashboardSessionRepository", () => ({
 	updateTokens: jest.fn(() => Promise.resolve()),
 }));
 
-jest.mock("@lib/account", () => ({ eraseAccount: jest.fn(() => Promise.resolve()) }));
+jest.mock("@lib/account", () => ({ eraseAccount: jest.fn(() => Promise.resolve("erased")) }));
 
 const OWNER = "100000000000000001";
 
@@ -334,9 +334,19 @@ describe("POST /auth/erase", () => {
 	it("erases their data, signs them out everywhere and clears the cookies", async () => {
 		const response = await erase("  SOMEONE ");
 
-		expect(response.status).toBe(204);
+		expect(response.status).toBe(200);
+		expect(await response.json()).toEqual({ analyticsLeft: false });
 		expect(jest.mocked(eraseAccount)).toHaveBeenCalledWith(expect.anything(), "100000000000000002");
 		expect(allSessionsDeleted).toHaveBeenCalledWith("100000000000000002");
+		expect(response.headers.get("set-cookie")).toMatch(/Max-Age=0/);
+	});
+
+	/** They are signed out at once, so this answer is the only place left to tell them the analytics were out of reach. */
+	it("says when the usage analytics could not be reached, and still signs them out", async () => {
+		jest.mocked(eraseAccount).mockResolvedValueOnce("failed");
+		const response = await erase("someone");
+
+		expect(await response.json()).toEqual({ analyticsLeft: true });
 		expect(response.headers.get("set-cookie")).toMatch(/Max-Age=0/);
 	});
 });

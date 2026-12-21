@@ -53,7 +53,7 @@ export const analytics = new Hono<ApiBindings>();
 analytics.use("*", requireOwner);
 
 const UNAVAILABLE: Record<AnalyticsProblem, string> = {
-	off: "Analytics are read from Shardlens, which needs its address and a read key.",
+	off: "Analytics are read from Shardlens, which the bot cannot reach: the collector inside the bot did not start (the log says why), or a collector run elsewhere needs its address and a read key.",
 	refused: "Shardlens refused the key.",
 	unreachable: "Shardlens did not answer.",
 	audit_off: "The collector is not in audit mode, so it keeps no record of who ran what.",

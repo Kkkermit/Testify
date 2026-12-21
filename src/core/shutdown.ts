@@ -17,6 +17,9 @@ let stopping = false;
 /** Docker kills a container ten seconds after asking it to stop, so one step that hangs must not hold back the rest. */
 export const SHUTDOWN_STEP_MS = 3 * SECOND_MS;
 
+/** After giving up on a send, the SDK can take another second writing what is left to its spool, inside the same step. */
+const LENS_FLUSH_MS = SHUTDOWN_STEP_MS / 2;
+
 async function withinTime(run: () => unknown, ms: number): Promise<void> {
 	let timer: NodeJS.Timeout | undefined;
 	const late = new Promise<never>((_, reject) => {
@@ -53,7 +56,7 @@ export async function shutdown(client: TestifyClient, reason: string, code = 0):
 		["commandLog", () => flushCommandLog(client)],
 		["activityLog", () => activityRecorder.close(client.logger)],
 		// Before the archive closes, so anything it says on the way out is kept, and before the client it listens to goes.
-		["shardlens", () => client.shardlens?.shutdown()],
+		["shardlens", () => client.shardlens?.shutdown({ timeoutMs: LENS_FLUSH_MS })],
 		["logArchive", () => logArchive.close(client.logger)],
 		["database", disconnectDatabase],
 		["discord", () => client.destroy()],
