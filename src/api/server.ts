@@ -207,6 +207,24 @@ export function listenAdvice(error: NodeJS.ErrnoException, port: number): string
 const LISTEN_RETRIES = 5;
 const LISTEN_RETRY_MS = 3 * SECOND_MS;
 
+/** A dashboard request is a config patch or a page read; neither has reason to hold a socket open for minutes. */
+const REQUEST_TIMEOUT_MS = 30 * SECOND_MS;
+
+/** How long a client may dribble its request headers before the socket is closed, so slowloris cannot tie connections up. */
+const HEADERS_TIMEOUT_MS = 20 * SECOND_MS;
+
+/**
+ * Behind a TLS-terminating proxy the socket address is the proxy's, so without trusting it the per-address rate limit
+ * sees one address for the whole internet and counts every visitor as the same caller.
+ */
+function warnIfProxyUntrusted(client: TestifyClient, env: Env): void {
+	if (!env.DASHBOARD_TRUST_PROXY && env.NODE_ENV === "production" && env.DASHBOARD_BASE_URL?.startsWith("https://")) {
+		client.logger.warn(
+			"[WEBSITE] DASHBOARD_TRUST_PROXY is off while the dashboard is served over HTTPS, so it sits behind a proxy whose address the per-address rate limit will see instead of each visitor's. Set DASHBOARD_TRUST_PROXY=true.",
+		);
+	}
+}
+
 /** Only a port somebody else still holds is worth waiting for; a missing permission will never arrive. */
 export function worthRetrying(error: NodeJS.ErrnoException): boolean {
 	return error.code === "EADDRINUSE" || error.code === "EAGAIN";
@@ -228,6 +246,8 @@ export function startApi(client: TestifyClient, env: Env, options: ListenOptions
 	const retries = options.retries ?? LISTEN_RETRIES;
 	const retryDelayMs = options.retryDelayMs ?? LISTEN_RETRY_MS;
 	const app = createApi(client, env);
+
+	warnIfProxyUntrusted(client, env);
 
 	// After the API and nowhere else: it is a catch-all, so anything registered behind it never runs.
 	const published = serveDashboard(
@@ -255,6 +275,10 @@ export function startApi(client: TestifyClient, env: Env, options: ListenOptions
 			);
 			listening(info.port);
 		}) as Server;
+
+		// A request is a config patch or a page read, so a socket held open longer than this is a slow-loris, not a user.
+		server.requestTimeout = REQUEST_TIMEOUT_MS;
+		server.headersTimeout = HEADERS_TIMEOUT_MS;
 
 		// A Node server throws on an unhandled `error` event, so a busy port needs a listener here.
 		server.on("error", (error: NodeJS.ErrnoException) => {
