@@ -1,17 +1,17 @@
 import { type ComponentInteraction, defineButton } from "@core/button";
 import { UserFacingError } from "@core/errors";
-import { formValue, modalForm, redrawPanel } from "@lib/discord";
+import { formValue, modalForm, pressedPrivately, redrawPanel } from "@lib/discord";
 import { parseDuration } from "@lib/format";
 import {
-	allNotices,
 	changeNotice,
 	nextTone,
 	NOTICE_PANEL_ID,
-	noticeBoard,
+	noticeBoardFor,
 	noticeEditor,
 	postNotice,
 	readNotice,
 	removeNotice,
+	whoAcknowledged,
 } from "@lib/notices";
 import { isScheduled, type Notice, NOTICE_LIMITS, NOTICE_TONES, type NoticeTone } from "@testify/shared";
 
@@ -108,9 +108,17 @@ export default defineButton({
 		const ownerId = interaction.user.id;
 		const [first = ""] = context.args;
 		const board = async (note?: string): Promise<void> =>
-			redrawPanel(interaction, noticeBoard(await allNotices(), ownerId, note));
-		const editor = async (notice: Notice, note?: string): Promise<void> =>
-			redrawPanel(interaction, noticeEditor({ notice, ...(note === undefined ? {} : { note }) }, ownerId));
+			redrawPanel(
+				interaction,
+				await noticeBoardFor({ ownerId, readerId: pressedPrivately(interaction) ? ownerId : null }, note),
+			);
+		const editor = async (notice: Notice, shown: { note?: string; confirmingRemove?: boolean } = {}): Promise<void> => {
+			const acks = pressedPrivately(interaction) ? await whoAcknowledged(context.client.users, notice.id) : undefined;
+			await redrawPanel(
+				interaction,
+				noticeEditor({ notice, ...shown, ...(acks === undefined ? {} : { acks }) }, ownerId),
+			);
+		};
 
 		switch (context.action) {
 			case "new":
@@ -151,7 +159,7 @@ export default defineButton({
 				return;
 
 			case "save":
-				await editor(await changeNotice(first, typed(interaction)), "Saved.");
+				await editor(await changeNotice(first, typed(interaction)), { note: "Saved." });
 				return;
 
 			case "tone":
@@ -160,12 +168,11 @@ export default defineButton({
 
 			case "again": {
 				const waiting = isScheduled(await readNotice(first), new Date());
-				await editor(
-					await changeNotice(first, { notifyAgain: true }),
-					waiting
+				await editor(await changeNotice(first, { notifyAgain: true }), {
+					note: waiting
 						? "Posted. Everybody is told about it after their next command."
 						: "Everybody is told about it again after their next command.",
-				);
+				});
 				return;
 			}
 
@@ -186,7 +193,7 @@ export default defineButton({
 						startIn === null ? { notifyAgain: true } : { startsAt: isoAfter(now, startIn) },
 						new Date(now),
 					),
-					startIn === null ? "Posted. Everybody is told about it after their next command." : "Moved.",
+					{ note: startIn === null ? "Posted. Everybody is told about it after their next command." : "Moved." },
 				);
 				return;
 			}
@@ -206,17 +213,14 @@ export default defineButton({
 				const from = waiting ? Date.parse(current.publishedAt) : now;
 				await editor(
 					await changeNotice(first, { endsAt: keepFor === null ? null : isoAfter(from, keepFor) }, new Date(now)),
-					keepFor === null ? "It stays up until you remove it." : "Saved.",
+					{ note: keepFor === null ? "It stays up until you remove it." : "Saved." },
 				);
 				return;
 			}
 
 			case "remove":
 			case "remove-no":
-				await redrawPanel(
-					interaction,
-					noticeEditor({ notice: await readNotice(first), confirmingRemove: context.action === "remove" }, ownerId),
-				);
+				await editor(await readNotice(first), { confirmingRemove: context.action === "remove" });
 				return;
 
 			case "remove-yes":

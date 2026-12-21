@@ -1,20 +1,28 @@
 import { toError, UserFacingError } from "@core/errors";
 import { type Logger } from "@core/logger";
 import {
+	type AckClaim,
+	ackCounts,
+	claimNoticeAck,
 	createNotice,
 	deleteNotice,
 	findNotice,
 	listNotices,
 	markNoticeHinted,
 	markNoticesSeen,
+	noticeAckers,
+	noticesAckedBy,
 	readerState,
 	updateNotice,
 } from "@database/repositories/noticeRepository";
 import { problemText } from "@lib/format/problemText.util";
+import { noticeBoard, type QuietPanel } from "@lib/notices/noticePanel.util";
 import {
+	type FeedNotice,
 	isScheduled,
 	liveNotices,
 	type Notice,
+	type NoticeAcks,
 	type NoticeFeed,
 	noticeInput,
 	type NoticeInput,
@@ -22,6 +30,7 @@ import {
 	noticePatch,
 	type NoticePatch,
 	noticeTimingBlocked,
+	type OwnerNotice,
 	unreadNotices,
 } from "@testify/shared";
 
@@ -102,16 +111,91 @@ export async function readNotice(id: string): Promise<Notice> {
 	return notice;
 }
 
+/** Writes about one person still on their way, so erasing them can wait for those to land first. */
+const inFlight = new Map<string, Set<Promise<unknown>>>();
+
+async function tracked<T>(userId: string, write: Promise<T>): Promise<T> {
+	const writes = inFlight.get(userId) ?? new Set<Promise<unknown>>();
+	inFlight.set(userId, writes.add(write));
+	try {
+		return await write;
+	} finally {
+		writes.delete(write);
+		if (writes.size === 0 && inFlight.get(userId) === writes) inFlight.delete(userId);
+	}
+}
+
+export async function noticeWritesSettled(userId: string): Promise<void> {
+	await Promise.allSettled([...(inFlight.get(userId) ?? [])]);
+}
+
+/** `readerId` is null where the whole channel sees the result. */
+async function withAcks(notices: readonly Notice[], readerId: string | null): Promise<FeedNotice[]> {
+	const ids = notices.map((notice) => notice.id);
+	const [counts, given] = await Promise.all([
+		ackCounts(ids),
+		readerId === null ? new Set<string>() : noticesAckedBy(readerId, ids),
+	]);
+	return notices.map((notice) => ({
+		...notice,
+		ackCount: counts.get(notice.id) ?? 0,
+		acknowledged: given.has(notice.id),
+	}));
+}
+
 /** What somebody has to read, and how much of it is new to them; reading it here marks it read when asked to. */
 export async function readNoticeFeed(userId: string, options: { markRead?: boolean } = {}): Promise<NoticeFeed> {
 	const [all, reader] = await Promise.all([listNotices(), readerState(userId)]);
-	const notices = liveNotices(all, new Date());
+	const notices = await withAcks(liveNotices(all, new Date()), userId);
 	if (options.markRead === true) {
-		if (notices.length > 0) await markNoticesSeen(userId);
+		await markNoticesRead(userId);
 		return { notices, unread: 0 };
 	}
 
 	return { notices, unread: unreadNotices(notices, reader.seenAt?.toISOString() ?? null) };
+}
+
+/** An owner gets every one with the controls, anybody else only what is up. */
+export async function noticeBoardFor(
+	view: { ownerId: string | null; readerId: string | null },
+	note?: string,
+): Promise<QuietPanel> {
+	const now = new Date();
+	const notices = view.ownerId === null ? liveNotices(await listNotices(), now) : await allNotices(now);
+	return noticeBoard(await withAcks(notices, view.readerId), view.ownerId, note, now);
+}
+
+export async function markNoticesRead(userId: string): Promise<void> {
+	if (liveNotices(await listNotices(), new Date()).length > 0) await tracked(userId, markNoticesSeen(userId));
+}
+
+export async function acknowledgeNotice(noticeId: string, userId: string): Promise<AckClaim> {
+	return tracked(userId, claimNoticeAck(noticeId, userId));
+}
+
+export interface UserNames {
+	fetch(id: string): Promise<{ tag: string }>;
+}
+
+async function namedAcks(users: UserNames, noticeId: string, counted: number): Promise<NoticeAcks> {
+	const ids = await noticeAckers(noticeId, NOTICE_LIMITS.ackNames);
+	const ackedBy = await Promise.all(
+		ids.map(async (id) => ({ id, name: (await users.fetch(id).catch(() => null))?.tag ?? null })),
+	);
+	// Read apart from the count, so a short list is the whole of it and a full one is never more than it.
+	return { ackCount: ids.length < NOTICE_LIMITS.ackNames ? ids.length : Math.max(counted, ids.length), ackedBy };
+}
+
+export async function whoAcknowledged(users: UserNames, noticeId: string): Promise<NoticeAcks> {
+	return namedAcks(users, noticeId, (await ackCounts([noticeId])).get(noticeId) ?? 0);
+}
+
+export async function ownerNoticeList(users: UserNames, now = new Date()): Promise<OwnerNotice[]> {
+	const notices = await allNotices(now);
+	const counts = await ackCounts(notices.map((notice) => notice.id));
+	return Promise.all(
+		notices.map(async (notice) => ({ ...notice, ...(await namedAcks(users, notice.id, counts.get(notice.id) ?? 0)) })),
+	);
 }
 
 /** People already told about the newest notification, so the read after each of their commands is skipped. */
@@ -141,7 +225,7 @@ export async function mentionNewNotices(userId: string, tell: (unread: number) =
 		told.delete(userId);
 		throw error;
 	}
-	await markNoticeHinted(userId, new Date(latest));
+	await tracked(userId, markNoticeHinted(userId, new Date(latest)));
 }
 
 /** Run after a command has answered, never awaited by it; a hint that cannot be given waits for the next command. */

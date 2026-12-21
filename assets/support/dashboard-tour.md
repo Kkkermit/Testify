@@ -17,7 +17,7 @@ Everything you change applies to the one server you have open, and its name sits
 - **Servers**: every server you can configure, or add the bot to.
 - **Commands**: every command, and the switches that turn them off for a server.
 - **Status**: whether the bot is online and how quickly it answers.
-- **Notifications**: what the bot's owners want everybody to know.
+- **Notifications**: what the bot's owners want everybody to know, with a thumbs up you can give each one to say you have seen it.
 - **Help**: this assistant and a tour of every screen.
 
 ### Inside a server

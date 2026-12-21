@@ -6,6 +6,8 @@ import {
 	type UseQueryResult,
 } from "@tanstack/react-query";
 import { type NoticeFeed } from "@testify/shared";
+import { acknowledgedIn } from "@/features/notices/notices.utils";
+import { useOptimisticMutation } from "@/hooks/useOptimisticMutation";
 import { api } from "@/lib/api";
 import { keys } from "@/lib/queries";
 
@@ -24,8 +26,19 @@ export function useMarkNoticesSeen(): UseMutationResult<NoticeFeed, Error, void>
 
 	return useMutation({
 		mutationFn: () => api.post<NoticeFeed>("/notices/seen", {}),
+		// Only the count, so a thumbs up given while this was on its way is not put back.
 		onSuccess: (feed) => {
-			client.setQueryData(keys.notices(), feed);
+			client.setQueryData<NoticeFeed>(keys.notices(), (current) =>
+				current === undefined ? feed : { ...current, unread: feed.unread },
+			);
 		},
 	});
+}
+
+export function useAcknowledgeNotice(): UseMutationResult<NoticeFeed, Error, string> {
+	return useOptimisticMutation(
+		keys.notices(),
+		(noticeId: string) => api.post<NoticeFeed>(`/notices/${noticeId}/ack`, {}),
+		acknowledgedIn,
+	);
 }

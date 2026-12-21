@@ -213,6 +213,10 @@ describe("the legal pages", () => {
 		expect(text).toContain(`When you last read the notifications: ${String(readers)} days`);
 		expect(text).toContain(`deleted ${String(readers)} days after you last read the notifications`);
 
+		// `noticeRepository.test.ts` pins the TTL, the delete and the sweep.
+		expect(text).toContain("A thumbs up you gave a notification: until that notification is removed or comes down");
+		expect(text).toContain("only the bot’s owners can see who gave one");
+
 		const appeals = /keepDays: (\d+)/.exec(botSource("shared/src/appeals.ts"))?.[1];
 		expect(text).toContain(`Ban appeals: ${String(appeals)} days after staff decide`);
 

@@ -1,5 +1,6 @@
-import { type Notice, type NoticeFeed } from "@testify/shared";
-import { screen, waitFor, within } from "@testing-library/react";
+import { type FeedNotice, type NoticeFeed } from "@testify/shared";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { NoticeBanner } from "@/features/notices/components/NoticeBanner";
 import { NotificationsPage } from "@/features/notices/NotificationsPage";
@@ -9,7 +10,7 @@ import { me } from "@/test/fixtures/session";
 import { renderWithProviders } from "@/test/renderWithProviders";
 import { server } from "@/test/setup";
 
-const OLDER: Notice = {
+const OLDER: FeedNotice = {
 	...musicNotice,
 	id: "b".repeat(24),
 	title: "Casino maintenance",
@@ -101,6 +102,135 @@ describe("the notifications page", () => {
 
 		expect(await screen.findByRole("button", { name: /try again/i })).toBeInTheDocument();
 		expect(screen.queryByText("Nothing to tell you right now")).toBeNull();
+	});
+});
+
+describe("the thumbs up on a notification", () => {
+	function acks(answer: () => Promise<Response> | Response): { noticeIds: string[] } {
+		const sent = { noticeIds: [] as string[] };
+		server.use(
+			http.post("/api/notices/:noticeId/ack", ({ params }) => {
+				sent.noticeIds.push(String(params.noticeId));
+				return answer();
+			}),
+		);
+		return sent;
+	}
+
+	function held<T>(value: () => T): { answer: Promise<T>; release: () => void } {
+		let release = (): void => undefined;
+		const answer = new Promise<T>((resolve) => {
+			release = () => {
+				resolve(value());
+			};
+		});
+		return { answer, release };
+	}
+
+	const card = (title: string): HTMLElement =>
+		screen.getByRole("heading", { name: title }).closest("li") as HTMLElement;
+
+	async function thumbsUp(name: RegExp, title = "Music is down"): Promise<HTMLElement> {
+		await screen.findByRole("heading", { name: title });
+		return within(card(title)).getByRole("button", { name });
+	}
+
+	const given = { notices: [{ ...musicNotice, ackCount: 4, acknowledged: true }], unread: 0 };
+
+	/** The count is the button's whole visible text, so its name has to say what pressing it does and include the count. */
+	it("sits on each notification with its count, named for what pressing it does", async () => {
+		feedOf({ notices: [musicNotice, OLDER], unread: 0 });
+
+		renderWithProviders(<NotificationsPage />, { path: "/notifications" });
+
+		const button = await thumbsUp(/^Give this a thumbs up \(3 so far\)$/);
+		expect(button).toHaveTextContent("3");
+		expect(button).not.toHaveAttribute("aria-disabled");
+		expect(screen.getAllByRole("button", { name: /thumbs up/ })).toHaveLength(2);
+	});
+
+	/** Two clicks before the first one draws once sent two requests. */
+	it("shows the thumbs up as given straight away, and sends it once however fast it is pressed", async () => {
+		feedOf({ notices: [musicNotice], unread: 0 });
+		const reply = held(() => HttpResponse.json(given));
+		const sent = acks(() => reply.answer);
+		renderWithProviders(<NotificationsPage />, { path: "/notifications" });
+
+		const button = await thumbsUp(/^Give this a thumbs up/);
+		fireEvent.click(button);
+		fireEvent.click(button);
+
+		const pressed = await thumbsUp(/^You gave this a thumbs up \(4 so far\)$/);
+		expect(pressed).toHaveAttribute("aria-disabled", "true");
+		fireEvent.click(pressed);
+		reply.release();
+		expect(await thumbsUp(/^You gave this a thumbs up \(4 so far\)$/)).toBeInTheDocument();
+		await waitFor(() => {
+			expect(sent.noticeIds).toEqual([musicNotice.id]);
+		});
+	});
+
+	/** Marking them read answered with the feed from before the press, and took the thumbs up back off the page. */
+	it("keeps a thumbs up given while the page was marking them read", async () => {
+		const seen = held(() => HttpResponse.json({ notices: [musicNotice], unread: 0 }));
+		server.use(
+			http.get("/api/notices", () => HttpResponse.json({ notices: [musicNotice], unread: 1 })),
+			http.post("/api/notices/seen", () => seen.answer),
+		);
+		acks(() => HttpResponse.json({ ...given, unread: 1 }));
+		const { client } = renderWithProviders(<NotificationsPage />, { path: "/notifications" });
+
+		fireEvent.click(await thumbsUp(/^Give this a thumbs up/));
+		await waitFor(() => {
+			expect(client.isMutating()).toBe(1);
+		});
+		seen.release();
+
+		await waitFor(() => {
+			expect(client.getQueryData<NoticeFeed>(["notices"])?.unread).toBe(0);
+		});
+		expect(await thumbsUp(/^You gave this a thumbs up \(4 so far\)$/)).toBeInTheDocument();
+	});
+
+	it("takes back a thumbs up the server refuses, and says why beside it", async () => {
+		const user = userEvent.setup();
+		feedOf({ notices: [musicNotice, OLDER], unread: 0 });
+		acks(() =>
+			HttpResponse.json({ error: { code: "internal", message: "Something went wrong on our side." } }, { status: 500 }),
+		);
+		renderWithProviders(<NotificationsPage />, { path: "/notifications" });
+
+		await user.click(await thumbsUp(/^Give this a thumbs up/));
+
+		expect(await within(card("Music is down")).findByText("Something went wrong on our side.")).toBeInTheDocument();
+		expect(await thumbsUp(/^Give this a thumbs up \(3 so far\)$/)).toBeInTheDocument();
+		expect(within(card("Casino maintenance")).queryByText("Something went wrong on our side.")).toBeNull();
+	});
+
+	/** One taken down while the page was open leaves it on the next read, and focus must not go with its card. */
+	it("moves focus to the next notification when a refused press takes its card away", async () => {
+		const user = userEvent.setup();
+		let removed = false;
+		server.use(
+			http.get("/api/notices", () =>
+				HttpResponse.json({ notices: removed ? [OLDER] : [musicNotice, OLDER], unread: 0 }),
+			),
+		);
+		acks(() => {
+			removed = true;
+			return HttpResponse.json(
+				{ error: { code: "notice_not_found", message: "That notification is not up any more." } },
+				{ status: 404 },
+			);
+		});
+		renderWithProviders(<NotificationsPage />, { path: "/notifications" });
+
+		await user.click(await thumbsUp(/^Give this a thumbs up/));
+
+		await waitFor(() => {
+			expect(screen.queryByRole("heading", { name: "Music is down" })).toBeNull();
+		});
+		expect(within(card("Casino maintenance")).getByRole("button", { name: /thumbs up/ })).toHaveFocus();
 	});
 });
 

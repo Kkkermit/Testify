@@ -11,7 +11,7 @@ import {
 	roleMenuPost,
 } from "@lib/roles/roleMenuPanel.util";
 import { ROLE_MENU_LIMITS } from "@testify/shared";
-import { buttonsOf, idsOf, textOf } from "@tests/helpers/containers";
+import { buttonsOf, componentCountOf, idsOf, textOf } from "@tests/helpers/containers";
 
 const OWNER = "100000000000000001";
 const MENU: StoredRoleMenu = {
@@ -55,21 +55,6 @@ function selectsOf(rendered: ContainerMessage): Select[] {
 	};
 	rendered.components.forEach((component) => descend(component.toJSON()));
 	return found;
-}
-
-function componentCount(rendered: ContainerMessage): number {
-	let count = 0;
-	const descend = (node: unknown): void => {
-		if (node === null || typeof node !== "object") return;
-		const record = node as Record<string, unknown>;
-		if (typeof record.type === "number") count += 1;
-		for (const value of Object.values(record)) {
-			if (Array.isArray(value)) value.forEach(descend);
-			else if (typeof value === "object") descend(value);
-		}
-	};
-	rendered.components.forEach((component) => descend(component.toJSON()));
-	return count;
 }
 
 describe("the posted menu", () => {
@@ -142,13 +127,13 @@ describe("the manager's panels", () => {
 		}));
 		const hub = roleMenuHub(menus, OWNER, "A note.");
 
-		expect(componentCount(hub)).toBeLessThanOrEqual(40);
+		expect(componentCountOf(hub)).toBeLessThanOrEqual(40);
 		expect(buttonsOf(hub).find((entry) => String(entry.custom_id).includes(":new:"))?.disabled).toBe(true);
 	});
 
 	it("fits an editor with every row showing inside Discord's limit", () => {
 		const editor = roleMenuEditor({ menu: MENU, note: "A note.", refused: ["One", "Two"] }, OWNER);
 
-		expect(componentCount(editor)).toBeLessThanOrEqual(40);
+		expect(componentCountOf(editor)).toBeLessThanOrEqual(40);
 	});
 });

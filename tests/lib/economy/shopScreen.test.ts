@@ -12,7 +12,7 @@ import {
 	SHOP_PAGE_SIZE,
 	shopScreen,
 } from "@lib/economy/shopScreen.util";
-import { buttonsOf, duplicateIds, idsOf, textOf } from "@tests/helpers/containers";
+import { buttonsOf, componentCountOf, duplicateIds, idsOf, textOf } from "@tests/helpers/containers";
 
 const OWNER = "100000000000000001";
 
@@ -171,18 +171,7 @@ describe("a shop opened from the balance panel", () => {
 	/** Discord caps a Components V2 message at 40 components, and the pets tab is the fullest screen. */
 	it("still fits Discord's component limit with the extra button", () => {
 		const pets = shopScreen({ section: "pets", from: "balance" }, RICH, OWNER);
-		let count = 0;
-		const walk = (node: unknown): void => {
-			if (node === null || typeof node !== "object") return;
-			const record = node as Record<string, unknown>;
-			if (typeof record.type === "number") count += 1;
-			for (const value of Object.values(record)) {
-				if (Array.isArray(value)) value.forEach(walk);
-				else if (value !== null && typeof value === "object") walk(value);
-			}
-		};
-		pets.components.forEach((component) => walk(component.toJSON()));
 
-		expect(count).toBeLessThanOrEqual(40);
+		expect(componentCountOf(pets)).toBeLessThanOrEqual(40);
 	});
 });

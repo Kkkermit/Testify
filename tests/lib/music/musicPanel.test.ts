@@ -11,7 +11,7 @@ import {
 	trackLine,
 	volumeStep,
 } from "@lib/music/musicPanel.util";
-import { buttonsOf, duplicateIds, idsOf, textOf } from "@tests/helpers/containers";
+import { buttonsOf, componentCountOf, duplicateIds, idsOf, textOf } from "@tests/helpers/containers";
 
 const OWNER = "100000000000000001";
 
@@ -43,25 +43,6 @@ function longQueue(): PanelState {
 	long.queue = { ...long.queue, tracks: Array.from({ length: 14 }, (_, at) => track(`t${String(at)}`)) };
 
 	return long;
-}
-
-/** Discord counts everything in the tree, not just the rows. */
-function componentCount(panel: ReturnType<typeof musicPanel>): number {
-	let total = 0;
-	const descend = (node: unknown): void => {
-		if (node === null || typeof node !== "object") return;
-		const record = node as Record<string, unknown>;
-
-		if (typeof record.type === "number") total += 1;
-		for (const value of Object.values(record)) {
-			if (Array.isArray(value)) value.forEach(descend);
-			else if (typeof value === "object") descend(value);
-		}
-	};
-
-	panel.components.forEach((component) => descend(component.toJSON()));
-
-	return total;
 }
 
 describe("musicPanel", () => {
@@ -121,7 +102,7 @@ describe("musicPanel", () => {
 			tracks: long.queue.tracks.map((queued) => ({ ...queued, thumbnail: "https://cdn.test/a.jpg" })),
 		};
 
-		expect(componentCount(musicPanel({ ...long, canSetVolume: true }, OWNER))).toBeLessThanOrEqual(40);
+		expect(componentCountOf(musicPanel({ ...long, canSetVolume: true }, OWNER))).toBeLessThanOrEqual(40);
 	});
 
 	/** Without FFmpeg nothing can re-encode, so offering the control would be a button that cannot work. */

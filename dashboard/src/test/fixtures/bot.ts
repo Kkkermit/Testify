@@ -1,7 +1,8 @@
 import {
 	type CommandCatalogue,
-	type Notice,
+	type FeedNotice,
 	type NoticeFeed,
+	type OwnerNotice,
 	type StatusResponse,
 	type SupportArticle,
 	type SupportCatalogueEntry,
@@ -113,7 +114,7 @@ export const supportReply: SupportReply = {
 	related: [{ id: "role-order", title: "The bot cannot give or remove a role", topic: "troubleshooting" }],
 };
 
-export const musicNotice: Notice = {
+export const musicNotice: FeedNotice & OwnerNotice = {
 	id: "a".repeat(24),
 	title: "Music is down",
 	body: "YouTube is refusing the bot.\nSoundCloud still plays.",
@@ -121,6 +122,13 @@ export const musicNotice: Notice = {
 	publishedAt: "2026-10-31T10:00:00.000Z",
 	endsAt: null,
 	updatedAt: "2026-10-31T10:00:00.000Z",
+	ackCount: 3,
+	acknowledged: false,
+	ackedBy: [
+		{ id: "100000000000000002", name: "kermit" },
+		{ id: "100000000000000003", name: "piggy" },
+		{ id: "100000000000000004", name: null },
+	],
 };
 
 export const quietFeed: NoticeFeed = { notices: [], unread: 0 };

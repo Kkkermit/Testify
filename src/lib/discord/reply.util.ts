@@ -20,3 +20,11 @@ export async function redrawPanel(interaction: ComponentInteraction, panel: Cont
 		await interaction.reply({ ...panel, flags: MessageFlags.IsComponentsV2 | MessageFlags.Ephemeral });
 	}
 }
+
+/** Whether the message a press or form came from is ephemeral. */
+export function pressedPrivately(interaction: ComponentInteraction): boolean {
+	if (interaction.isMessageComponent() || interaction.isFromMessage()) {
+		return interaction.message.flags.has(MessageFlags.Ephemeral);
+	}
+	return true;
+}

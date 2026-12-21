@@ -16,6 +16,7 @@ import {
 	type NoticeInput,
 	type NoticePatch,
 	type OwnerGuildDetail,
+	type OwnerNotice,
 	type ShardlensFlush,
 	type ShardlensStatus,
 	SHUTDOWN_PHRASE,
@@ -118,8 +119,8 @@ export function useGuildDetail(guildId: string | null): UseQueryResult<OwnerGuil
 	});
 }
 
-export function useOwnerNotices(): UseQueryResult<Notice[]> {
-	return useQuery({ queryKey: keys.owner.notices(), queryFn: () => api.get<Notice[]>("/owner/notices") });
+export function useOwnerNotices(): UseQueryResult<OwnerNotice[]> {
+	return useQuery({ queryKey: keys.owner.notices(), queryFn: () => api.get<OwnerNotice[]>("/owner/notices") });
 }
 
 function useNoticeWrite<Variables, Result>(

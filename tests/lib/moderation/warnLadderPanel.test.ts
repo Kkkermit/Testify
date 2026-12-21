@@ -1,8 +1,7 @@
 import { parseCustomId } from "@core/button";
-import { type ContainerMessage } from "@lib/discord/discord.types";
 import { warnLadderPanel } from "@lib/moderation/warnLadderPanel.util";
 import { WARN_LIMITS, type WarnStep } from "@testify/shared";
-import { buttonsOf, duplicateIds, idsOf } from "@tests/helpers/containers";
+import { buttonsOf, componentCountOf, duplicateIds, idsOf } from "@tests/helpers/containers";
 
 const OWNER = "100000000000000001";
 const EXAMPLE: WarnStep[] = [
@@ -12,30 +11,14 @@ const EXAMPLE: WarnStep[] = [
 	{ action: "ban" },
 ];
 
-/** Every component Discord counts towards its limit: anything carrying a numeric `type`, the container included. */
-function componentCount(rendered: ContainerMessage): number {
-	let count = 0;
-	const descend = (node: unknown): void => {
-		if (node === null || typeof node !== "object") return;
-		const record = node as Record<string, unknown>;
-		if (typeof record.type === "number") count += 1;
-		for (const value of Object.values(record)) {
-			if (Array.isArray(value)) value.forEach(descend);
-			else if (typeof value === "object") descend(value);
-		}
-	};
-	rendered.components.forEach((component) => descend(component.toJSON()));
-	return count;
-}
-
 describe("warnLadderPanel", () => {
 	/** Discord rejects a whole message past 40 components, so a full ladder has to fit with room to spare. */
 	it("fits Discord's component limit at the most steps a server can set", () => {
 		const full = Array.from({ length: WARN_LIMITS.maxSteps }, (): WarnStep => ({ action: "kick" }));
 
-		expect(componentCount(warnLadderPanel({ steps: full, expireAfterDays: 30 }, OWNER, "A note."))).toBeLessThanOrEqual(
-			40,
-		);
+		expect(
+			componentCountOf(warnLadderPanel({ steps: full, expireAfterDays: 30 }, OWNER, "A note.")),
+		).toBeLessThanOrEqual(40);
 	});
 
 	/** The router compares the last argument with whoever pressed, so every control must end with the owner. */

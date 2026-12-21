@@ -23,8 +23,9 @@ it back, which both say before the button. Six things about it are load-bearing:
   no Discord id is) and the name by `DELETED_USER_NAME`, because a required field would refuse an empty one.
   `mentionOf` writes that name where Discord would show `<@0>`, and the dashboard's `personName` translates it.
 - **Everything that remembers them in memory is told too.** `eraseAccount` drops their pending activity counts, the
-  notifications hint and the away-note cache, takes down the idea posts the bot made for them (a post Discord will
-  not delete is not worth failing over), and the route then ends every session they have and clears the cookies.
+  notifications hint and the away-note cache, waits for a thumbs up or read mark of theirs still on its way, takes down
+  the idea posts the bot made for them (a post Discord will not delete is not worth failing over), and the route then
+  ends every session they have and clears the cookies.
   It answers what became of the usage analytics, the one part that can be out of reach: when they were, the Discord
   message and the dashboard's home page say so and to run `/privacy erase` later, rather than that everything is gone.
 - **It writes no audit record**, since a record of who erased themselves is the one thing that must not be left, and
