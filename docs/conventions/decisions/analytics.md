@@ -25,8 +25,19 @@ collections beside the bot's. These things about it are load-bearing:
   is on, so a leftover `SHARDLENS_URL` is warned about and never used. A collector that cannot start is a `warn`
   naming the fix where there is one (`startAdvice`: a database user that may not create collections) and the run
   goes without analytics rather than falling back. It is closed last on shutdown, after the SDK has flushed into it.
+  Every send and every gauge it takes is a write to the bot's own database, which filled Atlas's free 512 MB, so
+  `startShardlens` gives the SDK Shardlens's own MongoDB pace, a flush every 10 seconds, and gauges every 5 minutes:
+  the console reads memory and the event loop by the day, and shard pings still go every 30 seconds. A collector
+  elsewhere keeps the SDK's defaults. `SHARDLENS_RAW_RETENTION_DAYS` reaches `startMongoCollector` as
+  `rawRetentionDays` only as a whole number from 7 to 90, since the collector refuses to start on anything else and
+  the run would count nothing: a wrong one is a `warn`, and Shardlens's own Settings decide.
   Who ran what needs `SHARDLENS_AUDIT_KEY`, which Shardlens never keeps in the database, so it is a setting; without
-  one, or with one that is not 32 bytes, nobody is named. The console says its own dashboard opens only on the bot's
+  one, or with one that is not 32 bytes, nobody is named. `SHARDLENS_SETTINGS_KEY`, which encrypts the webhooks of
+  Shardlens's alerts and reports, is handed over as `settingsKey` only when it is 32 bytes too: the collector reads the
+  variable itself when it is not handed one and refuses to start on a wrong one, so `loadEnv` takes it out of
+  `process.env`, and a wrong one is a `warn` while the collector keeps the key it stored. A `SHARDLENS_PORT` below 1024
+  falls back to 8080, because the image's user may not listen there and the collector then did not start at all, and
+  `startAdvice` names the port for an `EACCES` from anywhere else. The console says its own dashboard opens only on the bot's
   machine (`inBot` on the status and the setup answer), and `npx shardlens dashboard` opens it from any computer with
   the bot's `.env`. The PGlite collector is gone: Shardlens says a bot on MongoDB uses this instead, and it cost a
   volume and about half a gigabyte of memory. `findLeak` refuses any `slk_` key shape, so keys generated at run time
@@ -83,10 +94,16 @@ collections beside the bot's. These things about it are load-bearing:
   re-opens it with `resumed`, and `openSession` listens once, as a session opens. `refreshGuildCounts` keeps member
   counts current at one server every two seconds of the bot's REST budget.
 - **Nothing here is wrapped in a `try`.** The SDK never throws into the bot and counts its own failures; its lines go
-  to the logger tagged `[SHARDLENS]`.
-- **Shutdown flushes it before the archive closes and the client goes**, and Delete my data calls
-  `client.shardlens?.forgetUser`, which asks the collector to delete what it holds under the person's hashes and, in
-  audit mode, under their user id.
+  to the logger tagged `[SHARDLENS]`. What it catches reaches only `lens.on("error")`, already stripped of secrets, so
+  `reportSdkFailure` logs each with the SDK's name for it as `where`, through an `ErrorThrottle`: once, then a summary
+  a minute. `network` and `config` are `debug`, since the SDK itself warns once that the collector is away.
+- **Shutdown flushes it before the archive closes and the client goes**, in half the step, since the SDK can then take
+  another second spooling what it could not send; and Delete my data calls `forgetInAnalytics`, which asks the
+  collector through `lens.forgetUser` to delete what it holds under the person's hashes and, in audit mode, under
+  their user id. `forgetUser` never throws and answers nothing when the erase failed, and Shardlens set up but not
+  started this run still holds them, so both are `failed`: Delete my data and `/privacy erase` say the analytics could
+  not be reached and to run `/privacy erase` later, never that everything is gone, and one `[SHARDLENS]` warning
+  without the id says so in the log. `off` is only for an install that never set Shardlens up.
 - **An opt-out is stored, and read before the SDK starts.** `/privacy opt-out` writes `analyticsoptouts` (a user id
   and when) and only then calls `lens.optOut`, so a choice the database refused is never shown as made;
   `startShardlens` reads the list and passes it as `optedOut`, and if it cannot be read Shardlens stays off for that
@@ -105,7 +122,9 @@ collections beside the bot's. These things about it are load-bearing:
   picks it, and `takesWhatIsSent` makes a
   schema that would refuse what the client declares a compile error rather than a blank chart. It shares an answer, through `TimedCache`, for
   a minute (`rangeOf` closes each window on the next whole minute, so a minute's reads ask the same question) and keeps
-  no failure. A `ShardlensClientError` becomes `AnalyticsUnavailable` with `off` (`invalid_options`: a key or an
+  no failure. A collector that gave no answer at all, a timeout or a network failure, is not asked again for 15
+  seconds, so the owner pages that read it while it hangs do not each wait the full timeout; answers already shared
+  are still served. A `ShardlensClientError` becomes `AnalyticsUnavailable` with `off` (`invalid_options`: a key or an
   address the client will not send to, which never leaves the process), `refused`, `audit_off` or `unreachable`; a 400
   is this code asking a question the collector does not take, so it is rethrown as a bug. A setting the owner can fix
   is warned about once a run, in the client's own words, which never hold the key. The client sends with its own

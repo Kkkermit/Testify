@@ -1,5 +1,6 @@
 import { type TestifyClient } from "@core/client";
 import { isOptedOut, saveOptOut } from "@database/repositories/analyticsOptOutRepository";
+import { shardlensConfigured } from "@lib/bot/shardlens.util";
 
 /** What the usage analytics do with one person right now; `off` while the bot sends them nowhere. */
 export interface AnalyticsChoice {
@@ -22,10 +23,27 @@ export async function chooseAnalytics(client: TestifyClient, userId: string, opt
 	else client.shardlens?.optIn(userId);
 }
 
-/** Opts them out and asks the collector to delete what it holds; `failed` means only the opt-out stuck. */
-export async function eraseAnalytics(client: TestifyClient, userId: string): Promise<"erased" | "failed" | "off"> {
-	await chooseAnalytics(client, userId, true);
+/** What became of what the usage analytics hold about somebody; `off` only where analytics were never set up. */
+export type AnalyticsErasure = "erased" | "failed" | "off";
+
+/**
+ * Asks the collector to delete what it holds about them. Analytics that were set up but did not start this run still
+ * hold it, so that is `failed` too.
+ */
+export async function forgetInAnalytics(client: TestifyClient, userId: string): Promise<AnalyticsErasure> {
 	const lens = client.shardlens;
-	if (lens === null) return "off";
-	return (await lens.forgetUser(userId)) === undefined ? "failed" : "erased";
+	if (lens === null && !shardlensConfigured(client.env)) return "off";
+
+	const erased = lens === null ? undefined : await lens.forgetUser(userId);
+	if (erased !== undefined) return "erased";
+	client.logger.warn(
+		"[SHARDLENS] The usage analytics could not be reached to delete what they hold about somebody who asked, so they were told to run /privacy erase later.",
+	);
+	return "failed";
+}
+
+/** Opts them out and asks the collector to delete what it holds; `failed` means only the opt-out stuck. */
+export async function eraseAnalytics(client: TestifyClient, userId: string): Promise<AnalyticsErasure> {
+	await chooseAnalytics(client, userId, true);
+	return forgetInAnalytics(client, userId);
 }

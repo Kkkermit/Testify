@@ -5,23 +5,27 @@ import { eraseUserData } from "@database/repositories/accountRepository";
 import { clearAfkCache } from "@database/repositories/afkRepository";
 import { forgetInLogs } from "@database/repositories/logRepository";
 import { activityRecorder } from "@lib/bot/activityLog.util";
+import { type AnalyticsErasure, forgetInAnalytics } from "@lib/bot/analyticsChoice.util";
 import { forgetInGiveaways } from "@lib/giveaways/giveaways.util";
 import { activity } from "@lib/info/activity.util";
 import { forgetNoticeHint } from "@lib/notices/noticeActions.util";
 import { DELETED_USER_ID } from "@testify/shared";
 
-/** Deletes everything the bot keeps about one person, at their own request; nothing can bring it back. */
-export async function eraseAccount(client: TestifyClient, userId: string): Promise<void> {
+/**
+ * Deletes everything the bot keeps about one person, at their own request; nothing can bring it back. Says what became
+ * of the usage analytics, which are the one part that can be out of reach.
+ */
+export async function eraseAccount(client: TestifyClient, userId: string): Promise<AnalyticsErasure> {
 	activity.forget(userId);
 	activityRecorder.forget(userId);
 	forgetNoticeHint(userId);
 	logRing.forget(userId);
 	forgetInGiveaways(userId, DELETED_USER_ID);
 	await activityRecorder.settled();
-	const [posts] = await Promise.all([
+	const [posts, , analytics] = await Promise.all([
 		eraseUserData(userId),
 		forgetInLogs(userId),
-		client.shardlens?.forgetUser(userId),
+		forgetInAnalytics(client, userId),
 	]);
 	clearAfkCache();
 
@@ -38,4 +42,5 @@ export async function eraseAccount(client: TestifyClient, userId: string): Promi
 	);
 
 	client.logger.info("[ACCOUNT] Deleted the data one person asked the bot to forget.");
+	return analytics;
 }

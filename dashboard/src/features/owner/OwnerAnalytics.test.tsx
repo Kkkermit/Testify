@@ -293,7 +293,7 @@ describe("the Shardlens card", () => {
 	it("says where the analytics go, links the collector's dashboard and shows what is waiting", async () => {
 		renderTab("runtime");
 
-		expect(await screen.findByText(/sending to https:\/\/stats\.example\.com every five seconds/i)).toBeInTheDocument();
+		expect(await screen.findByText(/sending to https:\/\/stats\.example\.com every few seconds/i)).toBeInTheDocument();
 		expect(screen.getByRole("link", { name: /open the shardlens dashboard/i })).toHaveAttribute(
 			"href",
 			"https://stats.example.com",

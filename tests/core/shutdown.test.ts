@@ -78,7 +78,7 @@ describe("shutdown", () => {
 		expect(client.destroy).toHaveBeenCalled();
 	});
 
-	/** Shardlens sends every five seconds, so what it holds when the bot stops is lost unless it is told first. */
+	/** Shardlens sends every few seconds, so what it holds when the bot stops is lost unless it is told first. */
 	it("sends what Shardlens holds before the client goes", async () => {
 		const { shutdown } = loadShutdown();
 		const client = clientFor();
@@ -89,6 +89,23 @@ describe("shutdown", () => {
 		await shutdown(client, "SIGINT");
 
 		expect(order).toEqual(["shardlens", "destroy"]);
+	});
+
+	/**
+	 * The SDK's default two seconds, plus the second it can then spend spooling what it could not send, would run past
+	 * the step, so a database that stopped answering would be logged as a failed shutdown.
+	 */
+	it("gives Shardlens a flush short enough that its spool still fits in the step", async () => {
+		const { shutdown, SHUTDOWN_STEP_MS } = loadShutdown();
+		const client = clientFor();
+		const stop = jest.fn((_options?: { timeoutMs?: number }) => Promise.resolve());
+		client.shardlens = { shutdown: stop } as never;
+
+		await shutdown(client, "SIGINT");
+
+		const spooling = 1_100;
+		const timeoutMs = stop.mock.calls[0]?.[0]?.timeoutMs ?? Number.POSITIVE_INFINITY;
+		expect(timeoutMs + spooling).toBeLessThanOrEqual(SHUTDOWN_STEP_MS);
 	});
 
 	/** The collector inside the bot is where the SDK flushes to, so it has to outlast everything that sends. */

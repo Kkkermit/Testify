@@ -105,6 +105,8 @@ describe("/privacy", () => {
 
 		expect(await run("erase", clientWith(lensWith("audit", null)))).toContain("couldn't be reached");
 		expect(await run("erase", clientWith(null))).toContain("nothing to delete");
+		// Set up but not started this run, the collector still holds what it was sent before.
+		expect(await run("erase", clientWith(null, { SHARDLENS_MONGODB: "true" }))).toContain("couldn't be reached");
 	});
 
 	it("says what is sent, in the mode the collector actually agreed to", () => {

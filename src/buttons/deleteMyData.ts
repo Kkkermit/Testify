@@ -40,12 +40,10 @@ export default defineButton({
 				}
 
 				await interaction.deferUpdate();
-				await eraseAccount(context.client, userId);
+				const done = eraseDone(await eraseAccount(context.client, userId));
 				await interaction
-					.editReply(eraseDone())
-					.catch(() =>
-						interaction.followUp({ ...eraseDone(), flags: MessageFlags.Ephemeral | MessageFlags.IsComponentsV2 }),
-					);
+					.editReply(done)
+					.catch(() => interaction.followUp({ ...done, flags: MessageFlags.Ephemeral | MessageFlags.IsComponentsV2 }));
 				return;
 			}
 

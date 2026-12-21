@@ -5,7 +5,7 @@
 Which commands run, how they end and how long they take, read back in the owner console. Off until you switch it
 on, and one setting when you do.
 
-[![Shardlens](https://img.shields.io/badge/Shardlens-1.3-8b5cf6?style=for-the-badge)](https://github.com/Kkkermit/Shardlens)
+[![Shardlens](https://img.shields.io/badge/Shardlens-1.4-8b5cf6?style=for-the-badge)](https://github.com/Kkkermit/Shardlens)
 [![Off by default](https://img.shields.io/badge/default-off-6b7280?style=for-the-badge)](#choose-how-to-run-it)
 [![Railway](https://img.shields.io/badge/Railway-works-0B0D0E?style=for-the-badge&logo=railway&logoColor=white)](#on-railway)
 
@@ -56,22 +56,22 @@ keys are made on its first start and kept in the same database.
 2. For who ran what, set `SHARDLENS_AUDIT_KEY` to 32 random bytes: `openssl rand -base64 32`. Keep a copy somewhere
    safe; the names it has recorded cannot be read without it, and it is never kept in the database. Leave it blank to
    keep everybody hashed.
-3. Restart the bot. The start-up list's **Analytics** line says Shardlens is on the bot's MongoDB, and **Usage → Setup**
+3. Optionally, set `SHARDLENS_RAW_RETENTION_DAYS` to keep single events for fewer days: see
+   [how long it keeps them](#how-long-it-keeps-them).
+4. Restart the bot. The start-up list's **Analytics** line says Shardlens is on the bot's MongoDB, and **Usage → Setup**
    in the owner console ticks each step.
 
 **It needs MongoDB 7.0 or newer.** Atlas runs 8.0, its free tier included, and `docker-compose.yml` runs 8.
 
 **Where it is kept.** Every collection it adds starts `shardlens_`, in the database `MONGODB_URI` names, or in one
-called `shardlens` when it names none. Nothing of the bot's own is touched. Single events are kept 35 days, which
-Shardlens's own **Settings → Data retention** changes (7 to 90); counts by hour and day stay small for years. The
-dashboard's screens and servers in the owner console are read from single events, so they reach back only that far:
-set it to 90 for them to cover the console's longest window. A command
-takes about 150 bytes on disk: Atlas's free 512 MB, if Shardlens had it to itself, would hold roughly 30,000 commands a
-day at 35 days, and the bot's own data shares it. It opens at most 10 connections of its own to the database. To remove it, switch it off and drop the `shardlens_`
-collections.
+called `shardlens` when it names none. Nothing of the bot's own is touched. It opens at most 10 connections of its own
+to the database. To remove it, switch it off and drop the `shardlens_` collections. The webhook addresses of the
+alerts and reports set up in Shardlens's own dashboard are encrypted with a key the collector keeps in the same
+database; to keep that key apart, set `SHARDLENS_SETTINGS_KEY` to 32 random bytes (`openssl rand -base64 32`) before
+adding them, or save them again afterwards.
 
 **Its own dashboard** answers on `http://127.0.0.1:8080`, from the bot's machine only, which is where the owner
-console reads every figure; `SHARDLENS_PORT` moves it. On the website's own port it moves itself one along and says so
+console reads every figure; `SHARDLENS_PORT` moves it, to a port from 1024 up. On the website's own port it moves itself one along and says so
 at start-up, since it starts first and would otherwise leave the website none. To open Shardlens's own pages, for its settings, alerts and
 reports, run this in the bot's folder on any computer whose `.env` has the bot's `MONGODB_URI`, and open the one-time
 link it prints:
@@ -85,7 +85,46 @@ instead, run Shardlens's collector image anywhere with `DATABASE_URL` set to the
 writing its own events, and the image serves the dashboard.
 
 **Upgrading** is upgrading the bot. `@shardlens/collector` is one of its dependencies, so a release that moves it ships
-the new collector, which updates its collections as it starts.
+the new collector, which updates its collections as it starts. A Shardlens collector image on the same database is
+upgraded with it.
+
+**Upgrading to 1.4 is one-way.** The first 1.4 start rewrites the counts already stored in a smaller layout before
+analytics start, and the bot waits for that before it logs in to Discord: under a second for about 11,000 of them on a
+local MongoDB, longer for a large database. After that, a 1.3 collector on the same database (the bot rolled back, an
+older bot or a development copy, or an old `npx shardlens dashboard`) reads latency percentiles wrongly, and if it
+runs its rollup job it corrupts the hourly and daily totals, which 1.4 does not repair. So back up the database
+before the first 1.4 start (on Railway, a manual backup of the database's volume), never run 1.3 against it
+afterwards, and close any `npx shardlens dashboard` left open from before.
+
+### How long it keeps them
+
+Single events (each command, REST call and event the bot counts) are kept 35 days unless you choose otherwise. Counts
+by hour and day are kept regardless, so long-range charts and totals do not change with it. The dashboard's screens
+and servers in the owner console are read from single events, so they reach back only as far as those are kept: 90
+covers the console's longest window.
+
+To choose, set `SHARDLENS_RAW_RETENTION_DAYS` to a whole number of days from 7 to 90 and restart the bot. Fewer days
+take less room, and fewer deletes. The bot hands the number to the collector at every start, so it wins over
+Shardlens's own **Settings → General**, which then shows the number but cannot change it; a change made in
+`npx shardlens dashboard` lasts only until the bot next starts. Left blank, that page decides, at 35 days until it is
+changed there. A value outside 7 to 90 is one `[SHARDLENS]` warning at start-up, and the page decides as if it were
+blank. The number is saved with the bot's record in Shardlens, so removing the variable later keeps the last value
+rather than going back to 35; the page can change it again once the variable is gone. The setting is for the collector inside the bot: [a collector you run](#a-collector-you-run) takes it in its
+own `.env`.
+
+### How much room it takes
+
+Shardlens 1.4 keeps its counts by minute, hour and day in about half the room 1.3 did, and makes about a third of the
+database operations 1.3 made. Shardlens's own measurement of a bot running about 1,000 commands a day came to about
+125 MB after the first month, 46 MB of it gauges sampled once a minute; counts by hour then add about 20 MB a month
+until they reach back 13 months, near 360 MB, and level off. A bot in many more servers stores more. Atlas's free
+512 MB is shared with the bot's own data, so a busy bot there wants fewer days kept, or a database of its own.
+
+Inside the bot, the SDK sends what it has counted every 10 seconds, and samples memory, the event loop and cache sizes
+every 5 minutes, which Shardlens measured at about 21 MB a month instead of 46. The owner console reads those by the
+day, so nothing it shows needs them sooner. Each shard's ping still goes every 30 seconds, so a quiet shard is never
+taken for a down one. A collector you run elsewhere keeps the SDK's own pace: it sends every 5 seconds and samples
+gauges every 30.
 
 ## A collector you run
 
@@ -106,7 +145,8 @@ cd shardlens && docker compose up -d
 | `SHARDLENS_READ_KEY`     | `SHARDLENS_READ_KEY` in the collector's `.env`                                              |
 | `SHARDLENS_ACTIVITY_KEY` | `npx shardlens keys --scope activity`, set on the collector too, or its Settings → API keys |
 
-Turn on audit mode in the collector's **Settings → User identity**, or with `SHARDLENS_MODE=audit` in its `.env`.
+Turn on audit mode in the collector's **Settings → User identity**, or with `SHARDLENS_MODE=audit` in its `.env`. To
+keep single events for fewer days, set `SHARDLENS_RAW_RETENTION_DAYS` in the collector's `.env`, not the bot's.
 `npx shardlens doctor`, run in the bot's folder, checks the address and the ingest key from outside the bot.
 
 **Upgrading:** in the collector's folder, `docker compose pull && docker compose up -d`. Its image follows the `:1`
@@ -117,7 +157,8 @@ tag, so that brings in every 1.x release. Back up its database first; Shardlens'
 **Inside the bot** is the simple path on Railway, because there is no second service to keep in step and nothing to
 store but the bot's own database:
 
-1. In the bot service's **Variables**, set `SHARDLENS_MONGODB=true`, and `SHARDLENS_AUDIT_KEY` for who ran what.
+1. In the bot service's **Variables**, set `SHARDLENS_MONGODB=true`, `SHARDLENS_AUDIT_KEY` for who ran what, and
+   `SHARDLENS_RAW_RETENTION_DAYS` to keep fewer days.
 2. Check the bot's MongoDB is 7.0 or newer. Atlas is, its free tier included.
 
 There is no volume to attach. A push deploys the bot, and with it the collector, so an upgrade needs nothing more. The

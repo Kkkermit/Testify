@@ -8,7 +8,7 @@ const STATES: Record<ShardlensState, string> = {
 	off: "Off. Nothing is attached and nothing is sent. Set `SHARDLENS_MONGODB=true` to run a collector inside the bot on its MongoDB, or `SHARDLENS_URL` and `SHARDLENS_INGEST_KEY` to send to one you run.",
 	waiting: "Waiting for the collector to answer. Events wait in memory and go once it does.",
 	sending:
-		"Sending every five seconds. Who ran each command is named only while the collector is in audit mode, and hashed otherwise.",
+		"Sending every few seconds. Who ran each command is named only while the collector is in audit mode, and hashed otherwise.",
 };
 
 export function shardlensEmbed(status: ShardlensStatus, note?: string) {

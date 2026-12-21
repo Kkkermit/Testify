@@ -51,10 +51,12 @@ function doneBy(actorId: string): ActivityRecord {
 	};
 }
 
-function clientWith(fetchChannel: (id: string) => Promise<unknown>): TestifyClient {
+function clientWith(fetchChannel: (id: string) => Promise<unknown>, env: object = {}): TestifyClient {
 	return {
+		env,
+		shardlens: null,
 		channels: { fetch: jest.fn(fetchChannel) },
-		logger: { debug: jest.fn(), info: jest.fn() },
+		logger: { debug: jest.fn(), info: jest.fn(), warn: jest.fn() },
 	} as unknown as TestifyClient;
 }
 
@@ -85,9 +87,33 @@ describe("eraseAccount", () => {
 			shardlens: { forgetUser },
 		} as unknown as TestifyClient;
 
-		await eraseAccount(client, PERSON);
-
+		expect(await eraseAccount(client, PERSON)).toBe("erased");
 		expect(forgetUser).toHaveBeenCalledWith(PERSON);
+	});
+
+	/**
+	 * `forgetUser` never throws, and a collector set up but not started this run still holds them, yet both were told
+	 * everything was gone.
+	 */
+	it("says the analytics were not reached when the erase fails or Shardlens did not start, and never names them", async () => {
+		const failing = {
+			...clientWith(() => Promise.resolve(null)),
+			shardlens: { forgetUser: jest.fn(() => Promise.resolve(undefined)) },
+		} as unknown as TestifyClient;
+		const notStarted = clientWith(() => Promise.resolve(null), { SHARDLENS_MONGODB: "true" });
+		const neverSetUp = clientWith(() => Promise.resolve(null));
+
+		expect(await eraseAccount(failing, PERSON)).toBe("failed");
+		expect(await eraseAccount(notStarted, PERSON)).toBe("failed");
+		expect(await eraseAccount(neverSetUp, PERSON)).toBe("off");
+
+		for (const client of [failing, notStarted]) {
+			expect(jest.mocked(client.logger.warn).mock.calls.map(([message]) => String(message))).toEqual([
+				expect.stringMatching(/^\[SHARDLENS\] .*\/privacy erase/),
+			]);
+			expect(JSON.stringify(jest.mocked(client.logger.warn).mock.calls)).not.toContain(PERSON);
+		}
+		expect(neverSetUp.logger.warn).not.toHaveBeenCalled();
 	});
 
 	/** Counts held in memory would write a fresh row about them on the next flush. */
