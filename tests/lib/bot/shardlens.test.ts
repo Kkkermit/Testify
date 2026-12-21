@@ -269,6 +269,51 @@ describe("the collector inside the bot", () => {
 	});
 });
 
+describe("what the SDK catches", () => {
+	/** The SDK only counts what it catches, so an erase or a hook that failed left no line anywhere. */
+	it("logs each failure once, sums up one that repeats, and keeps the last for the status", async () => {
+		const { client } = clientWith(CONFIGURED);
+		running.push(client);
+		await startShardlens(client);
+		const caught = (name: string, error?: unknown): void => client.shardlens?.client.count(name, error);
+		const about = (name: string): unknown[][] =>
+			jest.mocked(client.logger.warn).mock.calls.filter(([context]) => (context as { where?: string }).where === name);
+
+		for (let count = 0; count < 3; count += 1) caught("interactionCreate", new TypeError("hook broke"));
+		expect(about("interactionCreate")).toEqual([
+			[
+				// The SDK hands listeners a copy with any secret taken out, which keeps the class's name.
+				{
+					err: expect.objectContaining({ name: "TypeError", message: "hook broke" }) as unknown,
+					where: "interactionCreate",
+				},
+				"[SHARDLENS] The SDK caught a failure in interactionCreate and carried on.",
+			],
+		]);
+
+		const later = Date.now() + 61_000;
+		jest.spyOn(Date, "now").mockReturnValue(later);
+		caught("interactionCreate", new TypeError("hook broke"));
+		jest.mocked(Date.now).mockRestore();
+		expect(about("interactionCreate")[1]?.[1]).toBe(
+			"[SHARDLENS] The SDK is still catching failures in interactionCreate, 2 more since the last line, and carrying on.",
+		);
+
+		caught("erase_500");
+		expect(about("erase_500")).toEqual([
+			[{ where: "erase_500" }, "[SHARDLENS] The SDK caught a failure in erase_500 and carried on."],
+		]);
+		// The SDK says itself, once, that the collector cannot be reached.
+		caught("network", new Error("ECONNREFUSED"));
+		expect(about("network")).toEqual([]);
+		expect(client.logger.debug).toHaveBeenCalledWith(
+			expect.objectContaining({ where: "network" }),
+			expect.stringMatching(/^\[SHARDLENS\] /),
+		);
+		expect(shardlensStatus(client).lastProblem?.name).toBe("network");
+	});
+});
+
 describe("what the SDK is started with", () => {
 	/** Audit mode names who ran each command once the collector agrees; only a value the bot itself wrote may leave. */
 	it("asks for audit mode, values only of fixed choices, and a spool of its own", async () => {

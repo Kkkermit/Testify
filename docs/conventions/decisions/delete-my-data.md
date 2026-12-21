@@ -25,6 +25,8 @@ it back, which both say before the button. Six things about it are load-bearing:
 - **Everything that remembers them in memory is told too.** `eraseAccount` drops their pending activity counts, the
   notifications hint and the away-note cache, takes down the idea posts the bot made for them (a post Discord will
   not delete is not worth failing over), and the route then ends every session they have and clears the cookies.
+  It answers what became of the usage analytics, the one part that can be out of reach: when they were, the Discord
+  message and the dashboard's home page say so and to run `/privacy erase` later, rather than that everything is gone.
 - **It writes no audit record**, since a record of who erased themselves is the one thing that must not be left, and
   `/api/auth/erase` has a rate limit of its own (three a minute), because one request touches every collection.
 - **The command answers only the person who ran it, and deletes nothing until the third step.** It is `private`, so a

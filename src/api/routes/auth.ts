@@ -43,6 +43,7 @@ import { eraseAccount } from "@lib/account";
 import { ownerContacts } from "@lib/bot";
 import {
 	confirmsName,
+	type EraseAccountAnswer,
 	eraseAccountSchema,
 	isAccessArea,
 	type AccessArea,
@@ -165,12 +166,12 @@ auth.post("/erase", requireAuth, async (context) => {
 		throw badRequest("Type your username or your Discord ID exactly to confirm.");
 	}
 
-	await eraseAccount(context.get("client"), session.userId);
+	const analytics = await eraseAccount(context.get("client"), session.userId);
 	await deleteSessionsFor(session.userId);
 	guildLists.forget(session.userId);
 	clearAuthCookies(context, context.get("env"));
 
-	return context.body(null, 204);
+	return context.json({ analyticsLeft: analytics === "failed" } satisfies EraseAccountAnswer);
 });
 
 /** The SPA's bootstrap call; a 401 here means show the sign-in screen. */

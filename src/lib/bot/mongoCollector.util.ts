@@ -8,8 +8,10 @@ export const COLLECTOR_PORT = 8_080;
 /** Only this machine, so the owner console reads it and nobody else reaches its pages. */
 const LOOPBACK = "127.0.0.1";
 
-const AUDIT_KEY_BYTES = 32;
+const COLLECTOR_KEY_BYTES = 32;
 
+/** Below this a port needs privileges the bot's own user lacks in the image, and the collector would not start at all. */
+const MIN_PORT = 1_024;
 const MAX_PORT = 65_535;
 
 /** MongoDB's code for a database user refused what it asked. */
@@ -19,11 +21,11 @@ const UNAUTHORIZED = 13;
 const MIN_RAW_DAYS = 7;
 const MAX_RAW_DAYS = 90;
 
-/** The port asked for, or null for one that is not a port, which then falls back to the default. */
+/** The port asked for, or null for one the collector cannot listen on, which then falls back to the default. */
 export function collectorPort(value: string | undefined): number | null {
 	if (value === undefined) return COLLECTOR_PORT;
 	const port = /^\d{1,5}$/.test(value) ? Number(value) : 0;
-	return port >= 1 && port <= MAX_PORT ? port : null;
+	return port >= MIN_PORT && port <= MAX_PORT ? port : null;
 }
 
 /** The days asked for, undefined to leave it to Shardlens's Settings, or null for a number Shardlens would refuse. */
@@ -33,9 +35,9 @@ export function rawRetentionDays(value: string | undefined): number | undefined 
 	return days >= MIN_RAW_DAYS && days <= MAX_RAW_DAYS ? days : null;
 }
 
-/** The collector's own rule for its audit key: 32 bytes once read as base64. */
-export function isAuditKey(value: string): boolean {
-	return Buffer.from(value, "base64").length === AUDIT_KEY_BYTES;
+/** The collector's own rule for its audit and settings keys: 32 bytes once read as base64. */
+export function isCollectorKey(value: string): boolean {
+	return Buffer.from(value, "base64").length === COLLECTOR_KEY_BYTES;
 }
 
 /** What to change, for the failures somebody running the bot can fix; null for anything else. */
@@ -44,6 +46,7 @@ export function startAdvice(error: unknown): string | null {
 	if (code === UNAUTHORIZED) {
 		return "The database user in MONGODB_URI may not create collections: give it readWrite on the bot's database.";
 	}
+	if (code === "EACCES") return "This machine would not let it listen on its port: set SHARDLENS_PORT to another one.";
 	return null;
 }
 
@@ -53,7 +56,9 @@ export async function startInBotCollector(client: TestifyClient): Promise<LensTa
 
 	let port = collectorPort(env.SHARDLENS_PORT);
 	if (port === null) {
-		logger.warn(`[SHARDLENS] SHARDLENS_PORT is not a port, so the collector uses ${String(COLLECTOR_PORT)}.`);
+		logger.warn(
+			`[SHARDLENS] SHARDLENS_PORT is not a port from ${String(MIN_PORT)} to ${String(MAX_PORT)}, so the collector uses ${String(COLLECTOR_PORT)}.`,
+		);
 		port = COLLECTOR_PORT;
 	}
 	// The collector listens before the website does, so sharing its port would cost the website rather than analytics.
@@ -66,11 +71,19 @@ export async function startInBotCollector(client: TestifyClient): Promise<LensTa
 	}
 
 	let auditKey = env.SHARDLENS_AUDIT_KEY;
-	if (auditKey !== undefined && !isAuditKey(auditKey)) {
+	if (auditKey !== undefined && !isCollectorKey(auditKey)) {
 		logger.warn(
 			"[SHARDLENS] SHARDLENS_AUDIT_KEY is not 32 random bytes in base64 (openssl rand -base64 32), so who ran what stays off.",
 		);
 		auditKey = undefined;
+	}
+
+	let settingsKey = env.SHARDLENS_SETTINGS_KEY;
+	if (settingsKey !== undefined && !isCollectorKey(settingsKey)) {
+		logger.warn(
+			"[SHARDLENS] SHARDLENS_SETTINGS_KEY is not 32 random bytes in base64 (openssl rand -base64 32), so the collector keeps the key it stored in the database.",
+		);
+		settingsKey = undefined;
 	}
 
 	let rawDays = rawRetentionDays(env.SHARDLENS_RAW_RETENTION_DAYS);
@@ -89,6 +102,7 @@ export async function startInBotCollector(client: TestifyClient): Promise<LensTa
 			appId: env.DISCORD_CLIENT_ID,
 			dashboard: { port, host: LOOPBACK },
 			...(auditKey === undefined ? {} : { mode: "audit" as const, auditKey }),
+			...(settingsKey === undefined ? {} : { settingsKey }),
 			...(rawDays === undefined ? {} : { rawRetentionDays: rawDays }),
 		});
 

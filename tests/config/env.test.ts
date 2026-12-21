@@ -256,6 +256,7 @@ describe("the Shardlens settings", () => {
 			{ SHARDLENS_READ_KEY: read },
 			{ SHARDLENS_ACTIVITY_KEY: "slk_read_not_an_activity_key" },
 			{ SHARDLENS_RAW_RETENTION_DAYS: "forever" },
+			{ SHARDLENS_SETTINGS_KEY: "short" },
 		];
 
 		for (const settings of cases) {
@@ -267,6 +268,15 @@ describe("the Shardlens settings", () => {
 	it("accepts a complete configuration", () => {
 		setEnv({ ...VALID, SHARDLENS_URL: "https://stats.example.com", SHARDLENS_INGEST_KEY: KEY });
 		expect(loadEnv().SHARDLENS_INGEST_KEY).toBe(KEY);
+	});
+
+	/** The collector reads its settings key from the environment when not handed one, so only env.ts may hold it. */
+	it("takes the settings key out of the environment once it has read it", () => {
+		const key = Buffer.alloc(32, 9).toString("base64");
+		setEnv({ ...VALID, SHARDLENS_SETTINGS_KEY: key });
+
+		expect(loadEnv().SHARDLENS_SETTINGS_KEY).toBe(key);
+		expect(process.env.SHARDLENS_SETTINGS_KEY).toBeUndefined();
 	});
 });
 
@@ -324,6 +334,7 @@ describe("secretValues", () => {
 		SHARDLENS_READ_KEY: "read-key-value",
 		SHARDLENS_ACTIVITY_KEY: "activity-key-value",
 		SHARDLENS_AUDIT_KEY: "a".repeat(44),
+		SHARDLENS_SETTINGS_KEY: "b".repeat(44),
 		DASHBOARD_BIND: "127.0.0.1",
 	} as Env;
 
@@ -342,6 +353,7 @@ describe("secretValues", () => {
 			"SHARDLENS_READ_KEY",
 			"SHARDLENS_ACTIVITY_KEY",
 			"SHARDLENS_AUDIT_KEY",
+			"SHARDLENS_SETTINGS_KEY",
 		] as const) {
 			expect(secrets).toContain(env[key]);
 		}

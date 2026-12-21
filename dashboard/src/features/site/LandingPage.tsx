@@ -62,6 +62,7 @@ export function LandingPage({ locale }: { locale?: Locale }): React.JSX.Element 
 	const invite = bot.data === undefined ? null : inviteUrl(bot.data.id);
 	const state: unknown = useLocation().state;
 	const erased = typeof state === "object" && state !== null && "erased" in state && state.erased === true;
+	const analyticsLeft = erased && "analyticsLeft" in state && state.analyticsLeft === true;
 
 	return (
 		<div className="mx-auto flex w-full max-w-6xl flex-col px-4 sm:px-6">
@@ -72,7 +73,7 @@ export function LandingPage({ locale }: { locale?: Locale }): React.JSX.Element 
 				<div className="flex flex-col gap-6">
 					{erased && (
 						<p role="status" className="bg-card border-border rounded-card border px-4 py-3 text-sm">
-							{t("account.erased")}
+							{t(analyticsLeft ? "account.erasedAnalyticsLeft" : "account.erased")}
 						</p>
 					)}
 					<SectionHeading>{t("landing.eyebrow")}</SectionHeading>

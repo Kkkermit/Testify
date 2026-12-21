@@ -13,7 +13,7 @@ import {
 	writeSecretFile,
 } from "../../scripts/setupQuestions";
 import { INSTANCE_DEFAULTS, readInstance } from "@config/instance";
-import { isAuditKey } from "@lib/bot/mongoCollector.util";
+import { isCollectorKey } from "@lib/bot/mongoCollector.util";
 
 function field(list: Field[], key: string): Field {
 	const found = list.find((candidate) => candidate.key === key);
@@ -55,7 +55,7 @@ describe("the analytics question", () => {
 		expect(analyticsLines("off", {}, null)).toEqual([]);
 		expect(analyticsLines("inBot", {}, null)).toEqual(["", "SHARDLENS_MONGODB=true"]);
 		expect(analyticsLines("inBot", {}, key)).toEqual(["", "SHARDLENS_MONGODB=true", `SHARDLENS_AUDIT_KEY=${key}`]);
-		expect(isAuditKey(key)).toBe(true);
+		expect(isCollectorKey(key)).toBe(true);
 		expect(analyticsLines("collector", { SHARDLENS_URL: "https://stats.example.com" }, null)).toEqual([
 			"",
 			"SHARDLENS_URL=https://stats.example.com",

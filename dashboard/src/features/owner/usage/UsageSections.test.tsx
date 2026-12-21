@@ -205,7 +205,7 @@ describe("the usage sections", () => {
 		const user = userEvent.setup();
 		renderView("panels");
 
-		expect(await screen.findByText(/has no read key for it/i)).toBeInTheDocument();
+		expect(await screen.findByText(/the bot can’t read it/i)).toBeInTheDocument();
 		await user.click(screen.getByRole("button", { name: "Servers" }));
 		expect((await screen.findAllByText("Servers added")).length).toBeGreaterThan(0);
 	});

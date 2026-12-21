@@ -3,7 +3,7 @@ import { type TestifyClient } from "@core/client";
 import {
 	COLLECTOR_PORT,
 	collectorPort,
-	isAuditKey,
+	isCollectorKey,
 	rawRetentionDays,
 	startAdvice,
 	startInBotCollector,
@@ -86,10 +86,28 @@ describe("startInBotCollector", () => {
 		const wrong = await startedWith({ SHARDLENS_AUDIT_KEY: "short", SHARDLENS_PORT: "80800" });
 		expect(wrong.options).toEqual(base);
 		expect(wrong.warned.map(([message]) => message)).toEqual([
-			"[SHARDLENS] SHARDLENS_PORT is not a port, so the collector uses 8080.",
+			"[SHARDLENS] SHARDLENS_PORT is not a port from 1024 to 65535, so the collector uses 8080.",
 			"[SHARDLENS] SHARDLENS_AUDIT_KEY is not 32 random bytes in base64 (openssl rand -base64 32), so who ran what stays off.",
 		]);
 		expect(JSON.stringify(wrong.warned)).not.toContain("short");
+	});
+
+	/**
+	 * Unset, the collector read this from the environment behind env.ts's back, and refused to start on one it could
+	 * not use.
+	 */
+	it("hands the collector a usable settings key, and keeps the stored one rather than stop on a wrong one", async () => {
+		const given = await startedWith({ SHARDLENS_SETTINGS_KEY: AUDIT_KEY });
+		expect(given.options).toMatchObject({ settingsKey: AUDIT_KEY });
+		expect(given.warned).toEqual([]);
+
+		const wrong = await startedWith({ SHARDLENS_SETTINGS_KEY: "not-a-key" });
+		expect(wrong.options).toMatchObject({ uri: URI });
+		expect(wrong.options).not.toHaveProperty("settingsKey");
+		expect(wrong.warned.map(([message]) => message)).toEqual([
+			"[SHARDLENS] SHARDLENS_SETTINGS_KEY is not 32 random bytes in base64 (openssl rand -base64 32), so the collector keeps the key it stored in the database.",
+		]);
+		expect(JSON.stringify(wrong.warned)).not.toContain("not-a-key");
 	});
 
 	/** Shardlens refuses to start on a number of days outside 7 to 90, which would have cost every figure for the run. */
@@ -154,6 +172,10 @@ describe("the collector's settings", () => {
 			[collectorPort("0"), null],
 			[collectorPort("65536"), null],
 			[collectorPort("80 80"), null],
+			// The image runs as a user that may not listen below 1024, which stopped the whole collector.
+			[collectorPort("80"), null],
+			[collectorPort("1023"), null],
+			[collectorPort("1024"), 1024],
 			[rawRetentionDays(undefined), undefined],
 			[rawRetentionDays("7"), 7],
 			[rawRetentionDays("90"), 90],
@@ -161,9 +183,10 @@ describe("the collector's settings", () => {
 			[rawRetentionDays("91"), null],
 			[rawRetentionDays("14.5"), null],
 			[rawRetentionDays("two weeks"), null],
-			[isAuditKey(AUDIT_KEY), true],
-			[isAuditKey(Buffer.alloc(31).toString("base64")), false],
+			[isCollectorKey(AUDIT_KEY), true],
+			[isCollectorKey(Buffer.alloc(31).toString("base64")), false],
 			[startAdvice(Object.assign(new Error(), { code: 13 }))?.includes("readWrite"), true],
+			[startAdvice(Object.assign(new Error("listen EACCES"), { code: "EACCES" }))?.includes("SHARDLENS_PORT"), true],
 			[startAdvice(new Error("anything else")), null],
 		].filter(([got, want]) => got !== want);
 

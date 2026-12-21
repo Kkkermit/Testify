@@ -126,7 +126,8 @@ describe("the legal pages", () => {
 		const lens = botSource("src/lib/bot/shardlens.util.ts");
 		expect(lens).toMatch(/mode: "audit"/);
 		expect(lens).toMatch(/captureOptionValues: choices,/);
-		expect(botSource("src/lib/account/accountActions.util.ts")).toContain("shardlens?.forgetUser(userId)");
+		expect(botSource("src/lib/account/accountActions.util.ts")).toContain("forgetInAnalytics(client, userId)");
+		expect(botSource("src/lib/bot/analyticsChoice.util.ts")).toContain("lens.forgetUser(userId)");
 		expect(text).toMatch(
 			/the names of the options you filled in and, for one with a fixed list, the choice you picked, but never what you typed/,
 		);

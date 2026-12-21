@@ -65,10 +65,13 @@ keys are made on its first start and kept in the same database.
 
 **Where it is kept.** Every collection it adds starts `shardlens_`, in the database `MONGODB_URI` names, or in one
 called `shardlens` when it names none. Nothing of the bot's own is touched. It opens at most 10 connections of its own
-to the database. To remove it, switch it off and drop the `shardlens_` collections.
+to the database. To remove it, switch it off and drop the `shardlens_` collections. The webhook addresses of the
+alerts and reports set up in Shardlens's own dashboard are encrypted with a key the collector keeps in the same
+database; to keep that key apart, set `SHARDLENS_SETTINGS_KEY` to 32 random bytes (`openssl rand -base64 32`) before
+adding them, or save them again afterwards.
 
 **Its own dashboard** answers on `http://127.0.0.1:8080`, from the bot's machine only, which is where the owner
-console reads every figure; `SHARDLENS_PORT` moves it. On the website's own port it moves itself one along and says so
+console reads every figure; `SHARDLENS_PORT` moves it, to a port from 1024 up. On the website's own port it moves itself one along and says so
 at start-up, since it starts first and would otherwise leave the website none. To open Shardlens's own pages, for its settings, alerts and
 reports, run this in the bot's folder on any computer whose `.env` has the bot's `MONGODB_URI`, and open the one-time
 link it prints:
@@ -83,7 +86,15 @@ writing its own events, and the image serves the dashboard.
 
 **Upgrading** is upgrading the bot. `@shardlens/collector` is one of its dependencies, so a release that moves it ships
 the new collector, which updates its collections as it starts. A Shardlens collector image on the same database is
-upgraded with it: 1.4 rewrites the stored counts in a smaller layout, which an older collector reads wrong.
+upgraded with it.
+
+**Upgrading to 1.4 is one-way.** The first 1.4 start rewrites the counts already stored in a smaller layout before
+analytics start, and the bot waits for that before it logs in to Discord: under a second for about 11,000 of them on a
+local MongoDB, longer for a large database. After that, a 1.3 collector on the same database (the bot rolled back, an
+older bot or a development copy, or an old `npx shardlens dashboard`) reads latency percentiles wrongly, and if it
+runs its rollup job it corrupts the hourly and daily totals, which 1.4 does not repair. So back up the database
+before the first 1.4 start (on Railway, a manual backup of the database's volume), never run 1.3 against it
+afterwards, and close any `npx shardlens dashboard` left open from before.
 
 ### How long it keeps them
 
@@ -97,7 +108,8 @@ take less room, and fewer deletes. The bot hands the number to the collector at 
 Shardlens's own **Settings → General**, which then shows the number but cannot change it; a change made in
 `npx shardlens dashboard` lasts only until the bot next starts. Left blank, that page decides, at 35 days until it is
 changed there. A value outside 7 to 90 is one `[SHARDLENS]` warning at start-up, and the page decides as if it were
-blank. The setting is for the collector inside the bot: [a collector you run](#a-collector-you-run) takes it in its
+blank. The number is saved with the bot's record in Shardlens, so removing the variable later keeps the last value
+rather than going back to 35; the page can change it again once the variable is gone. The setting is for the collector inside the bot: [a collector you run](#a-collector-you-run) takes it in its
 own `.env`.
 
 ### How much room it takes

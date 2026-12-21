@@ -11,6 +11,7 @@ import {
 	type AccountProfile,
 	type AccountReminder,
 	type AccountSession,
+	type EraseAccountAnswer,
 	type EraseAccountRequest,
 	type ProfileBody,
 	type ReminderEdit,
@@ -19,8 +20,8 @@ import {
 import { api } from "@/lib/api";
 import { keys } from "@/lib/queries";
 
-export function useEraseAccount(): UseMutationResult<void, Error, EraseAccountRequest> {
-	return useMutation({ mutationFn: (body) => api.post<void>("/auth/erase", body) });
+export function useEraseAccount(): UseMutationResult<EraseAccountAnswer, Error, EraseAccountRequest> {
+	return useMutation({ mutationFn: (body) => api.post<EraseAccountAnswer>("/auth/erase", body) });
 }
 
 export function useAccountHistory(page: number, server: string): UseQueryResult<AccountHistory> {

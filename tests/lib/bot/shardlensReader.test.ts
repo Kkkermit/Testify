@@ -150,6 +150,25 @@ describe("ShardlensReader", () => {
 		expect(fetchMock).toHaveBeenCalledTimes(4);
 	});
 
+	/** Each owner page waited the full timeout on a collector that had stopped answering, one after another. */
+	it("asks a collector that gave no answer again only after 15 seconds, and still shares what it has", async () => {
+		let now = 1_000_000;
+		const reader = new ShardlensReader(ENV, { now: () => now });
+		answers(200, { points: [] });
+		await reader.query(SERIES);
+
+		fetchMock.mockRejectedValueOnce(new TypeError("ECONNREFUSED"));
+		await expect(reader.query(TOP)).rejects.toEqual(new AnalyticsUnavailable("unreachable"));
+		await expect(reader.query(TOP)).rejects.toEqual(new AnalyticsUnavailable("unreachable"));
+		await reader.query(SERIES);
+		expect(fetchMock).toHaveBeenCalledTimes(2);
+
+		now += 15_000;
+		answers(200);
+		await reader.query(TOP);
+		expect(fetchMock).toHaveBeenCalledTimes(3);
+	});
+
 	/** A slow answer that failed after a newer one replaced it once threw the newer one away with it. */
 	it("keeps a newer answer when an older one for the same question fails late", async () => {
 		let now = 1_000_000;

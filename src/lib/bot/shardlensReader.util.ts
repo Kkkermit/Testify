@@ -13,7 +13,7 @@ import {
 	type TimeRange,
 } from "@shardlens/client";
 import { type ZodType, type z } from "zod";
-import { DAY_MS, LIMITS, MINUTE_MS } from "@config/constants";
+import { DAY_MS, LIMITS, MINUTE_MS, SECOND_MS } from "@config/constants";
 import { type LensTarget, type TestifyClient } from "@core/client";
 import { COLLECTOR_ANSWERS, type AnswerKind, type AnswerOf, metaAnswer } from "@lib/bot/shardlensAnswers.util";
 import { TimedCache } from "@lib/infra/timedCache.util";
@@ -23,6 +23,10 @@ import { type AnalyticsProblem } from "@testify/shared";
 
 const CACHE_MS = MINUTE_MS;
 const MAX_CACHED = 200;
+
+/** A collector that gave no answer at all is not asked again for this long, so a burst of pages does not each wait. */
+const SILENT_MS = 15 * SECOND_MS;
+const NO_ANSWER = new Set(["timeout", "network"]);
 
 const LOOPBACK = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
@@ -119,10 +123,13 @@ export class ShardlensReader {
 	readonly #warn: (message: string) => void;
 	readonly #said = new Set<string>();
 	readonly #cache: TimedCache<unknown>;
+	readonly #now: () => number;
+	#silentUntil = 0;
 
 	constructor(target: Settings, options: ReaderOptions = {}) {
 		this.#endpoint = collectorOrigin(target.url);
-		this.#cache = new TimedCache(CACHE_MS, MAX_CACHED, options.now);
+		this.#now = options.now ?? Date.now;
+		this.#cache = new TimedCache(CACHE_MS, MAX_CACHED, this.#now);
 		this.#warn = options.warn ?? (() => undefined);
 
 		const clientFor = (apiKey: string | undefined): ShardlensClient | null =>
@@ -185,6 +192,7 @@ export class ShardlensReader {
 		schema: ZodType<T>,
 	): Promise<T> {
 		if (client === null) throw new AnalyticsUnavailable("off");
+		if (this.#now() < this.#silentUntil && !this.#cache.has(id)) throw new AnalyticsUnavailable("unreachable");
 
 		return this.#cache.get(id, () => this.#ask(client, ask, schema)) as Promise<T>;
 	}
@@ -201,6 +209,7 @@ export class ShardlensReader {
 			if (!(error instanceof ShardlensClientError)) throw error;
 			const problem = problemOf(error);
 			if (problem === null) throw error;
+			if (NO_ANSWER.has(error.code)) this.#silentUntil = this.#now() + SILENT_MS;
 			if (worthSaying(error)) this.#sayOnce(error.code, error.message);
 			throw new AnalyticsUnavailable(problem);
 		}
@@ -211,7 +220,7 @@ export class ShardlensReader {
 		throw new AnalyticsUnavailable("unreachable");
 	}
 
-	/** The client's messages never hold a key or the address it was given, so they are safe to log. */
+	/** The client's messages name the collector by its origin and never hold a key, so they are safe to log. */
 	#sayOnce(code: string, message: string): void {
 		if (this.#said.has(code)) return;
 		this.#said.add(code);

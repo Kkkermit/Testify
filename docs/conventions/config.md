@@ -11,6 +11,9 @@ IDs) and its default.
 - **One source of truth for ownership:** `DISCORD_OWNER_IDS`. The original had two competing ones.
 - **One list of what is secret:** `secretValues(env)`, which `/eval`, the logs (`hideInLogs`) and the support
   assistant all hide. A variable holding a secret is added to it in the same change, and `env.test.ts` lists them.
+- **A dependency that reads a variable of its own is handed it instead.** Shardlens's collector reads
+  `SHARDLENS_SETTINGS_KEY` when it is not given one, so the schema declares it, the bot passes it, and `loadEnv`
+  deletes it from `process.env` once read; nothing behind the schema can then pick it up.
 - **`DASHBOARD_BASE_URL` is a plain web address**: `http` or `https`, with no user name, password, query, fragment
   or character it would have to escape. It is written into every page's canonical link, the sitemap, Discord's
   buttons and the OAuth redirect, so a login put there for a proxy would be published to everybody.

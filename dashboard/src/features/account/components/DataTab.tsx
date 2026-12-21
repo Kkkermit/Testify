@@ -66,9 +66,12 @@ export function DataTab(): React.JSX.Element {
 									erase.mutate(
 										{ confirm: typed },
 										{
-											onSuccess: () => {
+											onSuccess: (answer) => {
 												queryClient.clear();
-												void navigate("/", { replace: true, state: { erased: true } });
+												void navigate("/", {
+													replace: true,
+													state: { erased: true, analyticsLeft: answer.analyticsLeft },
+												});
 											},
 										},
 									);
