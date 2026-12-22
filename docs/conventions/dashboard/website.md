@@ -78,8 +78,10 @@ never run the app, so they used to see an empty `<div id="root">`. Four things a
   from the landing page's own strings (`features/site/prerender.ts`, below). A link to a heading inside a section a docs
   page shows lands on that page (`pagesByHeading`), not in the source browser; the in-browser docs, which load one
   page's files at a time, still send it there.
-- **`serveDashboard` puts a page's HTML inside `#root`**, which React replaces when it mounts, with the page's own title
-  in the format `usePageTitle` gives it, on the link card too, its summary as the description, and a canonical link.
+- **`serveDashboard` puts a page's HTML inside `#root`**, which React replaces when it mounts. That HTML has no layout of
+  its own, so `.prerendered` hides it where scripts run, and shows it after six seconds in case the app never starts. The
+  loading screen beside `#root`, `.boot`, covers those six seconds. The HTML comes with the page's own title in the format
+  `usePageTitle` gives it, on the link card too, its summary as the description, and a canonical link.
   `filledIn` writes what only the running bot knows, escaped: `{bot}` is its name, so the legal pages describe the copy
   that serves them, `{prefix}` its default prefix, and a link between `<!--invite-->` markers gets the invite once
   Discord has said which application the bot is, and is dropped until then; the docs' own `{bot}` and `{prefix}` open

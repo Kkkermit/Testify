@@ -5,6 +5,7 @@ import { nameTheBot } from "@/i18n";
 import { api, ApiError } from "@/lib/api";
 import {
 	type BotLook,
+	BUILT_IN_BOT_NAME,
 	nameHomeScreen,
 	rememberBotLook,
 	rememberBotName,
@@ -60,7 +61,7 @@ export function useBotLook(): BotLook {
 	const remembered = useMemo(rememberedBotLook, []);
 	const look: BotLook =
 		bot.data === undefined
-			? remembered
+			? { ...remembered, name: remembered.name ?? (bot.isError ? BUILT_IN_BOT_NAME : null) }
 			: {
 					name: bot.data.name,
 					avatarUrl: bot.data.avatarUrl,

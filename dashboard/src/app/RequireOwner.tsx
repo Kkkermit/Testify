@@ -2,7 +2,7 @@ import { Navigate, Outlet } from "react-router";
 import { ErrorState } from "@/app/ErrorState";
 import { useOwnerAccess } from "@/app/useOwnerAccess";
 import { useRecheckOnRefusal } from "@/app/useRecheckOnRefusal";
-import { Skeleton } from "@/components/primitives";
+import { PageSkeleton } from "@/components/primitives";
 import { useMe } from "@/features/auth/useMe";
 import { isRefusal } from "@/lib/api";
 import { keys } from "@/lib/queries";
@@ -16,7 +16,7 @@ export function RequireOwner(): React.JSX.Element {
 	const access = useOwnerAccess(claimsOwner);
 	useRecheckOnRefusal((key) => key[0] === "owner", keys.owner.access());
 
-	if (me.isPending || (claimsOwner && access.isPending)) return <Skeleton className="h-64 w-full" />;
+	if (me.isPending || (claimsOwner && access.isPending)) return <PageSkeleton />;
 	if (!claimsOwner || isRefusal(access.error)) {
 		return <Navigate to="/guilds" replace state={{ notice: OWNER_ONLY_NOTICE }} />;
 	}

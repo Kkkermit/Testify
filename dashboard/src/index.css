@@ -474,6 +474,64 @@
 	}
 }
 
+/**
+ * A public page's text as the server writes it, for a reader that runs no script. Where scripts run it stays hidden, or it
+ * shows without its layout until the app replaces it; after a few seconds it shows anyway, in case the app never starts.
+ */
+@media (scripting: enabled) {
+	.prerendered {
+		visibility: hidden;
+		animation: show-prerendered 0s 6s forwards;
+	}
+}
+
+@keyframes show-prerendered {
+	to {
+		visibility: visible;
+	}
+}
+
+/** A page's shape while `#root` has nothing to show, beside it rather than inside, where the server writes the page's text. */
+.boot {
+	display: none;
+	position: fixed;
+	inset: 0;
+	flex-direction: column;
+	gap: 1rem;
+	max-width: 72rem;
+	margin-inline: auto;
+}
+
+.boot-slow {
+	visibility: hidden;
+	animation: show-prerendered 0s 10s forwards;
+}
+
+@media (scripting: enabled) {
+	#root:empty + .boot {
+		display: flex;
+		animation: fade 200ms 200ms both;
+	}
+
+	/* Gone when the text it stands in for shows anyway. */
+	#root:has(> .prerendered) + .boot {
+		display: flex;
+		animation:
+			fade 200ms 200ms both,
+			hide-boot 0s 6s forwards;
+	}
+
+	#root:has(> .prerendered) + .boot .boot-slow {
+		display: none;
+	}
+}
+
+@keyframes hide-boot {
+	to {
+		visibility: hidden;
+	}
+}
+
 /** Reduced motion follows the system unless Appearance says otherwise; a media query and an attribute cannot share a selector. */
 @media (prefers-reduced-motion: reduce) {
 	:root:not([data-motion="full"]) *,

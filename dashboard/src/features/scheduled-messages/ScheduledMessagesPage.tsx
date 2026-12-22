@@ -42,8 +42,9 @@ export function ScheduledMessagesPage(): React.JSX.Element {
 
 	const [draft, setDraft] = useState<ScheduleDraft>(EMPTY);
 
-	if (list.isPending) return <Skeleton className="h-96 w-full" />;
+	if (list.isPending || channels.isPending) return <Skeleton className="h-96 w-full" />;
 	if (list.isError) return <ErrorState error={list.error} onRetry={() => void list.refetch()} />;
+	if (channels.isLoadingError) return <ErrorState error={channels.error} onRetry={() => void channels.refetch()} />;
 
 	const all = list.data.messages;
 	const keyOf = (entry: ScheduledMessage): string => `scheduled:${guildId}:${entry.id}`;
@@ -55,7 +56,7 @@ export function ScheduledMessagesPage(): React.JSX.Element {
 	const saving = add.isPending || edit.isPending || remove.isPending;
 	const said = (error: Error | null): string | null =>
 		error === null ? null : refusalText(error, t("common.couldNotSave"));
-	const channelName = (id: string): string => channelLabel(channels.data ?? [], id, t);
+	const channelName = (id: string): string => channelLabel(channels.data, id, t);
 
 	function submit(): void {
 		if (blocked !== null || full || draft.channelId === null || nextAt === null) return;
@@ -108,7 +109,7 @@ export function ScheduledMessagesPage(): React.JSX.Element {
 							<ScheduleRow
 								key={entry.id}
 								entry={entry}
-								channels={channels.data ?? []}
+								channels={channels.data}
 								saving={saving}
 								failure={edit.variables?.id === entry.id ? said(edit.error) : null}
 								onSave={(next) => {
@@ -131,7 +132,7 @@ export function ScheduledMessagesPage(): React.JSX.Element {
 				title={t("scheduled.add")}
 				description={t("scheduled.addBody", { minutes: SCHEDULE_LIMITS.lateByMinutes })}
 			>
-				<ScheduleFields id="new-schedule" value={draft} channels={channels.data ?? []} onChange={setDraft} />
+				<ScheduleFields id="new-schedule" value={draft} channels={channels.data} onChange={setDraft} />
 
 				{full && <Warning>{t("scheduled.full")}</Warning>}
 				{blocked !== null && touched && <Warning>{blocked}</Warning>}

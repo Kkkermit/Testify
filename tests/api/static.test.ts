@@ -252,7 +252,7 @@ describe("the pre-rendered pages", () => {
 	it("serves a docs page's text, its own title and description, and the one address to credit", async () => {
 		const page = await (await appWith("https://bot.example").request("/docs/setup/")).text();
 
-		expect(page).toContain('<div id="root"><main><h1>Setup</h1></main></div>');
+		expect(page).toContain('<div id="root"><div class="prerendered"><main><h1>Setup</h1></main></div></div>');
 		expect(page).toContain("<title>Setup · Helper docs</title>");
 		expect(page).toContain('<meta name="description" content="Every step." />');
 		expect(page).toContain('<link rel="canonical" href="https://bot.example/docs/setup" />');
@@ -613,11 +613,11 @@ describe("the help articles as pages", () => {
 		);
 		expect(page).toContain('<link rel="canonical" href="https://bot.example/docs/guides/add-the-bot" />');
 		expect(page).toContain(
-			'<div id="root"><main><article><h1>Adding Helper to your server</h1><h2>Steps</h2><ol><li>Open the <strong>invite</strong> link.</li></ol>',
+			'<div id="root"><div class="prerendered"><main><article><h1>Adding Helper to your server</h1><h2>Steps</h2><ol><li>Open the <strong>invite</strong> link.</li></ol>',
 		);
 		expect(page).toContain("<aside><p>Ask an admin.</p></aside>");
 		expect(page).toContain('<li><a href="/docs/guides/tickets">Support tickets</a></li>');
-		expect(page).toContain(`</article>${NAV}</main></div>`);
+		expect(page).toContain(`</article>${NAV}</main></div></div>`);
 	});
 
 	it("lists every written article on the guides page, by topic, each a link, and leaves the command pages to the command list", async () => {

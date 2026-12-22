@@ -11,13 +11,15 @@ function useSupportIndex(): UseQueryResult<SupportIndex> {
 export function useSupportSearch(): {
 	entries: SupportCatalogueEntry[];
 	search: SupportSearch<SupportCatalogueEntry> | null;
+	index: UseQueryResult<SupportIndex>;
 } {
 	const index = useSupportIndex();
 
-	return useMemo(() => {
+	const catalogue = useMemo(() => {
 		const entries = index.data?.articles ?? [];
 		return { entries, search: entries.length === 0 ? null : new SupportSearch(entries) };
 	}, [index.data]);
+	return { ...catalogue, index };
 }
 
 export function useSupportArticle(id: string | null): UseQueryResult<SupportReply> {

@@ -1,9 +1,10 @@
 import { type GuildOverview, screenIsOff } from "@testify/shared";
 import { useTranslation } from "react-i18next";
 import { Navigate, Outlet, useLocation, useParams } from "react-router";
+import { ErrorState } from "@/app/ErrorState";
 import { useRecheckOnRefusal } from "@/app/useRecheckOnRefusal";
 import { Warning } from "@/components/form";
-import { PageHeader, Skeleton } from "@/components/primitives";
+import { PageHeader, PageSkeleton } from "@/components/primitives";
 import { allNavItems, mayOpen, navigationFor } from "@/config/navigation";
 import { useGuildOverview } from "@/features/guild-overview/useGuildOverview";
 import { useFeaturesOff } from "@/features/site/useFeaturesOff";
@@ -33,12 +34,13 @@ export function RequireGuild(): React.JSX.Element {
 		keys.guild(guildId).overview(),
 	);
 
-	if (overview.isPending || site.isPending) return <Skeleton className="h-64 w-full" />;
+	if (overview.isPending || !site.isFetched) return <PageSkeleton />;
 	if (deniesAccess(overview.error)) return <Navigate to="/guilds" replace state={{ notice: GUILD_REFUSED_NOTICE }} />;
-	if (overview.data !== undefined && screenIsOff(featuresOff, pathname) !== null) {
+	if (overview.isLoadingError) return <ErrorState error={overview.error} onRetry={() => void overview.refetch()} />;
+	if (screenIsOff(featuresOff, pathname) !== null) {
 		return <Withheld guild={overview.data} pathname={pathname} why="switchedOff" />;
 	}
-	if (overview.data !== undefined && !mayOpen(pathname, guildId, overview.data.yourAreas)) {
+	if (!mayOpen(pathname, guildId, overview.data.yourAreas)) {
 		return <Withheld guild={overview.data} pathname={pathname} why="notGranted" />;
 	}
 

@@ -42,12 +42,14 @@ export function RaidPage(): React.JSX.Element {
 	usePageTitle(t("raid.title"), overview.data?.name);
 
 	if (raid.isError) return <ErrorState error={raid.error} onRetry={() => void raid.refetch()} />;
-	if (raid.isPending) return <Skeleton className="h-96 w-full" />;
+	if (channels.isLoadingError) return <ErrorState error={channels.error} onRetry={() => void channels.refetch()} />;
+	if (roles.isLoadingError) return <ErrorState error={roles.error} onRetry={() => void roles.refetch()} />;
+	if (raid.isPending || channels.isPending || roles.isPending) return <Skeleton className="h-96 w-full" />;
 
 	const settings = raid.data;
-	const postable = postableChannels(channels.data ?? []);
+	const postable = postableChannels(channels.data);
 	const channel = channelLabel(postable, settings.alertChannelId, t);
-	const pingable = (roles.data ?? []).filter((role) => role.id !== guildId && !role.managed);
+	const pingable = roles.data.filter((role) => role.id !== guildId && !role.managed);
 	const write = (patch: RaidPatch): void => {
 		save.mutate(patch);
 	};

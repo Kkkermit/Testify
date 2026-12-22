@@ -8,6 +8,7 @@ import { ArticleBody } from "@/features/help/components/ArticleBody";
 import { TOPIC_LABELS } from "@/features/help/help.labels";
 import { useSupportArticle, useSupportSearch } from "@/features/help/useSupport";
 import { SiteError } from "@/features/site/components/SiteError";
+import { isRefusal } from "@/lib/api";
 import { cn } from "@/lib/cn";
 
 export function Guides({ articleId }: { articleId: string | null }): React.JSX.Element {
@@ -16,9 +17,10 @@ export function Guides({ articleId }: { articleId: string | null }): React.JSX.E
 
 function GuideList(): React.JSX.Element {
 	const { t } = useTranslation();
-	const { entries } = useSupportSearch();
+	const { entries, index } = useSupportSearch();
 	const groups = articlesByTopic(entries);
 
+	if (index.isError) return <Unreachable retry={() => void index.refetch()} />;
 	if (entries.length === 0) return <Skeleton className="h-64 w-full" />;
 
 	return (
@@ -44,6 +46,11 @@ function GuideList(): React.JSX.Element {
 	);
 }
 
+function Unreachable({ retry }: { retry: () => void }): React.JSX.Element {
+	const { t } = useTranslation();
+	return <SiteError title={t("error.unreachableTitle")} body={t("error.unreachableBody")} onRetry={retry} />;
+}
+
 function Guide({ id }: { id: string }): React.JSX.Element {
 	const { t } = useTranslation();
 	const reply = useSupportArticle(id);
@@ -59,7 +66,11 @@ function Guide({ id }: { id: string }): React.JSX.Element {
 		return (
 			<div className="flex flex-col gap-4">
 				{back}
-				<SiteError title={t("docs.guides.missingTitle")} body={t("docs.guides.missingBody")} />
+				{isRefusal(reply.error) ? (
+					<SiteError title={t("docs.guides.missingTitle")} body={t("docs.guides.missingBody")} />
+				) : (
+					<Unreachable retry={() => void reply.refetch()} />
+				)}
 			</div>
 		);
 	}

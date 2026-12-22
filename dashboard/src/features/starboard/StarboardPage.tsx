@@ -36,10 +36,11 @@ export function StarboardPage(): React.JSX.Element {
 	usePageTitle(t("starboard.title"), overview.data?.name);
 
 	if (starboard.isError) return <ErrorState error={starboard.error} onRetry={() => void starboard.refetch()} />;
-	if (starboard.isPending) return <Skeleton className="h-96 w-full" />;
+	if (channels.isLoadingError) return <ErrorState error={channels.error} onRetry={() => void channels.refetch()} />;
+	if (starboard.isPending || channels.isPending) return <Skeleton className="h-96 w-full" />;
 
 	const settings = starboard.data;
-	const postable = postableChannels(channels.data ?? []);
+	const postable = postableChannels(channels.data);
 	const channel = channelLabel(postable, settings.channelId, t);
 	const write = (patch: StarboardPatch): void => {
 		save.mutate(patch);

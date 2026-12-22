@@ -46,10 +46,11 @@ export function InvitesPage(): React.JSX.Element {
 	usePageTitle(t("invites.title"), overview.data?.name);
 
 	if (invites.isError) return <ErrorState error={invites.error} onRetry={() => void invites.refetch()} />;
-	if (invites.isPending) return <Skeleton className="h-96 w-full" />;
+	if (channels.isLoadingError) return <ErrorState error={channels.error} onRetry={() => void channels.refetch()} />;
+	if (invites.isPending || channels.isPending) return <Skeleton className="h-96 w-full" />;
 
 	const { settings, top, recent } = invites.data;
-	const postable = postableChannels(channels.data ?? []);
+	const postable = postableChannels(channels.data);
 	const channel = channelLabel(postable, settings.logChannelId, t);
 	const memberLink = (userId: string): string => `/guilds/${guildId}/members/${userId}`;
 

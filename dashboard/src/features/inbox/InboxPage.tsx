@@ -34,7 +34,8 @@ export function InboxPage(): React.JSX.Element {
 	usePageTitle(t("inbox.title"), overview.data?.name);
 
 	if (inbox.isError) return <ErrorState error={inbox.error} onRetry={() => void inbox.refetch()} />;
-	if (inbox.data === undefined) return <Skeleton className="h-96 w-full" />;
+	if (channels.isLoadingError) return <ErrorState error={channels.error} onRetry={() => void channels.refetch()} />;
+	if (inbox.data === undefined || channels.isPending) return <Skeleton className="h-96 w-full" />;
 
 	const data = inbox.data;
 	const at = (path: string): string => `/guilds/${guildId}${path}`;
@@ -116,7 +117,7 @@ export function InboxPage(): React.JSX.Element {
 								key={`${problem.feature}:${problem.channelId}`}
 								{...(path === undefined ? {} : { to: path(guildId) })}
 								icon={icon}
-								title={channelProblemText(problem, channels.data ?? [], t)}
+								title={channelProblemText(problem, channels.data, t)}
 							/>
 						);
 					})}

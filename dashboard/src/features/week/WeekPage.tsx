@@ -37,10 +37,11 @@ export function WeekPage(): React.JSX.Element {
 	usePageTitle(t("week.title"), overview.data?.name);
 
 	if (week.isError) return <ErrorState error={week.error} onRetry={() => void week.refetch()} />;
-	if (week.data === undefined) return <Skeleton className="h-96 w-full" />;
+	if (channels.isLoadingError) return <ErrorState error={channels.error} onRetry={() => void channels.refetch()} />;
+	if (week.data === undefined || channels.isPending) return <Skeleton className="h-96 w-full" />;
 
 	const days = groupByDay(week.data.events, t);
-	const named = channels.data ?? [];
+	const named = channels.data;
 
 	return (
 		<>

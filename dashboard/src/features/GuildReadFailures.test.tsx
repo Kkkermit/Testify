@@ -1,11 +1,15 @@
-import { screen } from "@testing-library/react";
-import { http, HttpResponse } from "msw";
+import { screen, waitFor } from "@testing-library/react";
+import { delay, http, HttpResponse } from "msw";
+import { AnnouncementsPage } from "@/features/announcements/AnnouncementsPage";
 import { AuditLogPage } from "@/features/audit-log/AuditLogPage";
 import { GiveawaysPage } from "@/features/giveaways/GiveawaysPage";
+import { LevellingPage } from "@/features/levelling/LevellingPage";
 import { LotteryPage } from "@/features/lottery/LotteryPage";
 import { MembersPage } from "@/features/members/MembersPage";
+import { SettingsPage } from "@/features/settings/SettingsPage";
 import { TicketsPage } from "@/features/tickets/TicketsPage";
 import { TreasurePage } from "@/features/treasure/TreasurePage";
+import { WelcomePage } from "@/features/welcome/WelcomePage";
 import { renderWithProviders } from "@/test/renderWithProviders";
 import { server } from "@/test/setup";
 
@@ -19,6 +23,15 @@ const SCREENS: { name: string; path: string; endpoint: string; element: React.JS
 	{ name: "tickets", path: "tickets", endpoint: "tickets", element: <TicketsPage /> },
 	{ name: "lottery", path: "lottery", endpoint: "lottery", element: <LotteryPage /> },
 	{ name: "giveaways", path: "giveaways", endpoint: "giveaways", element: <GiveawaysPage /> },
+	{ name: "welcome, for its channels", path: "welcome", endpoint: "channels", element: <WelcomePage /> },
+	{
+		name: "announcements, for its channels",
+		path: "announcements",
+		endpoint: "channels",
+		element: <AnnouncementsPage />,
+	},
+	{ name: "levelling, for its roles", path: "levelling", endpoint: "roles", element: <LevellingPage /> },
+	{ name: "settings, for its roles", path: "settings", endpoint: "roles", element: <SettingsPage /> },
 	{ name: "members", path: "members", endpoint: "members", element: <MembersPage /> },
 ];
 
@@ -38,4 +51,18 @@ describe("a guild screen whose read fails", () => {
 			expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
 		},
 	);
+});
+
+/** Drawn without the list, every channel a setting names read as deleted. */
+it("waits for the channel list rather than calling a channel deleted", async () => {
+	server.use(http.get("/api/guilds/:guildId/channels", () => delay("infinite")));
+
+	const page = renderWithProviders(<WelcomePage />, {
+		path: "/guilds/:guildId/welcome",
+		route: `/guilds/${GUILD}/welcome`,
+	});
+
+	await waitFor(() => expect(page.client.isFetching()).toBe(1));
+	expect(document.querySelector(".skeleton-sheen")).toBeInTheDocument();
+	expect(screen.queryByText(/deleted channel/i)).toBeNull();
 });

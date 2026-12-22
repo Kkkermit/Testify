@@ -72,7 +72,9 @@ function LogCard({ guildId }: { guildId: string }): React.JSX.Element {
 	const update = useUpdateCaseSettings(guildId);
 
 	if (settings.isError) return <ErrorState as="h2" error={settings.error} onRetry={() => void settings.refetch()} />;
-	if (settings.isPending) return <Skeleton className="h-36 w-full" />;
+	if (channels.isLoadingError)
+		return <ErrorState as="h2" error={channels.error} onRetry={() => void channels.refetch()} />;
+	if (settings.isPending || channels.isPending) return <Skeleton className="h-36 w-full" />;
 
 	return (
 		<>
@@ -80,7 +82,7 @@ function LogCard({ guildId }: { guildId: string }): React.JSX.Element {
 				{settings.data.logChannelId === null
 					? t("cases.summaryNoLog")
 					: t("cases.summaryLog", {
-							channel: channelLabel(postableChannels(channels.data ?? []), settings.data.logChannelId, t),
+							channel: channelLabel(postableChannels(channels.data), settings.data.logChannelId, t),
 						})}
 			</Summary>
 			<SettingRows
@@ -90,7 +92,7 @@ function LogCard({ guildId }: { guildId: string }): React.JSX.Element {
 				<ChannelPicker
 					label={t("cases.logChannel")}
 					hint={t("cases.logHint")}
-					channels={channels.data ?? []}
+					channels={channels.data}
 					value={settings.data.logChannelId}
 					noneLabel={t("cases.noLog")}
 					onChange={(logChannelId) => {

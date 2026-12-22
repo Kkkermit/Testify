@@ -3,6 +3,7 @@ import { ExternalLink } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
+import { ErrorState } from "@/app/ErrorState";
 import {
 	ChannelPicker,
 	Field,
@@ -16,7 +17,7 @@ import {
 	SettingRows,
 	Warning,
 } from "@/components/form";
-import { Button, DiscordPreview, PageHeader, Summary } from "@/components/primitives";
+import { Button, DiscordPreview, PageHeader, Skeleton, Summary } from "@/components/primitives";
 import { COLOUR_LABELS } from "@/features/announcements/announcements.labels";
 import {
 	type AnnouncementDraft,
@@ -52,12 +53,15 @@ export function AnnouncementsPage(): React.JSX.Element {
 
 	usePageTitle(t("announcements.title"), overview.data?.name);
 
+	if (channels.isLoadingError) return <ErrorState error={channels.error} onRetry={() => void channels.refetch()} />;
+	if (channels.isPending) return <Skeleton className="h-96 w-full" />;
+
 	const change = (patch: Partial<AnnouncementDraft>): void => {
 		setDraft((current) => ({ ...current, ...patch }));
 		post.reset();
 	};
 	const problem = draftProblem(draft);
-	const postable = postableChannels(channels.data ?? []);
+	const postable = postableChannels(channels.data);
 	const markup = markupWarning(draft.message);
 
 	return (

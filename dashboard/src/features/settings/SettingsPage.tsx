@@ -26,11 +26,13 @@ export function SettingsPage(): React.JSX.Element {
 
 	usePageTitle(t("settings.title"), overview.data?.name);
 
-	if (settings.isPending) return <Skeleton className="h-96 w-full" />;
+	if (settings.isPending || channels.isPending || roles.isPending) return <Skeleton className="h-96 w-full" />;
 	if (settings.isError) return <ErrorState error={settings.error} onRetry={() => void settings.refetch()} />;
+	if (channels.isLoadingError) return <ErrorState error={channels.error} onRetry={() => void channels.refetch()} />;
+	if (roles.isLoadingError) return <ErrorState error={roles.error} onRetry={() => void roles.refetch()} />;
 
 	const value = settings.data;
-	const shared = { guildId, channels: channels.data ?? [] };
+	const shared = { guildId, channels: channels.data };
 
 	return (
 		<>
@@ -51,8 +53,8 @@ export function SettingsPage(): React.JSX.Element {
 
 			<Disclosure label={t("settings.groupJoining")}>
 				<Group>
-					<AutoRoleSection guildId={guildId} value={value.autoRoles} roles={roles.data ?? []} />
-					<VerificationSection {...shared} roles={roles.data ?? []} />
+					<AutoRoleSection guildId={guildId} value={value.autoRoles} roles={roles.data} />
+					<VerificationSection {...shared} roles={roles.data} />
 				</Group>
 			</Disclosure>
 

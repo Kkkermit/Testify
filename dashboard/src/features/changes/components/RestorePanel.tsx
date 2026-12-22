@@ -29,18 +29,19 @@ export function RestorePanel({
 
 	const frame = "bg-muted/40 rounded-field flex flex-col items-start gap-3 p-4 text-sm";
 
-	if (current.isError) {
+	const failed = [current, channels, roles].find((read) => read.isLoadingError);
+	if (failed !== undefined) {
 		return (
 			<div id={id} className={frame}>
 				<Warning>{t("restore.couldNotRead")}</Warning>
-				<Button variant="secondary" onClick={() => void current.refetch()}>
+				<Button variant="secondary" onClick={() => void failed.refetch()}>
 					{t("common.tryAgain")}
 				</Button>
 			</div>
 		);
 	}
 
-	if (current.isPending) {
+	if (current.data === undefined || channels.data === undefined || roles.data === undefined) {
 		return (
 			<p id={id} role="status" className={`${frame} text-muted-foreground`}>
 				{t("restore.reading")}
@@ -59,7 +60,7 @@ export function RestorePanel({
 		);
 	}
 
-	const lines = restoreLines(restore, { channels: channels.data ?? [], roles: roles.data ?? [], t });
+	const lines = restoreLines(restore, { channels: channels.data, roles: roles.data, t });
 
 	return (
 		<div id={id} className={frame}>

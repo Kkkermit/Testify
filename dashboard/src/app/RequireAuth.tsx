@@ -1,5 +1,6 @@
 import { Navigate, Outlet, useLocation } from "react-router";
-import { Skeleton } from "@/components/primitives";
+import { ErrorState } from "@/app/ErrorState";
+import { PageSkeleton } from "@/components/primitives";
 import { BlockedPage } from "@/features/account/BlockedPage";
 import { useMe } from "@/features/auth/useMe";
 
@@ -8,22 +9,22 @@ export function RequireAuth(): React.JSX.Element {
 	const location = useLocation();
 	const me = useMe();
 
-	if (me.isPending) {
+	if (me.isPending) return <PageSkeleton framed />;
+	if (me.isLoadingError) {
 		return (
-			<div className="mx-auto flex max-w-5xl flex-col gap-4 p-6">
-				<Skeleton className="h-8 w-48" />
-				<Skeleton className="h-64 w-full" />
-			</div>
+			<main className="mx-auto w-full max-w-3xl p-4 sm:p-6">
+				<ErrorState error={me.error} onRetry={() => void me.refetch()} />
+			</main>
 		);
 	}
 
-	if (me.data === null || me.data === undefined) {
+	if (me.data === null) {
 		const returnTo = `${location.pathname}${location.search}`;
 		return <Navigate to={`/sign-in?returnTo=${encodeURIComponent(returnTo)}`} replace />;
 	}
 
 	// The API refuses a blocked account everything else, so every signed-in address shows it this one page.
-	if (me.data.blacklist !== null) return <BlockedPage user={me.data.user} notice={me.data.blacklist} />;
+	if (me.data.blacklist) return <BlockedPage user={me.data.user} notice={me.data.blacklist} />;
 
 	return <Outlet />;
 }
