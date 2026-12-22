@@ -5,27 +5,43 @@ import { ScreenLayer } from "@/components/primitives";
 
 const SRC = resolve(__dirname, "..", "..");
 
-function seen(height: number): void {
-	Object.defineProperty(window, "innerHeight", { configurable: true, value: height });
-	window.dispatchEvent(new Event("resize"));
+const view = Object.assign(new EventTarget(), { height: 812, offsetTop: 0, scale: 1 });
+
+function shows(change: Partial<{ height: number; offsetTop: number; scale: number }>): void {
+	act(() => {
+		Object.assign(view, change);
+		view.dispatchEvent(new Event("scroll"));
+	});
 }
 
 describe("a layer over the screen", () => {
-	const was = window.innerHeight;
+	beforeEach(() => {
+		Object.assign(view, { height: 812, offsetTop: 0, scale: 1 });
+		Object.defineProperty(window, "visualViewport", { configurable: true, value: view });
+	});
 	afterEach(() => {
-		seen(was);
+		Reflect.deleteProperty(window, "visualViewport");
 	});
 
-	/** An iPhone laid the page out 874 tall and showed 812, so whatever sat at the bottom was off the screen. */
-	it("is as tall as what shows, and follows it when the phone changes its mind", () => {
-		seen(812);
-		render(<ScreenLayer data-testid="layer">Menu</ScreenLayer>);
-		expect(screen.getByTestId("layer")).toHaveStyle({ height: "812px" });
+	/** An iPhone laid the page out 874 tall and showed 812: the foot of the menu was cut off, and its head once scrolled. */
+	it("covers what shows, at the top of the page and once it is scrolled", () => {
+		render(<ScreenLayer data-testid="layer" />);
+		expect(screen.getByTestId("layer")).toHaveStyle({ top: "0px", height: "812px" });
 
-		act(() => {
-			seen(340);
-		});
-		expect(screen.getByTestId("layer")).toHaveStyle({ height: "340px" });
+		shows({ offsetTop: 62 });
+		expect(screen.getByTestId("layer")).toHaveStyle({ top: "62px", height: "812px" });
+	});
+
+	it("stops at the bottom of the screen when the page starts below its top", () => {
+		shows({ height: 874, offsetTop: -62 });
+		render(<ScreenLayer data-testid="layer" />);
+		expect(screen.getByTestId("layer")).toHaveStyle({ top: "0px", height: "812px" });
+	});
+
+	it("does not shrink to what a pinch zoom shows", () => {
+		shows({ height: 406, offsetTop: 100, scale: 2 });
+		render(<ScreenLayer data-testid="layer" />);
+		expect(screen.getByTestId("layer").style.height).toBe("");
 	});
 
 	/** The next one written as `fixed inset-0` would be cut off again, and no browser here would show it. */
