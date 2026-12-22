@@ -63,143 +63,148 @@ export function Sidebar({
 				if (event.target instanceof Element && event.target.closest("a") !== null) onNavigate?.();
 			}}
 			className={sidebarClass(expanded)}
-			data-testid={expanded ? "sidebar-drawer" : "sidebar"}
 		>
-			<Link to="/guilds" className={cn(ROW, "mb-4")}>
-				{/* Boxed to 18px like every other row icon, so the wordmark starts on the label column too. */}
-				<span aria-hidden="true" className={ICON_SLOT}>
-					<BotMark src={bot?.avatarUrl} name={bot?.name ?? null} size={22} />
-				</span>
-				<span className={label("font-display truncate text-[0.9375rem] font-semibold")}>
-					{bot?.name ?? BUILT_IN_BOT_NAME}
-				</span>
-			</Link>
+			<div
+				className={expanded ? "flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain p-3" : "contents"}
+				data-testid={expanded ? "sidebar-drawer" : "sidebar"}
+			>
+				<Link to="/guilds" className={cn(ROW, "mb-4")}>
+					{/* Boxed to 18px like every other row icon, so the wordmark starts on the label column too. */}
+					<span aria-hidden="true" className={ICON_SLOT}>
+						<BotMark src={bot?.avatarUrl} name={bot?.name ?? null} size={22} />
+					</span>
+					<span className={label("font-display truncate text-[0.9375rem] font-semibold")}>
+						{bot?.name ?? BUILT_IN_BOT_NAME}
+					</span>
+				</Link>
 
-			{onSearch !== undefined && <SearchRow onSearch={onSearch} expanded={expanded} label={label} />}
+				{onSearch !== undefined && <SearchRow onSearch={onSearch} expanded={expanded} label={label} />}
 
-			{navigationFor({ guild, isOwner, mayGrant, featuresOff }).map((group, index) => {
-				const heading = group.headingKey === undefined ? group.heading : t(group.headingKey);
+				{navigationFor({ guild, isOwner, mayGrant, featuresOff }).map((group, index) => {
+					const heading = group.headingKey === undefined ? group.heading : t(group.headingKey);
 
-				return (
-					<div key={heading ?? "global"} className={index > 0 ? "mt-4" : undefined}>
-						{heading !== undefined && (
-							<>
-								{/* At the icon-only width the rule carries the grouping, where there is no room for the words. */}
-								<hr className="border-border mx-2 mb-2 lg:hidden" />
-								{guild !== undefined && group.guildId === guild.id ? (
-									<GuildSwitcher guild={guild} guilds={guilds} expanded={expanded} />
-								) : (
-									<p
-										aria-hidden="true"
-										className={cn(GROUP_HEADING, "truncate px-2 pb-1", expanded ? "" : "hidden lg:block")}
-									>
-										{heading}
-									</p>
-								)}
-							</>
-						)}
-						<ul className="flex flex-col gap-1" {...(heading === undefined ? {} : { "aria-label": heading })}>
-							{group.items.map((item) => (
-								<li key={item.to}>
-									<SidebarLink item={item} expanded={expanded} />
-								</li>
-							))}
-							{(group.sections ?? []).map((section) => (
-								<SidebarSection key={section.labelKey} section={section} expanded={expanded} />
-							))}
-						</ul>
-					</div>
-				);
-			})}
-
-			{/* Pinned to the foot of the desktop rail; in the drawer it follows on, or a tall phone leaves a band of nothing above it. */}
-			<div className={cn("border-border flex flex-col gap-1 border-t pt-3", expanded ? "mt-4" : "mt-auto")}>
-				{user !== null && (
-					<Tooltip label={t("nav.accountHint")} placement="right">
-						<NavLink
-							to="/account"
-							className={({ isActive }) =>
-								cn(ROW, "group text-sm transition-colors duration-150", isActive ? "bg-card" : "hover:bg-card/60")
-							}
-						>
-							<span aria-hidden="true" className={ICON_SLOT}>
-								<Avatar name={user.username} url={user.avatarUrl} size={26} seed={user.id} />
-							</span>
-							<span className={label("flex min-w-0 flex-1 flex-col leading-tight")}>
-								<span className="truncate">{user.username}</span>
-								<span className="text-muted-foreground truncate text-xs">{t("nav.account")}</span>
-							</span>
-							<Settings2
-								size={16}
-								aria-hidden="true"
-								className={cn(
-									"text-muted-foreground group-hover:text-foreground shrink-0",
-									expanded ? "" : "hidden lg:block",
-								)}
-							/>
-						</NavLink>
-					</Tooltip>
-				)}
-
-				{/* Rows like every other, so the icon-only rail keeps each one with its name read aloud. */}
-				{FOOTER_LINKS.map(({ to, labelKey, hintKey }) => {
-					const Icon = FOOTER_ICON[to];
 					return (
-						<Tooltip key={to} label={t(hintKey)} placement="right">
-							<Link
-								to={to}
-								className={cn(
-									ROW,
-									"text-muted-foreground hover:text-foreground hover:bg-card/60 text-sm transition-colors duration-150",
-								)}
-							>
-								<Icon size={18} aria-hidden="true" className="shrink-0" />
-								<span className={label("truncate")}>{t(labelKey)}</span>
-							</Link>
-						</Tooltip>
+						<div key={heading ?? "global"} className={index > 0 ? "mt-4" : undefined}>
+							{heading !== undefined && (
+								<>
+									{/* At the icon-only width the rule carries the grouping, where there is no room for the words. */}
+									<hr className="border-border mx-2 mb-2 lg:hidden" />
+									{guild !== undefined && group.guildId === guild.id ? (
+										<GuildSwitcher guild={guild} guilds={guilds} expanded={expanded} />
+									) : (
+										<p
+											aria-hidden="true"
+											className={cn(GROUP_HEADING, "truncate px-2 pb-1", expanded ? "" : "hidden lg:block")}
+										>
+											{heading}
+										</p>
+									)}
+								</>
+							)}
+							<ul className="flex flex-col gap-1" {...(heading === undefined ? {} : { "aria-label": heading })}>
+								{group.items.map((item) => (
+									<li key={item.to}>
+										<SidebarLink item={item} expanded={expanded} />
+									</li>
+								))}
+								{(group.sections ?? []).map((section) => (
+									<SidebarSection key={section.labelKey} section={section} expanded={expanded} />
+								))}
+							</ul>
+						</div>
 					);
 				})}
 
-				<Tooltip label={t("nav.languageHint")} placement="right">
-					<Link
-						to="/appearance#language"
-						className={cn(
-							ROW,
-							"text-muted-foreground hover:text-foreground hover:bg-card/60 text-sm transition-colors duration-150",
-						)}
-					>
-						<span aria-hidden="true" className={ICON_SLOT}>
-							<FlagIcon locale={active} />
-						</span>
-						<span className={label("truncate")} lang={active}>
-							{LOCALE_NAMES[active]}
-						</span>
-					</Link>
-				</Tooltip>
+				{/* Pinned to the foot of the desktop rail; in the drawer it follows on, or a tall phone leaves a band of nothing above it. */}
+				<div className={cn("border-border flex flex-col gap-1 border-t pt-3", expanded ? "mt-4" : "mt-auto")}>
+					{user !== null && (
+						<Tooltip label={t("nav.accountHint")} placement="right">
+							<NavLink
+								to="/account"
+								className={({ isActive }) =>
+									cn(ROW, "group text-sm transition-colors duration-150", isActive ? "bg-card" : "hover:bg-card/60")
+								}
+							>
+								<span aria-hidden="true" className={ICON_SLOT}>
+									<Avatar name={user.username} url={user.avatarUrl} size={26} seed={user.id} />
+								</span>
+								<span className={label("flex min-w-0 flex-1 flex-col leading-tight")}>
+									<span className="truncate">{user.username}</span>
+									<span className="text-muted-foreground truncate text-xs">{t("nav.account")}</span>
+								</span>
+								<Settings2
+									size={16}
+									aria-hidden="true"
+									className={cn(
+										"text-muted-foreground group-hover:text-foreground shrink-0",
+										expanded ? "" : "hidden lg:block",
+									)}
+								/>
+							</NavLink>
+						</Tooltip>
+					)}
 
-				<Tooltip label={t("nav.signOutHint")} placement="right">
-					<button
-						type="button"
-						disabled={signOut.busy}
-						onClick={() => {
-							signOut.signOut();
-						}}
-						className={cn(
-							ROW,
-							"text-muted-foreground hover:text-foreground hover:bg-card/60 text-sm transition-colors duration-150",
-						)}
-					>
-						<LogOut size={18} aria-hidden="true" className="shrink-0" />
-						<span className={label("truncate")}>{t("nav.signOut")}</span>
-					</button>
-				</Tooltip>
-				{signOut.failed && (
-					<Warning>
-						<span className={label()}>{t("nav.signOutFailed")}</span>
-					</Warning>
-				)}
-				<SidebarPartner expanded={expanded} />
+					{/* Rows like every other, so the icon-only rail keeps each one with its name read aloud. */}
+					{FOOTER_LINKS.map(({ to, labelKey, hintKey }) => {
+						const Icon = FOOTER_ICON[to];
+						return (
+							<Tooltip key={to} label={t(hintKey)} placement="right">
+								<Link
+									to={to}
+									className={cn(
+										ROW,
+										"text-muted-foreground hover:text-foreground hover:bg-card/60 text-sm transition-colors duration-150",
+									)}
+								>
+									<Icon size={18} aria-hidden="true" className="shrink-0" />
+									<span className={label("truncate")}>{t(labelKey)}</span>
+								</Link>
+							</Tooltip>
+						);
+					})}
+
+					<Tooltip label={t("nav.languageHint")} placement="right">
+						<Link
+							to="/appearance#language"
+							className={cn(
+								ROW,
+								"text-muted-foreground hover:text-foreground hover:bg-card/60 text-sm transition-colors duration-150",
+							)}
+						>
+							<span aria-hidden="true" className={ICON_SLOT}>
+								<FlagIcon locale={active} />
+							</span>
+							<span className={label("truncate")} lang={active}>
+								{LOCALE_NAMES[active]}
+							</span>
+						</Link>
+					</Tooltip>
+
+					<Tooltip label={t("nav.signOutHint")} placement="right">
+						<button
+							type="button"
+							disabled={signOut.busy}
+							onClick={() => {
+								signOut.signOut();
+							}}
+							className={cn(
+								ROW,
+								"text-muted-foreground hover:text-foreground hover:bg-card/60 text-sm transition-colors duration-150",
+							)}
+						>
+							<LogOut size={18} aria-hidden="true" className="shrink-0" />
+							<span className={label("truncate")}>{t("nav.signOut")}</span>
+						</button>
+					</Tooltip>
+					{signOut.failed && (
+						<Warning>
+							<span className={label()}>{t("nav.signOutFailed")}</span>
+						</Warning>
+					)}
+					{!expanded && <SidebarPartner />}
+				</div>
 			</div>
+			{expanded && <SidebarPartner pinned />}
 		</nav>
 	);
 }
@@ -245,13 +250,19 @@ function SearchRow({
 }
 
 /** Only where this copy's config names a host, and only where the rail is wide enough for the badge. */
-function SidebarPartner({ expanded }: { expanded: boolean }): React.JSX.Element | null {
+function SidebarPartner({ pinned = false }: { pinned?: boolean }): React.JSX.Element | null {
 	const { t } = useTranslation();
 	const partner = useSite().data?.hostingPartner ?? null;
 	if (partner === null) return null;
 
 	return (
-		<div className={cn("flex-col gap-1 px-2 pt-3", expanded ? "flex" : "hidden lg:flex")}>
+		<div
+			className={cn(
+				"flex-col gap-1 pt-3",
+				// The room below is for the phone's home bar.
+				pinned ? "border-border flex shrink-0 border-t px-5 pb-8" : "hidden px-2 lg:flex",
+			)}
+		>
 			<PartnerLink partner={partner} placement="sidebar" />
 			<p className="text-muted-foreground text-xs">{t("site.partner.noteShort")}</p>
 		</div>
@@ -260,8 +271,8 @@ function SidebarPartner({ expanded }: { expanded: boolean }): React.JSX.Element 
 
 /** Capped to the viewport in the rail, or as a flex child it stretches to a container that grows with the page. */
 function sidebarClass(expanded: boolean): string {
-	const base = "border-border flex shrink-0 flex-col p-3";
+	const base = "border-border bg-sidebar flex shrink-0 flex-col border-r";
 	return expanded
-		? `${base} bg-sidebar h-full w-64 overflow-y-auto overscroll-contain border-r`
-		: `${base} bg-sidebar scrollbar-none sticky top-0 hidden h-dvh w-16 overflow-y-auto border-r md:flex lg:w-60`;
+		? `${base} h-full w-64`
+		: `${base} scrollbar-none sticky top-0 hidden h-dvh w-16 overflow-y-auto p-3 md:flex lg:w-60`;
 }

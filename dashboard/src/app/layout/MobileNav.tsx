@@ -51,9 +51,17 @@ export function MobileNav({
 			if (event.key === "Escape") onOpenChange(false);
 		};
 
+		// A large phone turned on its side has the rail instead, and the page would stay held still under no drawer.
+		const wide = window.matchMedia("(width >= 48rem)");
+		const onWide = (): void => {
+			if (wide.matches) onOpenChange(false);
+		};
+
 		document.addEventListener("keydown", onKeyDown);
+		wide.addEventListener("change", onWide);
 		return () => {
 			document.removeEventListener("keydown", onKeyDown);
+			wide.removeEventListener("change", onWide);
 			document.body.style.overflow = scrolling;
 		};
 	}, [open, onOpenChange]);
@@ -64,6 +72,8 @@ export function MobileNav({
 
 	return (
 		<>
+			{/* The status bar takes the header's colour rather than the page's. */}
+			<div aria-hidden="true" className="status-bar-edge bg-sidebar md:hidden" />
 			<header inert={open} className="border-border bg-sidebar flex items-center gap-3 border-b p-3 md:hidden">
 				<button
 					ref={openerRef}
@@ -102,7 +112,7 @@ export function MobileNav({
 				<div className="fixed inset-0 z-40 md:hidden">
 					{/* Not a control: Escape and the close button already cover the keyboard, and a second one is only noise in the tab order. */}
 					<div aria-hidden="true" onClick={close} className="bg-background/70 motion-fade absolute inset-0" />
-					<div id="mobile-nav" ref={panelRef} className="motion-fade absolute inset-y-0 left-0 overscroll-contain">
+					<div id="mobile-nav" ref={panelRef} className="motion-fade absolute inset-y-0 left-0">
 						<Sidebar
 							user={user}
 							bot={bot}

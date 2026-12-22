@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { AppShell } from "@/app/AppShell";
@@ -37,6 +37,57 @@ describe("the app shell", () => {
 		expect(badge).toHaveAttribute("href", "/go/partner?from=sidebar");
 		expect(badge).toHaveAttribute("rel", "sponsored noreferrer");
 		expect(screen.getAllByText("Affiliate link to a paid service").length).toBeGreaterThan(0);
+	});
+
+	/** It was the last row of a drawer taller than the phone, so it was only there for whoever scrolled to the end. */
+	it("keeps the hosting partner below the part of the drawer that scrolls, and closes the drawer when it is opened", async () => {
+		const hostingPartner = { name: "Blip Host", url: "https://bliphost.com/r/abc" };
+		server.use(http.get("/api/site", () => HttpResponse.json({ ...siteInfo, hostingPartner })));
+		const user = userEvent.setup();
+		renderWithProviders(<AppShell />, { path: "/guilds" });
+		await screen.findAllByRole("link", { name: "Partnered with Blip Host" });
+
+		await user.click(screen.getByRole("button", { name: "Menu" }));
+		const scroller = screen.getByTestId("sidebar-drawer");
+		const badge = within(scroller.closest("nav")!).getByRole("link", { name: "Partnered with Blip Host" });
+		expect(scroller).not.toContainElement(badge);
+
+		// jsdom cannot follow a link, which is all this stops.
+		badge.addEventListener("click", (event) => {
+			event.preventDefault();
+		});
+		await user.click(badge);
+		expect(screen.queryByTestId("sidebar-drawer")).toBeNull();
+	});
+
+	/** The drawer is not drawn at that width, so the page stayed inert and unscrollable under nothing. */
+	it("closes the drawer when a phone turned on its side is wide enough for the rail", async () => {
+		const media = { matches: false, addEventListener: jest.fn(), removeEventListener: jest.fn() };
+		const user = userEvent.setup();
+		renderWithProviders(<AppShell />, { path: "/guilds" });
+		const menu = await screen.findByRole("button", { name: "Menu" });
+		const { matchMedia } = globalThis;
+		globalThis.matchMedia = () => media as unknown as MediaQueryList;
+		await user.click(menu);
+		globalThis.matchMedia = matchMedia;
+		expect(screen.getByTestId("sidebar-drawer")).toBeInTheDocument();
+
+		media.matches = true;
+		act(() => {
+			for (const [, turned] of media.addEventListener.mock.calls as [string, () => void][]) turned();
+		});
+
+		expect(screen.queryByTestId("sidebar-drawer")).toBeNull();
+		expect(screen.getByRole("main")).not.toHaveAttribute("inert");
+	});
+
+	/** iOS fills the status bar with the strip's colour, so the page's own would leave a seam above the header. */
+	it("gives the status bar the phone header's colour", async () => {
+		renderWithProviders(<AppShell />, { path: "/guilds" });
+		const header = (await screen.findByRole("button", { name: "Menu" })).closest("header");
+
+		expect(header).toHaveClass("bg-sidebar");
+		expect(document.querySelector(".status-bar-edge")).toHaveClass("bg-sidebar");
 	});
 
 	/** The reader's own picture is where their account is found, in the sidebar and in the phone's header. */
