@@ -32,11 +32,12 @@ export function MusicPage(): React.JSX.Element {
 	usePageTitle(t("music.title"), overview.data?.name);
 
 	if (music.isError) return <ErrorState error={music.error} onRetry={() => void music.refetch()} />;
-	if (music.isPending) return <Skeleton className="h-96 w-full" />;
+	if (roles.isLoadingError) return <ErrorState error={roles.error} onRetry={() => void roles.refetch()} />;
+	if (music.isPending || roles.isPending) return <Skeleton className="h-96 w-full" />;
 
 	const settings = music.data;
 	const access = accessOf(settings);
-	const stale = missingRoleIds(settings, roles.data ?? []);
+	const stale = missingRoleIds(settings, roles.data);
 	const refusal = (from: typeof source): React.JSX.Element | null =>
 		source === from ? <Refusal error={save.error} /> : null;
 
@@ -71,23 +72,17 @@ export function MusicPage(): React.JSX.Element {
 			</SettingRows>
 
 			<SettingRows title={t("music.djRoles")} description={t("music.djBody")}>
-				{roles.isError ? (
-					<ErrorState as="h2" error={roles.error} onRetry={() => void roles.refetch()} />
-				) : roles.isPending ? (
-					<Skeleton className="h-64 w-full" />
-				) : (
-					<RoleChecklist
-						roles={roles.data}
-						value={settings.djRoleIds}
-						label={t("music.djPick")}
-						hint={t("music.djHint")}
-						max={MUSIC_LIMITS.maxDjRoles}
-						onChange={(djRoleIds) => {
-							setSource("roles");
-							save.mutate({ djRoleIds });
-						}}
-					/>
-				)}
+				<RoleChecklist
+					roles={roles.data}
+					value={settings.djRoleIds}
+					label={t("music.djPick")}
+					hint={t("music.djHint")}
+					max={MUSIC_LIMITS.maxDjRoles}
+					onChange={(djRoleIds) => {
+						setSource("roles");
+						save.mutate({ djRoleIds });
+					}}
+				/>
 
 				{stale.length > 0 && <Warning>{t("music.staleRoles", { count: stale.length })}</Warning>}
 				{refusal("roles")}

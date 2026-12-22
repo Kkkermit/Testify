@@ -13,6 +13,7 @@ export { EmptyState } from "@/components/primitives/EmptyState";
 export { ScreenLayer } from "@/components/primitives/ScreenLayer";
 export { SectionHeading } from "@/components/primitives/SectionHeading";
 export { PageHeader } from "@/components/primitives/PageHeader";
+export { PageSkeleton } from "@/components/primitives/PageSkeleton";
 export { Pager } from "@/components/primitives/Pager";
 export { BackLink, PublicPage } from "@/components/primitives/PublicPage";
 export { type Segment, SegmentedControl } from "@/components/primitives/SegmentedControl";

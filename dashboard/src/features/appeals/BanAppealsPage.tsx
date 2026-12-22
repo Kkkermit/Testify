@@ -54,9 +54,10 @@ export function BanAppealsPage(): React.JSX.Element {
 	usePageTitle(t("appeals.title"), overview.data?.name);
 
 	if (settings.isError) return <ErrorState error={settings.error} onRetry={() => void settings.refetch()} />;
-	if (settings.isPending) return <Skeleton className="h-96 w-full" />;
+	if (channels.isLoadingError) return <ErrorState error={channels.error} onRetry={() => void channels.refetch()} />;
+	if (settings.isPending || channels.isPending) return <Skeleton className="h-96 w-full" />;
 
-	const postable = postableChannels(channels.data ?? []);
+	const postable = postableChannels(channels.data);
 	const channel = channelLabel(postable, settings.data.channelId, t);
 
 	function showAppeals(next: { status?: AppealFilter; page?: number }): void {

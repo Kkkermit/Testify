@@ -83,30 +83,21 @@ describe("reaching a server's screens", () => {
 		expect(await screen.findByRole("heading", { name: "Server settings" })).toBeInTheDocument();
 	});
 
-	/** The bot having left, or the bot restarting, is each screen's own to explain; neither is a lack of permission. */
+	/** The gate says so itself: a screen below it asks again as it mounts, which hid it, unmounted it and asked for ever. */
 	it.each([
-		["the bot has left", 404, "guild_not_found"],
-		["the bot is restarting", 503, "unavailable"],
-	])("leaves the reader in place when %s", async (_, status, code) => {
-		overviewAnswers(() => refusal(status, code));
-		const { router } = visit();
-
-		expect(await screen.findByRole("heading", { name: "Server settings" })).toBeInTheDocument();
-		expect(router.state.location.pathname).toBe(`/guilds/${GUILD}/settings`);
-	});
-
-	it("ejects mid-session once the server stops letting the reader manage it", async () => {
-		const user = userEvent.setup();
-		const { router } = visit();
-		await screen.findByRole("heading", { name: "Server settings" });
-
-		overviewAnswers(() => refusal(403, "missing_manage_guild"));
-		server.use(http.get(`/api/guilds/${GUILD}/settings`, () => refusal(403, "missing_manage_guild")));
-		await user.click(screen.getByRole("button", { name: "Reload" }));
-
-		await waitFor(() => {
-			expect(router.state.location.pathname).toBe("/guilds");
+		["the bot has left", 404, "guild_not_found", /is not in that server/i],
+		["the bot is restarting", 503, "unavailable", /something went wrong/i],
+	])("says what is wrong, once, when %s", async (_, status, code, title) => {
+		let asked = 0;
+		overviewAnswers(() => {
+			asked += 1;
+			return refusal(status, code);
 		});
+		const { router } = visit();
+
+		expect(await screen.findByRole("heading", { level: 1, name: title })).toBeInTheDocument();
+		expect(router.state.location.pathname).toBe(`/guilds/${GUILD}/settings`);
+		expect(asked).toBe(1);
 	});
 
 	/** Somebody given part of a server who follows a link to another part is told so, and it is never asked for. */

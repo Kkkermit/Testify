@@ -45,13 +45,14 @@ export function WelcomePage(): React.JSX.Element {
 		if (config.data !== undefined) setDraft(config.data.message);
 	}, [config.data?.message]);
 
-	if (config.isPending) return <Skeleton className="h-96 w-full" />;
+	if (config.isPending || channels.isPending) return <Skeleton className="h-96 w-full" />;
 	if (config.isError) return <ErrorState error={config.error} onRetry={() => void config.refetch()} />;
+	if (channels.isLoadingError) return <ErrorState error={channels.error} onRetry={() => void channels.refetch()} />;
 
 	const welcome = config.data;
 	// The stored record requires a channel, so the API refuses every write except "off" until there is one.
 	const needsChannel = welcome.channelId === null;
-	const postable = postableChannels(channels.data ?? []);
+	const postable = postableChannels(channels.data);
 	const guildName = overview.data?.name ?? t("welcome.thisServer");
 	const memberCount = overview.data?.memberCount ?? 0;
 
@@ -76,7 +77,7 @@ export function WelcomePage(): React.JSX.Element {
 				<ChannelPicker
 					label={t("welcome.sendTo")}
 					hint={t("welcome.sendToHint")}
-					channels={channels.data ?? []}
+					channels={channels.data}
 					value={welcome.channelId}
 					allowNone={false}
 					onChange={(channelId) => {
@@ -126,12 +127,7 @@ export function WelcomePage(): React.JSX.Element {
 				<Refusal error={update.error} />
 			</SettingRows>
 
-			<GoodbyeSettings
-				guildId={guildId}
-				channels={channels.data ?? []}
-				guildName={guildName}
-				memberCount={memberCount}
-			/>
+			<GoodbyeSettings guildId={guildId} channels={channels.data} guildName={guildName} memberCount={memberCount} />
 		</>
 	);
 }

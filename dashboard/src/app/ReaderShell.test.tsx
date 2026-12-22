@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { ReaderShell } from "@/app/ReaderShell";
@@ -55,5 +55,21 @@ describe("the appearance page's frame", () => {
 
 		expect(await screen.findByRole("navigation", { name: "Website" })).toBeInTheDocument();
 		expect(asked).not.toHaveBeenCalled();
+	});
+
+	/** The website's header asks again as it mounts, which hid the page, unmounted the header and asked for ever. */
+	it("still opens when who is signed in cannot be read, without asking for ever", async () => {
+		let asked = 0;
+		server.use(
+			http.get("/api/auth/me", () => {
+				asked += 1;
+				return HttpResponse.json({ error: { code: "internal", message: "" } }, { status: 500 });
+			}),
+		);
+		renderAppearance();
+
+		expect(await screen.findByRole("heading", { name: "Appearance" })).toBeInTheDocument();
+		await waitFor(() => expect(asked).toBe(2));
+		expect(screen.getByRole("heading", { name: "Appearance" })).toBeInTheDocument();
 	});
 });

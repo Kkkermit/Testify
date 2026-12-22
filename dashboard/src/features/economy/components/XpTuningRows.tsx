@@ -1,18 +1,19 @@
 import { XP_COOLDOWN_SECONDS } from "@testify/shared";
 import { useTranslation } from "react-i18next";
 import { Field, Refusal, SELECT, Warning } from "@/components/form";
+import { Skeleton } from "@/components/primitives";
 import { RateSelect } from "@/features/economy/components/RateSelect";
 import { useSaveTuning, useTuning } from "@/features/economy/useTuning";
 import { formatUnit } from "@/lib/intl";
 
 /** The XP side of a server's tuning, shown on the levelling page where people look for it. */
-export function XpTuningRows({ guildId }: { guildId: string }): React.JSX.Element | null {
+export function XpTuningRows({ guildId }: { guildId: string }): React.JSX.Element {
 	const { t } = useTranslation();
 	const tuning = useTuning(guildId);
 	const save = useSaveTuning(guildId);
 
 	if (tuning.isError) return <Warning>{t("economy.couldNotRead")}</Warning>;
-	if (tuning.data === undefined) return null;
+	if (tuning.data === undefined) return <Skeleton className="h-32 w-full" />;
 
 	return (
 		<>

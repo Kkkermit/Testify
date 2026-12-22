@@ -63,6 +63,15 @@ describe("a blacklisted account's dashboard", () => {
 		expect(await screen.findByText("A signed-in screen")).toBeInTheDocument();
 	});
 
+	/** An answer without the field was taken for a block, and the page crashed reading the reason for it. */
+	it("does not take an answer that says nothing of a block for one", async () => {
+		const { blacklist: _, ...unsaid } = me;
+		server.use(http.get("/api/auth/me", () => HttpResponse.json(unsaid)));
+		renderAt("/guilds");
+
+		expect(await screen.findByText("A signed-in screen")).toBeInTheDocument();
+	});
+
 	it("passes axe", async () => {
 		server.use(http.get("/api/auth/me", () => HttpResponse.json(blocked)));
 		const { container } = renderAt("/guilds");

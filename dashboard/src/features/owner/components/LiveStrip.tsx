@@ -11,8 +11,11 @@ export function LiveStrip(): React.JSX.Element | null {
 	const live = useLive();
 	const read = live.data;
 
+	const unavailable = <p className="text-muted-foreground text-sm">{t("owner.live.unavailable")}</p>;
+
+	if (live.isLoadingError) return unavailable;
 	if (read === undefined || read.problem === "off") return null;
-	if (read.problem !== null) return <p className="text-muted-foreground text-sm">{t("owner.live.unavailable")}</p>;
+	if (read.problem !== null) return unavailable;
 	if (read.numbers === null) {
 		return (
 			<p className="text-muted-foreground text-sm" role="status">

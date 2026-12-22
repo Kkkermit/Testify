@@ -1,11 +1,11 @@
 import { SHOP_ROLE_LIMITS, type ShopRole } from "@testify/shared";
-import { X } from "lucide-react";
+import { Tag, X } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ErrorState } from "@/app/ErrorState";
 import { FIELD, Field, Refusal, savesOnLeave, SELECT, Warning } from "@/components/form";
 import { RoleSwatch } from "@/components/form/RoleSwatch";
-import { Button, Card, DividedList, SectionHeading, Skeleton } from "@/components/primitives";
+import { Button, Card, DividedList, EmptyState, SectionHeading, Skeleton } from "@/components/primitives";
 import { useRemoveShopRole, useSellShopRole, useShopRoles } from "@/features/economy/useShopRoles";
 import { useRoles } from "@/features/levelling/useLevelling";
 import { numberIn } from "@/features/raid-protection/raid.utils";
@@ -28,6 +28,7 @@ export function ShopRolesSection({ guildId }: { guildId: string }): React.JSX.El
 		(role) => role.id !== guildId && !role.managed && !role.powerful && role.assignableByBot && !listed.has(role.id),
 	);
 	const amount = numberIn(price, SHOP_ROLE_LIMITS.minPrice, SHOP_ROLE_LIMITS.maxPrice);
+	const failed = shop.isError ? shop : roles.isLoadingError ? roles : null;
 	const full = (shop.data?.roles.length ?? 0) >= SHOP_ROLE_LIMITS.max;
 
 	return (
@@ -37,13 +38,19 @@ export function ShopRolesSection({ guildId }: { guildId: string }): React.JSX.El
 			</SectionHeading>
 			<p className="text-muted-foreground text-sm">{t("economy.shopRolesBody")}</p>
 
-			{shop.isError ? (
-				<ErrorState as="h2" error={shop.error} onRetry={() => void shop.refetch()} />
-			) : shop.isPending ? (
+			{failed !== null ? (
+				<ErrorState as="h2" error={failed.error} onRetry={() => void failed.refetch()} />
+			) : shop.data === undefined || roles.isPending ? (
 				<Skeleton className="h-24 w-full" />
 			) : (
-				shop.data.roles.length > 0 && (
-					<Card padding="none">
+				<Card padding={shop.data.roles.length === 0 ? "compact" : "none"}>
+					{shop.data.roles.length === 0 ? (
+						<EmptyState
+							icon={<Tag size={20} />}
+							title={t("economy.shopRolesEmptyTitle")}
+							body={t("economy.shopRolesEmptyBody")}
+						/>
+					) : (
 						<DividedList className="rounded-card border-0">
 							{shop.data.roles.map((entry) => (
 								<ShopRoleRow
@@ -60,11 +67,11 @@ export function ShopRolesSection({ guildId }: { guildId: string }): React.JSX.El
 								/>
 							))}
 						</DividedList>
-					</Card>
-				)
+					)}
+				</Card>
 			)}
 
-			{shop.data === undefined ? null : !canManage ? (
+			{failed !== null || shop.data === undefined || roles.isPending ? null : !canManage ? (
 				<Warning>{t("economy.shopRolesNeedManageRoles")}</Warning>
 			) : full ? (
 				<Warning>{t("economy.shopRolesFull", { max: SHOP_ROLE_LIMITS.max })}</Warning>
