@@ -39,8 +39,8 @@ describe("the app shell", () => {
 		expect(screen.getAllByText("Affiliate link to a paid service").length).toBeGreaterThan(0);
 	});
 
-	/** It was the last row of a drawer taller than the phone, so it was only there for whoever scrolled to the end. */
-	it("keeps the hosting partner below the part of the drawer that scrolls, and closes the drawer when it is opened", async () => {
+	/** Pinned to the bottom of the screen, it was cut off on iPhones that lay the page out taller than what shows. */
+	it("puts the hosting partner under Sign out in the drawer, and closes the drawer when it is opened", async () => {
 		const hostingPartner = { name: "Blip Host", url: "https://bliphost.com/r/abc" };
 		server.use(http.get("/api/site", () => HttpResponse.json({ ...siteInfo, hostingPartner })));
 		const user = userEvent.setup();
@@ -48,9 +48,10 @@ describe("the app shell", () => {
 		await screen.findAllByRole("link", { name: "Partnered with Blip Host" });
 
 		await user.click(screen.getByRole("button", { name: "Menu" }));
-		const scroller = screen.getByTestId("sidebar-drawer");
-		const badge = within(scroller.closest("nav")!).getByRole("link", { name: "Partnered with Blip Host" });
-		expect(scroller).not.toContainElement(badge);
+		const drawer = within(screen.getByTestId("sidebar-drawer"));
+		const badge = drawer.getByRole("link", { name: "Partnered with Blip Host" });
+		const signOut = drawer.getByRole("button", { name: "Sign out" });
+		expect(signOut.compareDocumentPosition(badge)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
 
 		// jsdom cannot follow a link, which is all this stops.
 		badge.addEventListener("click", (event) => {
