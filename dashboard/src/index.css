@@ -503,6 +503,22 @@
 	display: none;
 }
 
+/**
+ * iOS blurs the top of a page opened from the Home Screen unless it finds a fixed bar there to colour the status bar
+ * from, which this is, drawing nothing itself.
+ */
+@layer components {
+	.status-bar-edge {
+		position: fixed;
+		inset: 0 0 auto;
+		z-index: 60;
+		height: 12px;
+		background-color: var(--color-background);
+		background-clip: text;
+		pointer-events: none;
+	}
+}
+
 /** Highlighted code; every colour is a token `contrast.test.ts` measures as text on the card. */
 @layer components {
 	.code-tokens {
