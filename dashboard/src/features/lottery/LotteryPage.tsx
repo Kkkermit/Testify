@@ -55,7 +55,8 @@ export function LotteryPage(): React.JSX.Element {
 	const [confirming, setConfirming] = useState(false);
 
 	if (lottery.isError) return <ErrorState error={lottery.error} onRetry={() => void lottery.refetch()} />;
-	if (settings === undefined || draft === undefined) return <Skeleton className="h-96 w-full" />;
+	if (channels.isLoadingError) return <ErrorState error={channels.error} onRetry={() => void channels.refetch()} />;
+	if (settings === undefined || draft === undefined || channels.isPending) return <Skeleton className="h-96 w-full" />;
 
 	const problem = draftProblem(draft, t);
 	const dirty = isDirty(draft, settings);
@@ -104,7 +105,7 @@ export function LotteryPage(): React.JSX.Element {
 				<ChannelPicker
 					label={t("lottery.announcements")}
 					hint={t("lottery.announcementsHint")}
-					channels={channels.data ?? []}
+					channels={channels.data}
 					value={draft.announcementChannelId}
 					allowNone={false}
 					onChange={(id) => {

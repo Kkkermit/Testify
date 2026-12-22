@@ -44,9 +44,10 @@ export function RoleMenusPage(): React.JSX.Element {
 	usePageTitle(t("roleMenus.title"), overview.data?.name);
 
 	if (list.isError) return <ErrorState error={list.error} onRetry={() => void list.refetch()} />;
+	if (channels.isLoadingError) return <ErrorState error={channels.error} onRetry={() => void channels.refetch()} />;
 	// Without the server's roles every menu would read as offering deleted ones.
-	if (roles.isError) return <ErrorState error={roles.error} onRetry={() => void roles.refetch()} />;
-	if (list.isPending || roles.isPending) return <Skeleton className="h-96 w-full" />;
+	if (roles.isLoadingError) return <ErrorState error={roles.error} onRetry={() => void roles.refetch()} />;
+	if (list.isPending || roles.isPending || channels.isPending) return <Skeleton className="h-96 w-full" />;
 
 	const keyOf = (menuId: string): string => `role-menu:${guildId}:${menuId}`;
 	const menus = list.data.menus.filter((menu) => !undo.isHidden(keyOf(menu.id)));
@@ -114,7 +115,7 @@ export function RoleMenusPage(): React.JSX.Element {
 							<RoleMenuRow
 								key={menu.id}
 								menu={menu}
-								channels={channels.data ?? []}
+								channels={channels.data}
 								roles={roleList}
 								busy={busy}
 								readOnly={blocked}
@@ -149,7 +150,7 @@ export function RoleMenusPage(): React.JSX.Element {
 					key={editingMenu?.id ?? `new-${String(made)}`}
 					initial={editingMenu === null ? emptyDraft() : draftOf(editingMenu, roleList)}
 					editing={editingMenu?.title ?? null}
-					channels={postableChannels(channels.data ?? [])}
+					channels={postableChannels(channels.data)}
 					roles={roleList}
 					saving={busy}
 					error={formError}

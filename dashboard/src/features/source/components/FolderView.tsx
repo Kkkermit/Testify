@@ -7,6 +7,7 @@ import { Markdown } from "@/features/docs/components/Markdown";
 import { PAGES_BY_FILE, PAGES_BY_SECTION } from "@/features/docs/docs.pages";
 import { prepareDoc } from "@/features/docs/markdownDoc.utils";
 import { useSite } from "@/features/site/useSite";
+import { FileFailed } from "@/features/source/components/FileFailed";
 import { formatBytes, nameOf, readmeIn, sourceRoute, type TreeIndex } from "@/features/source/source.utils";
 import { useSourceFile } from "@/features/source/useSource";
 import { cn } from "@/lib/cn";
@@ -52,7 +53,7 @@ export function FolderView({ index, folder }: { index: TreeIndex; folder: string
 	);
 }
 
-function Readme({ path }: { path: string }): React.JSX.Element | null {
+function Readme({ path }: { path: string }): React.JSX.Element {
 	const file = useSourceFile(path);
 	const site = useSite();
 	const doc = useMemo(() => {
@@ -60,7 +61,7 @@ function Readme({ path }: { path: string }): React.JSX.Element | null {
 		return text === null || text === undefined ? null : prepareDoc([{ file: path, markdown: text }]);
 	}, [file.data, path]);
 
-	if (file.isError) return null;
+	if (file.isError) return <FileFailed file={file} />;
 	if (doc === null) return <Skeleton className="h-40 w-full" />;
 
 	return (

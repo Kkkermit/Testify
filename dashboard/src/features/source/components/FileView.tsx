@@ -9,9 +9,9 @@ import { PAGES_BY_FILE, PAGES_BY_SECTION } from "@/features/docs/docs.pages";
 import { prepareDoc } from "@/features/docs/markdownDoc.utils";
 import { SiteError } from "@/features/site/components/SiteError";
 import { useSite } from "@/features/site/useSite";
+import { FileFailed } from "@/features/source/components/FileFailed";
 import { formatBytes, lineCount } from "@/features/source/source.utils";
 import { useSourceFile } from "@/features/source/useSource";
-import { ApiError } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { highlighted, languageOfFile } from "@/lib/highlight";
 
@@ -19,22 +19,9 @@ import { highlighted, languageOfFile } from "@/lib/highlight";
 const HIGHLIGHT_LIMIT = 150_000;
 
 export function FileView({ path }: { path: string }): React.JSX.Element {
-	const { t } = useTranslation();
 	const file = useSourceFile(path);
 
-	if (file.isError) {
-		// The hour's files are spent, or this reader is going faster than the page allows anybody.
-		const busy = file.error instanceof ApiError && (file.error.code === "source_busy" || file.error.status === 429);
-		return (
-			<SiteError
-				title={t("source.fileFailedTitle")}
-				body={t(busy ? "source.fileBusyBody" : "source.fileFailedBody")}
-				onRetry={() => {
-					void file.refetch();
-				}}
-			/>
-		);
-	}
+	if (file.isError) return <FileFailed file={file} />;
 	if (file.data === undefined) return <Skeleton className="h-96 w-full" />;
 
 	return <Shown file={file.data} />;

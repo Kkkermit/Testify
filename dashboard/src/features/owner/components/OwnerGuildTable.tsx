@@ -11,14 +11,14 @@ export function OwnerGuildTable({
 	guilds,
 	sort = "members",
 	filter = "all",
-	empty = null,
+	empty,
 	selected,
 	onSelect,
 }: {
 	guilds: OwnerGuildRow[];
 	sort?: OwnerGuildSort;
 	filter?: OwnerGuildFilter;
-	empty?: string | null;
+	empty: string;
 	selected?: string | null;
 	onSelect?: (guildId: string) => void;
 }): React.JSX.Element {
@@ -58,7 +58,7 @@ export function OwnerGuildTable({
 				</>
 			}
 		>
-			{guilds.length === 0 && empty !== null && (
+			{guilds.length === 0 && (
 				<tr>
 					<td colSpan={6} className={cn(CELL, "text-muted-foreground")}>
 						{empty}

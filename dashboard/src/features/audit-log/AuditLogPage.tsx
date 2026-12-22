@@ -44,7 +44,8 @@ export function AuditLogPage(): React.JSX.Element {
 	const [draft, setDraft] = useDraft<AuditLogPut>(config.data === undefined ? undefined : draftFrom(config.data));
 
 	if (config.isError) return <ErrorState error={config.error} onRetry={() => void config.refetch()} />;
-	if (config.isPending || draft === undefined) return <Skeleton className="h-96 w-full" />;
+	if (channels.isLoadingError) return <ErrorState error={channels.error} onRetry={() => void channels.refetch()} />;
+	if (config.isPending || draft === undefined || channels.isPending) return <Skeleton className="h-96 w-full" />;
 
 	const saved = config.data;
 	const dirty = auditLogChanged(saved, draft);
@@ -87,9 +88,7 @@ export function AuditLogPage(): React.JSX.Element {
 				}
 			/>
 
-			<Summary>
-				{auditSummary(saved, channelLabel(postableChannels(channels.data ?? []), saved.channelId, t), t)}
-			</Summary>
+			<Summary>{auditSummary(saved, channelLabel(postableChannels(channels.data), saved.channelId, t), t)}</Summary>
 
 			<SettingRows title={t("auditLog.whereTitle")} description={t("auditLog.whereBody")}>
 				<Toggle
@@ -104,7 +103,7 @@ export function AuditLogPage(): React.JSX.Element {
 				<ChannelPicker
 					label={t("auditLog.postTo")}
 					hint={t("auditLog.postToHint")}
-					channels={channels.data ?? []}
+					channels={channels.data}
 					value={draft.channelId}
 					allowNone={false}
 					onChange={(channelId) => {

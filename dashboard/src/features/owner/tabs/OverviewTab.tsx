@@ -30,9 +30,9 @@ export function OverviewTab(): React.JSX.Element {
 	// Only an id the API would take is asked for, so an edited address cannot aim the request anywhere else.
 	const selected = snowflakeFrom(params.get("server"));
 
-	function emptyNote(): string | null {
+	function emptyNote(): string {
 		if (search.trim() !== "") return t("owner.noServersMatch");
-		if (filter !== "inactive") return null;
+		if (filter !== "inactive") return t("owner.noServers");
 		return countsProblem === null ? t("owner.noInactive") : t("owner.inactiveUnknown");
 	}
 

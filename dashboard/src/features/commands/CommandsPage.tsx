@@ -24,6 +24,7 @@ import { useCommands } from "@/features/commands/useCommands";
 import { useCommandToggles, useSaveCommandToggles } from "@/features/commands/useCommandToggles";
 import { useGuildOverview } from "@/features/guild-overview/useGuildOverview";
 import { usePageTitle } from "@/hooks/usePageTitle";
+import { isRefusal } from "@/lib/api";
 import { cn } from "@/lib/cn";
 
 /** Asks no permission itself: the API answers 404 or 403 to a reader it refuses. */
@@ -82,6 +83,9 @@ export function CommandsPage({ scope }: { scope?: "global" } = {}): React.JSX.El
 				/>
 			)}
 
+			{toggles.isLoadingError && !isRefusal(toggles.error) && (
+				<ErrorState as="h2" error={toggles.error} onRetry={() => void toggles.refetch()} />
+			)}
 			{state !== undefined && <Summary>{switchedOff(state, global, t)}</Summary>}
 
 			<section aria-label={t("commands.surface")} className="grid grid-cols-2 gap-4 lg:grid-cols-4">

@@ -8,7 +8,7 @@ import { RequireGuild } from "@/app/RequireGuild";
 import { RequireOwner } from "@/app/RequireOwner";
 import { RouteError } from "@/app/RouteError";
 import { ScrollMemory } from "@/app/ScrollMemory";
-import { Skeleton } from "@/components/primitives";
+import { PageSkeleton } from "@/components/primitives";
 import { SignInPage } from "@/features/auth/SignInPage";
 import { PRIVACY, TERMS } from "@/features/legal/legal.content";
 // Eager: the route error screen already needs it, so a chunk of its own would save nothing.
@@ -90,30 +90,31 @@ function page<Name extends string, Props extends object>(
 	return lazy<ComponentType<Props>>(async () => ({ default: (await load())[name] }));
 }
 
-function Loading(): React.JSX.Element {
-	return <Skeleton className="h-64 w-full" />;
+function lazily(element: React.JSX.Element): React.JSX.Element {
+	return <Suspense fallback={<PageSkeleton />}>{element}</Suspense>;
 }
 
-function lazily(element: React.JSX.Element): React.JSX.Element {
-	return <Suspense fallback={<Loading />}>{element}</Suspense>;
+/** For a page whose frame gives it no margins. */
+function lazilyFramed(element: React.JSX.Element): React.JSX.Element {
+	return <Suspense fallback={<PageSkeleton framed />}>{element}</Suspense>;
 }
 
 export const routes = [
 	{
 		element: <SiteShell />,
 		children: [
-			{ path: "/", element: lazily(<LandingPage />) },
-			{ path: "/de", element: lazily(<LandingPage locale="de" />) },
-			{ path: "/es", element: lazily(<LandingPage locale="es" />) },
-			{ path: "/fr", element: lazily(<LandingPage locale="fr" />) },
-			{ path: "/it", element: lazily(<LandingPage locale="it" />) },
-			{ path: "/ja", element: lazily(<LandingPage locale="ja" />) },
-			{ path: "/nl", element: lazily(<LandingPage locale="nl" />) },
-			{ path: "/ru", element: lazily(<LandingPage locale="ru" />) },
-			{ path: "/docs", element: lazily(<DocsPage />) },
-			{ path: "/docs/:slug", element: lazily(<DocsPage />) },
-			{ path: "/docs/guides/:articleId", element: lazily(<DocsPage />) },
-			{ path: "/source-code/*", element: lazily(<SourcePage />) },
+			{ path: "/", element: lazilyFramed(<LandingPage />) },
+			{ path: "/de", element: lazilyFramed(<LandingPage locale="de" />) },
+			{ path: "/es", element: lazilyFramed(<LandingPage locale="es" />) },
+			{ path: "/fr", element: lazilyFramed(<LandingPage locale="fr" />) },
+			{ path: "/it", element: lazilyFramed(<LandingPage locale="it" />) },
+			{ path: "/ja", element: lazilyFramed(<LandingPage locale="ja" />) },
+			{ path: "/nl", element: lazilyFramed(<LandingPage locale="nl" />) },
+			{ path: "/ru", element: lazilyFramed(<LandingPage locale="ru" />) },
+			{ path: "/docs", element: lazilyFramed(<DocsPage />) },
+			{ path: "/docs/:slug", element: lazilyFramed(<DocsPage />) },
+			{ path: "/docs/guides/:articleId", element: lazilyFramed(<DocsPage />) },
+			{ path: "/source-code/*", element: lazilyFramed(<SourcePage />) },
 		],
 	},
 	{
@@ -129,8 +130,8 @@ export const routes = [
 		],
 	},
 	{ path: "/sign-in", element: <SignInPage /> },
-	{ path: "/terms", element: lazily(<LegalPage document={TERMS} />) },
-	{ path: "/privacy", element: lazily(<LegalPage document={PRIVACY} />) },
+	{ path: "/terms", element: lazilyFramed(<LegalPage document={TERMS} />) },
+	{ path: "/privacy", element: lazilyFramed(<LegalPage document={PRIVACY} />) },
 	{
 		element: <RequireAuth />,
 		children: [

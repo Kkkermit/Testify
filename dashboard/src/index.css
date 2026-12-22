@@ -491,6 +491,47 @@
 	}
 }
 
+/** A page's shape while `#root` has nothing to show, beside it rather than inside, where the server writes the page's text. */
+.boot {
+	display: none;
+	position: fixed;
+	inset: 0;
+	flex-direction: column;
+	gap: 1rem;
+	max-width: 72rem;
+	margin-inline: auto;
+}
+
+.boot-slow {
+	visibility: hidden;
+	animation: show-prerendered 0s 10s forwards;
+}
+
+@media (scripting: enabled) {
+	#root:empty + .boot {
+		display: flex;
+		animation: fade 200ms 200ms both;
+	}
+
+	/* Gone when the text it stands in for shows anyway. */
+	#root:has(> .prerendered) + .boot {
+		display: flex;
+		animation:
+			fade 200ms 200ms both,
+			hide-boot 0s 6s forwards;
+	}
+
+	#root:has(> .prerendered) + .boot .boot-slow {
+		display: none;
+	}
+}
+
+@keyframes hide-boot {
+	to {
+		visibility: hidden;
+	}
+}
+
 /** Reduced motion follows the system unless Appearance says otherwise; a media query and an attribute cannot share a selector. */
 @media (prefers-reduced-motion: reduce) {
 	:root:not([data-motion="full"]) *,

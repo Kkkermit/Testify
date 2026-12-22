@@ -67,8 +67,9 @@ export function GiveawaysPage(): React.JSX.Element {
 	const [amount, setAmount] = useState(24);
 	const [unit, setUnit] = useState<DurationUnit>("hours");
 
-	if (list.isPending) return <Skeleton className="h-96 w-full" />;
+	if (list.isPending || channels.isPending) return <Skeleton className="h-96 w-full" />;
 	if (list.isError) return <ErrorState error={list.error} onRetry={() => void list.refetch()} />;
+	if (channels.isLoadingError) return <ErrorState error={channels.error} onRetry={() => void channels.refetch()} />;
 
 	const keyOf = (messageId: string): string => `giveaway:${guildId}:${messageId}`;
 	const rows = ordered(list.data.giveaways).filter((row) => !undo.isHidden(keyOf(row.messageId)));
@@ -104,7 +105,7 @@ export function GiveawaysPage(): React.JSX.Element {
 			<SettingRows title={t("giveaways.start")} description={t("giveaways.startBody")}>
 				<ChannelPicker
 					label={t("giveaways.channel")}
-					channels={channels.data ?? []}
+					channels={channels.data}
 					value={channelId}
 					onChange={setChannelId}
 					allowNone={false}
@@ -213,7 +214,7 @@ export function GiveawaysPage(): React.JSX.Element {
 							<GiveawayRow
 								key={row.messageId}
 								row={row}
-								channels={channels.data ?? []}
+								channels={channels.data}
 								busy={busy}
 								error={
 									(end.variables === row.messageId ? end.error : null) ??

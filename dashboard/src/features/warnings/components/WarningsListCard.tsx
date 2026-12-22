@@ -1,17 +1,18 @@
 import { WARN_LIMITS } from "@testify/shared";
+import { TriangleAlert } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ErrorState } from "@/app/ErrorState";
 import { Field, Refusal } from "@/components/form";
 import { FIELD } from "@/components/form/fieldStyles";
-import { Card, CARD_HEADING, DividedList, Pager, Skeleton } from "@/components/primitives";
+import { Card, CARD_HEADING, DividedList, EmptyState, Pager, Skeleton } from "@/components/primitives";
 import { WarningRow } from "@/features/warnings/components/WarningRow";
 import { useEditWarning, useGuildWarnings, useRemoveWarning } from "@/features/warnings/useWarnings";
 import { useDebounced } from "@/hooks/useDebounced";
 import { pageCount } from "@/lib/paging";
 import { currentData } from "@/lib/queries";
 
-export function WarningsListCard({ guildId }: { guildId: string }): React.JSX.Element | null {
+export function WarningsListCard({ guildId }: { guildId: string }): React.JSX.Element {
 	const { t } = useTranslation();
 	const [query, setQuery] = useState("");
 	const [page, setPage] = useState(1);
@@ -33,7 +34,17 @@ export function WarningsListCard({ guildId }: { guildId: string }): React.JSX.El
 	if (list.isPending) return <Skeleton className="h-64 w-full" />;
 
 	const { total, perPage } = list.data;
-	if (total === 0 && !searching && query.trim() === "") return null;
+	if (total === 0 && !searching && query.trim() === "") {
+		return (
+			<Card>
+				<EmptyState
+					icon={<TriangleAlert size={20} />}
+					title={t("warnings.emptyTitle")}
+					body={t("warnings.emptyBody")}
+				/>
+			</Card>
+		);
+	}
 
 	return (
 		<Card className="flex flex-col gap-4">

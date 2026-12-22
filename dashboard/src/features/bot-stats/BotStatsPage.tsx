@@ -26,10 +26,11 @@ export function BotStatsPage(): React.JSX.Element {
 	usePageTitle(t("botStats.title"), overview.data?.name);
 
 	if (stats.isError) return <ErrorState error={stats.error} onRetry={() => void stats.refetch()} />;
-	if (stats.isPending) return <Skeleton className="h-96 w-full" />;
+	if (channels.isLoadingError) return <ErrorState error={channels.error} onRetry={() => void channels.refetch()} />;
+	if (stats.isPending || channels.isPending) return <Skeleton className="h-96 w-full" />;
 
 	const settings = stats.data;
-	const placement = placementOf(settings, channels.data ?? []);
+	const placement = placementOf(settings, channels.data);
 	const target = chosen ?? (placement.kind === "posted" ? settings.channelId : null);
 	const action = postActionOf(settings, chosen);
 	const busy = post.isPending || remove.isPending;
@@ -49,22 +50,18 @@ export function BotStatsPage(): React.JSX.Element {
 					? t("botStats.noneBody")
 					: placement.kind === "gone"
 						? t("botStats.goneBody")
-						: t("botStats.postedBody", { channel: channelLabel(channels.data ?? [], settings.channelId, t) })}
+						: t("botStats.postedBody", { channel: channelLabel(channels.data, settings.channelId, t) })}
 			</Summary>
 
 			<SettingRows title={t("botStats.chooseTitle")} description={t("botStats.chooseBody")}>
-				{channels.isError ? (
-					<ErrorState as="h2" error={channels.error} onRetry={() => void channels.refetch()} />
-				) : (
-					<ChannelPicker
-						label={t("botStats.channel")}
-						hint={t("botStats.channelHint")}
-						channels={channels.data ?? []}
-						value={target}
-						allowNone={false}
-						onChange={setChosen}
-					/>
-				)}
+				<ChannelPicker
+					label={t("botStats.channel")}
+					hint={t("botStats.channelHint")}
+					channels={channels.data}
+					value={target}
+					allowNone={false}
+					onChange={setChosen}
+				/>
 
 				<Refusal error={failure} />
 

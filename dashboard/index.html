@@ -19,6 +19,14 @@
 	<body>
 		<div class="status-bar-edge md:hidden" aria-hidden="true"></div>
 		<div id="root"></div>
+		<!-- PageSkeleton, until the first render. In English, since no translation has loaded if it is still here. -->
+		<div class="boot px-4 pt-6 sm:px-6">
+			<div class="bg-muted skeleton-sheen rounded-card h-8 w-48" aria-hidden="true"></div>
+			<div class="bg-muted skeleton-sheen rounded-card h-64 w-full" aria-hidden="true"></div>
+			<p class="boot-slow text-muted-foreground text-sm">
+				This page is taking a while to load. <a href="" class="text-foreground underline">Reload the page</a>
+			</p>
+		</div>
 		<script type="module" src="/src/main.tsx"></script>
 	</body>
 </html>

@@ -42,10 +42,11 @@ export function TempVoicePage(): React.JSX.Element {
 	usePageTitle(t("tempVoice.title"), overview.data?.name);
 
 	if (tempVoice.isError) return <ErrorState error={tempVoice.error} onRetry={() => void tempVoice.refetch()} />;
-	if (tempVoice.isPending) return <Skeleton className="h-96 w-full" />;
+	if (channels.isLoadingError) return <ErrorState error={channels.error} onRetry={() => void channels.refetch()} />;
+	if (tempVoice.isPending || channels.isPending) return <Skeleton className="h-96 w-full" />;
 
 	const settings = tempVoice.data;
-	const all = channels.data ?? [];
+	const all = channels.data;
 	const message = (error: Error | null): string | null =>
 		error === null ? null : refusalText(error, t("common.couldNotSave"));
 	const write = (group: GroupName, patch: TempVoicePatch): void => {

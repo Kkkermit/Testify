@@ -39,12 +39,13 @@ export function BirthdaysPage(): React.JSX.Element {
 
 	const [draft = "", setDraft] = useDraft(config.data?.message);
 
-	if (config.isPending) return <Skeleton className="h-96 w-full" />;
+	if (config.isPending || channels.isPending) return <Skeleton className="h-96 w-full" />;
 	if (config.isError) return <ErrorState error={config.error} onRetry={() => void config.refetch()} />;
+	if (channels.isLoadingError) return <ErrorState error={channels.error} onRetry={() => void channels.refetch()} />;
 
 	const birthdays = config.data;
 	const needsChannel = birthdays.channelId === null;
-	const channel = channelLabel(postableChannels(channels.data ?? []), birthdays.channelId, t);
+	const channel = channelLabel(postableChannels(channels.data), birthdays.channelId, t);
 
 	return (
 		<>
@@ -61,7 +62,7 @@ export function BirthdaysPage(): React.JSX.Element {
 			<SettingRows>
 				<ChannelPicker
 					label={t("birthdays.channel")}
-					channels={channels.data ?? []}
+					channels={channels.data}
 					value={birthdays.channelId}
 					allowNone={false}
 					onChange={(channelId) => {

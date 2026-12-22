@@ -1163,6 +1163,17 @@ reported a 500 as "No usage yet". Two things to check on any screen with a read:
 - **A `??` fallback on a read is where empty and failed become the same screen.** With the error branch above it,
   the fallback is unreachable and `no-unnecessary-condition` will say so — that lint error is the tell.
 
+**A list a page draws names from is one of its reads.** With `channels.data ?? []` every channel a setting names reads
+as "a deleted channel" until the list arrives, and for good if it fails. Wait for `useChannels` and `useRoles` beside
+the page's own read, and return the `ErrorState` on `isLoadingError`, so a failed refresh keeps the page already drawn.
+
+**A gate above the page answers its own failure.** `RequireAuth`, `RequireGuild` and `ReaderShell` wait on reads the
+screens below them share, and a screen mounting asks a failed read again. A gate that goes back to its skeleton for that
+unmounts the screen, which mounts and asks once more: one failing `/auth/me` was asked 400 times in twenty seconds.
+
+**Before the app starts** there is `.boot` in `index.html`, the same shape as `PageSkeleton`: after 200ms while `#root`
+is empty, with a link to reload after ten seconds. It has to stay the element directly after `#root`.
+
 `ErrorState` takes `as="h2"` for a panel inside a screen that already has its own `<h1>`, such as an owner
 console tab, `CommandsPage` mounted in one, or an error rendered **beside** a `PageHeader` rather than instead
 of it — which is what the members page does. An early `return <ErrorState/>` replaces the page and keeps the

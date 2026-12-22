@@ -48,13 +48,14 @@ export function StickyPage(): React.JSX.Element {
 	const [message, setMessage] = useState("");
 	const [cap, setCap] = useState(STICKY_LIMITS.minCap * 5);
 
-	if (list.isPending) return <Skeleton className="h-96 w-full" />;
+	if (list.isPending || channels.isPending) return <Skeleton className="h-96 w-full" />;
 	if (list.isError) return <ErrorState error={list.error} onRetry={() => void list.refetch()} />;
+	if (channels.isLoadingError) return <ErrorState error={channels.error} onRetry={() => void channels.refetch()} />;
 
 	const taken = list.data.entries.map((entry) => entry.channelId);
 	const keyOf = (channel: string): string => `sticky:${guildId}:${channel}`;
 	const entries = list.data.entries.filter((entry) => !undo.isHidden(keyOf(entry.channelId)));
-	const channelName = (id: string): string => channelLabel(channels.data ?? [], id, t);
+	const channelName = (id: string): string => channelLabel(channels.data, id, t);
 	const blocked = problemText(stickyBlocked({ channelId, message }, taken), t);
 	const full = taken.length >= list.data.limit;
 
@@ -105,7 +106,7 @@ export function StickyPage(): React.JSX.Element {
 							<StickyRow
 								key={entry.channelId}
 								entry={entry}
-								channels={channels.data ?? []}
+								channels={channels.data}
 								saving={save.isPending}
 								failure={failedFor === entry.channelId ? save.error : null}
 								onSave={(next) => {
@@ -128,7 +129,7 @@ export function StickyPage(): React.JSX.Element {
 				<ChannelPicker
 					label={t("sticky.channel")}
 					hint={t("sticky.channelHint")}
-					channels={(channels.data ?? []).filter((channel) => !taken.includes(channel.id))}
+					channels={channels.data.filter((channel) => !taken.includes(channel.id))}
 					value={channelId}
 					allowNone={false}
 					onChange={setChannelId}
