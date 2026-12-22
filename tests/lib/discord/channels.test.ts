@@ -1,6 +1,6 @@
-import { type GuildTextBasedChannel, PermissionFlagsBits, PermissionsBitField } from "discord.js";
+import { type Channel, type GuildTextBasedChannel, PermissionFlagsBits, PermissionsBitField } from "discord.js";
 import { UserFacingError } from "@core/errors";
-import { ageRestricted, missingToPost, requirePostable } from "@lib/discord/channels.util";
+import { ageRestricted, canPostNow, missingToPost, requirePostable } from "@lib/discord/channels.util";
 
 function channelWhere(granted: bigint[], { thread = false } = {}): GuildTextBasedChannel {
 	return {
@@ -32,6 +32,37 @@ describe("missingToPost", () => {
 		expect(missingToPost(channelWhere([PermissionFlagsBits.Administrator]), [PermissionFlagsBits.EmbedLinks])).toEqual(
 			[],
 		);
+	});
+});
+
+describe("canPostNow", () => {
+	const { ViewChannel, SendMessages, EmbedLinks, Administrator } = PermissionFlagsBits;
+
+	function channelFor(granted: bigint[] | null, timedOut = false): Channel {
+		return {
+			isDMBased: () => false,
+			isThread: () => false,
+			guild: { members: { me: { id: "bot", isCommunicationDisabled: () => timedOut } } },
+			permissionsFor: () => (granted === null ? null : new PermissionsBitField(granted)),
+		} as unknown as Channel;
+	}
+
+	it("asks for what the post needs", () => {
+		expect(canPostNow(channelFor([ViewChannel]))).toBe(false);
+		expect(canPostNow(channelFor([ViewChannel, SendMessages]))).toBe(true);
+		expect(canPostNow(channelFor([ViewChannel, SendMessages]), [EmbedLinks])).toBe(false);
+	});
+
+	/** discord.js reports a timed-out bot's permissions as if it could still post, and Discord answers 50013. */
+	it("knows a bot in a timeout cannot post, unless it is an administrator", () => {
+		expect(canPostNow(channelFor([ViewChannel, SendMessages], true))).toBe(false);
+		expect(canPostNow(channelFor([Administrator], true))).toBe(true);
+	});
+
+	/** A thread answers null while its parent is not cached, and staying quiet there would be a guess. */
+	it("leaves it to Discord where the permissions are not known, and in a direct message", () => {
+		expect(canPostNow(channelFor(null))).toBe(true);
+		expect(canPostNow({ isDMBased: () => true } as unknown as Channel)).toBe(true);
 	});
 });
 

@@ -1,6 +1,7 @@
+import { PermissionFlagsBits } from "discord.js";
 import { defineMessageHandler } from "@core/message";
 import { bumpSticky, setStickyMessageId } from "@database/repositories/stickyRepository";
-import { embed } from "@lib/discord";
+import { canPostNow, embed } from "@lib/discord";
 
 export default defineMessageHandler({
 	name: "stickyMessage",
@@ -10,6 +11,8 @@ export default defineMessageHandler({
 
 		const due = await bumpSticky(message.guild.id, message.channelId);
 		if (!due) return;
+		// Before the old one is deleted, or a channel the bot may not post in loses its sticky and gets nothing back.
+		if (!canPostNow(message.channel, [PermissionFlagsBits.EmbedLinks])) return;
 
 		if (due.lastMessageId !== null) {
 			await message.channel.messages.delete(due.lastMessageId).catch(() => null);

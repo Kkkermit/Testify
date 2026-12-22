@@ -8,6 +8,7 @@ import {
 	TextDisplayBuilder,
 } from "discord.js";
 import { type TestifyClient } from "@core/client";
+import { canReplyWithEmbed } from "@lib/discord/channels.util";
 import { TIDY_AFTER_MS } from "@lib/discord/discord.constants";
 
 /** Replies that clean up after themselves. */
@@ -17,7 +18,10 @@ export function cleanupFooter(afterMs: number = TIDY_AFTER_MS): string {
 	return `This message disappears in ${seconds} second${seconds === 1 ? "" : "s"}.`;
 }
 
-/** Replies with the embed, then deletes the reply; a quiet reply does not ping the person it answers. */
+/**
+ * Replies with the embed, then deletes the reply; a quiet reply does not ping the person it answers. Where the bot may
+ * not post it says nothing, since there is nobody to tell.
+ */
 export async function replyTemporarily(
 	client: TestifyClient,
 	message: Message,
@@ -25,6 +29,8 @@ export async function replyTemporarily(
 	afterMs: number = TIDY_AFTER_MS,
 	quiet = false,
 ): Promise<void> {
+	if (!canReplyWithEmbed(message)) return;
+
 	const sent = await message.reply({
 		embeds: [content.setFooter({ text: cleanupFooter(afterMs) })],
 		failIfNotExists: false,

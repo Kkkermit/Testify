@@ -1,9 +1,9 @@
-import { PermissionsBitField } from "discord.js";
+import { PermissionFlagsBits, PermissionsBitField } from "discord.js";
 import { botName } from "@core/brand";
 import { defineMessageHandler } from "@core/message";
 import { getAntiLink } from "@database/repositories/antiLinkRepository";
 import { recordAction } from "@lib/bot";
-import { cleanupFooter, embed, TIDY_AFTER_MS } from "@lib/discord";
+import { canPostNow, cleanupFooter, embed, TIDY_AFTER_MS } from "@lib/discord";
 import { containsLink, issueWarning } from "@lib/moderation";
 
 export default defineMessageHandler({
@@ -38,7 +38,7 @@ export default defineMessageHandler({
 			notify: false,
 		});
 
-		if (!message.channel.isSendable()) return true;
+		if (!message.channel.isSendable() || !canPostNow(message.channel, [PermissionFlagsBits.EmbedLinks])) return true;
 
 		const notice = await message.channel.send({
 			embeds: [
