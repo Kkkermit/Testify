@@ -27,7 +27,18 @@ names at those limits and is what finds them; jsdom computes no layout, so no un
 `MobileNav` sets `overflow: hidden` on the body while it is open: without both, a phone shorter than the drawer
 scrolled the page behind it, and Sign out was out of reach. The account block is pinned to the foot only on the
 desktop rail — in the drawer it follows the sections, or a tall phone opens a band of nothing above it. Measured
-in a real browser at 390×640 and 520×1100, and pinned by `AppShell.test.tsx`.
+in a real browser at 390×640 and 520×1100, and pinned by `AppShell.test.tsx`. Only the hosting partner stays put: it is
+inside the drawer's `<nav>` but below the part that scrolls, so it is always in sight, with room under it for the phone's
+home bar. Turning a large phone on its side closes the drawer, since the rail takes over and the page would otherwise
+stay `inert` with nothing open.
+
+**iOS blurs the top of a page opened from the Home Screen, unless the page gives it a colour.** From iOS 26 the blur
+covers the status bar and the top of the header under it. WebKit drops it when something fixed or sticky is at the top
+centre, at least nine tenths of the screen wide, over 10px tall and with a background colour, and fills the status bar
+with that colour; it reads neither `theme-color` nor the manifest. `.status-bar-edge` is that element. It draws nothing,
+is in `index.html` so it is there before any script, and `MobileNav` has a second in the header's colour. Nothing fixed
+and narrow may sit over the top centre above it, and `apple-mobile-web-app-status-bar-style` must not be
+`black-translucent`, which brings the blur back.
 
 **At the icon-only width the labels are `sr-only`, never `hidden`.** `hidden` is `display: none`, which removes
 them from the accessibility tree and leaves every navigation link named nothing — the exact bug this pattern
