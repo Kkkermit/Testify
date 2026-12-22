@@ -10,6 +10,7 @@ export { DiscordPreview } from "@/components/primitives/DiscordPreview";
 export { DividedList } from "@/components/primitives/DividedList";
 export { Disclosure } from "@/components/primitives/Disclosure";
 export { EmptyState } from "@/components/primitives/EmptyState";
+export { ScreenLayer } from "@/components/primitives/ScreenLayer";
 export { SectionHeading } from "@/components/primitives/SectionHeading";
 export { PageHeader } from "@/components/primitives/PageHeader";
 export { Pager } from "@/components/primitives/Pager";

@@ -1,7 +1,7 @@
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { type Undo, type UndoableDelete, UndoContext, UNDO_WINDOW_MS } from "@/app/undo";
-import { Button } from "@/components/primitives";
+import { Button, ScreenLayer } from "@/components/primitives";
 import { refusalText } from "@/lib/api";
 
 export function UndoProvider({ children }: { children: ReactNode }): React.JSX.Element {
@@ -119,7 +119,8 @@ export function UndoProvider({ children }: { children: ReactNode }): React.JSX.E
 		<UndoContext.Provider value={value}>
 			{children}
 
-			<div className="pointer-events-none fixed inset-x-0 bottom-4 z-50 flex flex-col items-center gap-2 px-4">
+			{/* The room below is for the phone's home bar. */}
+			<ScreenLayer className="pointer-events-none z-50 flex flex-col items-center justify-end gap-2 px-4 pb-8 md:pb-4">
 				{/* Present before anything is said in it, or a screen reader misses the first notice. */}
 				<div role="status" className="flex flex-col items-center">
 					{waiting !== null && (
@@ -167,7 +168,7 @@ export function UndoProvider({ children }: { children: ReactNode }): React.JSX.E
 						</Button>
 					</div>
 				)}
-			</div>
+			</ScreenLayer>
 		</UndoContext.Provider>
 	);
 }

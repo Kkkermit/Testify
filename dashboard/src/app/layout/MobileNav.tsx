@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { Sidebar } from "@/app/layout/Sidebar";
 import { BotMark } from "@/components/brand/BotMark";
-import { Avatar } from "@/components/primitives";
+import { Avatar, ScreenLayer } from "@/components/primitives";
 import { type NavAudience } from "@/config/navigation";
 import { type BotLook, BUILT_IN_BOT_NAME } from "@/lib/brand";
 
@@ -109,7 +109,7 @@ export function MobileNav({
 			</header>
 
 			{open && (
-				<div className="fixed inset-0 z-40 md:hidden">
+				<ScreenLayer className="z-40 md:hidden">
 					{/* Not a control: Escape and the close button already cover the keyboard, and a second one is only noise in the tab order. */}
 					<div aria-hidden="true" onClick={close} className="bg-background/70 motion-fade absolute inset-0" />
 					<div id="mobile-nav" ref={panelRef} className="motion-fade absolute inset-y-0 left-0">
@@ -133,7 +133,7 @@ export function MobileNav({
 						<X size={20} aria-hidden="true" />
 						<span className="sr-only">{t("nav.closeMenu")}</span>
 					</button>
-				</div>
+				</ScreenLayer>
 			)}
 		</>
 	);
