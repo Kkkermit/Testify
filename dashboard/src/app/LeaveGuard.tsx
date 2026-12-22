@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useBlocker } from "react-router";
-import { Button } from "@/components/primitives";
+import { Button, ScreenLayer } from "@/components/primitives";
 
 export function LeaveGuard({ when }: { when: boolean }): React.JSX.Element | null {
 	const { t } = useTranslation();
@@ -40,7 +40,7 @@ export function LeaveGuard({ when }: { when: boolean }): React.JSX.Element | nul
 	}
 
 	return (
-		<div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+		<ScreenLayer className="z-50 flex items-center justify-center p-4">
 			<div aria-hidden="true" onClick={keepEditing} className="bg-background/70 motion-fade absolute inset-0" />
 			<div
 				role="alertdialog"
@@ -80,6 +80,6 @@ export function LeaveGuard({ when }: { when: boolean }): React.JSX.Element | nul
 					</Button>
 				</div>
 			</div>
-		</div>
+		</ScreenLayer>
 	);
 }
