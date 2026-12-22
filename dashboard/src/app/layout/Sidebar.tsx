@@ -259,8 +259,8 @@ function SidebarPartner({ pinned = false }: { pinned?: boolean }): React.JSX.Ele
 		<div
 			className={cn(
 				"flex-col gap-1 pt-3",
-				// The room below is for the phone's home bar.
-				pinned ? "border-border flex shrink-0 border-t px-5 pb-8" : "hidden px-2 lg:flex",
+				// The room below is what an iPhone can cut off the bottom of the screen, and its home bar.
+				pinned ? "border-border flex shrink-0 border-t px-5 pb-20" : "hidden px-2 lg:flex",
 			)}
 		>
 			<PartnerLink partner={partner} placement="sidebar" />
