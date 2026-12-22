@@ -4,6 +4,7 @@ import {
 	type GuildBasedChannel,
 	type GuildMember,
 	type GuildTextBasedChannel,
+	type Message,
 	PermissionFlagsBits,
 	type PermissionResolvable,
 	PermissionsBitField,
@@ -48,6 +49,27 @@ export function canPostInChannel(guild: Guild, channel: GuildBasedChannel): bool
 	const me = guild.members.me;
 
 	return me !== null && channel.isTextBased() && channel.permissionsFor(me).has(postingNeeds(channel, []));
+}
+
+/**
+ * Whether a post nobody asked for would go through now, for a handler that has nobody to tell when it would not. A bot
+ * in a timeout cannot post, which discord.js leaves out of `permissionsFor`.
+ */
+export function canPostNow(channel: Channel, also: readonly PermissionResolvable[] = []): boolean {
+	if (channel.isDMBased()) return true;
+
+	const me = channel.guild.members.me;
+	// Null for a thread whose parent is not cached, where only Discord can say.
+	const held = me === null ? null : channel.permissionsFor(me.id);
+	if (me === null || held === null) return true;
+	if (me.isCommunicationDisabled() && !held.has(PermissionFlagsBits.Administrator)) return false;
+
+	return held.has(postingNeeds(channel, also));
+}
+
+/** A reply also needs Read Message History, or Discord refuses it. */
+export function canReplyWithEmbed(message: Message): boolean {
+	return canPostNow(message.channel, [PermissionFlagsBits.EmbedLinks, PermissionFlagsBits.ReadMessageHistory]);
 }
 
 /** Refuses, naming what is missing, before a send Discord would refuse with "Missing Access". */

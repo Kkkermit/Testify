@@ -5,6 +5,7 @@ import { defineMessageHandler } from "@core/message";
 import { awardXp, getLevelSettings } from "@database/repositories/levelRepository";
 import { getTuning } from "@database/repositories/tuningRepository";
 import { recordAction } from "@lib/bot";
+import { canPostNow } from "@lib/discord";
 import { applyLevelRewards, earnsXp, multiplierFor, normaliseSettings } from "@lib/levelling";
 import { atRate } from "@testify/shared";
 
@@ -42,7 +43,7 @@ export default defineMessageHandler({
 				? message.channel
 				: await client.channels.fetch(config.levelUpChannelId).catch(() => null);
 
-		if (!target?.isTextBased() || !target.isSendable()) return;
+		if (!target?.isTextBased() || !target.isSendable() || !canPostNow(target)) return;
 
 		const template = CONGRATULATIONS[randomInt(CONGRATULATIONS.length)]!;
 		await target.send({

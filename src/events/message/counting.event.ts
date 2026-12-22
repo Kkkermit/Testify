@@ -1,8 +1,8 @@
-import { type Message } from "discord.js";
+import { type Message, PermissionFlagsBits } from "discord.js";
 import { theme } from "@config/theme";
 import { defineMessageHandler } from "@core/message";
 import { advanceCount, getCounting, resetCount } from "@database/repositories/countingRepository";
-import { embed, errorEmbed, replyTemporarily } from "@lib/discord";
+import { canPostNow, embed, errorEmbed, replyTemporarily } from "@lib/discord";
 import { formatNumber } from "@lib/format";
 
 /** How often a number is judged again because another one moved the count between the read and the write. */
@@ -60,7 +60,7 @@ export default defineMessageHandler({
 
 async function celebrate(message: Message, maxCount: number, guildId: string): Promise<void> {
 	await resetCount(guildId, maxCount);
-	if (!message.channel.isSendable()) return;
+	if (!message.channel.isSendable() || !canPostNow(message.channel, [PermissionFlagsBits.EmbedLinks])) return;
 
 	await message.channel.send({
 		embeds: [
