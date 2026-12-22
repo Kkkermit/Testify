@@ -123,9 +123,12 @@ export function withCanonical(index: string, url: string): string {
 	return index.replace("</head>", () => `\t<link rel="canonical" href="${escapeHtml(url)}" />\n\t</head>`);
 }
 
-/** The page's text inside the app's root, for a reader that runs no script; React replaces it when it mounts. */
+/**
+ * The page's text inside the app's root, for a reader that runs no script; React replaces it when it mounts. The class is
+ * what `index.css` hides it by until then.
+ */
 export function withContent(index: string, html: string): string {
-	return index.replace(/<div id="?root"?><\/div>/, () => `<div id="root">${html}</div>`);
+	return index.replace(/<div id="?root"?><\/div>/, () => `<div id="root"><div class="prerendered">${html}</div></div>`);
 }
 
 /** The language a page is written in, which the shell otherwise gives as English. */

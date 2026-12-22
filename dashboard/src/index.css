@@ -474,6 +474,23 @@
 	}
 }
 
+/**
+ * A public page's text as the server writes it, for a reader that runs no script. Where scripts run it stays hidden, or it
+ * shows without its layout until the app replaces it; after a few seconds it shows anyway, in case the app never starts.
+ */
+@media (scripting: enabled) {
+	.prerendered {
+		visibility: hidden;
+		animation: show-prerendered 0s 6s forwards;
+	}
+}
+
+@keyframes show-prerendered {
+	to {
+		visibility: visible;
+	}
+}
+
 /** Reduced motion follows the system unless Appearance says otherwise; a media query and an attribute cannot share a selector. */
 @media (prefers-reduced-motion: reduce) {
 	:root:not([data-motion="full"]) *,

@@ -23,7 +23,7 @@ export function RequireAuth(): React.JSX.Element {
 	}
 
 	// The API refuses a blocked account everything else, so every signed-in address shows it this one page.
-	if (me.data.blacklist !== null) return <BlockedPage user={me.data.user} notice={me.data.blacklist} />;
+	if (me.data.blacklist) return <BlockedPage user={me.data.user} notice={me.data.blacklist} />;
 
 	return <Outlet />;
 }
