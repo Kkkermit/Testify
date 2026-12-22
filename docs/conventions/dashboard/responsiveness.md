@@ -32,6 +32,11 @@ inside the drawer's `<nav>` but below the part that scrolls, so it is always in 
 home bar. Turning a large phone on its side closes the drawer, since the rail takes over and the page would otherwise
 stay `inert` with nothing open.
 
+**Anything over the whole screen is a `ScreenLayer`, never `fixed inset-0` or `fixed bottom-*`.** Opened from an iPhone's
+Home Screen, a page can be laid out a status bar taller than what shows, in every browser on the phone, and `dvh` is wrong
+with it. The menu then loses its bottom at the top of the page and its top once the page is scrolled. `ScreenLayer` takes
+its place and height from `visualViewport`; no desktop browser shows the fault, so a test looks for the classes.
+
 **iOS blurs the top of a page opened from the Home Screen, unless the page gives it a colour.** From iOS 26 the blur
 covers the status bar and the top of the header under it. WebKit drops it when something fixed or sticky is at the top
 centre, at least nine tenths of the screen wide, over 10px tall and with a background colour, and fills the status bar

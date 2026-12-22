@@ -3,7 +3,7 @@ import { Search } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
-import { Avatar, Badge } from "@/components/primitives";
+import { Avatar, Badge, ScreenLayer } from "@/components/primitives";
 import { type NavAudience } from "@/config/navigation";
 import { useCommands } from "@/features/commands/useCommands";
 import { useChannels } from "@/features/levelling/useLevelling";
@@ -99,7 +99,7 @@ export function QuickSearch({
 	}
 
 	return (
-		<div className="fixed inset-0 z-50 flex items-start justify-center p-4 pt-[12vh]">
+		<ScreenLayer className="z-50 flex items-start justify-center p-4 pt-[12vh]">
 			{/* Not a control: Escape already closes it, and a second way in the tab order is only noise. */}
 			<div aria-hidden="true" onClick={onClose} className="bg-background/70 motion-fade absolute inset-0" />
 
@@ -172,7 +172,7 @@ export function QuickSearch({
 					{t("search.count", { count: results.length })}
 				</p>
 			</div>
-		</div>
+		</ScreenLayer>
 	);
 }
 
