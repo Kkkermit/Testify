@@ -1,6 +1,7 @@
+import { PermissionsBitField } from "discord.js";
 import { adjustWallet } from "@database/repositories/economyRepository";
 import handler from "@events/message/treasureDrops.event";
-import { createMockClient, createMockMessage } from "@tests/helpers/mocks";
+import { createMockChannel, createMockClient, createMockGuild, createMockMessage } from "@tests/helpers/mocks";
 
 jest.mock("@database/repositories/economyRepository", () => ({ adjustWallet: jest.fn() }));
 jest.mock("@database/repositories/treasureRepository", () => ({
@@ -32,5 +33,17 @@ describe("treasure drops", () => {
 		await Promise.all([first, second]);
 
 		expect(adjustWallet).toHaveBeenCalledTimes(1);
+	});
+
+	it("still pays where the bot may not post, without trying to say so", async () => {
+		jest.mocked(adjustWallet).mockReset();
+		const channel = createMockChannel({ permissionsFor: () => new PermissionsBitField() });
+		// Another server, since each server's countdown is kept in memory.
+		const guild = createMockGuild({ id: "400000000000000099" });
+
+		await handler.run(createMockMessage({ overrides: { channel, guild } }), createMockClient());
+
+		expect(adjustWallet).toHaveBeenCalledTimes(1);
+		expect(channel.send).not.toHaveBeenCalled();
 	});
 });

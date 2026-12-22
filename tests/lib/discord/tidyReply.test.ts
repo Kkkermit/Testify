@@ -1,17 +1,23 @@
-import { ContainerBuilder, type Message, MessageFlags, type TextDisplayBuilder } from "discord.js";
+import { ContainerBuilder, type Message, MessageFlags, PermissionsBitField, type TextDisplayBuilder } from "discord.js";
 import { type TestifyClient } from "@core/client";
 import { TIDY_AFTER_MS } from "@lib/discord/discord.constants";
 import { errorEmbed } from "@lib/discord/embeds.util";
 import { cleanupFooter, replyTemporarily, withTidyNote } from "@lib/discord/tidyReply.util";
+import { createMockChannel } from "@tests/helpers/mocks";
 
 /** These notices clean themselves up, and say so — a message that vanishes unannounced reads as a glitch. */
 
-function harness(): { client: TestifyClient; message: Message; deleted: jest.Mock; after: jest.Mock } {
+function harness(channel = createMockChannel()): {
+	client: TestifyClient;
+	message: Message;
+	deleted: jest.Mock;
+	after: jest.Mock;
+} {
 	const deleted = jest.fn(() => Promise.resolve());
 	const after = jest.fn();
 
 	const sent = { id: "999", delete: deleted } as unknown as Message;
-	const message = { reply: jest.fn(() => Promise.resolve(sent)) } as unknown as Message;
+	const message = { channel, reply: jest.fn(() => Promise.resolve(sent)) } as unknown as Message;
 	const client = { timers: { after } } as unknown as TestifyClient;
 
 	return { client, message, deleted, after };
@@ -31,6 +37,14 @@ describe("replyTemporarily", () => {
 		await replyTemporarily(client, message, errorEmbed("Nope."));
 
 		expect(after).toHaveBeenCalledWith("tidy:999", TIDY_AFTER_MS, expect.any(Function));
+	});
+
+	it("says nothing where the bot may not post", async () => {
+		const { client, message, after } = harness(createMockChannel({ permissionsFor: () => new PermissionsBitField() }));
+		await replyTemporarily(client, message, errorEmbed("Nope."));
+
+		expect(message.reply).not.toHaveBeenCalled();
+		expect(after).not.toHaveBeenCalled();
 	});
 });
 
