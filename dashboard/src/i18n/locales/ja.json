@@ -2794,7 +2794,7 @@
 		"headlineDown": "停止しているものがあります",
 		"headlineUnknown": "まだ計測データを集めています",
 		"unreachable": "{{name}} が応答していません",
-		"unreachableBody": "ダッシュボードがボットに接続できませんでした。再起動中か、プロセスが停止している可能性があります。再び起動できるのはホストだけです。",
+		"unreachableBody": "このページはボットに接続できませんでした。再起動中か、プロセスが停止している可能性があります。再び起動できるのはホストだけです。",
 		"lastHeard": "最後に応答があったのは {{time}} です。以下はその時点の情報です。",
 		"onlineFor": "{{started}} から {{uptime}} オンライン。",
 		"paused": "オーナーコンソールから一時停止されているため、コマンドに応答していません。",
@@ -2821,7 +2821,7 @@
 		"checks": "ヘルスチェック",
 		"gatewayLabel": "Discord ゲートウェイ",
 		"gatewayConnecting": "最初のハートビートを待っています",
-		"gatewayDetail_other": "{{ping}}、シャード {{count}} 個",
+		"gatewayDetail_other": "{{ping}}、シャード {{count, number}} 個",
 		"databaseSilent": "ping に応答しませんでした",
 		"databaseDetail": "1 往復 {{ping}}",
 		"eventLoopLabel": "応答性",
@@ -2830,7 +2830,7 @@
 		"memoryLabel": "メモリ",
 		"memoryDetail": "ヒープ {{limit, number}} MB 中 {{used, number}} MB、合計 {{rss, number}} MB",
 		"commandsIdle": "直近 1 時間の実行はありません",
-		"commandsDetail_other": "直近 1 時間に {{count}} 回実行、通常 {{typical}}、最も遅いもので {{slowest}}、失敗 {{failures}} 回",
+		"commandsDetail_other": "直近 1 時間に {{count, number}} 回実行、通常 {{typical}}、最も遅いもので {{slowest}}、失敗 {{failures, number}} 回",
 		"version": "バージョン {{version}}",
 		"moreTitle": "ログインすると詳細を確認できます",
 		"moreBody": "ログインすると、ボットのデータベース、メモリ、コマンドの状態と、依存している外部サービスも確認できます。",
@@ -2839,7 +2839,7 @@
 		"noServices": "ボットの起動以来、何も呼び出していません。",
 		"neverCalled": "まだ呼び出していません",
 		"lastCall": "最後の呼び出し {{when}}",
-		"failedOf_other": "{{count}} 回中 {{failures}} 回の呼び出しが失敗"
+		"failedOf_other": "{{count, number}} 回中 {{failures, number}} 回の呼び出しが失敗"
 	},
 	"botStats": {
 		"title": "ボットの統計",

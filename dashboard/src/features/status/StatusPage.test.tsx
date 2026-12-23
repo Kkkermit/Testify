@@ -67,6 +67,14 @@ describe("StatusPage", () => {
 		expect(screen.getByText("1,240 ms")).toBeInTheDocument();
 	});
 
+	it("groups the digits of a busy bot's counts", async () => {
+		const commands = { ...botStatusDetails.commands, runs: 128_456, failures: 1_211 };
+		server.use(http.get("/api/status/details", () => HttpResponse.json({ ...botStatusDetails, commands })));
+		renderPage();
+
+		expect(await screen.findByText(/^128,456 runs .*; 1,211 failed$/)).toBeInTheDocument();
+	});
+
 	/** yt-dlp's age only matters to whoever hosts the bot, and marked the whole page degraded for everyone else. */
 	it("does not list the music binaries", async () => {
 		renderPage();
