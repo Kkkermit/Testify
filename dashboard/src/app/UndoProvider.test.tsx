@@ -183,11 +183,11 @@ describe("undoable deletes", () => {
 		expect(screen.getByRole("button", { name: "Undo" })).not.toHaveFocus();
 	});
 
-	it("leaves a keyboard reader at the start of the page once the bar has gone", async () => {
+	it("leaves somebody who undid by keyboard at the start of the page, however they deleted", async () => {
 		const { user } = setup();
 
-		screen.getByRole("button", { name: "Delete a" }).focus();
-		await user.keyboard("{Enter}");
+		await user.click(screen.getByRole("button", { name: "Delete a" }));
+		screen.getByRole("button", { name: "Undo" }).focus();
 		await user.keyboard("{Enter}");
 
 		expect(screen.getByRole("button", { name: "Delete a" })).toBeInTheDocument();

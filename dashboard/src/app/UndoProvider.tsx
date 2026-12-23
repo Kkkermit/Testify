@@ -75,6 +75,7 @@ export function UndoProvider({ children }: { children: ReactNode }): React.JSX.E
 		const entry = current.current;
 		if (entry === null) return;
 		stopClock();
+		focusUndo.current = lastInput.current === "keyboard";
 		current.current = null;
 		setWaiting(null);
 		setHidden((was) => without(was, entry.key));
