@@ -52,6 +52,14 @@ describeWithMongo("buildIndexes", () => {
 		);
 	});
 
+	it("lets the bot log in when the database cannot finish an index", async () => {
+		Object.assign(Economy, { $init: new Promise(() => undefined) });
+		await buildIndexes(logger, 10);
+		Object.assign(Economy, { $init: undefined });
+
+		expect(warn).toHaveBeenCalledWith(expect.stringContaining("still building"));
+	});
+
 	it("drops the old index that let only one server save treasure settings", async () => {
 		await mongoose.connection.collection(TreasureConfig.collection.name).createIndex({ Guild: 1 }, { unique: true });
 		await buildIndexes(logger);
