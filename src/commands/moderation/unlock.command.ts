@@ -11,6 +11,7 @@ export default defineCommand({
 	guildOnly: true,
 	permissions: [PermissionFlagsBits.ManageChannels],
 	botPermissions: [PermissionFlagsBits.ManageRoles],
+	opensChannel: true,
 	options: [
 		{
 			name: "channel",
