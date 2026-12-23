@@ -22,7 +22,7 @@ export function MoveList({
 				<li key={`${move.userId}:${move.at}`} className="flex items-baseline justify-between gap-3 px-4 py-2 text-sm">
 					<Link
 						to={`/guilds/${guildId}/members/${move.userId}`}
-						className={cn(INLINE_TARGET, "hover:text-accent min-w-0 truncate font-medium")}
+						className={cn(INLINE_TARGET, "hover:text-accent min-w-0 font-medium wrap-anywhere")}
 					>
 						{move.name}
 					</Link>

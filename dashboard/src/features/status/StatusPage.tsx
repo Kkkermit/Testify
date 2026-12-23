@@ -20,6 +20,7 @@ import {
 	PageHeader,
 	Skeleton,
 	StatTile,
+	TILE_ROW,
 } from "@/components/primitives";
 import { INLINE_TARGET } from "@/components/primitives/targetStyles";
 import { useBot } from "@/features/auth/useBot";
@@ -124,7 +125,7 @@ export function StatusPage(): React.JSX.Element {
 				<p className="text-muted-foreground text-xs">{t("status.checkedAt", { time: clockTime(report.checkedAt) })}</p>
 			</Card>
 
-			<div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+			<div className={TILE_ROW}>
 				<StatTile label={t("status.uptime")} value={formatUptime(report.uptimeMs)} icon={Clock} />
 				<StatTile
 					label={t("status.gateway")}
@@ -194,8 +195,8 @@ function Row({ label, detail, level }: { label: string; detail: string; level: S
 	const { t } = useTranslation();
 
 	return (
-		<li className="flex items-center justify-between gap-4 px-4 py-3">
-			<div className="flex min-w-0 flex-col gap-1">
+		<li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
+			<div className="flex min-w-0 grow basis-32 flex-col gap-1">
 				<span className="text-sm font-medium">{label}</span>
 				<span className="text-muted-foreground text-xs break-words">{detail}</span>
 			</div>

@@ -4,7 +4,7 @@ import { useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useLocation } from "react-router";
 import { switchableGuilds, switchedPath } from "@/app/layout/guildSwitch.utils";
-import { ICON_SLOT, ROW } from "@/app/layout/sidebarStyles";
+import { ICON_SLOT, RAIL_LABEL, ROW } from "@/app/layout/sidebarStyles";
 import { Avatar, Tooltip } from "@/components/primitives";
 import { cn } from "@/lib/cn";
 
@@ -31,7 +31,7 @@ export function GuildSwitcher({
 	const open = openOn === location.pathname;
 	const others = switchableGuilds(guilds, guild.id);
 	const iconUrl = guilds.find((candidate) => candidate.id === guild.id)?.iconUrl ?? null;
-	const label = (extra = ""): string => cn(expanded ? "" : "sr-only lg:not-sr-only", extra);
+	const label = (extra = ""): string => cn(expanded ? "" : RAIL_LABEL, extra);
 
 	return (
 		<div

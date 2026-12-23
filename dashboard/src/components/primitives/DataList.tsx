@@ -19,13 +19,13 @@ export function DataList({
 	className?: string;
 }): React.JSX.Element {
 	return (
-		<dl className={cn(dense ? "flex flex-col gap-1" : "divide-border divide-y", className)}>
+		<dl className={cn(dense ? "flex flex-col gap-3 sm:gap-1" : "divide-border divide-y", className)}>
 			{rows.map((row) => (
 				<div
 					key={row.label}
 					className={cn("flex flex-col gap-1 sm:flex-row sm:items-baseline sm:gap-4", !dense && "px-6 py-3")}
 				>
-					<dt className="text-muted-foreground w-40 shrink-0 text-sm">{row.label}</dt>
+					<dt className="text-muted-foreground shrink-0 text-sm sm:w-40">{row.label}</dt>
 					<dd className={cn("min-w-0 text-sm break-words", (row.mono ?? mono) && "font-mono")}>{row.value}</dd>
 				</div>
 			))}

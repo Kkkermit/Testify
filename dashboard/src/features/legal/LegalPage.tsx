@@ -113,7 +113,7 @@ function Section({ section, number }: { section: LegalSection; number: number })
 				</p>
 			))}
 			{section.list !== undefined && (
-				<ul className="text-muted-foreground flex list-disc flex-col gap-2 pl-5 text-sm">
+				<ul className="text-muted-foreground flex max-w-prose list-disc flex-col gap-2 pl-5 text-sm">
 					{section.list.map((item) => (
 						<li key={item}>{t(item)}</li>
 					))}

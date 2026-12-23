@@ -65,7 +65,9 @@ export function AuditLogPage(): React.JSX.Element {
 				subtitle={t("auditLog.subtitle")}
 				action={
 					<div className="flex items-center gap-3">
-						<SavingIndicator state={savingStateOf(save.isPending, save.isSuccess && !dirty)} />
+						<span className="max-sm:order-last">
+							<SavingIndicator state={savingStateOf(save.isPending, save.isSuccess && !dirty)} />
+						</span>
 						{dirty && (
 							<Button
 								variant="ghost"

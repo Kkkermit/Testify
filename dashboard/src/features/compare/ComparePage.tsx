@@ -160,7 +160,7 @@ function ServerName({ guild }: { guild: ManageableGuild }): React.JSX.Element {
 	return (
 		<span className="flex min-w-0 items-center gap-2">
 			<Avatar name={guild.name} url={guild.iconUrl} size={20} seed={guild.id} />
-			<span className="truncate">{guild.name}</span>
+			<span className="min-w-0 wrap-anywhere">{guild.name}</span>
 		</span>
 	);
 }

@@ -130,9 +130,9 @@ function BanRow({ guildId, entry }: { guildId: string; entry: BanEntry }): React
 
 	return (
 		<li className="flex flex-col gap-3 px-4 py-3">
-			<div className="flex items-start gap-3">
+			<div className="flex flex-wrap items-start gap-3">
 				<Avatar name={entry.username} url={entry.avatarUrl} size={32} seed={entry.userId} />
-				<div className="flex min-w-0 flex-1 flex-col gap-1">
+				<div className="flex min-w-0 grow basis-32 flex-col gap-1">
 					<div className="flex flex-wrap items-center gap-2">
 						<span className="text-sm font-medium break-all">{entry.username}</span>
 						<span className="text-muted-foreground font-mono text-xs">{entry.userId}</span>
@@ -145,6 +145,7 @@ function BanRow({ guildId, entry }: { guildId: string; entry: BanEntry }): React
 				{!confirming && (
 					<Button
 						variant="secondary"
+						className="ml-auto"
 						aria-label={t("bans.unbanName", { name: entry.username })}
 						onClick={() => {
 							setConfirming(true);

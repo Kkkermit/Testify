@@ -67,7 +67,7 @@ export function LandingPage({ locale }: { locale?: Locale }): React.JSX.Element 
 			>
 				<div className="flex flex-col gap-6">
 					{erased && (
-						<p role="status" className="bg-card border-border rounded-card border px-4 py-3 text-sm">
+						<p role="status" className="bg-card border-border rounded-card max-w-none border px-4 py-3 text-sm">
 							{t(analyticsLeft ? "account.erasedAnalyticsLeft" : "account.erased")}
 						</p>
 					)}

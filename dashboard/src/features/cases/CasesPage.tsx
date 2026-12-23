@@ -130,7 +130,7 @@ function CaseList({ guildId }: { guildId: string }): React.JSX.Element {
 					)}
 				</div>
 
-				<div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_14rem]">
+				<div className="grid items-end gap-3 sm:grid-cols-[minmax(0,1fr)_14rem]">
 					<Field label={t("cases.search")} hint={t("cases.searchHint")} htmlFor="cases-search">
 						<input
 							id="cases-search"

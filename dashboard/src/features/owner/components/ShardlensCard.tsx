@@ -46,6 +46,7 @@ function Figures({ status }: { status: ShardlensStatus }): React.JSX.Element {
 
 	return (
 		<DataList
+			dense
 			rows={[
 				{
 					label: t("owner.shardlensMode"),

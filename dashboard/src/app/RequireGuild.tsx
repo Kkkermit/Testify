@@ -60,7 +60,10 @@ function Withheld({
 }): React.JSX.Element {
 	const { t } = useTranslation();
 	const screen = allNavItems(navigationFor({ guild, isOwner: false }))
-		.filter((item) => item.to !== `/guilds/${guild.id}` && (pathname === item.to || pathname.startsWith(`${item.to}/`)))
+		.filter(
+			(item) =>
+				item.to.startsWith(`/guilds/${guild.id}/`) && (pathname === item.to || pathname.startsWith(`${item.to}/`)),
+		)
 		.sort((a, b) => b.to.length - a.to.length)[0];
 	const title = screen === undefined ? t("guilds.notGrantedTitle") : t(screen.labelKey);
 

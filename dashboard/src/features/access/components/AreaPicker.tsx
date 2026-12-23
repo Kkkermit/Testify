@@ -22,7 +22,7 @@ export function AreaPicker({
 	const chosen = new Set(value);
 
 	return (
-		<div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+		<div className="gap-x-6 sm:columns-2 lg:columns-3 [&>*]:mb-6 [&>*]:break-inside-avoid [&>*]:-ml-3 [&>*:last-child]:mb-0">
 			{groups.map((group) => {
 				const areas = group.choices.map((choice) => choice.area);
 				const all = areas.every((area) => chosen.has(area));

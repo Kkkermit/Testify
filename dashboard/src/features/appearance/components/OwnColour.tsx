@@ -90,7 +90,7 @@ export function OwnColour({
 							setText(toHex(picked));
 							use(toHex(picked));
 						}}
-						className={cn(FIELD, "h-10 w-14 shrink-0 p-1")}
+						className={cn(FIELD, "h-11 w-14 shrink-0 p-1")}
 					/>
 					<input
 						id={id}

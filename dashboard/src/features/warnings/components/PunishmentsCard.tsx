@@ -147,7 +147,9 @@ function PunishmentSteps({
 				</Button>
 			</RowActions>
 
-			<p className="text-muted-foreground text-xs">{t("warnings.punishmentsNote")}</p>
+			<div>
+				<p className="text-muted-foreground text-xs">{t("warnings.punishmentsNote")}</p>
+			</div>
 		</>
 	);
 }

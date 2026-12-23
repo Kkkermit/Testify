@@ -201,7 +201,7 @@ function ConversationRow({
 
 	return (
 		<li className="flex flex-wrap items-center gap-x-4 gap-y-2 px-6 py-3">
-			<div className="flex min-w-0 flex-1 flex-col gap-1">
+			<div className="flex min-w-0 grow basis-56 flex-col gap-1">
 				<div className="flex flex-wrap items-center gap-2">
 					<h3 className="text-sm font-semibold [overflow-wrap:anywhere]">{name}</h3>
 					{conversation.waiting && <Badge tone="warning">{t("modmail.waiting")}</Badge>}
@@ -215,7 +215,7 @@ function ConversationRow({
 					href={conversation.threadUrl}
 					target="_blank"
 					rel="noreferrer"
-					className="text-muted-foreground hover:text-foreground inline-flex min-h-11 items-center gap-1 px-2 text-sm"
+					className="text-muted-foreground hover:text-foreground inline-flex min-h-11 items-center gap-1 px-2 text-sm max-sm:-ml-2"
 				>
 					<ExternalLink size={14} aria-hidden="true" />
 					{t("modmail.openThread")}

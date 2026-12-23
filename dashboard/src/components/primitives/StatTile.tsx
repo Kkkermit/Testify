@@ -4,6 +4,10 @@ import { Tooltip } from "@/components/primitives/Tooltip";
 import { cn } from "@/lib/cn";
 import { formatNumber } from "@/lib/intl";
 
+/** Two tiles a row on a phone, or one each where a long word or enlarged text needs the width. */
+export const TILE_ROW =
+	"flex flex-wrap gap-4 *:h-auto *:min-w-min *:flex-1 *:basis-[calc(50%-0.5rem)] lg:grid lg:grid-cols-4";
+
 export function StatTile({
 	label,
 	value,
@@ -18,7 +22,7 @@ export function StatTile({
 	hint?: string;
 }): React.JSX.Element {
 	const tile = (
-		<Card padding="compact" className="flex flex-col gap-1">
+		<Card padding="compact" className="flex h-full flex-col gap-1">
 			<p className="text-muted-foreground flex items-center gap-2 text-xs">
 				{Icon !== undefined && <Icon size={14} aria-hidden="true" className={cn("shrink-0", tint)} />}
 				{label}

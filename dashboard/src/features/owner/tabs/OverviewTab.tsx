@@ -4,13 +4,14 @@ import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router";
 import { ErrorState } from "@/app/ErrorState";
 import { LABEL, SearchField, SELECT } from "@/components/form";
-import { Card, SectionHeading, Pager, Skeleton, StatTile } from "@/components/primitives";
+import { Card, SectionHeading, Pager, Skeleton, StatTile, TILE_ROW } from "@/components/primitives";
 import { CountsUnavailable } from "@/features/owner/components/AnalyticsNotice";
 import { GuildDetail } from "@/features/owner/components/GuildDetail";
 import { OwnerGuildTable } from "@/features/owner/components/OwnerGuildTable";
 import { guildFilterFrom, GUILD_SORT_LABELS, guildSortFrom, snowflakeFrom } from "@/features/owner/owner.utils";
 import { PER_PAGE, useOwnerGuilds, useOwnerStats } from "@/features/owner/useOwner";
 import { useDebounced } from "@/hooks/useDebounced";
+import { cn } from "@/lib/cn";
 import { formatUptime } from "@/lib/datetime";
 import { formatUnit } from "@/lib/intl";
 import { pageCount, pageFrom } from "@/lib/paging";
@@ -148,7 +149,7 @@ function HealthTiles({ stats }: { stats: OwnerStats | undefined }): React.JSX.El
 	const { t } = useTranslation();
 
 	return (
-		<section aria-label={t("owner.health")} className="grid grid-cols-2 gap-4 lg:grid-cols-3">
+		<section aria-label={t("owner.health")} className={cn(TILE_ROW, "lg:grid-cols-3")}>
 			{stats === undefined ? (
 				[0, 1, 2, 3, 4, 5].map((index) => <Skeleton key={index} className="h-[86px]" />)
 			) : (
