@@ -28,6 +28,15 @@ export async function setLocked(
 	if (!("permissionOverwrites" in channel)) {
 		throw new UserFacingError(`That channel cannot be ${locked ? "locked" : "unlocked"}.`);
 	}
+	const me = guild.members.me;
+	// First, since Discord lets nobody grant a permission they have just lost. An administrator is never locked out.
+	if (
+		locked &&
+		me?.permissions.has(PermissionFlagsBits.Administrator) === false &&
+		channel.permissionsFor(me).has(PermissionFlagsBits.SendMessages)
+	) {
+		await channel.permissionOverwrites.edit(me, { SendMessages: true }, { reason: auditReason(reason) });
+	}
 	await channel.permissionOverwrites.edit(
 		guild.roles.everyone,
 		{ SendMessages: locked ? false : null },

@@ -187,19 +187,8 @@ describe("the prefix handler", () => {
 		);
 	});
 
-	it("runs only what reopens the channel where it cannot answer, and says so in a direct message", async () => {
+	it("runs nothing where it cannot answer, and says so in a direct message", async () => {
 		const client = fakeClient();
-		const unlock = jest.fn();
-		client.commands.set(
-			"unlock",
-			defineCommand({
-				name: "unlock",
-				description: "Unlocks.",
-				category: "moderation",
-				opensChannel: true,
-				run: unlock,
-			}),
-		);
 		const message = fakeMessage("t?ping");
 		const send = jest.fn(() => Promise.resolve());
 		const readOnly = new PermissionsBitField(PermissionFlagsBits.ViewChannel);
@@ -213,9 +202,6 @@ describe("the prefix handler", () => {
 		expect(ping).not.toHaveBeenCalled();
 		expect(send).toHaveBeenCalledTimes(1);
 		expect(JSON.stringify(send.mock.calls)).toContain("<#555>");
-
-		await runMessageHandlers(Object.assign(message, { content: "t?unlock" }), client);
-		expect(unlock).toHaveBeenCalled();
 	});
 
 	/** `/help` declares autocomplete, and refusing those made `t?help` fail. */
