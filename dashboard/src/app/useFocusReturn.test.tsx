@@ -17,7 +17,6 @@ function Page({ saving }: { saving: boolean }): React.JSX.Element {
 async function saveAsChromeDoes(rerender: (ui: React.JSX.Element) => void): Promise<void> {
 	jest.spyOn(document, "activeElement", "get").mockReturnValue(document.body);
 	rerender(<Page saving />);
-	// The observer answers in a microtask of its own.
 	await act(() => Promise.resolve());
 	rerender(<Page saving={false} />);
 	await act(() => Promise.resolve());

@@ -50,7 +50,6 @@ export function sectionWithThumbnail(markdown: string, imageUrl: string, descrip
 	return new SectionBuilder().addTextDisplayComponents(text(markdown)).setThumbnailAccessory(thumbnail);
 }
 
-/** Discord's cap on what an image is described as. */
 export const MAX_ALT_TEXT = 1_024;
 
 /** One full-width image, for a drawn card; the description is what a screen reader says instead. */
