@@ -7,7 +7,7 @@ export const VERIFY_LIMITS = {
 } as const;
 
 export interface VerificationConfigResponse {
-	/** False when no record exists at all, which is how the bot stores "off". */
+	/** False until both a channel and a role are chosen. */
 	enabled: boolean;
 	channelId: string | null;
 	roleId: string | null;

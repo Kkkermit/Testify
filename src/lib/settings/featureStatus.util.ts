@@ -27,6 +27,7 @@ import { readLottery } from "@lib/economy/lotteryActions.util";
 import { readTreasure } from "@lib/economy/treasureActions.util";
 import { normaliseSettings } from "@lib/levelling/levelling.util";
 import { ageOnDisk } from "@lib/raid/raidActions.util";
+import { isReady, normaliseVerify } from "@lib/settings/verifyPanel.util";
 import { readTickets } from "@lib/tickets/ticketActions.util";
 import {
 	type BotFeature,
@@ -131,11 +132,12 @@ export const FEATURE_SOURCES: readonly FeatureSource[] = [
 		key: "verification",
 		label: "Verification",
 		async read(guild) {
-			const verify = await getVerifyConfig(guild.id);
+			const verify = normaliseVerify(await getVerifyConfig(guild.id));
+			const enabled = isReady(verify);
 			return {
-				enabled: verify !== null,
-				detail: verify === null ? null : counted("verified", verify.verifiedIds.length),
-				places: at("panel", verify?.channelId),
+				enabled,
+				detail: enabled ? counted("verified", verify.verifiedCount) : null,
+				places: at("panel", verify.channelId),
 			};
 		},
 	},
