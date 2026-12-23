@@ -1,6 +1,5 @@
 import QuickChart from "quickchart-js";
 import { defineCommand, inGuild } from "@core/command";
-import { ServiceError } from "@core/errors";
 import { embed, reply } from "@lib/discord";
 import { formatNumber } from "@lib/format";
 import { readMemberCounts } from "@lib/info";
@@ -52,13 +51,6 @@ export default defineCommand({
 			.setHeight(340)
 			.setBackgroundColor("#151515");
 
-		let url: string;
-		try {
-			url = await chart.getShortUrl();
-		} catch (error) {
-			throw new ServiceError("quickchart", error);
-		}
-
 		await reply(interaction, {
 			embeds: [
 				embed({
@@ -71,7 +63,7 @@ export default defineCommand({
 						`**Joined in the last 24h** ${formatNumber(joinedDay)}`,
 						`**Joined in the last 7 days** ${formatNumber(joinedWeek)}`,
 					].join("\n"),
-					image: url,
+					image: chart.getUrl(),
 				}),
 			],
 		});
