@@ -8,6 +8,7 @@ import { adjustWallet, debitWallet, requireAccount } from "@database/repositorie
 import {
 	addEntry,
 	deleteLottery,
+	freezeLottery,
 	getLottery,
 	intervalFor,
 	saveLottery,
@@ -177,11 +178,9 @@ export default recordsSettings(
 				options: [{ name: "frozen", description: "Whether the lottery is frozen.", type: "boolean", required: true }],
 				async run(interaction) {
 					const guild = inGuild(interaction);
-					const lottery = await getLottery(guild.id);
-					if (!lottery) throw new UserFacingError("No lottery is set up in this server.");
-
 					const frozen = interaction.options.getBoolean("frozen", true);
-					await saveLottery(guild.id, { isFrozen: frozen, lastModifiedBy: interaction.user.id });
+					const changed = await freezeLottery(guild.id, frozen, interaction.user.id);
+					if (!changed) throw new UserFacingError("No lottery is set up in this server.");
 
 					await reply(interaction, {
 						embeds: [successEmbed(frozen ? "The lottery is frozen." : "The lottery is running again.")],
