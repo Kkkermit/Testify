@@ -158,7 +158,7 @@ function ShopRoleRow({
 				if (amount !== null && amount !== entry.price) onPrice(amount);
 			})}
 		>
-			<div className="flex min-w-0 flex-1 flex-col gap-1">
+			<div className="flex min-w-0 grow basis-40 flex-col gap-1">
 				<RoleSwatch name={name} colour={entry.colour} />
 				{entry.problem !== null && <span className="text-warning text-xs">{entry.problem}</span>}
 			</div>

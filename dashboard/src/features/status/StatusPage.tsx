@@ -194,8 +194,8 @@ function Row({ label, detail, level }: { label: string; detail: string; level: S
 	const { t } = useTranslation();
 
 	return (
-		<li className="flex items-center justify-between gap-4 px-4 py-3">
-			<div className="flex min-w-0 flex-col gap-1">
+		<li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
+			<div className="flex min-w-0 grow basis-32 flex-col gap-1">
 				<span className="text-sm font-medium">{label}</span>
 				<span className="text-muted-foreground text-xs break-words">{detail}</span>
 			</div>
