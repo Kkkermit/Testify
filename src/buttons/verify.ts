@@ -34,7 +34,6 @@ export default defineButton({
 		if (context.action === "start") {
 			if (!interaction.isButton()) return;
 
-			// Leaving takes the role away, so having passed once before is not enough to refuse somebody who came back.
 			const member = await guild.members.fetch(interaction.user.id).catch(() => null);
 			const holdsRole = member?.roles.cache.has(config.roleId) === true;
 			if (holdsRole && (await isVerified(guild.id, interaction.user.id))) {

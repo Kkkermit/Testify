@@ -56,6 +56,7 @@ function guildWith(channel: object | null): Guild {
 function channel(send = jest.fn(() => Promise.resolve({ id: "500000000000000001" }))) {
 	const edit = jest.fn(() => Promise.resolve());
 	return {
+		id: "ok",
 		send,
 		edit,
 		isSendable: () => true,

@@ -142,7 +142,6 @@ describe("pressing Verify", () => {
 		expect(add).not.toHaveBeenCalled();
 	});
 
-	/** Leaving took the role away while the record stayed, so nobody who came back could ever verify again. */
 	it("offers the code to somebody who verified before but no longer holds the role", async () => {
 		const { guild } = server(MANAGE_SERVER);
 		jest.mocked(getVerifyConfig).mockResolvedValue({ guildId: guild.id, roleId: "plain" } as never);

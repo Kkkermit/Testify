@@ -14,6 +14,7 @@ import { getLevelSettings, saveLevelSettings } from "@database/repositories/leve
 import { getWelcome, saveWelcome } from "@database/repositories/welcomeRepository";
 import { canPostInChannel } from "@lib/discord/channels.util";
 import { normaliseSettings } from "@lib/levelling/levelling.util";
+import { postNeeds } from "@lib/welcome/welcomeActions.util";
 import {
 	AUDIT_EVENTS,
 	AUDIT_LOG_CHANNEL_NAME,
@@ -32,14 +33,16 @@ export interface SetupActor {
 	isOwner: boolean;
 }
 
+const STARTING_STYLE = "card";
+
 const WELCOME_NAMES = [/welcome/i, /general/i, /lobby/i, /chat/i];
 const LOG_NAME = /log|audit/i;
 
-/** Text channels the bot can post in and the person could post in themselves, in the server's own order. */
-function postable(guild: Guild, actor: SetupActor): TextChannel[] {
+/** Text channels the bot can post this in and the person could post in themselves, in the server's own order. */
+function postable(guild: Guild, actor: SetupActor, needs: readonly bigint[]): TextChannel[] {
 	return [...guild.channels.cache.values()]
 		.filter((channel): channel is TextChannel => channel.type === ChannelType.GuildText)
-		.filter((channel) => canPostInChannel(guild, channel))
+		.filter((channel) => canPostInChannel(guild, channel, needs))
 		.filter(
 			(channel) =>
 				actor.isOwner ||
@@ -53,7 +56,7 @@ function postable(guild: Guild, actor: SetupActor): TextChannel[] {
 
 /** Discord's own join-message channel first, then one whose name says it is for greeting, then the first there is. */
 export function welcomeChannel(guild: Guild, actor: SetupActor): TextChannel | null {
-	const candidates = postable(guild, actor);
+	const candidates = postable(guild, actor, postNeeds(STARTING_STYLE));
 	const system = candidates.find((channel) => channel.id === guild.systemChannelId);
 	if (system !== undefined) return system;
 
@@ -68,7 +71,7 @@ export function welcomeChannel(guild: Guild, actor: SetupActor): TextChannel | n
 /** A log holds deleted messages, so only a channel @everyone cannot see is ever reused for one. */
 export function privateLogChannel(guild: Guild, actor: SetupActor): TextChannel | null {
 	return (
-		postable(guild, actor).find(
+		postable(guild, actor, [PermissionFlagsBits.EmbedLinks]).find(
 			(channel) =>
 				LOG_NAME.test(channel.name) &&
 				!channel.permissionsFor(guild.roles.everyone).has(PermissionFlagsBits.ViewChannel),
@@ -181,7 +184,7 @@ export async function runSetupStep(
 	} else if (step === "welcome") {
 		channelId = before.channelId;
 		if (channelId === null) throw new UserFacingError(BLOCKED.no_channel);
-		await saveWelcome(guild.id, { channelId, message: DEFAULT_WELCOME_MESSAGE, style: "card" });
+		await saveWelcome(guild.id, { channelId, message: DEFAULT_WELCOME_MESSAGE, style: STARTING_STYLE });
 	} else {
 		channelId = before.channelId ?? (await createLogChannel(guild, actor)).id;
 		await setAuditLogConfig(guild.id, channelId, collapseEnabled([...AUDIT_EVENTS]));

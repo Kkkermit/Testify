@@ -6,6 +6,7 @@ import { getGoodbyeSettings, saveGoodbyeSettings } from "@database/repositories/
 import { canPostIn } from "@lib/discord/channels.util";
 import { embed } from "@lib/discord/embeds.util";
 import { truncate } from "@lib/format/format.util";
+import { postNeeds } from "@lib/welcome/welcomeActions.util";
 import { DEFAULT_GOODBYE_MESSAGE, fillTemplate, type GoodbyePatch, type GoodbyeSettings } from "@testify/shared";
 
 /** Saying goodbye when somebody leaves: the settings, and the one message the event, the preview and the dashboard share. */
@@ -13,13 +14,14 @@ import { DEFAULT_GOODBYE_MESSAGE, fillTemplate, type GoodbyePatch, type GoodbyeS
 export async function readGoodbye(guild: Guild): Promise<GoodbyeSettings> {
 	const stored = await getGoodbyeSettings(guild.id);
 	const channelId = stored?.channelId ?? null;
+	const style = stored?.style ?? "text";
 
 	return {
 		enabled: stored?.enabled ?? false,
 		channelId,
 		message: stored?.message ?? DEFAULT_GOODBYE_MESSAGE,
-		style: stored?.style ?? "text",
-		canSend: channelId !== null && canPostIn(guild, channelId),
+		style,
+		canSend: channelId !== null && canPostIn(guild, channelId, postNeeds(style)),
 	};
 }
 

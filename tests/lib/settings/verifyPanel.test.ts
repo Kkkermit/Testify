@@ -41,7 +41,6 @@ function config(overrides: Partial<VerifyConfig> = {}): VerifyConfig {
 }
 
 describe("normaliseVerify", () => {
-	/** The first pick saves only itself, and the panel then read "given <@&undefined>" and offered to post. */
 	it("still needs a role when only a channel has been picked", () => {
 		const half = stored();
 		delete half.roleId;

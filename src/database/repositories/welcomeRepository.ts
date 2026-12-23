@@ -2,7 +2,7 @@ import { mongo } from "mongoose";
 import { Welcome, type WelcomeSettings } from "@database/models/welcome.schema";
 import { UPSERT } from "@database/query.util";
 
-/** A lean read hands the picture back as BSON's own `Binary`, which has neither a Buffer's length nor its bytes. */
+/** A lean read returns the picture as BSON's `Binary`, not a Buffer. */
 function readable(settings: WelcomeSettings): WelcomeSettings {
 	const { background } = settings;
 	const data: unknown = background?.data;

@@ -13,7 +13,6 @@ import { VERIFY_LIMITS } from "@testify/shared";
 
 export const DEFAULT_VERIFY_MESSAGE = "Press the button below to verify yourself and unlock the rest of the server.";
 
-/** A record made by the first pick on the panel holds only that pick. */
 type NotAlwaysStored = "message" | "channelId" | "roleId" | "messageId";
 export type StoredVerifySettings = Omit<VerifySettings, NotAlwaysStored> &
 	Partial<Pick<VerifySettings, NotAlwaysStored>>;

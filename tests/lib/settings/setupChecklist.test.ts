@@ -30,13 +30,14 @@ const EVERYONE = { id: GUILD };
 
 interface Options {
 	bot?: boolean;
+	lacks?: bigint;
 	everyone?: boolean;
 	member?: boolean;
 	type?: ChannelType;
 }
 
 function channel(id: string, name: string, rawPosition: number, options: Options = {}) {
-	const { bot = true, everyone = true, member = true, type = ChannelType.GuildText } = options;
+	const { bot = true, lacks, everyone = true, member = true, type = ChannelType.GuildText } = options;
 	return {
 		id,
 		name,
@@ -45,7 +46,9 @@ function channel(id: string, name: string, rawPosition: number, options: Options
 		memberCan: member,
 		isTextBased: () => true,
 		isThread: () => false,
-		permissionsFor: (who: unknown) => ({ has: () => (who === EVERYONE ? everyone : bot) }),
+		permissionsFor: (who: unknown) => ({
+			has: (needs: unknown) => (who === EVERYONE ? everyone : bot && !(Array.isArray(needs) && needs.includes(lacks))),
+		}),
 	};
 }
 
@@ -99,6 +102,15 @@ describe("welcomeChannel", () => {
 		expect(welcomeChannel(guild as never, member())?.id).toBe("3");
 		expect(welcomeChannel(guild as never, owner)?.id).toBe("1");
 	});
+});
+
+it("offers no channel for the welcome card where the bot cannot attach files", () => {
+	const guild = guildWith([
+		channel("1", "welcome", 0, { lacks: PermissionFlagsBits.AttachFiles }),
+		channel("2", "general", 1),
+	]);
+
+	expect(welcomeChannel(guild as never, member())?.id).toBe("2");
 });
 
 describe("privateLogChannel", () => {

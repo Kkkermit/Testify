@@ -84,7 +84,12 @@ export function starboardSettingsPanel(settings: StarboardSettings, ownerId: str
 			},
 			{ label: "Messages on the board", value: String(settings.posts) },
 			...(settings.channelId !== null && !settings.canSend
-				? [{ label: "⚠️ I cannot post there", value: "Let me send messages in that channel, or pick another." }]
+				? [
+						{
+							label: "⚠️ I cannot post there",
+							value: "Let me send messages and embed links in that channel, or pick another.",
+						},
+					]
 				: []),
 		],
 		pickers: [

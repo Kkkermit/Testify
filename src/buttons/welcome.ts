@@ -2,9 +2,10 @@ import { MessageFlags, PermissionFlagsBits } from "discord.js";
 import { defineButton } from "@core/button";
 import { UserFacingError } from "@core/errors";
 import { disableWelcome, getWelcome, saveWelcome } from "@database/repositories/welcomeRepository";
-import { canPostIn, modalForm, pickedChannelId, redrawPanel } from "@lib/discord";
+import { modalForm, pickedChannelId, redrawPanel } from "@lib/discord";
 import { recordsSettings } from "@lib/settings";
 import {
+	canGreet,
 	DEFAULT_WELCOME_MESSAGE,
 	greetingFor,
 	isWelcomeStyle,
@@ -42,7 +43,7 @@ export default recordsSettings(
 					welcomePanel(
 						{
 							config: next,
-							canSend: next === null || canPostIn(guild, next.channelId),
+							canSend: canGreet(guild, next),
 							...(note !== undefined ? { note } : {}),
 						},
 						ownerId,

@@ -44,7 +44,12 @@ export function goodbyePanel(
 					},
 				},
 				...(settings.channelId !== null && !settings.canSend
-					? [{ label: "⚠️ I cannot post there", value: "Let me send messages in that channel, or pick another." }]
+					? [
+							{
+								label: "⚠️ I cannot post there",
+								value: "Let me send messages and embed links in that channel, or pick another.",
+							},
+						]
 					: []),
 			],
 			pickers: [
