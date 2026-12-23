@@ -1,4 +1,4 @@
-import { UpstreamProblem } from "@api/errors";
+import { ApiProblem, UpstreamProblem } from "@api/errors";
 import { createApi, listenAdvice, startApi, worthRetrying } from "@api/server";
 import { type Env } from "@config/env";
 import { type TestifyClient } from "@core/client";
@@ -90,6 +90,19 @@ describe("the error boundary", () => {
 			expect.objectContaining({ service: "Discord", status: 429 }),
 			expect.any(String),
 		);
+	});
+
+	/** A page opened while the bot was connecting wrote an error with a stack, once for every visitor. */
+	it("logs no error for a refusal the route chose, whatever its status", async () => {
+		const client = readyClient();
+		const errors = jest.spyOn(client.logger, "error");
+		const app = apiFor(client);
+		app.get("/api/busy", () => {
+			throw new ApiProblem(503, "source_busy", "Try this one again later.");
+		});
+
+		expect((await app.request("/api/busy")).status).toBe(503);
+		expect(errors).not.toHaveBeenCalled();
 	});
 
 	it("answers an unknown path with the same error shape", async () => {
