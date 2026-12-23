@@ -1,6 +1,12 @@
-import { type Channel, type GuildTextBasedChannel, PermissionFlagsBits, PermissionsBitField } from "discord.js";
+import {
+	type Channel,
+	type Guild,
+	type GuildTextBasedChannel,
+	PermissionFlagsBits,
+	PermissionsBitField,
+} from "discord.js";
 import { UserFacingError } from "@core/errors";
-import { ageRestricted, canPostNow, missingToPost, requirePostable } from "@lib/discord/channels.util";
+import { ageRestricted, canPostIn, canPostNow, missingToPost, requirePostable } from "@lib/discord/channels.util";
 
 function channelWhere(granted: bigint[], { thread = false } = {}): GuildTextBasedChannel {
 	return {
@@ -32,6 +38,20 @@ describe("missingToPost", () => {
 		expect(missingToPost(channelWhere([PermissionFlagsBits.Administrator]), [PermissionFlagsBits.EmbedLinks])).toEqual(
 			[],
 		);
+	});
+});
+
+describe("canPostIn", () => {
+	it("asks for what the post itself needs", () => {
+		const { ViewChannel, SendMessages, EmbedLinks } = PermissionFlagsBits;
+		const guild = {
+			members: { me: {} },
+			channels: { cache: new Map([["1", channelWhere([ViewChannel, SendMessages])]]) },
+		} as unknown as Guild;
+
+		expect(canPostIn(guild, "1")).toBe(true);
+		expect(canPostIn(guild, "1", [EmbedLinks])).toBe(false);
+		expect(canPostIn(guild, "gone")).toBe(false);
 	});
 });
 

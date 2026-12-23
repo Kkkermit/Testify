@@ -1,3 +1,9 @@
+function shortBy(needed: number, purse: "wallet" | "bank"): string {
+	return needed > 0
+		? `You need **${needed.toLocaleString()}** more in your ${purse}.`
+		: `Your ${purse} changed while I was doing that. Check \`/balance\` and try again.`;
+}
+
 export const strings = {
 	generic: {
 		guildOnly: "This command can only be used inside a server.",
@@ -7,9 +13,9 @@ export const strings = {
 	economy: {
 		noAccount: "You do not have an economy account yet. Create one with `/economy create`.",
 		targetNoAccount: (tag: string): string => `${tag} does not have an economy account yet.`,
-		insufficientWallet: (needed: number): string => `You need **${needed.toLocaleString()}** more in your wallet.`,
-		insufficientBank: (needed: number): string => `You need **${needed.toLocaleString()}** more in your bank.`,
-		amountPositive: "The amount has to be a positive whole number.",
+		insufficientWallet: (needed: number): string => shortBy(needed, "wallet"),
+		insufficientBank: (needed: number): string => shortBy(needed, "bank"),
+		amountPositive: "The amount has to be a whole number above 0, like 500 or 2,500.",
 		selfTarget: "You cannot target yourself with this command.",
 		botTarget: "Bots do not have economy accounts.",
 	},
@@ -18,6 +24,8 @@ export const strings = {
 		created: "Your ticket has been created.",
 		alreadyExists: "You already have a ticket open. Close the current one before opening another.",
 		alreadyClosing: "This ticket is already closing.",
+		cannotCreate: "I need the Manage Channels permission to open a ticket. Ask an admin to give it to me.",
+		staffRoleGone: "The role that handles tickets has been deleted. Ask an admin to pick another with `/ticket setup`.",
 		noPermissions: "You do not have permission to do this.",
 		error: "Something went wrong, try again later.",
 		welcomeTitle: "Welcome, and thanks for opening a ticket. Please describe your problem in detail.",
