@@ -55,6 +55,8 @@ function pairsOf(tokens: readonly string[]): string[] {
 	return tokens.slice(1).map((token, index) => `${tokens[index] ?? ""}_${token}`);
 }
 
+export const nameWords = (name: string): string[] => wordsOf(name);
+
 export class SupportSearch<T extends SearchableEntry> {
 	readonly #documents: Indexed<T>[];
 	readonly #frequency = new Map<string, number>();
@@ -167,7 +169,7 @@ export class SupportSearch<T extends SearchableEntry> {
 	}
 
 	#slot(word: string, typing: boolean): Slot {
-		const alternatives = [...new Set([word, ...(ALSO_MEANS[word] ?? [])].map(stem))];
+		const alternatives = [...new Set([word, ...(ALSO_MEANS.get(word) ?? [])].map(stem))];
 		const [head = ""] = alternatives;
 		const options: Option[] = alternatives
 			.filter((term) => this.#frequency.has(term))

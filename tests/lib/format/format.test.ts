@@ -6,6 +6,7 @@ import {
 	formatDuration,
 	formatDurationLong,
 	humanisePermission,
+	inlineCode,
 	ordinal,
 	progressBar,
 	truncate,
@@ -59,6 +60,11 @@ describe("text", () => {
 	it("truncates with an ellipsis and respects the limit exactly", () => {
 		expect(truncate("abcdefghij", 5)).toHaveLength(5);
 		expect(truncate("abc", 10)).toBe("abc");
+	});
+
+	it("never cuts an emoji in half", () => {
+		expect(truncate("😀😀😀", 4)).toBe("😀…");
+		expect(truncate("😀😀😀", 5)).toBe("😀😀…");
 	});
 
 	it("quotes every line of somebody's text", () => {
@@ -134,5 +140,17 @@ describe("humanisePermission", () => {
 		] as const;
 
 		expect(wrong(rows, humanisePermission)).toEqual([]);
+	});
+});
+
+describe("inlineCode", () => {
+	it("shows a backtick inside the code", () => {
+		const rows = [
+			["t?help", "`t?help`"],
+			["`help", "`` `help ``"],
+			["``help", "` ``help `"],
+		] as const;
+
+		expect(wrong(rows, inlineCode)).toEqual([]);
 	});
 });

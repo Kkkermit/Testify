@@ -1,5 +1,7 @@
 import { Types } from "mongoose";
-import { shownDirectMessage } from "@database/repositories/profileRepository";
+import { Profile } from "@database/models/profile.schema";
+import { getProfile, saveProfile, shownDirectMessage } from "@database/repositories/profileRepository";
+import { describeWithMongo } from "@tests/helpers/mongo";
 
 const AUTHOR = "100000000000000003";
 
@@ -29,5 +31,32 @@ describe("a stored direct message, as every reader sees it", () => {
 
 	it("takes the time from the id when a record has no date it can use", () => {
 		expect(shownDirectMessage({ _id, authorId: AUTHOR, timestamp: "yesterday" }).createdAt).toEqual(_id.getTimestamp());
+	});
+});
+
+describeWithMongo("a profile", () => {
+	it("is read as the JavaScript bot saved it, until its owner saves it again", async () => {
+		const createdAt = new Date("2025-06-01T12:00:00.000Z");
+		await Profile.collection.insertOne({
+			userId: "1",
+			about: "me",
+			favoriteSong: "a song",
+			favoriteGame: "chess",
+			createdAt,
+		});
+
+		expect(await getProfile("1")).toEqual({
+			userId: "1",
+			about: "me",
+			favouriteSong: "a song",
+			favouriteGame: "chess",
+			hobbies: null,
+			birthday: null,
+			createdAt,
+			updatedAt: createdAt,
+		});
+
+		await saveProfile("1", { about: "me", favouriteSong: "another", favouriteGame: null });
+		expect(await getProfile("1")).toMatchObject({ favouriteSong: "another", favouriteGame: null });
 	});
 });

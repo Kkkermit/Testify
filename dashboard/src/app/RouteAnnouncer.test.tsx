@@ -1,7 +1,8 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
+import { lazy, Suspense } from "react";
 import { createMemoryRouter, Link, Outlet, RouterProvider } from "react-router";
 import { RouteAnnouncer } from "@/app/RouteAnnouncer";
-import { pageTitle } from "@/hooks/usePageTitle";
+import { pageTitle, usePageTitle } from "@/hooks/usePageTitle";
 
 function Shell(): React.JSX.Element {
 	return (
@@ -15,26 +16,47 @@ function Shell(): React.JSX.Element {
 
 function screenTitled(title: string): () => React.JSX.Element {
 	return function Screen() {
-		document.title = title;
+		usePageTitle(title);
 		return <p>{title}</p>;
 	};
 }
 
 function renderApp() {
+	let arrive: () => void = () => undefined;
+	const SlowScreen = lazy(async () => {
+		await new Promise<void>((resolve) => {
+			arrive = resolve;
+		});
+		return { default: screenTitled("Slow") };
+	});
 	const router = createMemoryRouter(
 		[
 			{
 				element: <Shell />,
 				children: [
-					{ path: "/", Component: screenTitled("First · Testify") },
-					{ path: "/second", Component: screenTitled("Second · Testify") },
+					{ path: "/", Component: screenTitled("First") },
+					{ path: "/second", Component: screenTitled("Second") },
+					{
+						path: "/slow",
+						element: (
+							<Suspense fallback={<p>Loading</p>}>
+								<SlowScreen />
+							</Suspense>
+						),
+					},
 				],
 			},
 		],
 		{ initialEntries: ["/"] },
 	);
 
-	return { ...render(<RouterProvider router={router} />), router };
+	return {
+		...render(<RouterProvider router={router} />),
+		router,
+		arrive: () => {
+			arrive();
+		},
+	};
 }
 
 describe("pageTitle", () => {
@@ -68,6 +90,19 @@ describe("RouteAnnouncer", () => {
 
 		await waitFor(() => {
 			expect(screen.getByRole("status", { hidden: true })).toHaveTextContent("Second · Testify");
+		});
+	});
+
+	it("waits for a page whose code is still on the way, rather than reading the last page's title", async () => {
+		const { router, arrive } = renderApp();
+
+		await act(() => router.navigate("/slow"));
+		await act(() => new Promise((resolve) => setTimeout(resolve, 300)));
+		expect(screen.getByRole("status", { hidden: true })).toBeEmptyDOMElement();
+
+		act(arrive);
+		await waitFor(() => {
+			expect(screen.getByRole("status", { hidden: true })).toHaveTextContent("Slow · Testify");
 		});
 	});
 });

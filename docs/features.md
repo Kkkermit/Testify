@@ -104,15 +104,9 @@ Every command works both ways:
 t?ban @someone spamming
 ```
 
-The prefix is `t?` unless a server changes it, and capital letters don't matter, so `T?help` works too. A server's
-admins can change it:
-
-| Command                | What it does                                |
-| ---------------------- | ------------------------------------------- |
-| `/prefix show`         | Shows the current prefix                    |
-| `/prefix set <prefix>` | Changes it                                  |
-| `/prefix enable`       | Turns prefix commands on                    |
-| `/prefix disable`      | Turns them off, leaving only slash commands |
+The prefix is `t?` unless a server changes it, and capital letters don't matter, so `T?help` works too. `/prefix` shows
+a server's prefix, and anyone with **Manage Server** can change it there, put it back to `t?`, or switch prefix commands
+off so only slash commands work.
 
 Many commands also have short names for the prefix, such as `t?bal` for `t?balance`. [`commands.md`](commands.md) lists
 them beside each command.

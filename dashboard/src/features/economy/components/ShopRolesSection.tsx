@@ -3,7 +3,7 @@ import { Tag, X } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ErrorState } from "@/app/ErrorState";
-import { FIELD, Field, Refusal, savesOnLeave, SELECT, Warning } from "@/components/form";
+import { FIELD, Field, fieldProblem, Refusal, savesOnLeave, SELECT, Warning } from "@/components/form";
 import { RoleSwatch } from "@/components/form/RoleSwatch";
 import { Button, Card, DividedList, EmptyState, SectionHeading, Skeleton } from "@/components/primitives";
 import { useRemoveShopRole, useSellShopRole, useShopRoles } from "@/features/economy/useShopRoles";
@@ -114,6 +114,7 @@ export function ShopRolesSection({ guildId }: { guildId: string }): React.JSX.El
 					<Field label={t("economy.shopPrice")} htmlFor="shop-price">
 						<input
 							id="shop-price"
+							{...fieldProblem("shop-price", price !== "" && amount === null)}
 							inputMode="numeric"
 							value={price}
 							onChange={(event) => {
@@ -121,6 +122,7 @@ export function ShopRolesSection({ guildId }: { guildId: string }): React.JSX.El
 							}}
 							className={cn(FIELD, "max-w-40 font-mono tabular-nums")}
 						/>
+						{price !== "" && amount === null && <PriceRange id="shop-price-problem" />}
 					</Field>
 					<Button type="submit" disabled={sell.isPending || roleId === "" || amount === null}>
 						{t("economy.putOnSale")}
@@ -129,6 +131,19 @@ export function ShopRolesSection({ guildId }: { guildId: string }): React.JSX.El
 			)}
 			<Refusal error={sell.error ?? remove.error} />
 		</section>
+	);
+}
+
+function PriceRange({ id }: { id: string }): React.JSX.Element {
+	const { t } = useTranslation();
+
+	return (
+		<Warning id={id}>
+			{t("raid.outOfRange", {
+				min: formatNumber(SHOP_ROLE_LIMITS.minPrice),
+				max: formatNumber(SHOP_ROLE_LIMITS.maxPrice),
+			})}
+		</Warning>
 	);
 }
 
@@ -153,12 +168,12 @@ function ShopRoleRow({
 
 	return (
 		<li
-			className="flex flex-wrap items-center gap-x-4 gap-y-2 px-6 py-3"
+			className="flex flex-wrap items-center gap-x-4 gap-y-2 px-6 py-3 text-sm"
 			{...savesOnLeave(() => {
 				if (amount !== null && amount !== entry.price) onPrice(amount);
 			})}
 		>
-			<div className="flex min-w-0 flex-1 flex-col gap-1">
+			<div className="flex min-w-0 grow basis-40 flex-col gap-1">
 				<RoleSwatch name={name} colour={entry.colour} />
 				{entry.problem !== null && <span className="text-warning text-xs">{entry.problem}</span>}
 			</div>
@@ -173,11 +188,11 @@ function ShopRoleRow({
 						id={id}
 						inputMode="numeric"
 						value={text}
-						aria-invalid={amount === null}
+						{...fieldProblem(id, amount === null)}
 						onChange={(event) => {
 							setText(event.target.value);
 						}}
-						className={cn(FIELD, "max-w-32 font-mono tabular-nums", amount === null && "border-destructive")}
+						className={cn(FIELD, "max-w-32 font-mono tabular-nums")}
 					/>
 					<Button
 						variant="secondary"
@@ -189,6 +204,7 @@ function ShopRoleRow({
 					</Button>
 				</>
 			)}
+			{amount === null && <PriceRange id={`${id}-problem`} />}
 		</li>
 	);
 }

@@ -1,3 +1,4 @@
+/** Not short at all means the money was spent between reading the balance and taking it. */
 function shortBy(needed: number, purse: "wallet" | "bank"): string {
 	return needed > 0
 		? `You need **${needed.toLocaleString()}** more in your ${purse}.`

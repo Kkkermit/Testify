@@ -130,6 +130,7 @@ export function WarningsCard({
 				<>
 					<ConfirmField
 						id="clear-confirm"
+						autoFocus
 						label={t("members.typeToClear", { name: detail.username })}
 						hint={t("members.confirmHint")}
 						value={typed}

@@ -27,7 +27,7 @@ export function LevellingPage(): React.JSX.Element {
 	usePageTitle(t("levelling.title"), overview.data?.name);
 
 	if (config.isPending || channels.isPending || roles.isPending) return <Skeleton className="h-96 w-full" />;
-	if (config.isError) return <ErrorState error={config.error} onRetry={() => void config.refetch()} />;
+	if (config.isLoadingError) return <ErrorState error={config.error} onRetry={() => void config.refetch()} />;
 	if (channels.isLoadingError) return <ErrorState error={channels.error} onRetry={() => void channels.refetch()} />;
 	if (roles.isLoadingError) return <ErrorState error={roles.error} onRetry={() => void roles.refetch()} />;
 

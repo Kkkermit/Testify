@@ -2,8 +2,10 @@ import { type TrafficDay } from "@testify/shared";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { Card, CARD_HEADING, ChartReadout, Skeleton, UsageBars } from "@/components/primitives";
+import { CHART_BAR } from "@/components/primitives/stateStyles";
 import { SiteError } from "@/features/site/components/SiteError";
 import { useTraffic } from "@/features/source/useSource";
+import { cn } from "@/lib/cn";
 import { calendarDate } from "@/lib/datetime";
 import { formatNumber } from "@/lib/intl";
 
@@ -114,7 +116,7 @@ function DayChart({
 							<span
 								key={day.date}
 								data-readout={`${calendarDate(day.date)}: ${formatNumber(count(day))}`}
-								className="bg-primary/30 rounded-t-chip min-h-px flex-1"
+								className={cn(CHART_BAR, "bg-primary/30")}
 								style={{ height: `${String(Math.round((count(day) / max) * 100))}%` }}
 							/>
 						))}

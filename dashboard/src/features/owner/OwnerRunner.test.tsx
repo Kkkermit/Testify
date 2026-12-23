@@ -59,12 +59,13 @@ describe("the command runner", () => {
 							{
 								kind: "embed",
 								title: "Servers",
-								description: "Three of them",
+								description: "**Three\\_of\\_them**, run by <@100000000000000001>",
 								colour: 0x7c3aed,
 								fields: [{ name: "Members", value: "4,200", inline: true }],
 								footer: "Testify",
 							},
 						],
+						names: { people: { "100000000000000001": { name: "Olivia" } }, roles: {}, channels: {} },
 					}),
 				),
 			);
@@ -76,6 +77,8 @@ describe("the command runner", () => {
 			expect(await screen.findByText("Servers")).toBeInTheDocument();
 			expect(screen.getByText("Members")).toBeInTheDocument();
 			expect(screen.getByText("4,200")).toBeInTheDocument();
+			expect(screen.getByText("Three_of_them")).toBeInTheDocument();
+			expect(screen.getByText("@Olivia")).toBeInTheDocument();
 		});
 
 		/** A reply's buttons cannot work here, so the result says they were there. */

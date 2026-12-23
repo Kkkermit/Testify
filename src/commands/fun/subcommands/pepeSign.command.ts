@@ -55,6 +55,6 @@ export default defineCommand({
 			drawText(draw, line, WIDTH / 2, startY + index * lineHeight, { ...style, align: "center" });
 		});
 
-		await reply(interaction, { files: [toAttachment(canvas, "sign.png")] });
+		await reply(interaction, { files: [toAttachment(canvas, "sign.png", `A sign that says: ${text}`)] });
 	},
 });

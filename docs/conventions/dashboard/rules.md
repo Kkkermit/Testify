@@ -22,6 +22,11 @@
   which keys itself the same way: a write started while another was on its way never puts its snapshot back, because
   that snapshot is the other write's optimistic value, and a burst of overlapping writes, whose answers can land in any
   order, or a refusal at its end, is settled by a read.
+- **Writes to one address take turns** (`inTurn` in `src/api/middleware/turns.ts`, on every route under
+  `/guilds/:guildId`). Most screens read a record, lay the change over it and save it whole, and most lists are counted
+  before one is added, so two managers saving at once were both told it worked while one change was lost, and a burst
+  passed the limits, posted a panel twice and messaged a kicked member once for each press. The key is the whole path,
+  so a slow bulk ban holds up only other bulk bans in that server.
 - **A field saved when it is left is left only when focus goes outside it and its own buttons.** `savesOnLeave` goes
   on the element holding the field, its placeholder tokens and its Save and Discard, and holds a press on one of
   those from blurring the field first, which Safari does without focusing the button. Pressing Save once was two
@@ -39,6 +44,8 @@
   caused it, matched on `mutation.variables`, never at the foot of the page or beside every row.
 - **A draft that edits a saved value is `useDraft(saved)`**, never `useState` copied from the answer in a
   `useEffect`, which overwrote what was being typed whenever another setting on the page saved and the page refetched.
+- **A screen with anything to type gives way to `ErrorState` on `isLoadingError`, never `isError`**, which is also true
+  when a re-read fails: a laptop waking before its network took the form, and what was typed in it, off the screen.
 - **A control that is typed into does not write the URL per keystroke.** `?q=` is written with `replace: true`,
   or Back walks the user back through every character, and the request behind it is debounced (`useDebounced`) so
   a five-character search is one query rather than five. Confirmed in a real browser, not in jsdom.
@@ -52,13 +59,15 @@
   limits tightly, so right after start-up and a fresh sign-in it can answer 429. `authed` in `src/api/discord.ts`
   waits out a `Retry-After` of up to `MAX_RETRY_WAIT_MS` once; `GuildListCache` reuses a list for 30 seconds and
   stands in with one up to 15 minutes old while Discord refuses; and whatever still fails is an `UpstreamProblem`,
-  logged as one `warn` line naming Discord's status rather than as an `[API_ERROR]` with a stack.
+  logged as one `warn` line naming Discord's status rather than as an `[API_ERROR]` with a stack. An `ApiProblem` a
+  route throws is a refusal it chose, so it is logged at `debug` whatever its status.
 - **No `GET` may mutate anything.** CSRF protection exempts them.
 - **`/eval` is never exposed.** It turns a stolen session cookie into a remote shell.
 - **`DISCORD_CLIENT_SECRET` never reaches a browser.** The API holds it and nothing else does.
 - **Every free-text field goes through `plainText` / `plainLine` in `@testify/shared`.** Not an HTML sanitiser —
   nothing renders these as HTML, and stripping tags would break the `<@123>` and `<#456>` Discord itself needs.
   What it strips is what a markup sanitiser would miss: control characters, and the bidi overrides and
-  zero-width characters that make a stored string read as something other than what was typed. The length bound
+  zero-width characters that make a stored string read as something other than what was typed. The joiners inside a
+  joined emoji and between Arabic or Devanagari letters stay, since those are what was typed. The length bound
   runs **after** the strip, so a value padded to the minimum with zero-width spaces is refused rather than
   stored short.

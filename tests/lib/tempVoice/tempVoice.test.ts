@@ -17,6 +17,7 @@ import {
 	makeLobby,
 	parseNameTemplate,
 	parseUserLimit,
+	readTempVoiceSettings,
 	sweepTempChannels,
 } from "@lib/tempVoice/tempVoiceActions.util";
 import { tempVoiceSettingsPanel } from "@lib/tempVoice/tempVoicePanel.util";
@@ -124,10 +125,23 @@ beforeEach(() => {
 	jest.mocked(findTempChannel).mockResolvedValue(null);
 });
 
+describe("a lobby deleted in Discord", () => {
+	it("counts as not chosen, which turns the feature off", async () => {
+		const { guild } = world({ channels: [] });
+
+		expect(await readTempVoiceSettings(guild as unknown as Guild)).toMatchObject({
+			enabled: false,
+			lobbyChannelId: null,
+		});
+	});
+});
+
 describe("joining the lobby", () => {
 	it("puts it in the chosen category, with the chosen limit", async () => {
 		jest.mocked(getTempVoiceSettings).mockResolvedValue(settings({ categoryId: "400000000000000003", userLimit: 4 }));
-		const { guild } = world();
+		const { guild } = world({
+			channels: [channel(LOBBY), channel("400000000000000003", ChannelType.GuildCategory, 0, null)],
+		});
 
 		await handleVoiceChange(client(), state(guild, null), state(guild, LOBBY), now);
 

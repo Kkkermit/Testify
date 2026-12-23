@@ -26,7 +26,7 @@ export default defineButton({
 		const guild = interaction.guild;
 		if (!guild) throw new UserFacingError(strings.generic.guildOnly);
 
-		const setup = await getTicketSetup(guild.id);
+		const setup = await getTicketSetup(guild.id, { evenIfOff: context.action !== "open" });
 		if (!setup) throw new UserFacingError("The ticket system is not configured in this server.");
 
 		// The panel button is pressed outside any ticket, so it runs before the checks every other action needs.

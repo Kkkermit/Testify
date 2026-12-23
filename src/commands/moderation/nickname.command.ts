@@ -3,6 +3,7 @@ import { strings } from "@config/strings";
 import { defineCommand, inGuild } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import { reply, successEmbed } from "@lib/discord";
+import { escapeMarkdown } from "@lib/format";
 import { assertModeratable, containsProfanity } from "@lib/moderation";
 
 export default defineCommand({
@@ -26,7 +27,8 @@ export default defineCommand({
 	async run(interaction) {
 		const guild = inGuild(interaction);
 		const target = interaction.options.getUser("user", true);
-		const nickname = interaction.options.getString("nickname");
+		const typed = interaction.options.getString("nickname")?.trim() ?? "";
+		const nickname = typed === "" ? null : typed;
 
 		if (nickname !== null && containsProfanity(nickname)) throw new UserFacingError(strings.generic.profanity);
 
@@ -41,7 +43,9 @@ export default defineCommand({
 		await reply(interaction, {
 			embeds: [
 				successEmbed(
-					nickname === null ? `Cleared ${target}'s nickname.` : `${target}'s nickname is now **${nickname}**.`,
+					nickname === null
+						? `Cleared ${target}'s nickname.`
+						: `${target}'s nickname is now **${escapeMarkdown(nickname)}**.`,
 				),
 			],
 		});

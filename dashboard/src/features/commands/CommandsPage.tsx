@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams, useSearchParams } from "react-router";
 import { ErrorState } from "@/app/ErrorState";
-import { Refusal, SearchField } from "@/components/form";
+import { MatchCount, Refusal, SearchField } from "@/components/form";
 import {
 	Card,
 	EmptyState,
@@ -14,6 +14,7 @@ import {
 	SELECTED,
 	Skeleton,
 	StatTile,
+	TILE_ROW,
 	Summary,
 	UNSELECTED,
 } from "@/components/primitives";
@@ -88,7 +89,7 @@ export function CommandsPage({ scope }: { scope?: "global" } = {}): React.JSX.El
 			)}
 			{state !== undefined && <Summary>{switchedOff(state, global, t)}</Summary>}
 
-			<section aria-label={t("commands.surface")} className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+			<section aria-label={t("commands.surface")} className={TILE_ROW}>
 				<StatTile label={t("commands.commands")} value={total} />
 				<StatTile label={t("commands.subcommands")} value={countSubcommands(commands)} />
 				<StatTile label={t("commands.categories")} value={catalogue.data.categories.length} />
@@ -107,6 +108,7 @@ export function CommandsPage({ scope }: { scope?: "global" } = {}): React.JSX.El
 					value={search}
 					onChange={setSearch}
 				/>
+				<MatchCount query={search} count={shown.length} />
 
 				<div className="flex flex-wrap gap-2 py-1" role="group" aria-label={t("commands.filterByCategory")}>
 					<CategoryChip label={t("commands.all")} active={category === null} onSelect={() => setCategory(null)} />

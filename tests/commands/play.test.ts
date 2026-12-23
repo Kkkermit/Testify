@@ -149,6 +149,22 @@ describe("/play autocomplete", () => {
 		expect(second.respond).toHaveBeenCalledTimes(1);
 	});
 
+	it("searches for a few of the letters typed quickly, and always for the last", async () => {
+		resolveTracks.mockImplementation(() => new Promise(() => undefined));
+		jest.useFakeTimers();
+
+		const title = "never gonna give you up";
+		for (let length = 3; length <= title.length; length += 1) {
+			void play.autocomplete?.(typing(title.slice(0, length), "100000000000000003") as never, {} as never);
+			await jest.advanceTimersByTimeAsync(100);
+		}
+		await jest.advanceTimersByTimeAsync(INTERACTION_WINDOW_MS).finally(() => jest.useRealTimers());
+
+		const searched = resolveTracks.mock.calls.map(([query]: [{ terms: string }]) => query.terms);
+		expect(searched.length).toBeLessThan(5);
+		expect(searched.at(-1)).toContain(title);
+	});
+
 	it("answers two people typing at once, because one person's keystroke never supersedes another's", async () => {
 		let finish: (tracks: Track[]) => void = () => undefined;
 		resolveTracks.mockImplementationOnce(() => new Promise<Track[]>((resolve) => (finish = resolve)));

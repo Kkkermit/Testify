@@ -36,19 +36,23 @@ function fakeSession(queue: QueueState, active: boolean) {
 		channelId: null as string | null,
 		connect: jest.fn(() => Promise.resolve()),
 		play: jest.fn(() => Promise.resolve()),
+		notice: jest.fn((): string | undefined => undefined),
 		on: jest.fn(),
 	};
 }
 
 const lensTrack = jest.fn();
 
+const ROOM = { id: "voice-1", guild: { members: { me: null } } } as unknown as VoiceBasedChannel;
+
 function request(next = false) {
 	return {
 		guild: { id: "guild-1" } as Guild,
 		client: { env: {}, logger: { warn: jest.fn() }, shardlens: { track: lensTrack } } as never,
-		channel: { id: "voice-1" } as VoiceBasedChannel,
+		channel: ROOM,
 		query: requestedQuery("never gonna give you up"),
 		requestedBy: "100000000000000001",
+		language: "en" as const,
 		next,
 	};
 }
@@ -121,7 +125,34 @@ describe("queueRequest", () => {
 		findSession.mockReturnValue(idle);
 
 		await queueRequest(request());
-		expect(idle.connect).toHaveBeenCalledWith({ id: "voice-1" });
+		expect(idle.connect).toHaveBeenCalledWith(ROOM);
+	});
+
+	it("names what stops it joining before it searches", async () => {
+		const closed = (missing: string[], full = false): VoiceBasedChannel =>
+			({
+				id: "voice-1",
+				full,
+				toString: () => "<#voice-1>",
+				permissionsFor: () => ({ missing: () => missing, has: () => false }),
+				guild: { members: { me: { voice: { channelId: null } } } },
+			}) as unknown as VoiceBasedChannel;
+
+		await expect(queueRequest({ ...request(), channel: closed(["Connect"]) })).rejects.toThrow(/<#voice-1>.*connect/i);
+		await expect(queueRequest({ ...request(), channel: closed([], true) })).rejects.toThrow(/full/);
+		expect(resolveTracks).not.toHaveBeenCalled();
+	});
+
+	it("answers with the reason when the track it started would not open", async () => {
+		const session = fakeSession({ tracks: [], index: -1, loop: "off" }, false);
+		session.play.mockImplementation(() => {
+			session.queue = finished(session.queue);
+			return Promise.resolve();
+		});
+		session.notice.mockReturnValue("Skipped **new** — it is private.");
+		sessionFor.mockReturnValue(session);
+
+		expect((await queueRequest(request())).note).toBe("Skipped **new** — it is private.");
 	});
 
 	/** A search that found nothing left a session behind, which `/music` then read as something playing. */

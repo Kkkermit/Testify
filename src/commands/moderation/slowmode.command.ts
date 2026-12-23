@@ -1,7 +1,8 @@
 import { PermissionFlagsBits } from "discord.js";
 import { channelOption, defineCommand, inTextChannel } from "@core/command";
 import { UserFacingError } from "@core/errors";
-import { reply, successEmbed } from "@lib/discord";
+import { readerLanguage } from "@core/language";
+import { reply, requireBotCan, successEmbed } from "@lib/discord";
 import { formatDurationLong, parseDuration } from "@lib/format";
 import { setSlowmode } from "@lib/moderation";
 import { CHANNEL_TOOL_LIMITS } from "@testify/shared";
@@ -23,7 +24,8 @@ export default defineCommand({
 	],
 
 	async run(interaction) {
-		const channel = channelOption(interaction, "channel") ?? inTextChannel(interaction);
+		const channel =
+			channelOption(interaction, "channel", PermissionFlagsBits.ManageChannels) ?? inTextChannel(interaction);
 
 		const raw = interaction.options.getString("duration", true);
 		const durationMs = raw === "0" ? 0 : parseDuration(raw);
@@ -33,6 +35,9 @@ export default defineCommand({
 		if (seconds > CHANNEL_TOOL_LIMITS.maxSlowmodeSeconds)
 			throw new UserFacingError("Slowmode cannot be longer than six hours.");
 
+		requireBotCan(channel, readerLanguage(interaction), [
+			channel.isThread() ? PermissionFlagsBits.ManageThreads : PermissionFlagsBits.ManageChannels,
+		]);
 		await setSlowmode(channel, seconds, `Set by ${interaction.user.username}`);
 
 		await reply(interaction, {

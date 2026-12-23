@@ -163,7 +163,7 @@ export function BackupPage(): React.JSX.Element {
 				)}
 			</SettingRows>
 
-			{problem !== null && <Warning>{problem}</Warning>}
+			{problem !== null && <Warning urgent>{problem}</Warning>}
 
 			{incoming !== null && (
 				<BackupPreview

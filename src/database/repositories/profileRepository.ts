@@ -3,8 +3,29 @@ import { DmLog, type DmLogEntry } from "@database/models/moderation.schema";
 import { Profile, type UserProfile } from "@database/models/profile.schema";
 import { UPSERT } from "@database/query.util";
 
+/** As the JavaScript bot saved it. */
+interface OldProfile extends Pick<UserProfile, "userId" | "about" | "createdAt"> {
+	favouriteSong?: undefined;
+	favoriteSong: string;
+	favoriteGame?: string;
+	birthday?: Date;
+	hobbies?: string;
+}
+
 export async function getProfile(userId: string): Promise<UserProfile | null> {
-	return Profile.findOne({ userId }).lean<UserProfile>().exec();
+	const profile = await Profile.findOne({ userId }).lean<UserProfile | OldProfile>().exec();
+	if (profile === null || profile.favouriteSong !== undefined) return profile;
+
+	return {
+		userId,
+		about: profile.about,
+		favouriteSong: profile.favoriteSong,
+		favouriteGame: profile.favoriteGame ?? null,
+		hobbies: profile.hobbies ?? null,
+		birthday: profile.birthday ?? null,
+		createdAt: profile.createdAt,
+		updatedAt: profile.createdAt,
+	};
 }
 
 export async function saveProfile(

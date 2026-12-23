@@ -30,6 +30,19 @@ function labelsOf(rows: ReturnType<typeof dmLogRow>): { label: string | undefine
 }
 
 describe("the DM log post", () => {
+	it("lists as many whole links as the field holds, and counts the rest", () => {
+		const attachmentUrls = Array.from(
+			{ length: 10 },
+			(_, index) => `https://cdn.example/a/file${String(index)}.txt?hm=${"f".repeat(200)}`,
+		);
+		const posted = dmLogMessage(author, { content: "hi", sentAt: new Date(), attachmentUrls });
+		const field = (posted.embeds![0] as { toJSON(): { fields: { name: string; value: string }[] } }).toJSON()
+			.fields[2]!;
+
+		expect(field.name).toBe("Attachments (10)");
+		expect(field.value.split("\n").every((line) => /^\[file\d\.txt\]\(https:\S+f\)$/.test(line))).toBe(true);
+	});
+
 	it("lists attachments by their own names and shows the first picture", () => {
 		const posted = dmLogMessage(author, {
 			content: "",

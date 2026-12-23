@@ -32,8 +32,8 @@ export function Tooltip({
 			duration: reduced ? 0 : 120,
 			trigger: "mouseenter focusin",
 			aria: { content: "describedby", expanded: false },
-			// A tap already follows the link, and a box shown mid-swipe stops the drawer scrolling under the finger.
-			touch: false,
+			// A tap on one of these already does something, and a box shown mid-swipe stops the drawer scrolling.
+			touch: !anchor.matches("a, button"),
 			appendTo: () => document.body,
 		});
 

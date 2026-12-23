@@ -84,7 +84,9 @@ The bot now appears in your server's member list, offline until you start it in 
 3. Under **Database Access**, add a database user and save its password.
 4. Under **Network Access**, click **Add IP Address** and choose **Allow access from anywhere**.
 5. Go back to **Database**, click **Connect**, then **Drivers**, and copy the connection string.
-6. In that string, replace `<password>` with the password from step 3.
+6. In that string, replace `<db_password>`, with its `<` and `>`, with the password from step 3.
+7. Name a database after the address: change `.mongodb.net/?` to `.mongodb.net/testify-dev?`. Without a name MongoDB
+   uses one called `test`, so a test bot and a real one sharing the string would share their data.
 
 ### 5. Write your settings
 
@@ -184,12 +186,13 @@ whole time. Use something that restarts it after a crash, such as Docker, system
 If you would rather not install Node.js, Docker runs the bot and a MongoDB database together:
 
 ```bash
-cp .env.example .env     # then fill it in, or run `npm run setup`
+cp .env.example .env     # then fill in DISCORD_TOKEN, DISCORD_CLIENT_ID and DISCORD_OWNER_IDS
 docker compose up -d
 docker compose logs -f bot
 ```
 
-The database settings already point at the database in `docker-compose.yml`, and its data is kept in a Docker volume.
+Leave `MONGODB_URI` blank: the bot then uses the database in `docker-compose.yml`, whose data is kept in a Docker
+volume. An address with `localhost` in it would be the bot's own container.
 FFmpeg and yt-dlp are inside the image, so music works with nothing else to install.
 
 Every release is also published as a ready-made image for `amd64` and `arm64` at

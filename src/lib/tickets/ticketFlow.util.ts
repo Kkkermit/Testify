@@ -130,7 +130,8 @@ async function createTicketChannel(guild: Guild, setup: TicketSetupRecord, owner
 async function openTicketChannel(guild: Guild, setup: TicketSetupRecord, owner: User): Promise<TextChannel> {
 	const open = await findOpenTicket(guild.id, owner.id);
 	if (open !== null) {
-		if (guild.channels.cache.has(open.channelId)) throw new UserFacingError(strings.ticket.alreadyExists);
+		// One the bot cannot see has no Close button and never will, so it holds nobody back from a new one.
+		if (guild.channels.cache.get(open.channelId)?.viewable) throw new UserFacingError(strings.ticket.alreadyExists);
 		await deleteTicket(open.channelId);
 	}
 	if (!guild.roles.cache.has(setup.handlerRoleId)) throw new UserFacingError(strings.ticket.staffRoleGone);

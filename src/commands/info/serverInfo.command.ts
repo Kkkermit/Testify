@@ -1,7 +1,7 @@
 import { ChannelType, GuildExplicitContentFilter, GuildNSFWLevel, GuildVerificationLevel } from "discord.js";
 import { defineCommand, inGuild } from "@core/command";
 import { embed, reply } from "@lib/discord";
-import { discordTime, formatNumber, titleCase, truncate } from "@lib/format";
+import { discordTime, escapeMarkdown, formatNumber, titleCase, truncate } from "@lib/format";
 
 const TEXT_TYPES = [ChannelType.GuildText, ChannelType.GuildAnnouncement, ChannelType.GuildForum];
 const VOICE_TYPES = [ChannelType.GuildVoice, ChannelType.GuildStageVoice];
@@ -31,7 +31,7 @@ export default defineCommand({
 
 		const builder = embed({
 			category: "info",
-			title: guild.name,
+			title: escapeMarkdown(guild.name),
 			description: guild.description ?? "No description set.",
 			fields: [
 				{

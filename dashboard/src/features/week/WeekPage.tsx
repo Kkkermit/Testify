@@ -76,7 +76,7 @@ export function WeekPage(): React.JSX.Element {
 										<span className="min-w-0 flex-1">
 											<span className="line-clamp-2 block font-medium break-words">{eventTitle(event, named, t)}</span>
 											{detail !== undefined && (
-												<span className="text-muted-foreground block truncate text-sm">{detail}</span>
+												<span className="text-muted-foreground block text-sm wrap-anywhere">{detail}</span>
 											)}
 										</span>
 										<HoverChevron />

@@ -7,12 +7,14 @@ export function ConfirmField({
 	label,
 	hint,
 	value,
+	autoFocus = false,
 	onChange,
 }: {
 	id: string;
 	label: string;
 	hint: string;
 	value: string;
+	autoFocus?: boolean;
 	onChange: (value: string) => void;
 }): React.JSX.Element {
 	return (
@@ -22,6 +24,7 @@ export function ConfirmField({
 				className={FIELD}
 				value={value}
 				autoComplete="off"
+				autoFocus={autoFocus}
 				onChange={(event) => {
 					onChange(event.target.value);
 				}}

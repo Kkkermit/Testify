@@ -6,25 +6,27 @@ import { cn } from "@/lib/cn";
 
 const LINK = "text-accent hover:text-foreground underline underline-offset-2";
 
-export function ArticleBody({ body }: { body: string }): React.JSX.Element {
+type HeadingTag = "h3" | "h4";
+
+export function ArticleBody({ body, heading = "h4" }: { body: string; heading?: HeadingTag }): React.JSX.Element {
 	const blocks = useMemo(() => articleBlocks(body), [body]);
 
 	return (
-		<div className="flex flex-col gap-3 text-sm">
+		<div lang="en" className="flex flex-col gap-3 text-sm">
 			{blocks.map((block, index) => (
-				<Block key={index} block={block} />
+				<Block key={index} block={block} heading={heading} />
 			))}
 		</div>
 	);
 }
 
-function Block({ block }: { block: ArticleBlock }): React.JSX.Element {
+function Block({ block, heading: Heading }: { block: ArticleBlock; heading: HeadingTag }): React.JSX.Element {
 	switch (block.kind) {
 		case "heading":
 			return (
-				<h4 className="font-semibold">
+				<Heading className="font-semibold">
 					<Spans spans={block.spans} />
-				</h4>
+				</Heading>
 			);
 		case "tip":
 			return (

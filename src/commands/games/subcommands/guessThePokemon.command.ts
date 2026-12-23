@@ -5,13 +5,21 @@ import { embed, reply } from "@lib/discord";
 import { titleCase } from "@lib/format";
 import { fetchJson } from "@lib/infra";
 
-const speciesSchema = z.object({
-	name: z.string(),
+const pokemonSchema = z.object({
+	/** The Pokémon's own name: the one beside it carries its form, such as `deoxys-normal`. */
+	species: z.object({ name: z.string() }),
 	sprites: z.object({
 		other: z.object({ "official-artwork": z.object({ front_default: z.string().nullable() }) }).optional(),
 		front_default: z.string().nullable(),
 	}),
 });
+
+function plainName(name: string): string {
+	return name
+		.normalize("NFD")
+		.toLowerCase()
+		.replace(/[^a-z0-9]/g, "");
+}
 
 /** The National Dex count at the time of writing; a miss rerolls. */
 const MAX_DEX = 1_025;
@@ -27,13 +35,15 @@ export default defineCommand({
 		const channel = inTextChannel(interaction);
 		await interaction.deferReply();
 
-		const species = await fetchJson(
+		const pokemon = await fetchJson(
 			"pokeapi",
 			`https://pokeapi.co/api/v2/pokemon/${randomInt(1, MAX_DEX + 1)}`,
-			speciesSchema,
+			pokemonSchema,
 		);
 
-		const artwork = species.sprites.other?.["official-artwork"].front_default ?? species.sprites.front_default;
+		const artwork = pokemon.sprites.other?.["official-artwork"].front_default ?? pokemon.sprites.front_default;
+		// The two Nidoran are told apart by a symbol nobody can type.
+		const answer = pokemon.species.name.replace(/^(nidoran)-[fm]$/, "$1");
 
 		await reply(interaction, {
 			embeds: [
@@ -48,7 +58,7 @@ export default defineCommand({
 
 		const collected = await channel
 			.awaitMessages({
-				filter: (message) => message.content.trim().toLowerCase() === species.name.toLowerCase(),
+				filter: (message) => plainName(message.content) === plainName(answer),
 				max: 1,
 				time: 30_000,
 			})
@@ -62,8 +72,8 @@ export default defineCommand({
 					category: "games",
 					title: winner ? "Correct" : "Time is up",
 					description: winner
-						? `${winner.author} guessed it \u2014 it was **${titleCase(species.name)}**.`
-						: `Nobody guessed it. It was **${titleCase(species.name)}**.`,
+						? `${winner.author} guessed it \u2014 it was **${titleCase(answer)}**.`
+						: `Nobody guessed it. It was **${titleCase(answer)}**.`,
 				}),
 			],
 		});

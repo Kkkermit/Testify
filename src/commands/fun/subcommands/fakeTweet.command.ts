@@ -58,6 +58,8 @@ export default defineCommand({
 			drawText(draw, line, PADDING, 129 + index * 36, BODY);
 		});
 
-		await reply(interaction, { files: [toAttachment(canvas, "tweet.png")] });
+		await reply(interaction, {
+			files: [toAttachment(canvas, "tweet.png", `A made-up tweet by ${user.displayName}: ${tweet}`)],
+		});
 	},
 });

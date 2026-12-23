@@ -20,18 +20,24 @@ export async function getLottery(guildId: string): Promise<LotteryRecord | null>
 /** The pot holds what entrants paid, so changing the settings never touches it; a new lottery starts at its base. */
 export async function saveLottery(
 	guildId: string,
-	fields: Partial<Omit<LotteryRecord, "guildId" | "entries" | "history" | "prizePool" | "createdAt" | "updatedAt">> & {
-		lastModifiedBy: string;
-	},
+	fields: Omit<
+		LotteryRecord,
+		"guildId" | "entries" | "history" | "prizePool" | "createdBy" | "createdAt" | "updatedAt"
+	>,
 ): Promise<LotteryRecord> {
 	return Lottery.findOneAndUpdate(
 		{ guildId },
 		{
 			$set: fields,
-			$setOnInsert: { guildId, createdBy: fields.lastModifiedBy, prizePool: fields.basePrizePool ?? 0 },
+			$setOnInsert: { guildId, createdBy: fields.lastModifiedBy, prizePool: fields.basePrizePool },
 		},
 		UPSERT,
 	).exec() as Promise<LotteryRecord>;
+}
+
+/** False when there is no lottery, since freezing one deleted a moment ago must not create it again. */
+export async function freezeLottery(guildId: string, isFrozen: boolean, lastModifiedBy: string): Promise<boolean> {
+	return (await Lottery.updateOne({ guildId }, { $set: { isFrozen, lastModifiedBy } }).exec()).matchedCount > 0;
 }
 
 export async function deleteLottery(guildId: string): Promise<boolean> {
@@ -92,21 +98,37 @@ export async function claimDueDraw(now: Date = new Date()): Promise<LotteryRecor
 
 /** Takes away only the tickets and pot that were drawn, so a ticket bought while the draw ran stays for the next one. */
 export async function recordDraw(drawn: LotteryRecord, draw: LotteryDraw): Promise<void> {
-	const ticketsOf = new Map<string, number>();
-	for (const entry of drawn.entries) ticketsOf.set(entry.userId, (ticketsOf.get(entry.userId) ?? 0) + entry.tickets);
-
 	// A lean read applies no default, and a NaN here would be written into the pot for good.
 	const base = Number.isFinite(drawn.basePrizePool) ? drawn.basePrizePool : 0;
-	const taken: Record<string, number> = { prizePool: base - drawn.prizePool };
-	const arrayFilters = [...ticketsOf].map(([userId, tickets], index) => {
-		taken[`entries.$[e${String(index)}].tickets`] = -tickets;
-		return { [`e${String(index)}.userId`]: userId };
-	});
+	const drawnEntries = { $literal: drawn.entries };
+	const theirs = { $filter: { input: drawnEntries, as: "old", cond: { $eq: ["$$old.userId", "$$entry.userId"] } } };
 
 	await Lottery.updateOne(
 		{ guildId: drawn.guildId },
-		{ $push: { history: { $each: [draw], $slice: -25 } }, $inc: taken },
-		arrayFilters.length === 0 ? {} : { arrayFilters },
+		[
+			{
+				$set: {
+					entries: {
+						$map: {
+							input: { $setDifference: ["$entries", drawnEntries] },
+							as: "entry",
+							in: {
+								$mergeObjects: [
+									"$$entry",
+									{
+										tickets: {
+											$let: { vars: { theirs }, in: { $subtract: ["$$entry.tickets", { $sum: "$$theirs.tickets" }] } },
+										},
+									},
+								],
+							},
+						},
+					},
+					prizePool: { $add: ["$prizePool", base - drawn.prizePool] },
+					history: { $slice: [{ $concatArrays: ["$history", [{ $literal: draw }]] }, -25] },
+				},
+			},
+		],
+		{ updatePipeline: true },
 	).exec();
-	await Lottery.updateOne({ guildId: drawn.guildId }, { $pull: { entries: { tickets: { $lte: 0 } } } }).exec();
 }

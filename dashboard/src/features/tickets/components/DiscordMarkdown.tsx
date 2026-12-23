@@ -1,12 +1,10 @@
-import { isOnlyEmoji, type MarkdownNode, parseDiscordMarkdown, safeHref, type TicketTranscript } from "@testify/shared";
+import { isOnlyEmoji, type MarkdownNames, type MarkdownNode, parseDiscordMarkdown, safeHref } from "@testify/shared";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Emoji } from "@/features/tickets/components/TranscriptPictures";
+import { Emoji, takeFocus } from "@/features/tickets/components/TranscriptPictures";
 import { dateAndTime } from "@/lib/datetime";
 
 /** Discord's markdown as React children, so nothing anybody wrote reaches the page as markup and a link is only ever http or https. */
-
-type Names = Pick<TicketTranscript, "people" | "roles" | "channels">;
 
 /** `jumbo` draws a message of nothing but emoji large, as Discord does. */
 export function DiscordMarkdown({
@@ -15,20 +13,20 @@ export function DiscordMarkdown({
 	jumbo = false,
 }: {
 	text: string;
-	names: Names;
+	names: MarkdownNames;
 	jumbo?: boolean;
 }): React.JSX.Element {
 	const nodes = parseDiscordMarkdown(text);
 	return <>{renderNodes(nodes, names, jumbo && isOnlyEmoji(nodes))}</>;
 }
 
-function renderNodes(nodes: MarkdownNode[], names: Names, big = false): React.ReactNode[] {
+function renderNodes(nodes: MarkdownNode[], names: MarkdownNames, big = false): React.ReactNode[] {
 	return nodes.map((node, index) => <Node key={index} node={node} names={names} big={big} />);
 }
 
 const MENTION = "bg-accent-wash text-accent rounded-chip px-0.5 font-medium";
 
-function Node({ node, names, big }: { node: MarkdownNode; names: Names; big: boolean }): React.JSX.Element {
+function Node({ node, names, big }: { node: MarkdownNode; names: MarkdownNames; big: boolean }): React.JSX.Element {
 	const { t } = useTranslation();
 
 	switch (node.type) {
@@ -50,7 +48,7 @@ function Node({ node, names, big }: { node: MarkdownNode; names: Names; big: boo
 			return <code className="bg-muted rounded-chip px-1 py-0.5 font-mono text-[0.85em]">{node.text}</code>;
 		case "codeBlock":
 			return (
-				<pre className="bg-muted rounded-field my-1 overflow-x-auto p-3 font-mono text-[0.85em] whitespace-pre">
+				<pre className="bg-muted rounded-field my-1 p-3 font-mono text-[0.85em] wrap-anywhere whitespace-pre-wrap">
 					<code>{node.text}</code>
 				</pre>
 			);
@@ -82,7 +80,7 @@ function Node({ node, names, big }: { node: MarkdownNode; names: Names; big: boo
 					href={href}
 					target="_blank"
 					rel="noopener noreferrer nofollow"
-					className="text-accent underline-offset-2 hover:underline"
+					className="text-accent underline underline-offset-2"
 				>
 					{renderNodes(node.children, names)}
 				</a>
@@ -114,7 +112,13 @@ function Spoiler({ children }: { children: React.ReactNode }): React.JSX.Element
 	const { t } = useTranslation();
 	const [shown, setShown] = useState(false);
 
-	if (shown) return <span className="bg-muted rounded-chip px-0.5">{children}</span>;
+	if (shown) {
+		return (
+			<span ref={takeFocus} tabIndex={-1} className="bg-muted rounded-chip px-0.5">
+				{children}
+			</span>
+		);
+	}
 	return (
 		<button
 			type="button"

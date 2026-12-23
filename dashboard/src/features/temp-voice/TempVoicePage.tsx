@@ -7,6 +7,7 @@ import {
 	ChannelKindPicker,
 	FIELD,
 	Field,
+	fieldProblem,
 	SavingIndicator,
 	savingStateOf,
 	SettingRows,
@@ -41,7 +42,7 @@ export function TempVoicePage(): React.JSX.Element {
 
 	usePageTitle(t("tempVoice.title"), overview.data?.name);
 
-	if (tempVoice.isError) return <ErrorState error={tempVoice.error} onRetry={() => void tempVoice.refetch()} />;
+	if (tempVoice.isLoadingError) return <ErrorState error={tempVoice.error} onRetry={() => void tempVoice.refetch()} />;
 	if (channels.isLoadingError) return <ErrorState error={channels.error} onRetry={() => void channels.refetch()} />;
 	if (tempVoice.isPending || channels.isPending) return <Skeleton className="h-96 w-full" />;
 
@@ -114,8 +115,8 @@ export function TempVoicePage(): React.JSX.Element {
 						))}
 				</ChannelKindPicker>
 			</SettingRows>
-			{message(lobby.error) !== null && <Warning>{message(lobby.error)}</Warning>}
-			{origin === "lobby" && saveFailure !== null && <Warning>{saveFailure}</Warning>}
+			{message(lobby.error) !== null && <Warning urgent>{message(lobby.error)}</Warning>}
+			{origin === "lobby" && saveFailure !== null && <Warning urgent>{saveFailure}</Warning>}
 
 			<SettingRows title={t("tempVoice.channels")} description={t("tempVoice.active", { count: settings.active })}>
 				<ChannelKindPicker
@@ -146,7 +147,7 @@ export function TempVoicePage(): React.JSX.Element {
 					}}
 				/>
 			</SettingRows>
-			{origin === "channels" && saveFailure !== null && <Warning>{saveFailure}</Warning>}
+			{origin === "channels" && saveFailure !== null && <Warning urgent>{saveFailure}</Warning>}
 			<p className="text-muted-foreground text-sm">{t("tempVoice.ownerRights")}</p>
 		</>
 	);
@@ -164,16 +165,16 @@ function NameField({ stored, onSave }: { stored: string; onSave: (name: string) 
 				id="temp-voice-name"
 				value={text}
 				maxLength={TEMP_VOICE_LIMITS.maxTemplate}
-				aria-invalid={name === null}
+				{...fieldProblem("temp-voice-name", name === null)}
 				onChange={(event) => {
 					setText(event.target.value);
 				}}
 				onBlur={() => {
 					if (name !== null && name !== stored) onSave(name);
 				}}
-				className={cn(FIELD, name === null && "border-destructive")}
+				className={FIELD}
 			/>
-			{name === null && <Warning>{t("tempVoice.nameEmpty")}</Warning>}
+			{name === null && <Warning id="temp-voice-name-problem">{t("tempVoice.nameEmpty")}</Warning>}
 		</Field>
 	);
 }
@@ -189,16 +190,20 @@ function LimitField({ stored, onSave }: { stored: number; onSave: (limit: number
 				id="temp-voice-limit"
 				inputMode="numeric"
 				value={text}
-				aria-invalid={limit === null}
+				{...fieldProblem("temp-voice-limit", limit === null)}
 				onChange={(event) => {
 					setText(event.target.value);
 				}}
 				onBlur={() => {
 					if (limit !== null && limit !== stored) onSave(limit);
 				}}
-				className={cn(FIELD, "max-w-40 tabular-nums", limit === null && "border-destructive")}
+				className={cn(FIELD, "max-w-40 tabular-nums")}
 			/>
-			{limit === null && <Warning>{t("tempVoice.limitOutOfRange", { max: TEMP_VOICE_LIMITS.maxUserLimit })}</Warning>}
+			{limit === null && (
+				<Warning id="temp-voice-limit-problem">
+					{t("tempVoice.limitOutOfRange", { max: TEMP_VOICE_LIMITS.maxUserLimit })}
+				</Warning>
+			)}
 		</Field>
 	);
 }

@@ -10,6 +10,7 @@ export * from "./settingsReaders.util";
 export * from "./settingsRecord.util";
 export * from "./settingsScreen.util";
 export * from "./setupChecklist.util";
+export * from "./stickyActions.util";
 export * from "./testPost.util";
 export * from "./verifyActions.util";
 export * from "./verifyPanel.util";

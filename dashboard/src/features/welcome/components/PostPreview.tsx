@@ -31,14 +31,22 @@ export function PostPreview({
 					<p className="text-muted-foreground">{empty}</p>
 				) : (
 					<p className="whitespace-pre-wrap">
-						{markSpans(text).map((span, index) => (
-							<Marked key={index} span={span} />
-						))}
+						<MarkedText text={text} />
 					</p>
 				)}
 				{children}
 			</div>
 		</DiscordPreview>
+	);
+}
+
+export function MarkedText({ text }: { text: string }): React.JSX.Element {
+	return (
+		<>
+			{markSpans(text).map((span, index) => (
+				<Marked key={index} span={span} />
+			))}
+		</>
 	);
 }
 

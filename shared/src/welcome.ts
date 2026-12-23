@@ -46,7 +46,6 @@ export function fillTemplate(template: string, context: GreetingContext): string
 }
 
 export interface WelcomeConfigResponse {
-	/** False when no greeting is configured at all, which is how the bot stores "off". */
 	enabled: boolean;
 	channelId: string | null;
 	message: string;

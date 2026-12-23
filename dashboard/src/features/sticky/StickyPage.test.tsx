@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { StickyPage } from "@/features/sticky/StickyPage";
@@ -141,26 +141,12 @@ describe("adding a sticky", () => {
 		expect(screen.getByText(/^3 of [\d,]+$/)).toBeInTheDocument();
 	});
 
-	/** The warning is a heads-up, not a refusal: the strip runs on the way out and the save goes through. */
-	it("strips HTML on the way out, having said it would", async () => {
-		const user = userEvent.setup();
-		let sent: unknown = null;
-		server.use(
-			http.put(`/api/guilds/${GUILD}/sticky`, async ({ request }) => {
-				sent = await request.json();
-				return HttpResponse.json({ limit: 25, entries: [] });
-			}),
-		);
+	it("waits for HTML to be taken out rather than cutting the message short", async () => {
 		renderPage();
-		await fillIn(user, "<b>hi</b>");
+		await fillIn(userEvent.setup(), "open if x<y so come at eight");
 
 		expect(await screen.findByText(/HTML is not allowed here/i)).toBeInTheDocument();
-
-		await user.click(screen.getByRole("button", { name: /add sticky/i }));
-
-		await waitFor(() => {
-			expect(sent).toMatchObject({ message: "hi" });
-		});
+		expect(screen.getByRole("button", { name: /add sticky/i })).toBeDisabled();
 	});
 
 	it("refuses another once the server is full", async () => {

@@ -5,7 +5,7 @@ import { createAccount, deleteAccount, findAccount } from "@database/repositorie
 import { getTuning } from "@database/repositories/tuningRepository";
 import { embed, reply, successEmbed } from "@lib/discord";
 import { closableAt, sellShopRole, tuningPanel, withdrawShopRole } from "@lib/economy";
-import { discordTime, formatNumber } from "@lib/format";
+import { discordTime, escapeMarkdown, formatNumber } from "@lib/format";
 import { SHOP_ROLE_LIMITS } from "@testify/shared";
 
 export default defineCommand({
@@ -85,13 +85,17 @@ export default defineCommand({
 
 				if (price === 0) {
 					await withdrawShopRole(guild, actor, role.id);
-					await reply(interaction, { embeds: [successEmbed(`**${role.name}** is no longer for sale.`)] });
+					await reply(interaction, {
+						embeds: [successEmbed(`**${escapeMarkdown(role.name)}** is no longer for sale.`)],
+					});
 					return;
 				}
 
 				await sellShopRole(guild, actor, role.id, price, interaction.user.id);
 				await reply(interaction, {
-					embeds: [successEmbed(`**${role.name}** is on sale in the shop for **${formatNumber(price)}**.`)],
+					embeds: [
+						successEmbed(`**${escapeMarkdown(role.name)}** is on sale in the shop for **${formatNumber(price)}**.`),
+					],
 				});
 			},
 		},

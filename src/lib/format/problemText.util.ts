@@ -4,7 +4,8 @@ import { type Problem, type ProblemCode } from "@testify/shared";
 
 const SENTENCES: Record<ProblemCode, (values: Record<string, number>) => string> = {
 	"automod.word": () => "Type the word or phrase to block.",
-	"automod.mentionLimit": () => "Choose how many mentions to allow.",
+	"automod.mentionLimit": ({ min = 0, max = 0 }) =>
+		`Choose how many mentions to allow, from ${String(min)} to ${String(max)}.`,
 	"giveaway.channel": () => "Pick a channel to post it in.",
 	"giveaway.prize": () => "Say what is being given away.",
 	"giveaway.prizeLength": ({ max = 0 }) => `The prize cannot be longer than ${String(max)} characters.`,

@@ -7,6 +7,7 @@ import { ErrorState } from "@/app/ErrorState";
 import { Refusal } from "@/components/form";
 import { Badge, Button, Card, CARD_HEADING, DividedList, EmptyState, Skeleton } from "@/components/primitives";
 import { useCloseTicket, useOpenTickets } from "@/features/tickets/useTickets";
+import { useFocusAcross } from "@/hooks/useFocusAcross";
 import { dateAndTime } from "@/lib/datetime";
 
 export function OpenTicketsCard({ guildId }: { guildId: string }): React.JSX.Element {
@@ -70,10 +71,11 @@ function TicketRow({
 }): React.JSX.Element {
 	const { t } = useTranslation();
 	const [confirming, setConfirming] = useState(false);
+	const box = useFocusAcross(confirming);
 	const name = ticket.channelName ?? ticket.ticketId;
 
 	return (
-		<li className="flex flex-col gap-2 px-4 py-3">
+		<li ref={box} className="flex flex-col gap-2 px-4 py-3">
 			<div className="flex flex-wrap items-center justify-between gap-3">
 				<div className="flex min-w-0 flex-col gap-1">
 					<div className="flex flex-wrap items-center gap-2">

@@ -4,6 +4,7 @@ import {
 	type Message,
 	type MessageReaction,
 	type PartialMessageReaction,
+	PermissionFlagsBits,
 	ReactionType,
 	RESTJSONErrorCodes,
 } from "discord.js";
@@ -26,9 +27,12 @@ import {
 } from "@database/repositories/starboardRepository";
 import { recordAction } from "@lib/bot/shardlens.util";
 import { ageRestricted, canPostIn } from "@lib/discord/channels.util";
+import { shownIn } from "@lib/discord/forwards.util";
 import { VOTER_PAGE } from "@lib/starboard/starboard.constants";
 import { starboardPost, starLine, starsFrom, type StarredMessage } from "@lib/starboard/starboardPanel.util";
 import { STARBOARD_EMOJI, STARBOARD_LIMITS, type StarboardPatch, type StarboardSettings } from "@testify/shared";
+
+export const BOARD_NEEDS = [PermissionFlagsBits.EmbedLinks] as const;
 
 export async function readStarboardSettings(guild: Guild): Promise<StarboardSettings> {
 	const [stored, posts] = await Promise.all([getStarboardSettings(guild.id), countStarPosts(guild.id)]);
@@ -39,7 +43,7 @@ export async function readStarboardSettings(guild: Guild): Promise<StarboardSett
 		channelId,
 		threshold: stored?.threshold ?? STARBOARD_LIMITS.defaultThreshold,
 		selfStar: stored?.selfStar ?? false,
-		canSend: channelId !== null && canPostIn(guild, channelId),
+		canSend: channelId !== null && canPostIn(guild, channelId, BOARD_NEEDS),
 		posts,
 	};
 }
@@ -56,8 +60,8 @@ export async function applyStarboardSettings(
 	if (patch.enabled === true && channelId === null) {
 		throw new UserFacingError("Pick a channel for the starboard before turning it on.");
 	}
-	if (patch.channelId !== undefined && patch.channelId !== null && !canPostIn(guild, patch.channelId)) {
-		throw new UserFacingError("I cannot post in that channel. Pick one I can send messages to.");
+	if (patch.channelId !== undefined && patch.channelId !== null && !canPostIn(guild, patch.channelId, BOARD_NEEDS)) {
+		throw new UserFacingError("I cannot post in that channel. Pick one I can send messages and embed links in.");
 	}
 
 	await saveStarboardSettings(
@@ -85,10 +89,11 @@ export function parseThreshold(input: string): number {
 }
 
 function starred(message: Message<true>): StarredMessage {
+	const { content, attachments, embeds } = shownIn(message);
 	const image =
-		message.attachments.find((attachment) => attachment.contentType?.startsWith("image/") === true)?.url ??
-		message.embeds.find((entry) => entry.image !== null || entry.thumbnail !== null)?.image?.url ??
-		message.embeds.find((entry) => entry.thumbnail !== null)?.thumbnail?.url ??
+		attachments.find((attachment) => attachment.contentType?.startsWith("image/") === true)?.url ??
+		embeds.find((entry) => entry.image !== null || entry.thumbnail !== null)?.image?.url ??
+		embeds.find((entry) => entry.thumbnail !== null)?.thumbnail?.url ??
 		null;
 
 	return {
@@ -98,7 +103,7 @@ function starred(message: Message<true>): StarredMessage {
 		messageId: message.id,
 		authorName: message.member?.displayName ?? message.author.username,
 		authorAvatar: message.author.displayAvatarURL({ size: 128 }),
-		content: message.content,
+		content,
 		imageUrl: image,
 	};
 }

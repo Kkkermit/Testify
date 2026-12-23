@@ -6,9 +6,8 @@ import { OWNER_ONLY_REFUSAL } from "@core/checks";
 import { defineCommand } from "@core/command";
 import { toError, UserFacingError } from "@core/errors";
 import { scrubSecrets } from "@core/logRing";
-import { reportEval, reportOwnerAttempt } from "@lib/bot";
+import { codeBlock, reportEval, reportOwnerAttempt } from "@lib/bot";
 import { embed, reply } from "@lib/discord";
-import { truncate } from "@lib/format";
 
 const evalCommand = defineCommand({
 	name: "eval",
@@ -61,8 +60,8 @@ const evalCommand = defineCommand({
 					colour: failed ? theme.colours.error : theme.colours.success,
 					title: failed ? "Evaluation failed" : "Evaluation result",
 					fields: [
-						{ name: "Input", value: `\`\`\`js\n${truncate(code, 900)}\n\`\`\`` },
-						{ name: "Output", value: `\`\`\`js\n${truncate(shown, 900)}\n\`\`\`` },
+						{ name: "Input", value: codeBlock(code, 900) },
+						{ name: "Output", value: codeBlock(shown, 900) },
 						{ name: "Took", value: `${elapsedMs.toFixed(2)}ms`, inline: true },
 					],
 				}),

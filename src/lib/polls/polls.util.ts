@@ -1,6 +1,7 @@
 import { type InteractionReplyOptions } from "discord.js";
 import { UserFacingError } from "@core/errors";
 import { ANSWER_SEPARATOR, POLL_LIMITS } from "@lib/polls/polls.constants";
+import { sanitiseLine } from "@testify/shared";
 
 /** A poll Discord itself runs, so the bot counts nothing and stores nothing. */
 
@@ -14,7 +15,7 @@ interface PollRequest {
 export function parseAnswers(input: string): string[] {
 	const answers = input
 		.split(ANSWER_SEPARATOR)
-		.map((answer) => answer.trim())
+		.map(sanitiseLine)
 		.filter((answer) => answer !== "");
 	const { minAnswers, maxAnswers, maxAnswer } = POLL_LIMITS;
 
@@ -36,7 +37,7 @@ export function parseAnswers(input: string): string[] {
 }
 
 export function pollMessage(request: PollRequest): InteractionReplyOptions {
-	const question = request.question.trim();
+	const question = sanitiseLine(request.question);
 	const { maxQuestion, minHours, maxHours, defaultHours } = POLL_LIMITS;
 
 	if (question === "") throw new UserFacingError("Ask a question for the poll.");

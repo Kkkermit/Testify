@@ -8,7 +8,6 @@ export function useOverviews(guildIds: readonly string[]): UseQueryResult<GuildO
 		queries: guildIds.map((guildId) => ({
 			queryKey: keys.guild(guildId).overview(),
 			queryFn: () => api.get<GuildOverview>(`/guilds/${guildId}/overview`),
-			staleTime: 30_000,
 		})),
 	});
 }

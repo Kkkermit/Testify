@@ -3,7 +3,7 @@ import { ChevronRight, FileText, Folder, FolderOpen } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
-import { SearchField } from "@/components/form/SearchField";
+import { MatchCount, SearchField } from "@/components/form";
 import { ancestorsOf, matchingFiles, nameOf, sourceRoute, type TreeIndex } from "@/features/source/source.utils";
 import { cn } from "@/lib/cn";
 
@@ -57,6 +57,7 @@ export function FileTree({
 				value={query}
 				onChange={setQuery}
 			/>
+			<MatchCount query={query} count={matches.length} />
 
 			<div className="min-h-0 overflow-y-auto overscroll-contain">
 				{query.trim() !== "" ? (

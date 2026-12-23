@@ -38,10 +38,6 @@ export async function markVerified(guildId: string, userId: string): Promise<voi
 	await PendingVerify.deleteOne({ guildId, userId }).exec();
 }
 
-export async function isVerified(guildId: string, userId: string): Promise<boolean> {
-	return (await VerifyConfig.exists({ guildId, verifiedIds: userId })) !== null;
-}
-
 /** A new code moves `createdAt`, which the sweep counts from; timestamps make it immutable unless told otherwise. */
 export async function issueCode(guildId: string, userId: string): Promise<string> {
 	const code = generateCode();

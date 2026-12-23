@@ -90,6 +90,10 @@ describe("the guild picker", () => {
 
 		expect(await screen.findByText(/nothing to configure yet/i)).toBeInTheDocument();
 		expect(screen.getByText(/manage server/i)).toBeInTheDocument();
+		expect(await screen.findByRole("link", { name: /add to discord/i })).toHaveAttribute(
+			"href",
+			expect.stringContaining("discord.com/oauth2/authorize"),
+		);
 	});
 });
 

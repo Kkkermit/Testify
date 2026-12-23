@@ -23,6 +23,24 @@ describe("Pager", () => {
 		expect(status).toHaveAttribute("aria-live", "polite");
 	});
 
+	it("leaves focus on the page just chosen", async () => {
+		const { rerender } = render(<Pager page={1} pages={3} onChange={jest.fn()} />);
+		await userEvent.click(screen.getByRole("button", { name: "Page 2" }));
+
+		rerender(<Pager page={2} pages={3} onChange={jest.fn()} />);
+
+		expect(screen.getByRole("button", { name: "Page 2", current: "page" })).toHaveFocus();
+	});
+
+	it("moves focus to the page reached when the button pressed is disabled by reaching it", async () => {
+		const { rerender } = render(<Pager page={2} pages={3} onChange={jest.fn()} />);
+		await userEvent.click(screen.getByRole("button", { name: "Previous" }));
+
+		rerender(<Pager page={1} pages={3} onChange={jest.fn()} />);
+
+		expect(screen.getByRole("button", { name: "Page 1", current: "page" })).toHaveFocus();
+	});
+
 	/** A list read a page at a time cannot say how many pages it has until its last one has been read. */
 	it("offers no end and claims no total while more pages lie past the ones reached", () => {
 		const { rerender } = render(<Pager page={1} pages={1} more onChange={jest.fn()} />);

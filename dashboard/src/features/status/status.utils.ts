@@ -32,10 +32,10 @@ export const HISTORY_LABEL: Record<HistoryLevel, TranslationKey> = {
 
 export const HISTORY_FILL: Record<HistoryLevel, string> = {
 	operational: "bg-success",
-	degraded: "bg-warning",
-	down: "bg-destructive",
+	degraded: "bg-warning bar-gapped",
+	down: "bg-destructive bar-broken",
 	unknown: "bg-muted",
-	offline: "bg-destructive",
+	offline: "bg-destructive bar-broken",
 	none: "bg-muted",
 };
 
@@ -43,7 +43,7 @@ export const HISTORY_FILL: Record<HistoryLevel, string> = {
 export function dayFill(uptime: number | null): string {
 	if (uptime === null) return "bg-muted";
 	if (uptime >= 0.999) return "bg-success";
-	return uptime >= 0.95 ? "bg-warning" : "bg-destructive";
+	return uptime >= 0.95 ? "bg-warning bar-gapped" : "bg-destructive bar-broken";
 }
 
 /** Days with no heartbeat yet are left out, so a bot installed yesterday is not reported as 3% up. */

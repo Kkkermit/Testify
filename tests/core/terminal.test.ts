@@ -22,6 +22,7 @@ describe("visibleWidth", () => {
 	it("counts an arrow as one column and an emoji as two", () => {
 		expect(visibleWidth("➜ →")).toBe(3);
 		expect(visibleWidth("\u{1F916}")).toBe(2);
+		expect(visibleWidth("\u4e2d\u6587")).toBe(4);
 	});
 });
 
@@ -31,6 +32,15 @@ describe("box", () => {
 			const lines = box("Title", ["short", painter(colour).bold("a longer ➜ line")], "error", painter(colour));
 			expect(new Set(lines.map(visibleWidth)).size).toBe(1);
 		}
+	});
+
+	it("breaks a long line between words, never inside a coloured phrase", () => {
+		const phrase = painter(true).bold("npm run setup -- --dev");
+		const lines = box("", [`  • ${"word ".repeat(13)}${phrase} and ${"more ".repeat(20)}`], "error", painter(true));
+
+		expect(Math.max(...lines.map(visibleWidth))).toBeLessThanOrEqual(78);
+		expect(lines.filter((line) => line.includes(phrase))).toHaveLength(1);
+		expect(lines[3]).toContain(`    ${phrase} and more`);
 	});
 
 	it("writes no escape codes when colour is off", () => {

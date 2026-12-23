@@ -15,13 +15,13 @@ import {
 import { daysUntil } from "@lib/birthdays/birthdays.util";
 import { canPostIn } from "@lib/discord/channels.util";
 import { truncate } from "@lib/format/format.util";
+import { fillPost } from "@lib/welcome/welcome.util";
 import {
 	BIRTHDAY_LIMITS,
 	type BirthdayOverview,
 	type BirthdayPatch,
 	type BirthdaySettings,
 	DEFAULT_BIRTHDAY_MESSAGE,
-	fillTemplate,
 	isBirthday,
 	type UpcomingBirthday,
 } from "@testify/shared";
@@ -122,7 +122,7 @@ export function birthdayPost(
 ): MessageCreateOptions {
 	return {
 		content: truncate(
-			fillTemplate(settings.message, {
+			fillPost(settings.message, {
 				mention: `<@${member.id}>`,
 				username: member.username,
 				serverName: guild.name,

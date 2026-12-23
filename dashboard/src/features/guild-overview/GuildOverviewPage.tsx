@@ -3,7 +3,15 @@ import { Hash, Shield, Sparkles, Users } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router";
 import { ErrorState } from "@/app/ErrorState";
-import { DividedList, HoverChevron, SectionHeading, PageHeader, Skeleton, StatTile } from "@/components/primitives";
+import {
+	DividedList,
+	HoverChevron,
+	SectionHeading,
+	PageHeader,
+	Skeleton,
+	StatTile,
+	TILE_ROW,
+} from "@/components/primitives";
 import { INLINE_TARGET } from "@/components/primitives/targetStyles";
 import { allNavItems, navigationFor } from "@/config/navigation";
 import { FeatureGrid } from "@/features/guild-overview/components/FeatureGrid";
@@ -34,7 +42,7 @@ export function GuildOverviewPage(): React.JSX.Element {
 			<PageHeader title={guild.name} subtitle={t("overview.subtitle")} />
 			<InboxLine guildId={guildId} />
 
-			<section aria-label={t("overview.glance")} className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+			<section aria-label={t("overview.glance")} className={TILE_ROW}>
 				<StatTile label={t("overview.members")} value={guild.memberCount} icon={Users} tint="text-hue-green" />
 				<StatTile label={t("overview.channels")} value={guild.channelCount} icon={Hash} tint="text-hue-blue" />
 				<StatTile label={t("overview.roles")} value={guild.roleCount} icon={Shield} tint="text-hue-violet" />
@@ -124,7 +132,7 @@ function OverviewSkeleton(): React.JSX.Element {
 	return (
 		<>
 			<Skeleton className="h-8 w-56" />
-			<div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+			<div className={TILE_ROW}>
 				{[0, 1, 2, 3].map((index) => (
 					<Skeleton key={index} className="h-[86px]" />
 				))}

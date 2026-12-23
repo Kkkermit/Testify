@@ -2,7 +2,7 @@ import { PermissionFlagsBits } from "discord.js";
 import { defineCommand } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import { embed, reply } from "@lib/discord";
-import { humanisePermission } from "@lib/format";
+import { escapeMarkdown, humanisePermission } from "@lib/format";
 
 export default defineCommand({
 	name: "permissions",
@@ -28,7 +28,7 @@ export default defineCommand({
 			embeds: [
 				embed({
 					category: "info",
-					title: `Permissions for ${member.displayName}`,
+					title: `Permissions for ${escapeMarkdown(member.displayName)}`,
 					fields: [
 						{ name: `✅ Granted (${granted.length})`, value: format(granted) },
 						{ name: `❌ Denied (${denied.length})`, value: format(denied) },

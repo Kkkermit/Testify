@@ -2,7 +2,7 @@
 id: privacy
 title: What {bot} stores about you
 topic: getting-started
-keywords: privacy, data, stored, gdpr, delete my data, personal data, information collected, tracking, safe, secure, security, analytics, opt out, opt-out, usage statistics
+keywords: privacy, data, stored, gdpr, delete my data, erase my data, remove my data, personal data, information collected, tracking, safe, secure, security, analytics, opt out, opt-out, usage statistics
 questions: What data does the bot store? | Is my data safe? | How do I delete my data? | Can I delete my account? | Wipe everything you have on me | Is the bot tracking me? | How do I opt out of analytics?
 commands: delete-my-data, privacy, profile, economy
 related: sign-in

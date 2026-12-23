@@ -1,7 +1,7 @@
 import { randomInt } from "node:crypto";
 import { defineCommand, type CommandInput, type Subcommand } from "@core/command";
 import { embed, reply } from "@lib/discord";
-import { progressBar } from "@lib/format";
+import { escapeMarkdown, progressBar } from "@lib/format";
 
 interface Meter {
 	name: string;
@@ -27,7 +27,7 @@ async function renderMeter(interaction: CommandInput, meter: Meter): Promise<voi
 		embeds: [
 			embed({
 				category: "fun",
-				title: `${meter.emoji} How ${meter.label} is ${target.username}?`,
+				title: `${meter.emoji} How ${meter.label} is ${escapeMarkdown(target.username)}?`,
 				description: `${target.toString()} is **${String(percentage)}%** ${meter.label}.\n${progressBar(percentage, 100)}`,
 			}),
 		],

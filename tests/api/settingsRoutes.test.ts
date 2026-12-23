@@ -138,6 +138,11 @@ describe("link filtering", () => {
 		expect(setAntiLink).toHaveBeenCalledWith(GUILD, "ManageMessages");
 	});
 
+	it("does not start removing links because somebody only chose who may post them", async () => {
+		expect((await send("PATCH", "/anti-link", { bypassPermission: "Administrator" })).status).toBe(400);
+		expect(setAntiLink).not.toHaveBeenCalled();
+	});
+
 	it("rejects a permission that is not one of the four", async () => {
 		expect((await send("PATCH", "/anti-link", { bypassPermission: "BanMembers" })).status).toBe(400);
 	});

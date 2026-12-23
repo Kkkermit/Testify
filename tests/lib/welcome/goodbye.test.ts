@@ -48,6 +48,14 @@ describe("farewellFor", () => {
 		});
 	});
 
+	it("shows a name with Markdown in it as it is written, in code and a link as well", () => {
+		const named = { ...(member as object), user: { ...(member as { user: object }).user, username: "_sam_" } } as never;
+
+		expect(
+			farewellFor(named, stored({ message: "{username} left. `{username}` https://x.gg/{username}" })).content,
+		).toBe("\\_sam\\_ left. `_sam_` https://x.gg/_sam_");
+	});
+
 	/** Each placeholder takes a name of up to 100 characters, so a template inside its own limit can still outgrow a message. */
 	it("keeps the text to what one message holds", () => {
 		const named = { ...(member as object), guild: { ...guild, name: "n".repeat(100) } } as never;

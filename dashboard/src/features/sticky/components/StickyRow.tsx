@@ -2,11 +2,14 @@ import { STICKY_LIMITS, type ChannelSummary, type StickyEntry, type StickyPut } 
 import { Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Field, FIELD, Refusal, Warning } from "@/components/form";
+import { LeaveGuard } from "@/app/LeaveGuard";
+import { Field, FIELD, fieldProblem, Refusal, Warning } from "@/components/form";
 import { Button, cardClass } from "@/components/primitives";
+import { CAP_RANGE, capAllowed } from "@/features/sticky/sticky.utils";
+import { useFocusAcross } from "@/hooks/useFocusAcross";
 import { channelLabel } from "@/lib/channels";
 import { cn } from "@/lib/cn";
-import { markupWarning } from "@/lib/sanitise";
+import { markupWarning, textChanged } from "@/lib/sanitise";
 
 export function StickyRow({
 	entry,
@@ -33,11 +36,13 @@ export function StickyRow({
 	}, [entry.message, entry.cap]);
 
 	const name = channelLabel(channels, entry.channelId, t);
-	const dirty = message !== entry.message || cap !== entry.cap;
+	const dirty = textChanged(message, entry.message) || cap !== entry.cap;
+	const box = useFocusAcross(dirty, { quietly: true });
 	const blocked = markupWarning(message);
 
 	return (
-		<li className={cardClass("compact", "flex flex-col gap-3")}>
+		<li ref={box} className={cardClass("compact", "flex flex-col gap-3")}>
+			<LeaveGuard when={dirty && !saving} />
 			<div className="flex flex-wrap items-center justify-between gap-2">
 				<h3 className="min-w-0 text-sm font-medium wrap-anywhere">
 					{channelLabel(channels, entry.channelId, t, "title")}
@@ -56,8 +61,10 @@ export function StickyRow({
 					onChange={(event) => {
 						setMessage(event.target.value);
 					}}
+					{...fieldProblem(`sticky-${entry.channelId}`, blocked !== null)}
 					className={cn(FIELD, "resize-y")}
 				/>
+				{blocked !== null && <Warning id={`sticky-${entry.channelId}-problem`}>{blocked}</Warning>}
 			</Field>
 
 			<div className="flex flex-wrap items-end gap-3">
@@ -66,19 +73,19 @@ export function StickyRow({
 						id={`cap-${entry.channelId}`}
 						type="number"
 						inputMode="numeric"
-						min={STICKY_LIMITS.minCap}
-						max={STICKY_LIMITS.maxCap}
+						{...CAP_RANGE}
 						value={cap}
 						onChange={(event) => {
 							setCap(Number(event.target.value));
 						}}
+						{...fieldProblem(`cap-${entry.channelId}`, !capAllowed(cap))}
 						className={FIELD}
 					/>
 				</Field>
 
 				{dirty && (
 					<Button
-						disabled={saving || blocked !== null || message.trim() === ""}
+						disabled={saving || blocked !== null || !capAllowed(cap) || message.trim() === ""}
 						onClick={() => {
 							onSave({ channelId: entry.channelId, message, cap });
 						}}
@@ -92,12 +99,13 @@ export function StickyRow({
 					aria-label={t("sticky.removeIn", { channel: name })}
 					onClick={onRemove}
 					disabled={saving}
+					className="ml-auto"
 				>
 					<Trash2 size={16} aria-hidden="true" />
 				</Button>
 			</div>
 
-			{blocked !== null && <Warning>{blocked}</Warning>}
+			{!capAllowed(cap) && <Warning id={`cap-${entry.channelId}-problem`}>{t("raid.outOfRange", CAP_RANGE)}</Warning>}
 			{!entry.canSend && <Warning>{t("sticky.cannotPost", { channel: name })}</Warning>}
 			<Refusal error={failure} />
 		</li>

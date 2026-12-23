@@ -40,7 +40,12 @@ treasure.post("/reset", async (context) => {
 });
 
 function summaryOf(patch: TreasurePatch): string {
-	if ("enabled" in patch) return patch.enabled === true ? "Turned treasure drops on" : "Turned treasure drops off";
+	const { enabled, ...rest } = patch;
+	const changed = Object.keys(rest);
+	const parts: string[] = [];
 
-	return `Changed the treasure ${Object.keys(patch).join(", ")}`;
+	if (enabled !== undefined) parts.push(enabled ? "Turned treasure drops on" : "Turned treasure drops off");
+	if (changed.length > 0) parts.push(`Changed the treasure ${changed.join(", ")}`);
+
+	return parts.join(", ");
 }

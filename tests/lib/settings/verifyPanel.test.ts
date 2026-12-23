@@ -41,6 +41,17 @@ function config(overrides: Partial<VerifyConfig> = {}): VerifyConfig {
 }
 
 describe("normaliseVerify", () => {
+	it("still needs a role when only a channel has been picked", () => {
+		const half = stored();
+		delete half.roleId;
+		delete half.messageId;
+
+		const read = normaliseVerify(half);
+
+		expect(read).toMatchObject({ channelId: CHANNEL, roleId: null, messageId: null });
+		expect(textOf(verifyPanel({ config: read }, OWNER))).toContain("still needs a role to grant");
+	});
+
 	/** The wording was a command option before, so an existing document has no message. */
 	it("falls back to the default wording for a document written before it existed", () => {
 		const legacy = stored();

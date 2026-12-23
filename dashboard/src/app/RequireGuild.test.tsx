@@ -67,7 +67,6 @@ describe("reaching a server's screens", () => {
 	it.each([
 		["without Manage Server", 403, "missing_manage_guild"],
 		["as somebody not in the server", 403, "not_a_member"],
-		["signed out", 401, "unauthorised"],
 	])("sends somebody %s home with a notice, without drawing the screen", async (_, status, code) => {
 		overviewAnswers(() => refusal(status, code));
 		const { router } = visit();
@@ -96,6 +95,7 @@ describe("reaching a server's screens", () => {
 		const { router } = visit();
 
 		expect(await screen.findByRole("heading", { level: 1, name: title })).toBeInTheDocument();
+		expect(document.title).toMatch(title);
 		expect(router.state.location.pathname).toBe(`/guilds/${GUILD}/settings`);
 		expect(asked).toBe(1);
 	});
@@ -116,6 +116,13 @@ describe("reaching a server's screens", () => {
 		expect(screen.getByRole("heading", { level: 1, name: "Settings" })).toBeInTheDocument();
 		expect(screen.queryByRole("heading", { name: "Server settings" })).toBeNull();
 		expect(asked).toEqual([]);
+	});
+
+	it("does not title a screen left out of the navigation as the server list", async () => {
+		overviewAnswers(() => HttpResponse.json({ ...overview, yourAreas: ["bans", "cases"] }));
+		visit("access");
+
+		expect(await screen.findByRole("heading", { level: 1, name: "Not part of your access" })).toBeInTheDocument();
 	});
 
 	/** An address typed or bookmarked still reaches a screen whose feature the host has since switched off. */

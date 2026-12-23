@@ -48,18 +48,18 @@ If Discord shows commands that no longer exist, run `npm run commands:clear` and
 ### Prefix commands don't work
 
 Check that **Message Content Intent** is on in the Developer Portal. Without it, Discord sends the bot empty messages and
-it can't see the prefix; the bot warns about this at start-up. Then check `/prefix show`, and that prefix commands
-haven't been turned off with `/prefix disable`.
+it can't see the prefix; the bot warns about this at start-up. Then run `/prefix`, which shows the
+server's prefix and whether prefix commands are switched on.
 
 ### Can I use only slash commands?
 
-Yes. Run `/prefix disable` in each server.
+Yes. Run `/prefix` in each server and switch text commands off.
 
 ### Which privileged intents does it need, and why?
 
 Two. **Message Content**, because prefix commands, the link filter, levelling and counting read messages. **Server
 Members**, for welcome messages, roles given on join and member counters. The bot won't start without both, and says
-which one is missing. It never asks for **Presence**.
+so if either is off. It never asks for **Presence**.
 
 ### Can I switch off commands I don't want?
 
@@ -104,17 +104,19 @@ The bot takes its name and picture from your Discord application, so renaming it
 
 ## Troubleshooting
 
-| What you see                                     | What to do                                                                                                     |
-| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
-| `Your .env file needs attention`                 | The message lists the values that are wrong. Optional ones can be left blank                                   |
-| `querySrv ECONNREFUSED`                          | Your network can't look up the Atlas address. Try another network, or Atlas's non-SRV connection string        |
-| `MongoServerError: bad auth`                     | The database password is wrong, or `<password>` is still in the connection string                              |
-| `Used disallowed intents`                        | Turn on the two privileged intents in the Developer Portal                                                     |
-| `Maximum number of application commands reached` | There are more than Discord's 100 slash commands. Move some under a shared parent command                      |
-| `EBADENGINE` during install                      | Your Node.js is older than 24.11. Install a newer one, or run `nvm use`                                        |
-| Images have no text on them                      | The bot is in a container without fonts. Use this repository's `Dockerfile`                                    |
-| `Sign in to confirm you're not a bot`            | YouTube is refusing the computer the bot runs on. Run `npm run music:setup`, or set `/play` to SoundCloud only |
-| `ECANCELED`, or the bot keeps restarting itself  | The project is in a synced folder such as iCloud Drive. Move it, or rename the folder to end in `.nosync`      |
+| What you see                                      | What to do                                                                                                          |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `The bot is not configured yet`                   | The message lists the settings that are wrong. Optional ones can be left blank                                      |
+| `There is no .env file yet`, but you made one     | Windows may have saved it as `.env.txt`. Turn on **File name extensions** in Explorer's **View** menu and rename it |
+| `Cannot find module` … `dist/index.js`            | The bot is not compiled yet. Run `npm run build`, then `npm start`                                                  |
+| `running scripts is disabled on this system`      | PowerShell is blocking npm. Use Command Prompt, or run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once   |
+| `Node could not look up the database's address`   | Your network can't look up the Atlas address. Try another network, or Atlas's non-SRV connection string             |
+| `The database rejected your username or password` | The password in `MONGODB_URI` is wrong. It is the database user's from Atlas, not the one you sign in with          |
+| `Two privileged intents are switched off`         | Turn on the two privileged intents in the Developer Portal                                                          |
+| `You have … commands and Discord allows 100`      | You added too many commands of your own. Move some under a shared parent command                                    |
+| `EBADENGINE` during install                       | Your Node.js is older than 24.11. Install a newer one, or run `nvm use`                                             |
+| `Sign in to confirm you're not a bot`             | YouTube is refusing the computer the bot runs on. Run `npm run music:setup`, or set `/play` to SoundCloud only      |
+| `ECANCELED`, or the bot keeps restarting itself   | The project is in a synced folder such as iCloud Drive. Move it, or rename the folder to end in `.nosync`           |
 
 Still stuck? Ask in the [Discord server](https://discord.gg/xcMVwAVjSD) or
 [open an issue](https://github.com/Kkkermit/Testify/issues/new/choose).

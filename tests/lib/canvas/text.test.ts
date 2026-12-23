@@ -120,6 +120,13 @@ describe("wrapLines", () => {
 		expect(measureText(draw, line ?? "", style)).toBeLessThanOrEqual(120);
 	});
 
+	it("breaks a word too long for the line onto the next one, so text without spaces is all there", () => {
+		const lines = wrapLines(draw, "a".repeat(200), style, 120);
+
+		expect(lines.join("")).toBe("a".repeat(200));
+		expect(lines.every((line) => measureText(draw, line, style) <= 120)).toBe(true);
+	});
+
 	it("wraps without a limit when none is given", () => {
 		expect(wrapLines(draw, "one two three four five six", style, 90).length).toBeGreaterThan(2);
 	});

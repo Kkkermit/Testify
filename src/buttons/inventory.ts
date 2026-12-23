@@ -1,5 +1,6 @@
 import { randomInt } from "node:crypto";
 import { defineButton } from "@core/button";
+import { UserFacingError } from "@core/errors";
 import { requireAccount } from "@database/repositories/economyRepository";
 import {
 	balancePanel,
@@ -27,6 +28,7 @@ export default defineButton({
 			case "use": {
 				const [itemId = "", rawPage = "0"] = context.args;
 				const result = await useItem(guildId, userId, itemId, (min, max) => randomInt(min, max + 1));
+				if (!result.used) throw new UserFacingError(result.message);
 				const updated = await requireAccount(guildId, userId);
 
 				await interaction.update(

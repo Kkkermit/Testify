@@ -5,8 +5,9 @@ import { useTranslation } from "react-i18next";
 import { Refusal, RowActions, Warning } from "@/components/form";
 import { Button, DividedList, SectionHeading } from "@/components/primitives";
 import { BACKUP_SECTION_LABELS } from "@/features/backup/backup.labels";
-import { missingText, sectionList } from "@/features/backup/backup.utils";
+import { changedLines, missingText, sectionList } from "@/features/backup/backup.utils";
 import { sectionOn, type ServerSettings, type StepResult } from "@/features/backup/useBackup";
+import { RestoreLines } from "@/features/changes/components/RestoreLines";
 import { useFeaturesOff } from "@/features/site/useFeaturesOff";
 import { dateAndTime } from "@/lib/datetime";
 
@@ -71,9 +72,13 @@ export function BackupPreview({
 									/>
 									{t(BACKUP_SECTION_LABELS[step.action])}
 								</label>
-								<p className="text-muted-foreground ml-7 text-sm">
-									{step.unchanged ? t("backup.same") : t("backup.changes", { count: Object.keys(step.body).length })}
-								</p>
+								{step.unchanged ? (
+									<p className="text-muted-foreground ml-7 text-sm">{t("backup.same")}</p>
+								) : (
+									<div className="ml-7 text-sm">
+										<RestoreLines lines={changedLines(step, here, t)} next="backup.after" />
+									</div>
+								)}
 								{step.missing.map((missing) => (
 									<p key={`${missing.kind}:${missing.name ?? ""}`} className="text-warning ml-7 text-sm">
 										{missingText(missing, t)}

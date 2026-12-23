@@ -71,12 +71,28 @@ describe("prerenderSite", () => {
 	/** llms.txt is read from the site's root, so its links have to work from there and reach every page's Markdown. */
 	it("lists every page in llms.txt, as Markdown that exists, with no link left relative to the repository", async () => {
 		const site = await prerenderSite(REPOSITORY, VERSION);
-		const listed = [...site.llms.matchAll(/\]\(\/docs\/([\w-]+)\.md\)/g)].map((match) => match[1]);
+		const docs = site.llms.split("## Docs")[1] ?? "";
+		const listed = [...docs.matchAll(/\]\(\/docs\/([\w-]+)\.md\)/g)].map((match) => match[1]);
 		const relative = [...site.llms.matchAll(/\]\((?!https?:|\/)([^)]+)\)/g)].map((match) => match[1]);
 
 		expect({ listed, relative }).toEqual({ listed: DOC_PAGES.map((page) => page.slug), relative: [] });
 		expect(Object.keys(site.markdown)).toEqual(DOC_PAGES.map((page) => page.slug));
 		expect(site.llmsFull).toContain("DISCORD_TOKEN");
+	});
+
+	it("links from each page's Markdown only to other pages' Markdown, their own headings and the web, leaving code alone", async () => {
+		const site = await prerenderSite(REPOSITORY, VERSION);
+		const pages = new Set(DOC_PAGES.map((page) => `/docs/${page.slug}.md`));
+		const broken = Object.entries(site.markdown).flatMap(([slug, markdown]) =>
+			[...markdown.replace(/^[ \t]*```[\s\S]*?^[ \t]*```$|`[^`\n]+`/gm, "").matchAll(/\]\(([^)\s]+)/g)]
+				.map((match) => match[1] ?? "")
+				.filter((href) => !/^(?:https?:|mailto:|#)/.test(href) && !pages.has(href.split("#")[0] ?? ""))
+				.map((href) => `${slug}: ${href}`),
+		);
+
+		expect(broken).toEqual([]);
+		expect(site.markdown["quick-start"]).toContain("(/docs/setup.md#running-it-in-docker)");
+		expect(site.markdown.docker).toContain(`(${REPOSITORY}/blob/HEAD/Dockerfile)`);
 	});
 
 	/** Every copy serves these, so a referral link in the README must reach none of them. */

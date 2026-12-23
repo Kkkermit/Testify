@@ -106,6 +106,19 @@ describe("the instance config file", () => {
 		expect(problemsIn(fileWith("{ repository: oops }"))).toEqual([expect.stringMatching(/is not valid JSON/)]);
 	});
 
+	it("reads a file that starts with a byte order mark", () => {
+		expect(readInstance(fileWith('\uFEFF{ "defaultPrefix": "!" }')).defaultPrefix).toBe("!");
+	});
+
+	it("says what a value of the wrong kind should be, and names the file when the whole of it is wrong", () => {
+		expect(problemsIn(json([]))).toEqual(["testify.config.json should be a group of settings in { }"]);
+		expect(problemsIn(json({ operator: { name: "Sam" }, greetInviter: "yes", supportServer: 5 }))).toEqual([
+			"supportServer should be an https:// link or null",
+			"operator.contact is not set",
+			"greetInviter should be true or false",
+		]);
+	});
+
 	/** Mounting a file that does not exist makes Docker create a folder there, which must read as no file. */
 	it("reads a folder in the file's place as no file", () => {
 		const folder = mkdtempSync(join(tmpdir(), "testify-config-"));

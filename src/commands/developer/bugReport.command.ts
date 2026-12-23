@@ -11,8 +11,22 @@ export default defineCommand({
 	private: true,
 	cooldown: 60_000,
 	options: [
-		{ name: "summary", description: "What went wrong.", type: "string", required: true, maxLength: 200 },
-		{ name: "details", description: "Steps to reproduce it.", type: "string", required: true, maxLength: 1_500 },
+		{
+			name: "summary",
+			description: "What went wrong.",
+			type: "string",
+			required: true,
+			maxLength: 200,
+			takesLinks: true,
+		},
+		{
+			name: "details",
+			description: "Steps to reproduce it.",
+			type: "string",
+			required: true,
+			maxLength: 1_500,
+			takesLinks: true,
+		},
 	],
 
 	async run(interaction, client) {

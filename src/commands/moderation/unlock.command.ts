@@ -1,6 +1,7 @@
 import { PermissionFlagsBits } from "discord.js";
 import { channelOption, defineCommand, inGuild, inTextChannel } from "@core/command";
-import { embed, reply } from "@lib/discord";
+import { readerLanguage } from "@core/language";
+import { embed, reply, requireBotCan } from "@lib/discord";
 import { DEFAULT_REASON, setLocked } from "@lib/moderation";
 
 export default defineCommand({
@@ -10,6 +11,7 @@ export default defineCommand({
 	guildOnly: true,
 	permissions: [PermissionFlagsBits.ManageChannels],
 	botPermissions: [PermissionFlagsBits.ManageRoles],
+	opensChannel: true,
 	options: [
 		{
 			name: "channel",
@@ -21,8 +23,10 @@ export default defineCommand({
 
 	async run(interaction) {
 		const guild = inGuild(interaction);
-		const channel = channelOption(interaction, "channel") ?? inTextChannel(interaction);
+		const channel =
+			channelOption(interaction, "channel", PermissionFlagsBits.ManageChannels) ?? inTextChannel(interaction);
 		const reason = interaction.options.getString("reason") ?? DEFAULT_REASON;
+		requireBotCan(channel, readerLanguage(interaction), [PermissionFlagsBits.ManageRoles]);
 
 		await setLocked(channel, guild, false, `${interaction.user.username}: ${reason}`);
 

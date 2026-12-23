@@ -30,7 +30,7 @@ export function WarningsListCard({ guildId }: { guildId: string }): React.JSX.El
 	const busy = edit.isPending || remove.isPending;
 	const failure = edit.error ?? remove.error;
 
-	if (list.isError) return <ErrorState as="h2" error={list.error} onRetry={() => void list.refetch()} />;
+	if (list.isLoadingError) return <ErrorState as="h2" error={list.error} onRetry={() => void list.refetch()} />;
 	if (list.isPending) return <Skeleton className="h-64 w-full" />;
 
 	const { total, perPage } = list.data;

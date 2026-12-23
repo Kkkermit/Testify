@@ -4,6 +4,7 @@ import { strings } from "@config/strings";
 import { UserFacingError } from "@core/errors";
 import { Economy, type EconomyAccount, type InventoryItem, type Pet } from "@database/models/economy.schema";
 import { getTuning } from "@database/repositories/tuningRepository";
+import { escapeMarkdown } from "@lib/format/format.util";
 
 const LEAN = { lean: true as const, returnDocument: "after" as const };
 
@@ -26,6 +27,20 @@ export async function requireAccount(guildId: string, userId: string): Promise<E
 	const account = await findAccount(guildId, userId);
 	if (!account) throw new UserFacingError(strings.economy.noAccount);
 	return account;
+}
+
+export async function requireAccountOf(
+	guildId: string,
+	target: { id: string; username: string },
+	askerId: string,
+): Promise<EconomyAccount> {
+	const account = await findAccount(guildId, target.id);
+	if (account) return account;
+	throw new UserFacingError(
+		target.id === askerId
+			? strings.economy.noAccount
+			: strings.economy.targetNoAccount(escapeMarkdown(target.username)),
+	);
 }
 
 async function accountExists(guildId: string, userId: string): Promise<boolean> {
@@ -117,7 +132,6 @@ export async function withdraw(guildId: string, userId: string, amount: number):
 }
 
 export async function transfer(guildId: string, fromId: string, toId: string, amount: number): Promise<boolean> {
-	await getOrCreateAccount(guildId, toId);
 	const debited = await debitWallet(guildId, fromId, amount);
 	if (!debited) return false;
 

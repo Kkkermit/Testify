@@ -3,9 +3,10 @@ import { Pencil, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
-import { FIELD } from "@/components/form/fieldStyles";
+import { FIELD, fieldProblem, Warning } from "@/components/form";
 import { Badge, Button } from "@/components/primitives";
 import { actionOf } from "@/features/warnings/warnings.utils";
+import { useFocusAcross } from "@/hooks/useFocusAcross";
 import { shortDate } from "@/lib/datetime";
 import { personName } from "@/lib/people";
 import { problemText } from "@/lib/problemText";
@@ -28,12 +29,13 @@ export function WarningRow({
 }): React.JSX.Element {
 	const { t } = useTranslation();
 	const [draft, setDraft] = useState<string | null>(null);
+	const box = useFocusAcross(draft === null);
 	const problem = draft === null ? null : problemText(warningProblem(draft), t);
 	const fieldId = `warning-${warning.id}`;
 	const action = actionOf(warning, t);
 
 	return (
-		<li className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-start sm:justify-between">
+		<li ref={box} className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-start sm:justify-between">
 			<div className="flex min-w-0 flex-1 flex-col gap-1">
 				{member !== undefined && (
 					<Link
@@ -53,6 +55,7 @@ export function WarningRow({
 						</label>
 						<input
 							id={fieldId}
+							{...fieldProblem(fieldId, problem !== null)}
 							className={FIELD}
 							value={draft}
 							maxLength={WARNING_LIMITS.maxReason}
@@ -60,7 +63,7 @@ export function WarningRow({
 								setDraft(event.target.value);
 							}}
 						/>
-						{problem !== null && <p className="text-destructive-text text-xs">{problem}</p>}
+						{problem !== null && <Warning id={`${fieldId}-problem`}>{problem}</Warning>}
 					</div>
 				)}
 

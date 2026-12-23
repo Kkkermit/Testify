@@ -1,30 +1,53 @@
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useId, useRef, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { useBlocker } from "react-router";
 import { Button, ScreenLayer } from "@/components/primitives";
+import { useAsksBeforeClosing } from "@/hooks/useAsksBeforeClosing";
 
+const waiting = new Set<string>();
+const listeners = new Set<() => void>();
+
+function subscribe(listener: () => void): () => void {
+	listeners.add(listener);
+	return () => listeners.delete(listener);
+}
+
+function firstWaiting(): string | undefined {
+	return waiting.values().next().value;
+}
+
+/** The router takes one blocker at a time, so of the parts of a page with something to lose only one asks. */
 export function LeaveGuard({ when }: { when: boolean }): React.JSX.Element | null {
+	const id = useId();
+	const asking = useSyncExternalStore(subscribe, firstWaiting, () => undefined);
+
+	useEffect(() => {
+		if (!when) return;
+		const changed = (): void => {
+			for (const listener of listeners) listener();
+		};
+
+		waiting.add(id);
+		changed();
+		return () => {
+			waiting.delete(id);
+			changed();
+		};
+	}, [when, id]);
+
+	return when && asking === id ? <ArmedGuard /> : null;
+}
+
+function ArmedGuard(): React.JSX.Element | null {
 	const { t } = useTranslation();
 	const titleId = useId();
 	const bodyId = useId();
 	const stay = useRef<HTMLButtonElement>(null);
 	const opener = useRef<HTMLElement | null>(null);
-	const blocker = useBlocker(
-		({ currentLocation, nextLocation }) => when && currentLocation.pathname !== nextLocation.pathname,
-	);
+	const blocker = useBlocker(({ currentLocation, nextLocation }) => currentLocation.pathname !== nextLocation.pathname);
 	const blocked = blocker.state === "blocked";
 
-	useEffect(() => {
-		if (!when) return;
-		const onBeforeUnload = (event: BeforeUnloadEvent): void => {
-			event.preventDefault();
-		};
-
-		window.addEventListener("beforeunload", onBeforeUnload);
-		return () => {
-			window.removeEventListener("beforeunload", onBeforeUnload);
-		};
-	}, [when]);
+	useAsksBeforeClosing(true);
 
 	useEffect(() => {
 		if (!blocked) return;
@@ -58,7 +81,7 @@ export function LeaveGuard({ when }: { when: boolean }): React.JSX.Element | nul
 						buttons[(at + (event.shiftKey ? -1 : 1) + buttons.length) % buttons.length]?.focus();
 					}
 				}}
-				className="bg-popover border-border rounded-card motion-pop relative flex w-full max-w-sm flex-col gap-4 border p-6 shadow-lg"
+				className="bg-popover border-border rounded-card motion-pop relative flex max-h-full w-full max-w-sm flex-col gap-4 overflow-y-auto border p-6 shadow-lg"
 			>
 				<h2 id={titleId} className="font-semibold">
 					{t("leave.title")}

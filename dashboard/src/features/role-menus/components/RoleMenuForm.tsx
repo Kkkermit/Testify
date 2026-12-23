@@ -130,7 +130,7 @@ export function RoleMenuForm({
 
 				{markup !== null && <Warning>{markup}</Warning>}
 				{blocked !== null && touched && <Warning>{blocked}</Warning>}
-				{error !== null && <Warning>{error}</Warning>}
+				{error !== null && <Warning urgent>{error}</Warning>}
 
 				<RowActions>
 					<Button

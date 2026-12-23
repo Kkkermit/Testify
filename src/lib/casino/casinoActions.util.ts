@@ -25,17 +25,20 @@ export interface Responder {
 	editReply(options: InteractionEditReplyOptions): Promise<unknown>;
 }
 
-/** Resolves `all`, `half` or a number, checks the table's limits, and takes it; the debit is conditional, so it cannot overdraw. */
-export async function takeStake(player: Player, amount: string): Promise<{ bet: number; wallet: number }> {
+/**
+ * Resolves `all`, `half` or a number, checks the table's limits, and takes it; the debit is conditional, so it cannot
+ * overdraw. The limits are for one bet, so `count` chips put down together are each held to them.
+ */
+export async function takeStake(player: Player, amount: string, count = 1): Promise<{ bet: number; wallet: number }> {
 	const account = await requireAccount(player.guildId, player.userId);
-	const bet = resolveAmount(amount, account.wallet);
+	const each = resolveAmount(amount, account.wallet);
 
-	const refusal = betLimitRefusal(await readCasinoSettings(player.guildId), bet);
+	const refusal = betLimitRefusal(await readCasinoSettings(player.guildId), each);
 	if (refusal !== null) throw new UserFacingError(refusal);
 
+	const bet = each * count;
 	const debited = await debitWallet(player.guildId, player.userId, bet);
-	if (debited === null)
-		throw new UserFacingError(strings.economy.insufficientWallet(Math.max(1, bet - account.wallet)));
+	if (debited === null) throw new UserFacingError(strings.economy.insufficientWallet(bet - account.wallet));
 
 	await incrementCounters(player.guildId, player.userId, { gambled: 1 });
 

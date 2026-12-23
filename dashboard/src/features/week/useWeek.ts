@@ -7,6 +7,5 @@ export function useWeek(guildId: string): UseQueryResult<GuildWeek> {
 	return useQuery({
 		queryKey: keys.guild(guildId).week(),
 		queryFn: () => api.get<GuildWeek>(`/guilds/${guildId}/week`),
-		staleTime: 30_000,
 	});
 }

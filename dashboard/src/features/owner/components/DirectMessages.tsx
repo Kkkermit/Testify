@@ -9,6 +9,7 @@ import { Avatar, Button, Card, DividedList, Pager, Skeleton } from "@/components
 import { INLINE_TARGET } from "@/components/primitives/targetStyles";
 import { isWebLink } from "@/features/owner/audit.utils";
 import { useDirectMessages, useReplyToDirectMessage } from "@/features/owner/useAudit";
+import { useFocusAcross } from "@/hooks/useFocusAcross";
 import { cn } from "@/lib/cn";
 import { dateAndTime } from "@/lib/datetime";
 import { cursorAt, type CursorTrail, FIRST_CURSOR_PAGE, trailPages, turnTo } from "@/lib/paging";
@@ -110,9 +111,10 @@ function MessageItem({
 	const { t } = useTranslation();
 	const name = message.author.tag ?? message.author.id;
 	const [replying, setReplying] = useState(false);
+	const box = useFocusAcross(replying);
 
 	return (
-		<li className="flex items-start gap-3 px-4 py-3">
+		<li ref={box} className="flex items-start gap-3 px-4 py-3">
 			<Avatar name={name} url={message.author.avatarUrl} size={32} seed={message.author.id} />
 			<div className="flex min-w-0 flex-1 flex-col gap-1">
 				<p className="flex min-w-0 flex-wrap items-baseline gap-x-2">

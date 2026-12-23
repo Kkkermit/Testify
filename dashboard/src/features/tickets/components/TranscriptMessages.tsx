@@ -356,6 +356,7 @@ function StickerPicture({ sticker }: { sticker: TranscriptMessage["stickers"][nu
 
 /** A bot's card, with the colour it chose for its edge, which is the bot's choice rather than a part of this design. */
 function Embed({ embed, transcript }: { embed: TranscriptEmbed; transcript: TicketTranscript }): React.JSX.Element {
+	const { t } = useTranslation();
 	const edge = embed.color === null ? undefined : { borderLeftColor: hexFromInteger(embed.color) };
 	const titleHref = embed.url === null ? null : safeHref(embed.url);
 	const footer = [embed.footer?.text ?? null, embed.timestamp === null ? null : dateAndTime(embed.timestamp)].filter(
@@ -421,7 +422,7 @@ function Embed({ embed, transcript }: { embed: TranscriptEmbed; transcript: Tick
 			{embed.image !== null && (
 				<Picture
 					url={embed.image.url}
-					alt=""
+					alt={t("tickets.undescribedPicture")}
 					width={embed.image.width ?? undefined}
 					height={embed.image.height ?? undefined}
 					className="rounded-field h-auto max-h-80 w-auto max-w-full self-start object-contain"
@@ -522,7 +523,7 @@ function Component({
 					{component.accessory?.type === "thumbnail" && (
 						<Picture
 							url={component.accessory.image.url}
-							alt={component.accessory.image.description ?? ""}
+							alt={component.accessory.image.description ?? t("tickets.undescribedPicture")}
 							width={80}
 							height={80}
 							spoiler={component.accessory.image.spoiler}
@@ -538,7 +539,7 @@ function Component({
 						<Picture
 							key={index}
 							url={item.url}
-							alt={item.description ?? ""}
+							alt={item.description ?? t("tickets.undescribedPicture")}
 							spoiler={item.spoiler}
 							className="rounded-field aspect-square w-full object-cover"
 						/>

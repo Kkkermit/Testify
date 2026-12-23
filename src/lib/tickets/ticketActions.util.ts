@@ -23,7 +23,7 @@ const chosen = (id: string | undefined): string | null => (id === undefined || i
 
 export function normaliseTicketSetup(setup: StoredTicketSetup | null, openTickets = 0): TicketSettings {
 	return {
-		enabled: setup !== null,
+		enabled: setup !== null && setup.enabled !== false,
 		panelChannelId: chosen(setup?.channelId),
 		categoryId: chosen(setup?.categoryId),
 		transcriptChannelId: chosen(setup?.transcriptChannelId),
@@ -36,7 +36,7 @@ export function normaliseTicketSetup(setup: StoredTicketSetup | null, openTicket
 }
 
 export async function readTickets(guild: Guild): Promise<TicketSettings> {
-	const [setup, open] = await Promise.all([getTicketSetup(guild.id), countOpenTickets(guild.id)]);
+	const [setup, open] = await Promise.all([getTicketSetup(guild.id, { evenIfOff: true }), countOpenTickets(guild.id)]);
 
 	return normaliseTicketSetup(setup, open);
 }
@@ -112,8 +112,11 @@ export async function applyTickets(
 
 	// A panel posted in the old channel is not the panel in the new one, so its id cannot carry over.
 	const moved = patch.panelChannelId !== undefined && patch.panelChannelId !== current.panelChannelId;
-	const existing = moved ? null : ((await getTicketSetup(guild.id))?.messageId ?? null);
+	const stored = await getTicketSetup(guild.id, { evenIfOff: true });
+	const existing = moved ? null : (stored?.messageId ?? null);
 	const messageId = patch.publish === true ? await publishTicketPanel(guild, next, existing) : existing;
+	// Tickets somebody turned off stay off while their wording is edited, until the panel is posted again.
+	const enabled = patch.publish === true || stored === null || current.enabled;
 
 	await saveTicketSetup(guild.id, {
 		channelId: next.panelChannelId ?? "",
@@ -125,7 +128,8 @@ export async function applyTickets(
 		buttonLabel: next.buttonLabel,
 		buttonEmoji: "🎫",
 		messageId,
+		enabled,
 	});
 
-	return { settings: { ...next, enabled: true, posted: messageId !== null } };
+	return { settings: { ...next, enabled, posted: messageId !== null } };
 }

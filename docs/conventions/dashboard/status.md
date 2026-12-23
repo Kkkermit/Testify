@@ -5,7 +5,7 @@ the bot itself is doing. Its API route is mounted with the public ones, so a sit
 blacklisted account may read it like anybody signed out; `routes.test.tsx` pins the pages outside the sign-in gate.
 It has never listed package versions, and must not: which versions a host runs is the host's business, not every
 visitor's. `GET /api/status` builds it from `statusReport` in `src/lib/bot/status.util.ts`, and every threshold
-that decides "slow" lives in `STATUS_LIMITS` in `shared/src/status.ts`. Seven things about it are load-bearing:
+that decides "slow" lives in `STATUS_LIMITS` in `shared/src/status.ts`. Eight things about it are load-bearing:
 
 - **Downtime is known by its gaps.** The dashboard lives inside the bot, so nothing can report the bot being off
   while it is off. `recordHeartbeat` writes one `statussamples` row every five minutes (30-day TTL), and a
@@ -21,6 +21,8 @@ that decides "slow" lives in `STATUS_LIMITS` in `shared/src/status.ts`. Seven th
   not the bot.
 - **The music binaries are not on it.** A yt-dlp past its staleness limit marked every heartbeat degraded, so the
   whole history went amber for a reason only the host could act on. `/music status` is where the host reads them.
+- **Being on Discord is asked of each shard**, through `connectedShards`. `client.isReady()` stays true for good once
+  the bot has started, so a gateway outage read as the bot being online, here and in `/api/health`.
 - **Slow on the gateway starts past 150 ms** (`gatewaySlowMs`). This bot's gateway sits around 100 ms, and
   the colour of each bar in the last day's strip is that heartbeat's level, so the threshold is what turns it amber.
 - **The version is the running `package.json`'s**, through the same `botVersion` the owner console reads, and the

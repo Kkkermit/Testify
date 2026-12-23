@@ -1,10 +1,12 @@
 import { type ChannelSummary, type RoleSummary, VERIFY_LIMITS, verificationBlocked } from "@testify/shared";
 import { useTranslation } from "react-i18next";
 import { ErrorState } from "@/app/ErrorState";
+import { LeaveGuard } from "@/app/LeaveGuard";
 import {
 	ChannelPicker,
 	Field,
 	FIELD,
+	fieldProblem,
 	holdsFocus,
 	RowActions,
 	savingStateOf,
@@ -38,8 +40,9 @@ export function VerificationSection({
 
 	const value = config.data;
 	const blocked = value === undefined ? null : verificationBlocked(value);
+	const markup = markupWarning(draft);
 	const dirty = value !== undefined && draft.trim() !== value.message;
-	const unsaved = dirty && draft.trim() !== "" ? { message: sanitiseInput(draft) } : {};
+	const unsaved = dirty && markup === null && draft.trim() !== "" ? { message: sanitiseInput(draft) } : {};
 
 	return (
 		<Section
@@ -48,7 +51,7 @@ export function VerificationSection({
 			saving={savingStateOf(save.isPending, save.isSuccess && !dirty)}
 			failure={save.error}
 		>
-			{config.isError ? (
+			{config.isLoadingError ? (
 				<ErrorState as="h2" error={config.error} onRetry={() => void config.refetch()} />
 			) : value === undefined ? (
 				<p className="text-muted-foreground text-sm">{t("settings.verifyReading")}</p>
@@ -95,6 +98,7 @@ export function VerificationSection({
 					</Field>
 					{!mayGiveRoles && <NeedsPermission permission="ManageRoles" />}
 
+					<LeaveGuard when={dirty && markup !== null} />
 					<Field label={t("settings.verifyPanel")} htmlFor="verify-message">
 						<textarea
 							id="verify-message"
@@ -107,11 +111,11 @@ export function VerificationSection({
 							onBlur={() => {
 								if ("message" in unsaved) save.mutate(unsaved);
 							}}
+							{...fieldProblem("verify-message", markup !== null)}
 							className={cn(FIELD, "resize-y")}
 						/>
+						{markup !== null && <Warning id="verify-message-problem">{markup}</Warning>}
 					</Field>
-
-					{markupWarning(draft) !== null && <Warning>{markupWarning(draft)}</Warning>}
 
 					{value.roleTooHigh && <Warning>{t("settings.roleTooHigh")}</Warning>}
 
@@ -120,7 +124,7 @@ export function VerificationSection({
 					{blocked === null && (
 						<RowActions>
 							<Button
-								disabled={save.isPending}
+								disabled={markup !== null || save.isPending}
 								onMouseDown={holdsFocus}
 								onClick={() => {
 									save.mutate({ ...unsaved, publish: true });

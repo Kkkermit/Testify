@@ -17,3 +17,14 @@ export function useHashTarget(): void {
 		// `key` changes on every navigation, including a repeat click of the current link.
 	}, [hash, key]);
 }
+
+/** For text that arrives after its page: the router looks for the heading once, before it exists, and stays at the top. */
+export function useLateHashTarget(ready = true): void {
+	const { hash } = useLocation();
+
+	useEffect(() => {
+		// Already scrolled is a position Back or Forward put back.
+		if (!ready || hash === "" || window.scrollY > 0) return;
+		document.getElementById(hash.slice(1))?.scrollIntoView();
+	}, [ready, hash]);
+}

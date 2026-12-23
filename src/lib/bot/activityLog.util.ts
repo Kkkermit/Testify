@@ -226,14 +226,14 @@ export function recordCommandActivity(
 
 export function recordMenuActivity(
 	interaction: ContextMenuCommandInteraction,
-	run: { ok: boolean; durationMs: number },
+	run: { outcome: ActivityOutcome; durationMs: number },
 ): void {
 	activityRecorder.record(
 		{
 			at: new Date(),
 			kind: "command",
 			developer: false,
-			outcome: run.ok ? "ok" : "failed",
+			outcome: run.outcome,
 			reason: null,
 			actorId: interaction.user.id,
 			actorTag: interaction.user.username,
@@ -257,14 +257,14 @@ function surfaceOf(interaction: ComponentInteraction): ActivitySurface {
 /** A button, form or menu, named by its handler and action: never what the handler packed into the rest of its ID. */
 export function recordComponentActivity(
 	interaction: ComponentInteraction,
-	run: { id: string; action: string | null; ok: boolean; durationMs: number },
+	run: { id: string; action: string | null; outcome: ActivityOutcome; durationMs: number },
 ): void {
 	activityRecorder.record(
 		{
 			at: new Date(),
 			kind: "component",
 			developer: false,
-			outcome: run.ok ? "ok" : "failed",
+			outcome: run.outcome,
 			reason: null,
 			actorId: interaction.user.id,
 			actorTag: interaction.user.username,

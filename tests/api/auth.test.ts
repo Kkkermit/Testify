@@ -138,6 +138,9 @@ describe("asking Discord on somebody's behalf", () => {
 		fetched.mockResolvedValueOnce(answer(503));
 
 		await expect(fetchGuilds("token")).rejects.toMatchObject({ status: 502, upstreamStatus: 503 });
+
+		fetched.mockRejectedValueOnce(new TypeError("fetch failed"));
+		await expect(fetchGuilds("token")).rejects.toMatchObject({ status: 502, upstreamStatus: 0 });
 	});
 
 	it("still treats a refused token as signed out rather than as an outage", async () => {

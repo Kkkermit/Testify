@@ -38,6 +38,8 @@ interface MemberActions {
 	liftTimeout: UseMutationResult<MemberDetail, Error, void>;
 	rename: UseMutationResult<MemberDetail, Error, NicknameBody>;
 	busy: boolean;
+	saved: boolean;
+	/** The latest write's own, so one that failed earlier is not still shown after another worked. */
 	failure: Error | null;
 }
 
@@ -73,6 +75,7 @@ export function useMemberActions(guildId: string, userId: string): MemberActions
 		liftTimeout,
 		rename,
 		busy: writes.some((write) => write.isPending),
-		failure: writes.map((write) => write.error).find((error) => error !== null) ?? null,
+		saved: writes.some((write) => write.isSuccess),
+		failure: writes.reduce((latest, write) => (write.submittedAt > latest.submittedAt ? write : latest)).error,
 	};
 }

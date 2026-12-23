@@ -10,6 +10,7 @@ import { customId } from "@core/button";
 import { renderBoardImage } from "@lib/canvas/boardCard.util";
 import { type BoardRow } from "@lib/canvas/canvas.types";
 import { button, row } from "@lib/discord/components.util";
+import { MAX_ALT_TEXT } from "@lib/discord/containers.util";
 import {
 	type BoardEntry,
 	boardEntries,
@@ -20,7 +21,7 @@ import {
 } from "@lib/economy/boards.util";
 import { LEADERBOARD_ID } from "@lib/economy/economy.constants";
 import { type BoardKind } from "@lib/economy/economy.types";
-import { formatNumber, ordinal } from "@lib/format/format.util";
+import { formatNumber, ordinal, truncate } from "@lib/format/format.util";
 import { BOARD_SCOPES, type BoardScope, MONEY_SORT_LABELS, MONEY_SORTS, type MoneySort } from "@testify/shared";
 
 /** The leaderboards as one picture: the top ten, the reader's own place, and buttons to change what is ranked. */
@@ -121,9 +122,19 @@ interface BoardMessage {
 }
 
 /** The picture's alt text, which is also everything a screen reader gets. */
-export function boardDescription(state: BoardState, guildName: string, rank: number | null, total: number): string {
+export function boardDescription(
+	state: BoardState,
+	guildName: string,
+	rows: readonly BoardRow[],
+	rank: number | null,
+	total: number,
+): string {
 	const where = rank === null ? "You are not on it yet." : `You are ${ordinal(rank)} of ${formatNumber(total)}.`;
-	return `${boardTitle(state)}, ${boardSubtitle(state, guildName)}. ${where}`;
+	const people = rows.map((row) => `${ordinal(row.rank)}: ${row.displayName}, ${row.primary}, ${row.secondary}.`);
+	return truncate(
+		[`${boardTitle(state)}, ${boardSubtitle(state, guildName)}. ${where}`, ...people].join(" "),
+		MAX_ALT_TEXT,
+	);
 }
 
 /** One board; the bot-wide board adds up the servers in `guildIds`, which come from the client and never a request. */
@@ -175,7 +186,7 @@ export async function boardMessage(
 		empty: emptyMessage(state.kind, scope),
 		footer: footerText(state.kind, scope, total),
 	});
-	image.setDescription(boardDescription(state, guild.name, standing?.rank ?? null, total));
+	image.setDescription(boardDescription(state, guild.name, rows, standing?.rank ?? null, total));
 
 	return { files: [image], components: boardControls(state, viewerId) };
 }

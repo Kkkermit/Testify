@@ -30,7 +30,7 @@ export function RuleRow({
 		<li className={cardClass("compact", "flex flex-wrap items-center gap-3")}>
 			<div className="min-w-0 flex-1">
 				<div className="flex flex-wrap items-center gap-2">
-					<h3 className="truncate text-sm font-medium">{rule.name}</h3>
+					<h3 className="text-sm font-medium wrap-anywhere">{rule.name}</h3>
 					{rule.fromBot && <Badge>{t("automod.addedByBot")}</Badge>}
 				</div>
 				<p className="text-muted-foreground text-xs">
@@ -58,7 +58,7 @@ export function RuleRow({
 			</Button>
 			{failure !== null && (
 				<div className="basis-full">
-					<Warning>{failure}</Warning>
+					<Warning urgent>{failure}</Warning>
 				</div>
 			)}
 		</li>

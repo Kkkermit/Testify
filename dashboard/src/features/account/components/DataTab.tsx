@@ -57,7 +57,7 @@ export function DataTab(): React.JSX.Element {
 							value={typed}
 							onChange={setTyped}
 						/>
-						{erase.error !== null && <Warning>{t("account.eraseFailed")}</Warning>}
+						{erase.error !== null && <Warning urgent>{t("account.eraseFailed")}</Warning>}
 						<RowActions>
 							<Button
 								variant="destructive"

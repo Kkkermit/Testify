@@ -1,10 +1,11 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { delay, http, HttpResponse } from "msw";
 import { insertToken } from "@/features/welcome/welcome.utils";
 import { WelcomePage } from "@/features/welcome/WelcomePage";
 import { expectNoViolations } from "@/test/axe";
 import { goodbyeConfig, welcomeConfig } from "@/test/fixtures/community";
+import { asksBeforeUnload } from "@/test/leaving";
 import { renderWithProviders } from "@/test/renderWithProviders";
 import { server } from "@/test/setup";
 
@@ -78,6 +79,23 @@ describe("the welcome page", () => {
 		expect(captured.sent).toBe(1);
 	});
 
+	/** Leaving the field saved it with everything after the `<` cut off, over the message members were being sent. */
+	it("saves nothing holding HTML, and asks before the tab is closed on it", async () => {
+		const user = userEvent.setup();
+		const captured = capturePatch();
+
+		renderPage();
+		const box = await screen.findByLabelText("Message");
+		await user.clear(box);
+		await user.type(box, "Read this if your rank x<y today");
+		await user.click(document.body);
+
+		expect(box).toHaveValue("Read this if your rank x<y today");
+		expect(screen.getByRole("button", { name: /save message/i })).toBeDisabled();
+		expect(captured.sent).toBe(0);
+		expect(asksBeforeUnload()).toBe(true);
+	});
+
 	/** Leaving the field for Discard saved what was typed before Discard threw it away. */
 	it("saves nothing when the edit is discarded", async () => {
 		const user = userEvent.setup();
@@ -92,6 +110,31 @@ describe("the welcome page", () => {
 
 		expect(box).toHaveValue(welcomeConfig.message);
 		expect(captured.sent).toBe(0);
+	});
+
+	it("tries a draft without putting it live", async () => {
+		const user = userEvent.setup();
+		const captured = capturePatch();
+		const tried = jest.fn();
+		server.use(
+			http.post("/api/guilds/:guildId/test-post", async ({ request }) => {
+				tried(await request.json());
+				return new HttpResponse(null, { status: 204 });
+			}),
+		);
+
+		renderPage();
+		const box = await screen.findByLabelText("Message");
+		await user.clear(box);
+		await user.type(box, "Hello!");
+		await user.click(screen.getAllByRole("button", { name: /send me a test/i })[0]!);
+		fireEvent.blur(box);
+
+		await waitFor(() => {
+			expect(tried).toHaveBeenCalledWith(expect.objectContaining({ message: "Hello!" }));
+		});
+		expect(captured.sent).toBe(0);
+		expect(screen.getByRole("button", { name: /save message/i })).toBeInTheDocument();
 	});
 
 	it("refuses to save a message longer than Discord accepts", async () => {

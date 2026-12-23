@@ -50,6 +50,7 @@ export function ChangesPage(): React.JSX.Element {
 				</Field>
 				<div className="flex flex-wrap items-end gap-4">
 					<SegmentedControl
+						className="mb-1"
 						label={t("changes.sourceLabel")}
 						segments={CHANGE_SOURCES.map((value) => ({ value, label: t(SOURCE_LABELS[value]) }))}
 						value={source}
@@ -78,6 +79,10 @@ export function ChangesPage(): React.JSX.Element {
 						</select>
 					</Field>
 				</div>
+				<p className="text-muted-foreground text-sm" aria-live="polite">
+					{results !== undefined && !changes.isError && t("changes.count", { count: results.total })}
+					{results?.truncated === true && ` ${t("changes.truncated", { max: CHANGE_LIMITS.maxDiscordEntries })}`}
+				</p>
 			</Card>
 
 			{changes.isError ? (
@@ -94,12 +99,6 @@ export function ChangesPage(): React.JSX.Element {
 					{results.moderationWithheld && (
 						<Warning>{t("changes.moderationWithheld", { permission: permissionLabel("ModerateMembers", t) })}</Warning>
 					)}
-					<div className="text-muted-foreground flex flex-col gap-1 text-sm">
-						<p aria-live="polite">
-							{t("changes.count", { count: results.total })}
-							{results.truncated && ` ${t("changes.truncated", { max: CHANGE_LIMITS.maxDiscordEntries })}`}
-						</p>
-					</div>
 					{results.items.length === 0 ? (
 						<Card>
 							<p className="text-sm">{searched === "" ? t("changes.none") : t("changes.noMatch")}</p>

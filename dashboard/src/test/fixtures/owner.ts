@@ -109,6 +109,7 @@ export const runResult: CommandRunResult = {
 	subcommand: null,
 	ranAt: "2026-08-09T12:00:00.000Z",
 	outputs: [{ kind: "text", content: "Pong! 42ms" }],
+	names: { people: {}, roles: {}, channels: {} },
 	degraded: false,
 };
 

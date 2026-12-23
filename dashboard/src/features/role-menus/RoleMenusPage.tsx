@@ -43,7 +43,7 @@ export function RoleMenusPage(): React.JSX.Element {
 
 	usePageTitle(t("roleMenus.title"), overview.data?.name);
 
-	if (list.isError) return <ErrorState error={list.error} onRetry={() => void list.refetch()} />;
+	if (list.isLoadingError) return <ErrorState error={list.error} onRetry={() => void list.refetch()} />;
 	if (channels.isLoadingError) return <ErrorState error={channels.error} onRetry={() => void channels.refetch()} />;
 	// Without the server's roles every menu would read as offering deleted ones.
 	if (roles.isLoadingError) return <ErrorState error={roles.error} onRetry={() => void roles.refetch()} />;
@@ -138,7 +138,7 @@ export function RoleMenusPage(): React.JSX.Element {
 					</ul>
 				)}
 
-				{actionError !== null && <Warning>{actionError}</Warning>}
+				{actionError !== null && <Warning urgent>{actionError}</Warning>}
 			</section>
 
 			{blocked ? (

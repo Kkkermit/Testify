@@ -128,5 +128,6 @@ export async function renderRankCard(data: RankCardData): Promise<AttachmentBuil
 		});
 	}
 
-	return toAttachment(canvas, "rank.png");
+	const said = [copy.name, copy.level, copy.rank, copy.xp, copy.badge].filter((part) => part !== null);
+	return toAttachment(canvas, "rank.png", said.join(", "));
 }

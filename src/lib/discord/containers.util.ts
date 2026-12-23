@@ -1,4 +1,5 @@
 import {
+	type APIMessageComponent,
 	type ButtonBuilder,
 	type ColorResolvable,
 	ContainerBuilder,
@@ -15,9 +16,23 @@ import {
 import { type Category } from "@config/categories";
 import { categoryColour, theme } from "@config/theme";
 import { type ContainerMessage, type ContainerPart } from "@lib/discord/discord.types";
+import { truncate } from "@lib/format/format.util";
+
+const MAX_COMPONENTS = 40;
+
+/** What Discord counts: the component, everything inside it, and the button or picture beside a section. */
+function componentCount(component: APIMessageComponent): number {
+	const inside = "components" in component ? component.components : [];
+	const beside = "accessory" in component ? 1 : 0;
+	return inside.reduce((total, child) => total + componentCount(child), 1 + beside);
+}
 
 /** Wraps a container into a payload that is safe to `reply()`, `update()` or `send()`. */
 export function containerMessage(container: ContainerBuilder): ContainerMessage {
+	const count = componentCount(container.toJSON());
+	if (count > MAX_COMPONENTS) {
+		throw new Error(`A message holds ${String(MAX_COMPONENTS)} components, and this one has ${String(count)}.`);
+	}
 	return { components: [container], flags: MessageFlags.IsComponentsV2 };
 }
 
@@ -49,10 +64,12 @@ export function sectionWithThumbnail(markdown: string, imageUrl: string, descrip
 	return new SectionBuilder().addTextDisplayComponents(text(markdown)).setThumbnailAccessory(thumbnail);
 }
 
+export const MAX_ALT_TEXT = 1_024;
+
 /** One full-width image, for a drawn card; the description is what a screen reader says instead. */
 export function gallery(imageUrl: string, description?: string): MediaGalleryBuilder {
 	const item = new MediaGalleryItemBuilder().setURL(imageUrl);
-	if (description !== undefined) item.setDescription(description.slice(0, 1_024));
+	if (description !== undefined) item.setDescription(truncate(description, MAX_ALT_TEXT));
 
 	return new MediaGalleryBuilder().addItems(item);
 }

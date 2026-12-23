@@ -61,7 +61,7 @@ function Row({ line, expandable = false }: { line: LogLine; expandable?: boolean
 					/>
 					{numericDateTime(line.at)}
 				</span>
-				<span className={cn("w-12 uppercase", TONE[line.level] ?? "text-muted-foreground")}>{line.level}</span>
+				<span className={cn("min-w-12 uppercase", TONE[line.level] ?? "text-muted-foreground")}>{line.level}</span>
 			</span>
 			<span className="min-w-0 flex-1 break-words max-sm:pl-4">
 				{line.message}

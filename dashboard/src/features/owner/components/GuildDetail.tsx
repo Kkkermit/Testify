@@ -39,10 +39,10 @@ export function GuildDetail({ guildId, onClose }: { guildId: string; onClose: ()
 			<div className="flex items-start gap-3">
 				<Avatar name={guild.name} url={guild.iconUrl} size={40} seed={guild.id} />
 				<div className="min-w-0 flex-1">
-					<h3 className="truncate text-base font-semibold">{guild.name}</h3>
+					<h3 className="text-base font-semibold wrap-anywhere">{guild.name}</h3>
 					<p className="text-muted-foreground font-mono text-xs">{guild.id}</p>
 				</div>
-				<Button variant="ghost" onClick={onClose} aria-label={t("owner.closeGuild", { name: guild.name })}>
+				<Button variant="ghost" autoFocus onClick={onClose} aria-label={t("owner.closeGuild", { name: guild.name })}>
 					<X size={15} aria-hidden="true" />
 				</Button>
 			</div>

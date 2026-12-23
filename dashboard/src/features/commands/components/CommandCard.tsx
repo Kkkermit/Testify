@@ -29,12 +29,12 @@ export function CommandCard({
 
 	return (
 		<Card padding="compact" className={cn("flex flex-col gap-3", off && "border-dashed")}>
-			<div className="flex items-start gap-3">
+			<div className="flex flex-wrap items-start gap-3">
 				<span className={cn("rounded-card bg-muted mt-0.5 shrink-0 p-2", tint)} aria-hidden="true">
 					<Icon size={18} />
 				</span>
 
-				<div className="min-w-0 flex-1">
+				<div className="min-w-0 grow basis-40">
 					<div className="flex flex-wrap items-center gap-2">
 						<code className="font-mono text-sm font-medium">/{command.name}</code>
 						{command.aliases.map((alias) => (
@@ -57,26 +57,30 @@ export function CommandCard({
 						{command.nsfw && <Badge tone="warning">{t("commands.nsfw")}</Badge>}
 					</div>
 
-					<p className="text-muted-foreground mt-1 text-sm">{command.description}</p>
+					<p lang="en" className="text-muted-foreground mt-1 text-sm">
+						{command.description}
+					</p>
 				</div>
 
-				{availability !== undefined && onToggle !== undefined && (
-					<CommandSwitch name={command.name} availability={availability} onChange={onToggle} />
-				)}
+				<div className="ml-auto flex items-center gap-3 empty:hidden">
+					{availability !== undefined && onToggle !== undefined && (
+						<CommandSwitch name={command.name} availability={availability} onChange={onToggle} />
+					)}
 
-				{place !== null && (
-					<Link
-						to={place.path}
-						className="text-accent hover:bg-muted rounded-card group flex shrink-0 items-center gap-1 px-2 py-1 text-xs font-medium transition-colors duration-150"
-					>
-						{t("commands.configure")}
-						<ChevronRight
-							size={13}
-							aria-hidden="true"
-							className="transition-transform duration-200 ease-out group-hover:translate-x-0.5"
-						/>
-					</Link>
-				)}
+					{place !== null && (
+						<Link
+							to={place.path}
+							className="text-accent hover:bg-muted rounded-card group flex shrink-0 items-center gap-1 px-2 py-1 text-xs font-medium transition-colors duration-150"
+						>
+							{t("commands.configure")}
+							<ChevronRight
+								size={13}
+								aria-hidden="true"
+								className="transition-transform duration-200 ease-out group-hover:translate-x-0.5"
+							/>
+						</Link>
+					)}
+				</div>
 			</div>
 
 			{command.permissions.length > 0 && (
@@ -95,7 +99,9 @@ export function CommandCard({
 							<code className="font-mono text-xs">
 								/{command.name} {subcommand.name}
 							</code>
-							<span className="text-muted-foreground min-w-0 flex-1 text-xs">{subcommand.description}</span>
+							<span lang="en" className="text-muted-foreground min-w-0 flex-1 text-xs">
+								{subcommand.description}
+							</span>
 						</li>
 					))}
 				</DividedList>

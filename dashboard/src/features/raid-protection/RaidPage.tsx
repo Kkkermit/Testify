@@ -7,6 +7,7 @@ import {
 	ChannelPicker,
 	FIELD,
 	Field,
+	fieldProblem,
 	postableChannels,
 	Refusal,
 	SavingIndicator,
@@ -41,7 +42,7 @@ export function RaidPage(): React.JSX.Element {
 
 	usePageTitle(t("raid.title"), overview.data?.name);
 
-	if (raid.isError) return <ErrorState error={raid.error} onRetry={() => void raid.refetch()} />;
+	if (raid.isLoadingError) return <ErrorState error={raid.error} onRetry={() => void raid.refetch()} />;
 	if (channels.isLoadingError) return <ErrorState error={channels.error} onRetry={() => void channels.refetch()} />;
 	if (roles.isLoadingError) return <ErrorState error={roles.error} onRetry={() => void roles.refetch()} />;
 	if (raid.isPending || channels.isPending || roles.isPending) return <Skeleton className="h-96 w-full" />;
@@ -189,16 +190,16 @@ function NumberField({
 				id={id}
 				inputMode="numeric"
 				value={text}
-				aria-invalid={value === null}
+				{...fieldProblem(id, value === null)}
 				onChange={(event) => {
 					setText(event.target.value);
 				}}
 				onBlur={() => {
 					if (value !== null && value !== stored) onSave(value);
 				}}
-				className={cn(FIELD, "max-w-40 font-mono tabular-nums", value === null && "border-destructive")}
+				className={cn(FIELD, "max-w-40 font-mono tabular-nums")}
 			/>
-			{value === null && <Warning>{t("raid.outOfRange", { min, max })}</Warning>}
+			{value === null && <Warning id={`${id}-problem`}>{t("raid.outOfRange", { min, max })}</Warning>}
 		</Field>
 	);
 }

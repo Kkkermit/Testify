@@ -25,7 +25,7 @@ export default defineCommand({
 	category: "community",
 	cooldown: 5_000,
 	options: [
-		{ name: "address", description: "The server address.", type: "string", required: true },
+		{ name: "address", description: "The server address.", type: "string", required: true, takesLinks: true },
 		{
 			name: "edition",
 			description: "Java or Bedrock.",

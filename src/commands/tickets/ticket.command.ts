@@ -2,7 +2,7 @@ import { ChannelType, PermissionFlagsBits } from "discord.js";
 import { channelOption, defineCommand, inGuild, roleOption, textChannelOption } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import { readerLanguage } from "@core/language";
-import { deleteTicketSetup, getTicketSetup, saveTicketSetup } from "@database/repositories/ticketRepository";
+import { disableTickets, getTicketSetup, saveTicketSetup } from "@database/repositories/ticketRepository";
 import { embed, reply, requirePostable, successEmbed } from "@lib/discord";
 import { normaliseTicketSetup, publishTicketPanel, staffRoleProblem, TICKET_COMMAND } from "@lib/tickets";
 
@@ -36,9 +36,8 @@ export default defineCommand({
 			async run(interaction) {
 				const guild = inGuild(interaction);
 
-				const staffRole = roleOption(interaction, "staff-role", true);
-				if (!staffRole) throw new UserFacingError("Pick the role that should handle tickets.");
-				const previous = await getTicketSetup(guild.id);
+				const staffRole = roleOption(interaction, "staff-role");
+				const previous = await getTicketSetup(guild.id, { evenIfOff: true });
 				if (staffRole.id !== previous?.handlerRoleId) {
 					const mentionsEveryRole = interaction.memberPermissions?.has(PermissionFlagsBits.MentionEveryone) === true;
 					const problem = staffRoleProblem(guild, staffRole.id, mentionsEveryRole);
@@ -79,6 +78,7 @@ export default defineCommand({
 					buttonLabel,
 					buttonEmoji: "🎫",
 					messageId,
+					enabled: true,
 				});
 
 				await reply(interaction, {
@@ -117,7 +117,7 @@ export default defineCommand({
 			async run(interaction) {
 				const guild = inGuild(interaction);
 
-				if (!(await deleteTicketSetup(guild.id))) {
+				if (!(await disableTickets(guild.id))) {
 					throw new UserFacingError("Tickets were not set up in this server.");
 				}
 

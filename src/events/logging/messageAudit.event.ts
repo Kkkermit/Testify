@@ -1,6 +1,7 @@
 import { Events, type Message, type PartialMessage } from "discord.js";
 import { type TestifyClient } from "@core/client";
 import { defineEvent } from "@core/event";
+import { shownIn } from "@lib/discord";
 import { truncate } from "@lib/format";
 import { writeAuditLog } from "@lib/moderation";
 
@@ -22,7 +23,7 @@ export default defineEvent({
 			fields: [
 				{ name: "Author", value: message.author ? `${message.author}` : "Unknown", inline: true },
 				{ name: "Channel", value: `<#${message.channelId}>`, inline: true },
-				{ name: "Content", value: shown(message.content) },
+				{ name: "Content", value: shown(message.partial ? null : shownIn(message).content) },
 			],
 		});
 	},

@@ -2,7 +2,7 @@ import { IDEA_LIMITS, type IdeaDecision, type IdeaRow } from "@testify/shared";
 import { Check, ExternalLink, RotateCcw, ThumbsDown, ThumbsUp, Trash2, X } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Field, FIELD, Refusal, Warning } from "@/components/form";
+import { Field, FIELD, fieldProblem, Refusal, Warning } from "@/components/form";
 import { Badge, type BadgeTone, Button, cardClass } from "@/components/primitives";
 import { type TranslationKey } from "@/i18n";
 import { dateAndTime, since } from "@/lib/datetime";
@@ -81,11 +81,12 @@ export function IdeaItem({
 						onChange={(event) => {
 							setReason(event.target.value);
 						}}
+						{...fieldProblem(`reason-${idea.id}`, markup !== null)}
 						className={FIELD}
 					/>
+					{markup !== null && <Warning id={`reason-${idea.id}-problem`}>{markup}</Warning>}
 				</Field>
 			)}
-			{markup !== null && <Warning>{markup}</Warning>}
 			<Refusal error={error} />
 
 			<div className="flex flex-wrap gap-2">

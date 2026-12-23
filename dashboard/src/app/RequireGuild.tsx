@@ -1,7 +1,7 @@
 import { type GuildOverview, screenIsOff } from "@testify/shared";
 import { useTranslation } from "react-i18next";
 import { Navigate, Outlet, useLocation, useParams } from "react-router";
-import { ErrorState } from "@/app/ErrorState";
+import { ErrorPage } from "@/app/ErrorState";
 import { useRecheckOnRefusal } from "@/app/useRecheckOnRefusal";
 import { Warning } from "@/components/form";
 import { PageHeader, PageSkeleton } from "@/components/primitives";
@@ -10,15 +10,14 @@ import { useGuildOverview } from "@/features/guild-overview/useGuildOverview";
 import { useFeaturesOff } from "@/features/site/useFeaturesOff";
 import { useSite } from "@/features/site/useSite";
 import { usePageTitle } from "@/hooks/usePageTitle";
-import { ApiError } from "@/lib/api";
+import { ApiError, isSignedOut } from "@/lib/api";
 import { keys } from "@/lib/queries";
 
 export const GUILD_REFUSED_NOTICE = "guild-refused";
 
 function deniesAccess(error: unknown): boolean {
-	if (!(error instanceof ApiError)) return false;
 	return (
-		error.status === 401 || (error.status === 403 && ["missing_manage_guild", "not_a_member"].includes(error.code))
+		error instanceof ApiError && error.status === 403 && ["missing_manage_guild", "not_a_member"].includes(error.code)
 	);
 }
 
@@ -34,9 +33,11 @@ export function RequireGuild(): React.JSX.Element {
 		keys.guild(guildId).overview(),
 	);
 
-	if (overview.isPending || !site.isFetched) return <PageSkeleton />;
+	if (overview.isPending || !site.isFetched || (overview.isLoadingError && isSignedOut(overview.error))) {
+		return <PageSkeleton />;
+	}
 	if (deniesAccess(overview.error)) return <Navigate to="/guilds" replace state={{ notice: GUILD_REFUSED_NOTICE }} />;
-	if (overview.isLoadingError) return <ErrorState error={overview.error} onRetry={() => void overview.refetch()} />;
+	if (overview.isLoadingError) return <ErrorPage error={overview.error} onRetry={() => void overview.refetch()} />;
 	if (screenIsOff(featuresOff, pathname) !== null) {
 		return <Withheld guild={overview.data} pathname={pathname} why="switchedOff" />;
 	}
@@ -59,7 +60,10 @@ function Withheld({
 }): React.JSX.Element {
 	const { t } = useTranslation();
 	const screen = allNavItems(navigationFor({ guild, isOwner: false }))
-		.filter((item) => item.to !== `/guilds/${guild.id}` && (pathname === item.to || pathname.startsWith(`${item.to}/`)))
+		.filter(
+			(item) =>
+				item.to.startsWith(`/guilds/${guild.id}/`) && (pathname === item.to || pathname.startsWith(`${item.to}/`)),
+		)
 		.sort((a, b) => b.to.length - a.to.length)[0];
 	const title = screen === undefined ? t("guilds.notGrantedTitle") : t(screen.labelKey);
 

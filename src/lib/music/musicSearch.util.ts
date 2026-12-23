@@ -133,6 +133,13 @@ export const INTERACTION_WINDOW_MS = 3_000;
 /** Room for the answer itself to reach Discord, which is a round trip rather than a local call. */
 export const RESPONSE_MARGIN_MS = 800;
 
+/** Each search is up to two yt-dlp processes, so past the first number a keystroke waits, and past the second it is not searched. */
+export const SEARCHES_BEFORE_WAITING = 2;
+const MAX_SEARCHES = 6;
+
+/** Nobody types another letter this long after the last, so it is worth searching for. */
+export const TYPING_PAUSE_MS = 250;
+
 /** What is left of the window when nothing is known about the interaction's own age. */
 const SEARCH_BUDGET_MS = INTERACTION_WINDOW_MS - RESPONSE_MARGIN_MS;
 
@@ -213,9 +220,11 @@ export class Suggester {
 		if (cached !== null) return cached.length === 0 ? [literalChoice(query)] : cached.slice(0, MAX_CHOICES);
 
 		const key = SearchCache.key(query);
-		const finished = await within(this.#running.get(key) ?? this.#start(key, query, search), budgetMs);
-
-		if (finished !== null && finished.length > 0) return finished.slice(0, MAX_CHOICES);
+		const running = this.#running.get(key);
+		if (running !== undefined || this.#running.size < MAX_SEARCHES) {
+			const finished = await within(running ?? this.#start(key, query, search), budgetMs);
+			if (finished !== null && finished.length > 0) return finished.slice(0, MAX_CHOICES);
+		}
 
 		// Enter picks the first row, so what was typed stays first and the earlier results sit under it.
 		return [literalChoice(query), ...(this.#cache.nearest(query) ?? [])].slice(0, MAX_CHOICES);

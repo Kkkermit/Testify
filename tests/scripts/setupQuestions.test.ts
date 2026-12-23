@@ -31,7 +31,16 @@ describe("the setup questions", () => {
 		expect(field(questions, "DISCORD_OWNER_IDS").check?.("100000000000000001, 100000000000000002")).toBeNull();
 		expect(field(questions, "DISCORD_OWNER_IDS").check?.("100000000000000001, me")).not.toBeNull();
 		expect(field(questions, "MONGODB_URI").check?.("localhost:27017")).toMatch(/mongodb:\/\//);
+		expect(field(questions, "MONGODB_URI").check?.("mongodb://me:a#b@host/x")).toMatch(/%23/);
 		expect(field(dashboardFields(true), "DASHBOARD_BASE_URL").check?.("http://localhost:5174/")).not.toBeNull();
+		expect(field(dashboardFields(false), "DASHBOARD_PORT").check?.("0")).toMatch(/1 or more/);
+	});
+
+	it("offers dashboard answers that work as they are", () => {
+		for (const question of [...dashboardFields(false), ...dashboardFields(true)]) {
+			if (question.initial !== undefined) expect(question.check?.(question.initial)).toBeNull();
+		}
+		expect(field(dashboardFields(false), "DASHBOARD_BASE_URL").initial).toBe("http://localhost:3000");
 	});
 
 	it("asks for everything the bot cannot start without", () => {

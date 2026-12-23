@@ -5,6 +5,7 @@ import { modalForm, pickedChannelId, redrawPanel } from "@lib/discord";
 import { recordsSettings } from "@lib/settings";
 import {
 	applyStarboardSettings,
+	BOARD_NEEDS,
 	parseThreshold,
 	readStarboardSettings,
 	STARBOARD_SETTINGS_ID,
@@ -57,7 +58,7 @@ export default recordsSettings(
 				settings = await applyStarboardSettings(guild, { threshold }, ownerId);
 				note = `A message now needs ${String(threshold)} ⭐.`;
 			} else if (interaction.isChannelSelectMenu() && context.action === "channel") {
-				const channelId = await pickedChannelId(interaction, guild);
+				const channelId = await pickedChannelId(interaction, guild, BOARD_NEEDS);
 				if (channelId === null) return;
 				settings = await applyStarboardSettings(guild, { channelId }, ownerId);
 				note = `Starred messages will be reposted in <#${channelId}>.`;

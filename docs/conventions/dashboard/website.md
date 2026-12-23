@@ -39,8 +39,9 @@ listener. Five things about it are load-bearing:
   so at most `SITE_LIMITS.freshFilesPerHour` (200, one cache's worth) are fetched an hour for everybody together,
   judged before the cache is touched so a refusal pushes out no file already held; past it a new file answers 503
   `source_busy`, and one address reads at most 60 files a minute (`SOURCE_LIMIT`). A 429, or a 403 outside the traffic
-  calls, stops every request to GitHub for `pauseMinutes` (5), so reloads cannot add to a limit GitHub is enforcing; a
-  403 from the traffic calls is a token without Administration read, and pauses nothing.
+  calls, stops every request to GitHub for `pauseMinutes` (5), so reloads cannot add to a limit GitHub is enforcing,
+  and what is asked meanwhile spends none of the hour's files and writes no warning; a 403 from the traffic calls is a
+  token without Administration read, and pauses nothing.
 - **Traffic needs the token and is kept, the numbers do not.** GitHub holds 14 days of views and clones and wants
   Administration read for them; `githubtraffic` keeps a row per day for `SITE_LIMITS.trafficDaysKept` (365) under a
   TTL, written whenever the page reads them, so the chart reaches past a fortnight. Without a token, or with one
@@ -73,7 +74,8 @@ never run the app, so they used to see an empty `<div id="root">`. Four things a
   after `vite build`. It loads `features/docs/prerender.ts` through Vite, so the page list, `sourcesOf`, the heading ids
   and `destinationOf` are the ones the website uses; it writes `dist/prerender/pages.json`, `llms.txt`, `llms-full.txt`
   and `docs/<page>.md`. A raw HTML tag in a file is dropped, as the website drops it, and `verify:bundle` fails a build
-  without these files. `/terms` and `/privacy` are written from `legal.content.ts` and the English strings
+  without these files. A page's Markdown links to the other pages' Markdown and, for any other file, to GitHub
+  (`withMarkdownLinks`), since a path relative to the repository leads nowhere from `/docs/<page>.md`. `/terms` and `/privacy` are written from `legal.content.ts` and the English strings
   (`features/legal/prerender.ts`), without the operator's card, which only the running bot knows, and the home pages
   from the landing page's own strings (`features/site/prerender.ts`, below). A link to a heading inside a section a docs
   page shows lands on that page (`pagesByHeading`), not in the source browser; the in-browser docs, which load one
@@ -102,6 +104,11 @@ never run the app, so they used to see an empty `<div id="root">`. Four things a
   than one full of `localhost`. With an `https` address and `INDEXNOW_KEY`, the bot serves `/<key>.txt` and, once the
   website is listening, posts the sitemap's own list, help articles included, to IndexNow once per start; a failure
   is one `[WEBSITE]` warning and nothing else, and the call is not recorded on the status page.
+
+**The bot gzips what it serves of the website itself**, because the first load is over a megabyte unpacked and a proxy in
+front compresses nothing unless told to. A script, stylesheet or text file is packed once and held; a page is packed as
+it is sent. API answers are left as they are, since one can mix a secret with something the caller wrote. `/index.html`
+is sent to `/`: the file itself has no name or preview filled in, and would be cached past its release.
 
 **The home page has an address in each language**, `/` for English and `/de`, `/es`, `/fr`, `/it`, `/ja`, `/nl` and
 `/ru` for the rest (`homePath` in `i18n/languages.ts`), so a search engine can show each reader the version in their

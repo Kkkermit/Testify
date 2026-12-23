@@ -1,14 +1,16 @@
 import { instanceConfig } from "@config/instance";
 import { type ContainerMessage } from "@lib/discord/discord.types";
+import { inlineCode } from "@lib/format/format.util";
 import { PREFIX_LIMITS, PREFIX_PANEL_ID } from "@lib/settings/settings.constants";
 import { type PrefixPanelState } from "@lib/settings/settings.types";
 import { settingsScreen, statusDot, switchAction } from "@lib/settings/settingsScreen.util";
+import { sanitiseText } from "@testify/shared";
 
 /** The prefix for text commands, from one screen rather than four subcommands. */
 
 /** A prefix with a space in it can never match, and one that is only whitespace would match every message. */
 export function checkPrefix(raw: string): { ok: true; value: string } | { ok: false; reason: string } {
-	const value = raw.trim();
+	const value = sanitiseText(raw);
 
 	if (value.length === 0) return { ok: false, reason: "The prefix cannot be empty." };
 	if (value.length > PREFIX_LIMITS.maxLength) {
@@ -26,11 +28,11 @@ export function prefixPanel(state: PrefixPanelState, ownerId: string): Container
 		category: "settings",
 		title: "⌨️ Text command prefix",
 		status: state.isEnabled
-			? `Members can run commands with \`${state.prefix}help\` as well as \`/help\`.`
+			? `Members can run commands with ${inlineCode(`${state.prefix}help`)} as well as \`/help\`.`
 			: "Text commands are off here. Slash commands still work.",
 		...(state.note !== undefined ? { note: state.note } : {}),
 		rows: [
-			{ label: "Prefix", value: `\`${state.prefix}\``, action: { action: "edit", label: "Change" } },
+			{ label: "Prefix", value: inlineCode(state.prefix), action: { action: "edit", label: "Change" } },
 			{ label: "Text commands", value: statusDot(state.isEnabled) },
 		],
 		actions: [

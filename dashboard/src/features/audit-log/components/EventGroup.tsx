@@ -51,7 +51,7 @@ export function EventGroup({
 							onToggleGroup(event.target.checked);
 						}}
 					/>
-					<span className="min-w-0 truncate">{t(GROUP_LABELS[group])}</span>
+					<span className="min-w-0">{t(GROUP_LABELS[group])}</span>
 				</label>
 				<span className="text-muted-foreground text-xs font-normal tabular-nums">
 					{chosen}/{inGroup.length}
@@ -73,8 +73,8 @@ export function EventGroup({
 								}}
 							/>
 							<span className="min-w-0">
-								<span className="block truncate font-medium">{t(look.label)}</span>
-								<span className="text-muted-foreground block truncate text-xs">{t(look.describes)}</span>
+								<span className="block font-medium">{t(look.label)}</span>
+								<span className="text-muted-foreground block text-xs">{t(look.describes)}</span>
 							</span>
 						</label>
 					);

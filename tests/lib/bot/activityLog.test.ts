@@ -293,7 +293,7 @@ describe("what the audit trail records", () => {
 		recordComponentActivity(interaction as never, {
 			id: "casino",
 			action: "spin",
-			ok: false,
+			outcome: "failed",
 			durationMs: 40,
 		});
 

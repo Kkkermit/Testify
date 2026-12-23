@@ -12,7 +12,16 @@ export default defineCommand({
 	category: "developer",
 	private: true,
 	cooldown: 60_000,
-	options: [{ name: "suggestion", description: "Your idea.", type: "string", required: true, maxLength: 1_500 }],
+	options: [
+		{
+			name: "suggestion",
+			description: "Your idea.",
+			type: "string",
+			required: true,
+			maxLength: 1_500,
+			takesLinks: true,
+		},
+	],
 
 	async run(interaction, client) {
 		const channelId = client.env.CHANNEL_SUGGESTION_LOG;

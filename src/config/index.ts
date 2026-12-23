@@ -5,5 +5,6 @@ export * from "./instance";
 export * from "./languages";
 export * from "./permissionNames";
 export * from "./replies";
+export * from "./settingProblem";
 export * from "./strings";
 export * from "./theme";

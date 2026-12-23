@@ -1,6 +1,6 @@
 import { type TestifyClient } from "@core/client";
 import { AUDIT_EVENTS, writeAuditLog } from "@lib/moderation/auditLog.util";
-import { createMockClient, createMockGuild } from "@tests/helpers/mocks";
+import { createMockChannel, createMockClient, createMockGuild } from "@tests/helpers/mocks";
 
 jest.mock("@database/repositories/auditLogRepository", () => ({ getAuditLogConfig: jest.fn() }));
 
@@ -12,7 +12,7 @@ function clientWith(send: SendMock, channel: Record<string, unknown> | null = nu
 	return createMockClient({
 		logger: { warn: jest.fn() },
 		channels: {
-			fetch: jest.fn(() => Promise.resolve(channel ?? { isTextBased: () => true, isSendable: () => true, send })),
+			fetch: jest.fn(() => Promise.resolve(createMockChannel({ send, ...channel } as never))),
 		},
 	} as never);
 }
@@ -49,11 +49,7 @@ describe("writeAuditLog", () => {
 		const send: SendMock = jest.fn();
 		getAuditLogConfig.mockResolvedValue({ channelId: "1", enabledLogs: ["all"] });
 
-		await writeAuditLog(
-			clientWith(send, { isTextBased: () => true, isSendable: () => false, send }),
-			createMockGuild(),
-			entry,
-		);
+		await writeAuditLog(clientWith(send, { isSendable: () => false }), createMockGuild(), entry);
 
 		expect(send).not.toHaveBeenCalled();
 	});

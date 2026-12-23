@@ -1,4 +1,4 @@
-import { type ComponentPropsWithoutRef } from "react";
+import { type ComponentProps } from "react";
 import { cn } from "@/lib/cn";
 
 const PADDING = {
@@ -19,6 +19,6 @@ export function Card({
 	padding = "default",
 	className,
 	...props
-}: ComponentPropsWithoutRef<"div"> & { padding?: CardPadding }): React.JSX.Element {
+}: ComponentProps<"div"> & { padding?: CardPadding }): React.JSX.Element {
 	return <div className={cardClass(padding, className ?? "")} {...props} />;
 }

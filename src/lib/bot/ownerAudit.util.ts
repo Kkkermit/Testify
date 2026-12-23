@@ -46,8 +46,8 @@ export class AttemptThrottle {
 
 const attempts = new AttemptThrottle();
 
-// A backtick run inside the code would close the block early.
-function codeBlock(code: string, max: number): string {
+/** A backtick run inside the code would close the block early. */
+export function codeBlock(code: string, max: number): string {
 	return `\`\`\`js\n${truncate(code.replaceAll("```", "`​``"), max)}\n\`\`\``;
 }
 

@@ -1,7 +1,7 @@
 import { MEMBER_LIMITS, type MemberDetail, MONEY_PURSES, type MoneyPurse, moneyProblem } from "@testify/shared";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { FIELD, Field, FieldGroup, RowActions, SettingRows, Warning } from "@/components/form";
+import { FIELD, Field, FieldGroup, fieldProblem, RowActions, SettingRows, Warning } from "@/components/form";
 import { Button, SegmentedControl } from "@/components/primitives";
 import { type TranslationKey } from "@/i18n";
 import { cn } from "@/lib/cn";
@@ -17,7 +17,7 @@ export function MoneyCard({
 }: {
 	detail: MemberDetail;
 	busy: boolean;
-	onChange: (purse: MoneyPurse, delta: number) => void;
+	onChange: (purse: MoneyPurse, delta: number, done: () => void) => void;
 }): React.JSX.Element {
 	const { t } = useTranslation();
 	const [purse, setPurse] = useState<MoneyPurse>("wallet");
@@ -29,6 +29,10 @@ export function MoneyCard({
 
 	const addProblem = valid ? problemText(moneyProblem(Math.abs(parsed), purse, held), t) : null;
 	const takeProblem = valid ? problemText(moneyProblem(-Math.abs(parsed), purse, held), t) : null;
+
+	function clear(): void {
+		setAmount("");
+	}
 
 	return (
 		<SettingRows
@@ -51,6 +55,7 @@ export function MoneyCard({
 			<Field label={t("members.amount")} htmlFor="money-amount">
 				<input
 					id="money-amount"
+					{...fieldProblem("money-amount", addProblem !== null)}
 					className={cn(FIELD, "max-w-48 tabular-nums")}
 					type="number"
 					inputMode="numeric"
@@ -63,15 +68,14 @@ export function MoneyCard({
 				/>
 			</Field>
 
-			{valid && takeProblem !== null && <Warning>{takeProblem}</Warning>}
+			{takeProblem !== null && <Warning id="money-amount-problem">{takeProblem}</Warning>}
 
 			<RowActions>
 				<Button
 					variant="secondary"
 					disabled={!valid || addProblem !== null || busy}
 					onClick={() => {
-						onChange(purse, Math.abs(parsed));
-						setAmount("");
+						onChange(purse, Math.abs(parsed), clear);
 					}}
 				>
 					{t("members.addTo", { purse: t(LABELS[purse]).toLowerCase() })}
@@ -80,8 +84,7 @@ export function MoneyCard({
 					variant="secondary"
 					disabled={!valid || takeProblem !== null || busy}
 					onClick={() => {
-						onChange(purse, -Math.abs(parsed));
-						setAmount("");
+						onChange(purse, -Math.abs(parsed), clear);
 					}}
 				>
 					{t("members.takeFrom", { purse: t(LABELS[purse]).toLowerCase() })}

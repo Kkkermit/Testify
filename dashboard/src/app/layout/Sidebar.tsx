@@ -1,11 +1,11 @@
-import { type DashboardUser, type ManageableGuild } from "@testify/shared";
-import { FileText, LogOut, Palette, Search, Settings2, ShieldQuestion } from "lucide-react";
+import { type DashboardUser, type ManageableGuild, partnerHref } from "@testify/shared";
+import { FileText, Handshake, LogOut, Palette, Search, Settings2, ShieldQuestion } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link, NavLink } from "react-router";
 import { GuildSwitcher } from "@/app/layout/GuildSwitcher";
 import { SidebarLink } from "@/app/layout/SidebarLink";
 import { SidebarSection } from "@/app/layout/SidebarSection";
-import { GROUP_HEADING, ICON_SLOT, ROW } from "@/app/layout/sidebarStyles";
+import { GROUP_HEADING, ICON_SLOT, RAIL_LABEL, ROW } from "@/app/layout/sidebarStyles";
 import { BotMark } from "@/components/brand/BotMark";
 import { FlagIcon } from "@/components/brand/FlagIcon";
 import { Warning } from "@/components/form";
@@ -54,7 +54,7 @@ export function Sidebar({
 	const active: Locale = isLocale(i18n.resolvedLanguage) ? i18n.resolvedLanguage : "en";
 	const featuresOff = useFeaturesOff();
 	const signOut = useSignOut();
-	const label = (extra = ""): string => cn(expanded ? "" : "sr-only lg:not-sr-only", extra);
+	const label = (extra = ""): string => cn(expanded ? "" : RAIL_LABEL, extra);
 
 	return (
 		<nav
@@ -194,7 +194,7 @@ export function Sidebar({
 					</button>
 				</Tooltip>
 				{signOut.failed && (
-					<Warning>
+					<Warning urgent>
 						<span className={label()}>{t("nav.signOutFailed")}</span>
 					</Warning>
 				)}
@@ -244,17 +244,36 @@ function SearchRow({
 	);
 }
 
-/** Only where this copy's config names a host, and only where the rail is wide enough for the badge. */
+/** The icon-only rail has no room for the badge, so it gets a row like the others. */
 function SidebarPartner({ expanded }: { expanded: boolean }): React.JSX.Element | null {
 	const { t } = useTranslation();
 	const partner = useSite().data?.hostingPartner ?? null;
 	if (partner === null) return null;
 
+	const label = `${t("site.partner.badge", { name: partner.name })} · ${t("site.partner.noteShort")}`;
+
 	return (
-		<div className={cn("flex-col gap-1 px-2 pt-3", expanded ? "flex" : "hidden lg:flex")}>
-			<PartnerLink partner={partner} placement="sidebar" />
-			<p className="text-muted-foreground text-xs">{t("site.partner.noteShort")}</p>
-		</div>
+		<>
+			{!expanded && (
+				<Tooltip label={label} placement="right">
+					<a
+						href={partnerHref("sidebar")}
+						rel="sponsored noreferrer"
+						className={cn(
+							ROW,
+							"text-muted-foreground hover:text-foreground hover:bg-card/60 text-sm transition-colors duration-150 lg:hidden",
+						)}
+					>
+						<Handshake size={18} aria-hidden="true" className="shrink-0" />
+						<span className="sr-only">{label}</span>
+					</a>
+				</Tooltip>
+			)}
+			<div className={cn("flex-col gap-1 px-2 pt-3", expanded ? "flex" : "hidden lg:flex")}>
+				<PartnerLink partner={partner} placement="sidebar" />
+				<p className="text-muted-foreground text-xs">{t("site.partner.noteShort")}</p>
+			</div>
+		</>
 	);
 }
 

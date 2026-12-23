@@ -2,7 +2,7 @@ import { PermissionFlagsBits } from "discord.js";
 import { defineCommand, inGuild } from "@core/command";
 import { latestJoinOf, standingOf, topInviters } from "@database/repositories/inviteRepository";
 import { embed, reply } from "@lib/discord";
-import { formatNumber, mentionOf } from "@lib/format";
+import { escapeMarkdown, formatNumber, mentionOf } from "@lib/format";
 import { INVITE_COMMAND, inviteSettingsPanel, readInviteSettings, standingLines } from "@lib/invites";
 import { INVITE_LIMITS } from "@testify/shared";
 
@@ -36,7 +36,7 @@ export default defineCommand({
 					embeds: [
 						embed({
 							category: "community",
-							title: `📨 ${target.username}'s invites`,
+							title: `📨 ${escapeMarkdown(target.username)}'s invites`,
 							description: `Their invites brought in **${formatNumber(standing.joins)}** ${standing.joins === 1 ? "member" : "members"}.`,
 							fields: [
 								{ name: "Still here", value: formatNumber(standing.joins - standing.left), inline: true },

@@ -11,7 +11,7 @@ import {
 	VoiceConnectionStatus,
 } from "@discordjs/voice";
 import { AttachmentBuilder, type Guild, type VoiceBasedChannel } from "discord.js";
-import { toError } from "@core/errors";
+import { toError, UserFacingError } from "@core/errors";
 import { type Logger } from "@core/logger";
 import { fetchArtwork, MUSIC_CARD_NAME, renderMusicCard } from "@lib/canvas/musicCard.util";
 import { type ContainerMessageWithFiles } from "@lib/discord/discord.types";
@@ -36,7 +36,7 @@ import { clampVolume, planStream } from "@lib/music/musicFormat.util";
 import { musicPanel, type PanelState } from "@lib/music/musicPanel.util";
 import { aboutTheTrack, classifyProblem } from "@lib/music/musicProblem.util";
 import { currentTrack, decideOnIdle, endedEarly, finished } from "@lib/music/musicQueue.util";
-import { describeTrack, forgetDescription, openStream } from "@lib/music/musicSource.util";
+import { describeTrack, forgetDescription, openStream, withDetails } from "@lib/music/musicSource.util";
 import { type MusicReason } from "@testify/shared";
 
 /** One guild's voice connection, player and queue, and the rules for moving between tracks. */
@@ -46,8 +46,10 @@ const READY_TIMEOUT_MS = 20_000;
 /** Long enough to survive a region change, short enough that a real disconnect is not held open. */
 const RECONNECT_GRACE_MS = 5_000;
 
-/** How long an idle player keeps the channel before the bot leaves on its own. */
 const LEAVE_AFTER_IDLE_MS = 120_000;
+
+/** A track that ran out this close to its stated length was finished, since some services state one that is too long. */
+const NEARLY_ALL = 0.9;
 
 /** Discord allows five edits per five seconds in a channel, so this uses a fifth. */
 export const PANEL_REFRESH_MS = 5_000;
@@ -131,11 +133,15 @@ export class MusicSession {
 	#generation = 0;
 	#notice: { text: string; at: number } | null = null;
 	#volume: number;
+	/** The level the current stream was opened at, which a change made while paused leaves behind until it resumes. */
+	#openedAt: number;
 	#offsetMs = 0;
 	#reopening = false;
+	#joining = false;
 	#panel: PanelTarget | null = null;
 	#ticker: NodeJS.Timeout | null = null;
 	#leaveTimer: NodeJS.Timeout | null = null;
+	#aloneTimer: NodeJS.Timeout | null = null;
 	#destroyed = false;
 	#card: Card | null = null;
 
@@ -144,6 +150,7 @@ export class MusicSession {
 		this.#binaries = binaries;
 		this.#logger = logger;
 		this.#volume = binaries.ffmpeg === null ? UNITY_VOLUME : DEFAULT_VOLUME;
+		this.#openedAt = this.#volume;
 
 		this.#player.on(AudioPlayerStatus.Idle, () => void this.#onIdle());
 		this.#player.on("error", (error) => {
@@ -175,12 +182,16 @@ export class MusicSession {
 	}
 
 	get paused(): boolean {
-		return this.#player.state.status === AudioPlayerStatus.Paused;
+		return !this.#reopening && this.#player.state.status === AudioPlayerStatus.Paused;
 	}
 
 	/** Playing, paused, or opening a track; a queue that has run out is not, even with its last track still listed. */
 	get active(): boolean {
 		return this.#reopening || this.#player.state.status !== AudioPlayerStatus.Idle;
+	}
+
+	get joining(): boolean {
+		return this.#joining;
 	}
 
 	get channelId(): string | null {
@@ -209,7 +220,7 @@ export class MusicSession {
 	async connect(channel: VoiceBasedChannel): Promise<void> {
 		if (this.#connection !== null && this.channelId === channel.id) return;
 
-		this.#connection?.destroy();
+		this.#hangUp();
 		const connection = joinVoiceChannel({
 			channelId: channel.id,
 			guildId: channel.guild.id,
@@ -217,29 +228,74 @@ export class MusicSession {
 			selfDeaf: true,
 		});
 
-		// A region change arrives as a disconnect and recovers on its own; anything longer is a real departure.
-		connection.on(VoiceConnectionStatus.Disconnected, () => {
-			void Promise.race([
-				entersState(connection, VoiceConnectionStatus.Signalling, RECONNECT_GRACE_MS),
-				entersState(connection, VoiceConnectionStatus.Connecting, RECONNECT_GRACE_MS),
-			]).catch(() => this.destroy());
-		});
-
 		this.#connection = connection;
+		this.#joining = true;
+		this.#endWith(connection);
 		connection.subscribe(this.#player);
 
 		try {
 			await entersState(connection, VoiceConnectionStatus.Ready, READY_TIMEOUT_MS);
 		} catch (error) {
-			this.destroy();
-			throw error;
+			this.#logger.warn({ err: toError(error), guildId: this.guildId }, "[MUSIC] Could not join a voice channel.");
+			if (this.#connection === connection) this.destroy();
+			throw new UserFacingError("I could not connect to that voice channel. Try again, or try another channel.");
+		} finally {
+			if (this.#connection === connection) this.#joining = false;
 		}
 	}
 
-	async play(index: number, options: PlayOptions = {}): Promise<void> {
-		const track = this.queue.tracks[index];
-		if (track === undefined) return;
+	#endWith(connection: VoiceConnection): void {
+		const gone = (): void => {
+			if (this.#connection === connection) this.destroy();
+		};
 
+		connection.on("error", (error) => {
+			this.#logger.warn({ err: error, guildId: this.guildId }, "[MUSIC] The voice connection reported a problem.");
+		});
+		connection.on(VoiceConnectionStatus.Destroyed, gone);
+
+		// A region change arrives as a disconnect and recovers on its own; anything longer is a real departure.
+		connection.on(VoiceConnectionStatus.Disconnected, () => {
+			void Promise.race([
+				entersState(connection, VoiceConnectionStatus.Signalling, RECONNECT_GRACE_MS),
+				entersState(connection, VoiceConnectionStatus.Connecting, RECONNECT_GRACE_MS),
+			]).catch(gone);
+		});
+
+		// After any other loss the library asks to rejoin, which Discord never answers for a channel that was deleted.
+		let lost: NodeJS.Timeout | undefined;
+		connection.on("stateChange", (before, after) => {
+			if (after.status === VoiceConnectionStatus.Ready) clearTimeout(lost);
+			else if (before.status === VoiceConnectionStatus.Ready) lost = setTimeout(gone, READY_TIMEOUT_MS).unref();
+		});
+	}
+
+	#hangUp(): void {
+		const connection = this.#connection;
+		this.#connection = null;
+		// discord.js destroys it when the bot leaves the server, and destroying one twice throws.
+		if (connection !== null && connection.state.status !== VoiceConnectionStatus.Destroyed) connection.destroy();
+	}
+
+	setListened(listened: boolean): void {
+		if (listened) {
+			this.#clearAloneTimer();
+			return;
+		}
+		if (this.#aloneTimer !== null || this.#destroyed) return;
+
+		this.#aloneTimer = setTimeout(
+			() => this.destroy("Everybody left the voice channel, so I did too."),
+			LEAVE_AFTER_IDLE_MS,
+		);
+		this.#aloneTimer.unref();
+	}
+
+	async play(index: number, options: PlayOptions = {}): Promise<void> {
+		const listed = this.queue.tracks[index];
+		if (listed === undefined) return;
+
+		let track = listed;
 		const seekMs = this.canSetVolume ? Math.max(0, Math.round(options.seekMs ?? 0)) : 0;
 
 		this.queue = { ...this.queue, index };
@@ -253,6 +309,7 @@ export class MusicSession {
 			// Closing leaves the player idle for as long as yt-dlp takes to answer, which must not advance the queue.
 			this.#reopening = true;
 			this.#closeStream();
+			this.#offsetMs = seekMs;
 
 			this.#problem = null;
 			this.#problemReason = null;
@@ -260,8 +317,12 @@ export class MusicSession {
 			const info = await describeTrack(track.url, this.#binaries);
 			if (superseded()) return;
 
+			if (info !== null) track = this.#describeCurrent(withDetails(track, info));
+
+			// A broadcast arrives as it happens, so seeking into one is silence for as long as the seek.
+			const startMs = info?.is_live === true ? 0 : seekMs;
 			// Read after the wait, so a level changed while the track was opening is the one it opens at.
-			const filtered = this.canSetVolume && (this.#volume !== UNITY_VOLUME || seekMs > 0);
+			const filtered = this.canSetVolume && (this.#volume !== UNITY_VOLUME || startMs > 0);
 			const plan = info === null ? null : planStream(info.formats ?? [], { ffmpeg: this.canSetVolume, filtered });
 
 			if (plan === null) {
@@ -274,14 +335,15 @@ export class MusicSession {
 			} else {
 				const stream = openStream(track.url, plan, this.#binaries, {
 					volume: this.#volume,
-					seekMs,
+					seekMs: startMs,
 					onProblem: (reason) => this.#onProblem(generation, track, reason),
 				});
 				const resource = createAudioResource(stream.stream, { inputType: STREAM_TYPES[plan.shape] });
 
 				this.#stream = stream;
 				this.#resource = resource;
-				this.#offsetMs = seekMs;
+				this.#offsetMs = startMs;
+				this.#openedAt = this.#volume;
 				this.#skipped = false;
 				this.#failures = 0;
 				this.#clearLeaveTimer();
@@ -308,24 +370,36 @@ export class MusicSession {
 		void this.refreshPanel();
 	}
 
+	#describeCurrent(track: Track): Track {
+		this.queue = {
+			...this.queue,
+			tracks: this.queue.tracks.map((queued, at) => (at === this.queue.index ? track : queued)),
+		};
+		return track;
+	}
+
 	async #onIdle(): Promise<void> {
 		// A stream being swapped out under the player is not the track ending.
 		if (this.#destroyed || this.#reopening) return;
 
 		const track = currentTrack(this.queue);
 		const problem = this.#problem;
-		const brokeEarly = !this.#skipped && !this.#stopping && endedEarly(this.playedMs, track?.durationMs ?? null);
+		const playedMs = this.playedMs;
+		const statedMs = track?.durationMs ?? null;
+		// Opened again where it stopped with nothing more to come, so another go would find nothing either.
+		const ranOut = problem === null && this.#offsetMs > 0 && playedMs === this.#offsetMs;
+		const expectedMs = ranOut && playedMs >= (statedMs ?? 0) * NEARLY_ALL ? null : statedMs;
+		const brokeEarly = !this.#skipped && !this.#stopping && endedEarly(playedMs, expectedMs);
 		const decision = decideOnIdle({
 			state: this.queue,
-			playedMs: this.playedMs,
-			expectedMs: track?.durationMs ?? null,
+			playedMs,
+			expectedMs,
 			attempts: this.#attempts,
 			stopping: this.#stopping,
 			skipped: this.#skipped,
-			attemptsAllowed: problem === null ? MAX_TRACK_ATTEMPTS : RETRIES_AFTER[problem.kind],
+			attemptsAllowed: ranOut ? 0 : problem === null ? MAX_TRACK_ATTEMPTS : RETRIES_AFTER[problem.kind],
 		});
 
-		const resumeAt = this.#offsetMs;
 		this.#closeStream();
 
 		if (decision.action === "retry" && track !== null) {
@@ -337,7 +411,7 @@ export class MusicSession {
 			}
 			this.#attempts = decision.attempt;
 			this.#emit({ kind: "retrying", track, attempt: decision.attempt });
-			await this.play(this.queue.index, { seekMs: resumeAt, resumed: true });
+			await this.play(this.queue.index, { seekMs: playedMs, resumed: true });
 			return;
 		}
 
@@ -406,7 +480,7 @@ export class MusicSession {
 			{ err: toError(error), guildId: this.guildId },
 			"[MUSIC] A track could not be opened. Moving on.",
 		);
-		return { text: "it could not be opened.", problem: known?.kind ?? "error" };
+		return { text: known?.advice ?? "it could not be opened.", problem: known?.kind ?? "error" };
 	}
 
 	#notify(text: string, now = Date.now()): void {
@@ -457,8 +531,10 @@ export class MusicSession {
 		this.#player.stop(true);
 	}
 
+	/** Clears the queue and its repeat, keeping only the last track so the panel can offer it again. */
 	stop(): void {
-		this.queue = finished(this.queue);
+		const last = currentTrack(this.queue) ?? this.queue.tracks.at(-1);
+		this.queue = finished({ ...EMPTY_QUEUE, tracks: last === undefined ? [] : [last] });
 
 		// An idle player never falls idle again, so the flag would wait for the next queue and end that instead.
 		if (this.#player.state.status === AudioPlayerStatus.Idle) {
@@ -480,6 +556,11 @@ export class MusicSession {
 	}
 
 	resume(): boolean {
+		if (this.paused && this.#volume !== this.#openedAt) {
+			this.#playSoon(this.queue.index, { seekMs: this.playedMs, resumed: true });
+			return true;
+		}
+
 		return this.#player.unpause();
 	}
 
@@ -487,12 +568,15 @@ export class MusicSession {
 		this.queue = { ...this.queue, loop };
 	}
 
-	/** Sets the level and re-opens the track where it was, unawaited because yt-dlp takes longer than a button may. */
+	/**
+	 * Sets the level and re-opens the track where it was, unawaited because yt-dlp takes longer than a button may. A
+	 * paused track waits for its resume, since opening it again would start it.
+	 */
 	setVolume(volume: number): number {
 		this.#volume = clampVolume(volume);
 
 		// A track still opening picks the new level up when it is ready, at the place it was opening from.
-		if (!this.#reopening && currentTrack(this.queue) !== null && (this.playing || this.paused)) {
+		if (!this.#reopening && this.active && !this.paused && currentTrack(this.queue) !== null) {
 			this.#playSoon(this.queue.index, { seekMs: this.playedMs, resumed: true });
 		}
 
@@ -504,6 +588,7 @@ export class MusicSession {
 		const { tracks, index } = this.queue;
 		if (tracks.length === 0) return;
 
+		this.#attempts = 0;
 		this.#playSoon(Math.max(0, Math.min(index, tracks.length) - 1));
 	}
 
@@ -627,25 +712,35 @@ export class MusicSession {
 		this.#leaveTimer = null;
 	}
 
+	#clearAloneTimer(): void {
+		if (this.#aloneTimer !== null) clearTimeout(this.#aloneTimer);
+		this.#aloneTimer = null;
+	}
+
 	#startLeaveTimer(): void {
 		this.#clearLeaveTimer();
 		this.#leaveTimer = setTimeout(() => this.destroy(), LEAVE_AFTER_IDLE_MS);
 		this.#leaveTimer.unref();
 	}
 
-	destroy(): void {
+	/** Its last act is on the panel, which would otherwise go on counting down a song nobody is playing. */
+	destroy(farewell = "I have left the voice channel."): void {
 		if (this.#destroyed) return;
 		this.#destroyed = true;
+		sessions.delete(this.guildId);
 
 		this.#clearLeaveTimer();
+		this.#clearAloneTimer();
 		this.#stopTicker();
 		this.#closeStream();
 		this.#player.stop(true);
-		this.#connection?.destroy();
-		this.#connection = null;
-		this.#panel = null;
+		this.#hangUp();
 		this.#listeners.clear();
-		sessions.delete(this.guildId);
+
+		this.queue = EMPTY_QUEUE;
+		this.#notify(farewell);
+		void this.refreshPanel();
+		this.#panel = null;
 	}
 }
 

@@ -2,8 +2,8 @@ import { type Server } from "node:http";
 import { serve } from "@hono/node-server";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
-import { type ApiBindings } from "@api/context";
-import { type ApiProblem, asProblem, badRequest, notFound, problemBody, UpstreamProblem } from "@api/errors";
+import { type ApiBindings, readerOf } from "@api/context";
+import { ApiProblem, asProblem, badRequest, notFound, problemBody, UpstreamProblem } from "@api/errors";
 import { refuseBlacklisted } from "@api/middleware/blacklist";
 import { verifyCsrf } from "@api/middleware/csrf";
 import { refuseSwitchedOff } from "@api/middleware/features";
@@ -33,8 +33,8 @@ import { MINUTE_MS, SECOND_MS } from "@config/constants";
 import { type Env } from "@config/env";
 import { instanceConfig } from "@config/instance";
 import { type TestifyClient } from "@core/client";
+import { reportDatabaseTrouble } from "@core/databaseDown";
 import { toError } from "@core/errors";
-import { reportStorageFull } from "@core/storageFull";
 import { botVersion, siteUrl } from "@lib/bot";
 import { announcePages, GitHubReader, guidesOf, readLinkPreview } from "@lib/site";
 import { APPEAL_LIMITS, PARTNER_PATH } from "@testify/shared";
@@ -47,6 +47,8 @@ const GENERAL_LIMIT = { limit: 300, windowMs: MINUTE_MS };
 
 /** Tighter, and counted separately so a spent sign-in allowance does not also block reading a page. */
 const SIGN_IN_LIMIT = { limit: 20, windowMs: MINUTE_MS };
+
+const SIGN_IN_PAGES: ReadonlySet<string> = new Set(["/api/auth/login", "/api/auth/callback"]);
 
 /** A question may cost the owner a model call, so it is counted apart and far tighter than reading a page. */
 const SUPPORT_LIMIT = { limit: 10, windowMs: MINUTE_MS };
@@ -114,6 +116,12 @@ export function createApi(client: TestifyClient, env: Env): Hono<ApiBindings> {
 	if (env.DASHBOARD_ENABLED) {
 		app.on("POST", "/api/appeals/*", rateLimit(appealing, { name: "appeal", trustProxy: env.DASHBOARD_TRUST_PROXY }));
 	}
+	// Public, so before the session: somebody signed in can still open them while the database is away.
+	app.route("/api/health", health);
+	app.route("/api/bot", bot);
+	app.route("/api/site", siteRoutes(github));
+	app.route("/api/support", supportArticles);
+	app.route("/api/status", status);
 	// Before `verifyCsrf`, which compares against the session's stored secret when there is one.
 	app.use("/api/*", loadSession);
 	app.use("*", verifyCsrf);
@@ -121,16 +129,25 @@ export function createApi(client: TestifyClient, env: Env): Hono<ApiBindings> {
 	app.use("/api/*", refuseSwitchedOff);
 
 	app.onError((error, context) => {
-		const problem = asProblem(error);
+		const problem = asProblem(error, context.get("guild"), readerOf(context));
 
-		if (error instanceof UpstreamProblem) {
+		if (problem instanceof UpstreamProblem) {
 			client.logger.warn(
-				{ service: error.service, status: error.upstreamStatus, path: context.req.path, method: context.req.method },
-				error.advice === null
-					? `[API] ${error.service} did not answer a request. The page offers a retry; nothing in the bot failed.`
-					: `[API] ${error.service} refused a request. ${error.advice}`,
+				{
+					service: problem.service,
+					status: problem.upstreamStatus,
+					path: context.req.path,
+					method: context.req.method,
+				},
+				problem.advice === null
+					? `[API] ${problem.service} did not answer a request. The page offers a retry; nothing in the bot failed.`
+					: `[API] ${problem.service} refused a request. ${problem.advice}`,
 			);
-		} else if (problem.status >= 500 && !reportStorageFull(client.logger, "API", error)) {
+		} else if (
+			!(error instanceof ApiProblem) &&
+			problem.status >= 500 &&
+			!reportDatabaseTrouble(client.logger, "API", error)
+		) {
 			client.logger.error(
 				{ err: toError(error), path: context.req.path, method: context.req.method },
 				"[API_ERROR] A dashboard request failed",
@@ -149,16 +166,13 @@ export function createApi(client: TestifyClient, env: Env): Hono<ApiBindings> {
 		}
 
 		for (const [name, value] of Object.entries(problem.headers)) context.header(name, value);
+		// The browser itself is on these, so a refusal goes to the page that offers another try, never to raw JSON.
+		if (SIGN_IN_PAGES.has(context.req.path)) return context.redirect("/sign-in?error=failed", 302);
 		return context.json(problemBody(problem), problem.status);
 	});
 
 	app.notFound((context) => context.json(problemBody(notFound()), 404));
 
-	app.route("/api/health", health);
-	app.route("/api/bot", bot);
-	app.route("/api/site", siteRoutes(github));
-	app.route("/api/support", supportArticles);
-	app.route("/api/status", status);
 	app.route(PARTNER_PATH, partner);
 
 	// IndexNow reads the key back from the site, which is how it knows the pages it was sent came from the owner.

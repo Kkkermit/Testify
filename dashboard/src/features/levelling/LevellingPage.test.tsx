@@ -4,6 +4,7 @@ import { delay, http, HttpResponse } from "msw";
 import { LevellingPage } from "@/features/levelling/LevellingPage";
 import { expectNoViolations } from "@/test/axe";
 import { levelConfig } from "@/test/fixtures/community";
+import { someRoles } from "@/test/fixtures/server";
 import { renderWithProviders } from "@/test/renderWithProviders";
 import { server } from "@/test/setup";
 
@@ -123,10 +124,24 @@ describe("the rewards tab", () => {
 	});
 
 	it("refuses to add a second reward for a level that already has one", async () => {
+		const user = userEvent.setup();
 		renderPage("rewards");
-		await screen.findByLabelText("Role");
+		const role = await screen.findByLabelText<HTMLSelectElement>("Role");
+		expect(screen.queryByText(/already has a reward/i)).toBeNull();
 
-		expect(await screen.findByText(/level 5 already has a reward/i)).toBeInTheDocument();
+		await user.selectOptions(role, role.options[1]!);
+		expect(screen.getByText(/level 5 already has a reward/i)).toBeInTheDocument();
+	});
+
+	it("says which levels can have a reward rather than sending one the bot refuses", async () => {
+		const user = userEvent.setup();
+		renderPage("rewards");
+		const role = await screen.findByLabelText<HTMLSelectElement>("Role");
+
+		await user.selectOptions(role, role.options[1]!);
+		await user.clear(screen.getByLabelText("Level"));
+		expect(screen.getByText(/whole number from 1 to 500/i)).toBeInTheDocument();
+		expect(screen.getByRole("button", { name: "Add" })).toBeDisabled();
 	});
 });
 
@@ -167,15 +182,11 @@ describe("the boosts tab", () => {
 
 	/** Adding a sixth would be accepted by the web and then unrenderable in the Discord panel. */
 	it("stops at the limit the panel can render", async () => {
+		const boosted = Array.from({ length: 5 }, (_, index) => ({ id: `50000000000000000${String(index)}`, name: "VIP" }));
 		server.use(
+			http.get("/api/guilds/:guildId/roles", () => HttpResponse.json([...someRoles, ...boosted])),
 			http.get("/api/guilds/:guildId/levelling", () =>
-				HttpResponse.json({
-					...levelConfig,
-					boosts: Array.from({ length: 5 }, (_, index) => ({
-						roleId: `50000000000000000${String(index)}`,
-						multiplier: 2,
-					})),
-				}),
+				HttpResponse.json({ ...levelConfig, boosts: boosted.map(({ id }) => ({ roleId: id, multiplier: 2 })) }),
 			),
 		);
 
@@ -191,6 +202,30 @@ describe("the ignores tab", () => {
 		renderPage("ignores");
 
 		expect(await screen.findByText(`0 of 10 chosen`)).toBeInTheDocument();
+	});
+
+	it("drops a deleted channel and role from the next change", async () => {
+		const user = userEvent.setup();
+		const stale = { ...levelConfig, ignoredChannelIds: ["1"], ignoredRoleIds: ["1"] };
+		const sent: unknown[] = [];
+		server.use(
+			http.get("/api/guilds/:guildId/levelling", () => HttpResponse.json(stale)),
+			http.put("/api/guilds/:guildId/levelling/ignores", async ({ request }) => {
+				sent.push(await request.json());
+				return HttpResponse.json(stale);
+			}),
+		);
+		renderPage("ignores");
+
+		await user.click(await screen.findByRole("checkbox", { name: /member/i }));
+		await user.click(screen.getByRole("checkbox", { name: "#general" }));
+
+		await waitFor(() => {
+			expect(sent).toEqual([
+				{ channelIds: [], roleIds: ["300000000000000001"] },
+				{ channelIds: ["400000000000000001"], roleIds: [] },
+			]);
+		});
 	});
 });
 

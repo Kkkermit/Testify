@@ -51,7 +51,9 @@ function setup(commit: (id: string) => Promise<unknown> = () => Promise.resolve(
 	const user = userEvent.setup({ advanceTimers: (ms) => jest.advanceTimersByTime(ms) });
 	const view = render(
 		<UndoProvider>
-			<Rows commit={spy} />
+			<main tabIndex={-1}>
+				<Rows commit={spy} />
+			</main>
 		</UndoProvider>,
 	);
 	return { spy, user, ...view };
@@ -127,7 +129,7 @@ describe("undoable deletes", () => {
 		});
 		const notice = screen.getByText("Deleted row a.").closest("div");
 		if (notice === null) throw new Error("The notice has no box around its text.");
-		fireEvent.mouseEnter(notice);
+		fireEvent.mouseMove(notice);
 		act(() => {
 			jest.advanceTimersByTime(UNDO_WINDOW_MS * 3);
 		});
@@ -142,6 +144,19 @@ describe("undoable deletes", () => {
 			jest.advanceTimersByTime(1);
 			await Promise.resolve();
 		});
+		expect(spy).toHaveBeenCalledTimes(1);
+	});
+
+	it("runs the clock while the pointer has not moved since the notice opened under it", async () => {
+		const { spy, user } = setup();
+
+		await user.click(screen.getByRole("button", { name: "Delete a" }));
+		fireEvent.mouseEnter(screen.getByText("Deleted row a.").parentElement!);
+		await act(async () => {
+			jest.advanceTimersByTime(UNDO_WINDOW_MS);
+			await Promise.resolve();
+		});
+
 		expect(spy).toHaveBeenCalledTimes(1);
 	});
 
@@ -166,6 +181,17 @@ describe("undoable deletes", () => {
 
 		await user.click(screen.getByRole("button", { name: "Delete b" }));
 		expect(screen.getByRole("button", { name: "Undo" })).not.toHaveFocus();
+	});
+
+	it("leaves somebody who undid by keyboard at the start of the page, however they deleted", async () => {
+		const { user } = setup();
+
+		await user.click(screen.getByRole("button", { name: "Delete a" }));
+		screen.getByRole("button", { name: "Undo" }).focus();
+		await user.keyboard("{Enter}");
+
+		expect(screen.getByRole("button", { name: "Delete a" })).toBeInTheDocument();
+		expect(screen.getByRole("main")).toHaveFocus();
 	});
 
 	it("sends it now on Escape", async () => {

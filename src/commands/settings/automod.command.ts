@@ -2,7 +2,7 @@ import { PermissionFlagsBits } from "discord.js";
 import { defineCommand, inGuild } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import { embed, reply, successEmbed } from "@lib/discord";
-import { truncate } from "@lib/format";
+import { escapeMarkdown, truncate } from "@lib/format";
 import { changeRule, createAutomodRule, listAutomodRules } from "@lib/moderation";
 import { AUTOMOD_LIMITS } from "@testify/shared";
 
@@ -27,7 +27,7 @@ export default defineCommand({
 					{ preset: "flagged-words" },
 					`Created by ${interaction.user.username}`,
 				);
-				await reply(interaction, { embeds: [successEmbed(`AutoMod rule **${rule.name}** created.`)] });
+				await reply(interaction, { embeds: [successEmbed(`AutoMod rule **${escapeMarkdown(rule.name)}** created.`)] });
 			},
 		},
 		{
@@ -38,7 +38,7 @@ export default defineCommand({
 				await interaction.deferReply();
 
 				const rule = await createAutomodRule(guild, { preset: "spam" }, `Created by ${interaction.user.username}`);
-				await reply(interaction, { embeds: [successEmbed(`AutoMod rule **${rule.name}** created.`)] });
+				await reply(interaction, { embeds: [successEmbed(`AutoMod rule **${escapeMarkdown(rule.name)}** created.`)] });
 			},
 		},
 		{
@@ -65,13 +65,21 @@ export default defineCommand({
 					`Created by ${interaction.user.username}`,
 				);
 
-				await reply(interaction, { embeds: [successEmbed(`AutoMod rule **${rule.name}** created.`)] });
+				await reply(interaction, { embeds: [successEmbed(`AutoMod rule **${escapeMarkdown(rule.name)}** created.`)] });
 			},
 		},
 		{
 			name: "keyword",
 			description: "Block a word or phrase.",
-			options: [{ name: "word", description: "The word or phrase to block.", type: "string", required: true }],
+			options: [
+				{
+					name: "word",
+					description: "The word or phrase to block.",
+					type: "string",
+					required: true,
+					maxLength: AUTOMOD_LIMITS.maxKeyword,
+				},
+			],
 			async run(interaction) {
 				const guild = inGuild(interaction);
 				await interaction.deferReply();
@@ -85,7 +93,7 @@ export default defineCommand({
 					`Created by ${interaction.user.username}`,
 				);
 
-				await reply(interaction, { embeds: [successEmbed(`AutoMod rule **${rule.name}** created.`)] });
+				await reply(interaction, { embeds: [successEmbed(`AutoMod rule **${escapeMarkdown(rule.name)}** created.`)] });
 			},
 		},
 		{
@@ -101,8 +109,12 @@ export default defineCommand({
 							category: "settings",
 							title: `AutoMod rules (${String(rules.length)})`,
 							description:
-								rules.map((rule) => `${rule.enabled ? "🟢" : "⚪"} **${rule.name}** — ${rule.trigger}`).join("\n") ||
-								"No rules configured.",
+								rules
+									.map(
+										(rule) =>
+											`${rule.enabled ? "🟢 On" : "⚪ Off"} · **${escapeMarkdown(rule.name)}** — ${rule.trigger}`,
+									)
+									.join("\n") || "No rules configured.",
 						}),
 					],
 				});
@@ -134,11 +146,11 @@ export default defineCommand({
 						"[AUTOMOD] Discord refused to remove an AutoMod rule. Its code says why; the rule can still be removed in Discord.",
 					);
 					throw new UserFacingError(
-						`Discord would not let me remove **${rule.name}**. Remove it under **Server Settings → AutoMod** instead.`,
+						`Discord would not let me remove **${escapeMarkdown(rule.name)}**. Remove it under **Server Settings → AutoMod** instead.`,
 					);
 				}
 				if (change.outcome === "unavailable") throw new UserFacingError("Discord did not answer. Try again shortly.");
-				await reply(interaction, { embeds: [successEmbed(`Deleted AutoMod rule **${rule.name}**.`)] });
+				await reply(interaction, { embeds: [successEmbed(`Deleted AutoMod rule **${escapeMarkdown(rule.name)}**.`)] });
 			},
 		},
 	],

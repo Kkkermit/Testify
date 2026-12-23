@@ -35,7 +35,7 @@ function Failure({ stale, details }: { stale: boolean; details: string | null })
 	return (
 		<>
 			<PageHeader title={title} />
-			<Card>
+			<Card role="alert">
 				<EmptyState
 					icon={stale ? <RefreshCw size={28} /> : <TriangleAlert size={28} />}
 					title={stale ? t("routeError.staleHeading") : t("routeError.crashHeading")}

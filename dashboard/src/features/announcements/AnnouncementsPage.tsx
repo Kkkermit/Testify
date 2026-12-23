@@ -4,11 +4,14 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
 import { ErrorState } from "@/app/ErrorState";
+import { LeaveGuard } from "@/app/LeaveGuard";
 import {
 	ChannelPicker,
-	Field,
+	Counter,
 	FIELD,
+	Field,
 	FieldGroup,
+	fieldProblem,
 	postableChannels,
 	RadioCard,
 	Refusal,
@@ -36,6 +39,7 @@ import { useGuildOverview } from "@/features/guild-overview/useGuildOverview";
 import { useLacks } from "@/features/guild-overview/useLacks";
 import { useChannels } from "@/features/levelling/useLevelling";
 import { SendTest } from "@/features/test-post/SendTest";
+import { MarkedText } from "@/features/welcome/components/PostPreview";
 import { usePageTitle } from "@/hooks/usePageTitle";
 import { BUILT_IN_BOT_NAME } from "@/lib/brand";
 import { channelLabel } from "@/lib/channels";
@@ -61,11 +65,13 @@ export function AnnouncementsPage(): React.JSX.Element {
 		post.reset();
 	};
 	const problem = draftProblem(draft);
+	const tooLong = draft.message.length > ANNOUNCEMENT_LIMITS.maxMessage;
 	const postable = postableChannels(channels.data);
-	const markup = markupWarning(draft.message);
+	const markup = markupWarning(draft.title) ?? markupWarning(draft.message);
 
 	return (
 		<>
+			<LeaveGuard when={(draft.title !== "" || draft.message !== "") && !post.isPending} />
 			<PageHeader server={overview.data} title={t("announcements.title")} subtitle={t("announcements.subtitle")} />
 
 			<Summary>{announcementSummary(draft, channelLabel(postable, draft.channelId, t), t)}</Summary>
@@ -133,20 +139,16 @@ export function AnnouncementsPage(): React.JSX.Element {
 					<textarea
 						id="announcement-message"
 						rows={6}
-						className={cn(
-							FIELD,
-							"resize-y",
-							draft.message.length > ANNOUNCEMENT_LIMITS.maxMessage && "border-destructive",
-						)}
+						{...fieldProblem("announcement-message", tooLong)}
+						className={cn(FIELD, "resize-y")}
 						value={draft.message}
 						onChange={(event) => {
 							change({ message: event.target.value });
 						}}
 					/>
-					<span className="text-muted-foreground text-xs tabular-nums" aria-live="polite">
-						{t("announcements.counter", { count: draft.message.length, max: ANNOUNCEMENT_LIMITS.maxMessage })}
-					</span>
+					<Counter used={draft.message.length} max={ANNOUNCEMENT_LIMITS.maxMessage} />
 					{markup !== null && <Warning>{markup}</Warning>}
+					{tooLong && <Warning id="announcement-message-problem">{t("announcements.tooLong")}</Warning>}
 				</Field>
 
 				<FieldGroup label={t("announcements.ping")}>
@@ -173,7 +175,7 @@ export function AnnouncementsPage(): React.JSX.Element {
 
 				<RowActions>
 					<Button
-						disabled={problem !== null || post.isPending}
+						disabled={problem !== null || markup !== null || post.isPending}
 						onClick={() => {
 							if (draft.channelId === null) return;
 							post.mutate(bodyOf({ ...draft, channelId: draft.channelId }), {
@@ -185,7 +187,7 @@ export function AnnouncementsPage(): React.JSX.Element {
 					>
 						{t("announcements.post")}
 					</Button>
-					{problem !== null && <span className="text-muted-foreground text-sm">{t(problem)}</span>}
+					{problem !== null && !tooLong && <span className="text-muted-foreground text-sm">{t(problem)}</span>}
 					{post.isSuccess && (
 						<p className="text-success flex flex-wrap items-center gap-2 text-sm" role="status">
 							{t("announcements.posted")}
@@ -226,10 +228,14 @@ function Preview({ draft }: { draft: AnnouncementDraft }): React.JSX.Element {
 						<p className="text-sm font-semibold break-words">
 							{draft.title.trim() === "" ? t("announcements.defaultTitle") : draft.title}
 						</p>
-						<p className="text-sm break-words whitespace-pre-wrap">{message}</p>
+						<p className="text-sm break-words whitespace-pre-wrap">
+							<MarkedText text={message} />
+						</p>
 					</div>
 				) : (
-					<p className="text-sm break-words whitespace-pre-wrap">{message}</p>
+					<p className="text-sm break-words whitespace-pre-wrap">
+						<MarkedText text={message} />
+					</p>
 				)}
 			</div>
 		</DiscordPreview>

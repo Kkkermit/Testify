@@ -1,9 +1,8 @@
 import { useCallback, useState } from "react";
-import { useTranslation } from "react-i18next";
 import { Outlet, useLocation, useParams } from "react-router";
 import { MobileNav } from "@/app/layout/MobileNav";
 import { Sidebar } from "@/app/layout/Sidebar";
-import { RouteAnnouncer } from "@/app/RouteAnnouncer";
+import { SkipLink } from "@/app/layout/SkipLink";
 import { UndoProvider } from "@/app/UndoProvider";
 import { useBotLook } from "@/features/auth/useBot";
 import { useMe } from "@/features/auth/useMe";
@@ -19,7 +18,6 @@ export function AppShell(): React.JSX.Element {
 	const bot = useBotLook();
 	const { guildId } = useParams();
 	const location = useLocation();
-	const { t } = useTranslation();
 	// Held as the page it was opened on, so the next page arrives with it shut.
 	const [menuOpenOn, setMenuOpenOn] = useState<string | null>(null);
 	const menuOpen = menuOpenOn === location.pathname;
@@ -61,14 +59,7 @@ export function AppShell(): React.JSX.Element {
 	return (
 		<UndoProvider>
 			<div className="flex min-h-dvh flex-col md:flex-row">
-				<RouteAnnouncer />
-
-				<a
-					href="#content"
-					className="bg-primary text-primary-foreground sr-only rounded-chip px-3 py-2 focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50"
-				>
-					{t("nav.skipToContent")}
-				</a>
+				<SkipLink to="content" inert={menuOpen} />
 
 				<MobileNav
 					{...audience}
@@ -85,8 +76,9 @@ export function AppShell(): React.JSX.Element {
 				<main
 					id="content"
 					key={location.pathname}
+					tabIndex={-1}
 					inert={menuOpen}
-					className="mx-auto flex w-full max-w-[1100px] min-w-0 flex-1 flex-col gap-6 p-4 sm:p-6"
+					className="mx-auto flex w-full max-w-[1100px] min-w-0 flex-1 flex-col gap-6 p-4 outline-none sm:p-6"
 				>
 					<NoticeBanner />
 					<Outlet />

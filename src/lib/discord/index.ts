@@ -6,6 +6,7 @@ export * from "./containers.util";
 export * from "./discord.constants";
 export * from "./discord.types";
 export * from "./embeds.util";
+export * from "./forwards.util";
 export * from "./pagination.util";
 export * from "./reply.util";
 export * from "./tidyReply.util";

@@ -6,13 +6,14 @@ import { requireGuild } from "@api/middleware/session";
 import { parseBody, parseParams } from "@api/validate";
 import { findAutoResponder } from "@database/repositories/autoResponderRepository";
 import { addAutoResponder, editAutoResponder, readAutoResponders, removeAutoResponder } from "@lib/autoResponders";
+import { truncate } from "@lib/format";
 import { autoResponderInput, autoResponderParams } from "@testify/shared";
 
 export const autoResponders = new Hono<ApiBindings>();
 
 autoResponders.use("*", requireGuild);
 
-const quoted = (trigger: string): string => `“${trigger.length > 60 ? `${trigger.slice(0, 59)}…` : trigger}”`;
+const quoted = (trigger: string): string => `“${truncate(trigger, 60)}”`;
 
 async function existing(guildId: string, responderId: string): Promise<void> {
 	if ((await findAutoResponder(guildId, responderId)) === null) {

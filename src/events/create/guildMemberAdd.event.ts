@@ -4,6 +4,7 @@ import { toError } from "@core/errors";
 import { defineEvent } from "@core/event";
 import { getAutoRoles } from "@database/repositories/autoRoleRepository";
 import { getWelcome } from "@database/repositories/welcomeRepository";
+import { canPostNow } from "@lib/discord";
 import { countMove } from "@lib/info";
 import { trackJoin } from "@lib/invites";
 import { writeAuditLog } from "@lib/moderation";
@@ -15,6 +16,7 @@ import { greetingFor, normaliseWelcome } from "@lib/welcome";
 export default defineEvent({
 	name: Events.GuildMemberAdd,
 	async run(client: TestifyClient, member: GuildMember) {
+		const { memberCount } = member.guild;
 		countMove(client, member, "join");
 		// First, so the invites are read before another join can move their counts on.
 		if (!client.featuresOff.has("invites")) await trackJoin(client, member);
@@ -26,7 +28,7 @@ export default defineEvent({
 			tone: "created",
 			fields: [
 				{ name: "Member", value: `${member} (\`${member.id}\`)`, inline: true },
-				{ name: "Member count", value: String(member.guild.memberCount), inline: true },
+				{ name: "Member count", value: String(memberCount), inline: true },
 			],
 			thumbnail: member.user.displayAvatarURL(),
 		});
@@ -61,8 +63,8 @@ export default defineEvent({
 		if (welcome !== null) {
 			const channel = await client.channels.fetch(welcome.channelId).catch(() => null);
 
-			if (channel?.isTextBased() === true && channel.isSendable()) {
-				const greeting = await greetingFor(member, welcome, settings).catch((error: unknown) => {
+			if (channel?.isTextBased() === true && channel.isSendable() && canPostNow(channel)) {
+				const greeting = await greetingFor(member, welcome, settings, memberCount).catch((error: unknown) => {
 					client.logger.warn(
 						{ err: toError(error), guildId: member.guild.id },
 						"[WELCOME] Could not build the greeting",
@@ -70,7 +72,14 @@ export default defineEvent({
 					return null;
 				});
 
-				if (greeting !== null) await channel.send(greeting);
+				if (greeting !== null) {
+					await channel.send(greeting).catch((error: unknown) => {
+						client.logger.warn(
+							{ err: toError(error), guildId: member.guild.id, channelId: channel.id },
+							"[WELCOME] Could not post the welcome message. Check the bot can post and embed links in that channel.",
+						);
+					});
+				}
 			}
 		}
 

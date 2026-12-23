@@ -1,14 +1,20 @@
-import { DiscordAPIError, RESTJSONErrorCodes } from "discord.js";
+import { DiscordAPIError, HTTPError, RESTJSONErrorCodes } from "discord.js";
 import { indexable } from "@api/middleware/security";
 import { createApi } from "@api/server";
 import { type Env } from "@config/env";
 import { type TestifyClient } from "@core/client";
 import { UserFacingError } from "@core/errors";
-import { databaseConnected } from "@database/connection";
-import { findSession } from "@database/repositories/dashboardSessionRepository";
+import { databaseConnected, databaseLost } from "@database/connection";
+import { findSession, touchSession } from "@database/repositories/dashboardSessionRepository";
 import { createMockClient } from "@tests/helpers/mocks";
 
-jest.mock("@database/connection", () => ({ databaseConnected: jest.fn(() => true) }));
+jest.mock("@database/connection", () => ({
+	databaseConnected: jest.fn(() => true),
+	databaseLost: jest.fn(() => false),
+}));
+jest.mock("@database/repositories/blacklistRepository", () => ({
+	findBlacklistEntry: jest.fn(() => Promise.resolve(null)),
+}));
 jest.mock("@database/repositories/dashboardSessionRepository", () => ({
 	findSession: jest.fn(() => Promise.resolve(null)),
 	touchSession: jest.fn(() => Promise.resolve()),
@@ -238,6 +244,23 @@ describe("the error boundary", () => {
 		expect(logged).not.toHaveBeenCalled();
 	});
 
+	it("says Discord is down, or has lost the thing asked for, rather than that the bot is broken", async () => {
+		const client = createMockClient({ isReady: () => true } as never);
+		const logged = jest.spyOn(client.logger, "error");
+		const app = apiFor(envFor(), client);
+		const code = RESTJSONErrorCodes.UnknownChannel;
+		app.get("/api/down", () => {
+			throw new HTTPError(503, "Service Unavailable", "POST", "/channels/1/messages", {});
+		});
+		app.get("/api/gone", () => {
+			throw new DiscordAPIError({ message: "Unknown Channel", code }, code, 404, "POST", "/channels/1/messages", {});
+		});
+
+		expect((await app.request("/api/down")).status).toBe(502);
+		expect((await app.request("/api/gone")).status).toBe(404);
+		expect(logged).not.toHaveBeenCalled();
+	});
+
 	it("does not log a refusal as an error", async () => {
 		const client = createMockClient({ isReady: () => true } as never);
 		const logged = jest.spyOn(client.logger, "error");
@@ -342,6 +365,27 @@ describe("the CSRF check and the session it reads", () => {
 		});
 
 		expect(response.status).toBe(403);
+	});
+
+	it("answers somebody signed in while the database is too full to extend their session", async () => {
+		jest.mocked(touchSession).mockRejectedValueOnce(new Error("you are over your space quota, using 513 MB of 512 MB"));
+
+		const app = apiFor(oauthEnv(), withSession());
+		app.get("/api/thing", (context) => context.text(context.get("session")?.userId ?? "nobody"));
+
+		const response = await app.request("/api/thing", { headers: { cookie: "__Host-dash_session=session-id" } });
+
+		expect(await response.text()).toBe("100000000000000001");
+	});
+
+	it("still opens the public pages for somebody signed in while the database is away", async () => {
+		jest.mocked(databaseLost).mockReturnValue(true);
+		const app = apiFor(oauthEnv(), withSession());
+		const signedIn = { headers: { cookie: "__Host-dash_session=session-id" } };
+
+		expect((await app.request("/api/site", signedIn)).status).toBe(200);
+		expect((await app.request("/api/guilds", signedIn)).status).toBe(503);
+		jest.mocked(databaseLost).mockReturnValue(false);
 	});
 
 	it("accepts the session's own secret", async () => {

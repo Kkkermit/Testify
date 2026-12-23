@@ -1,12 +1,15 @@
 import { WELCOME_LIMITS, WELCOME_PLACEHOLDERS, type WelcomePlaceholder } from "@testify/shared";
 import { type ReactNode, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { Field, FIELD, savesOnLeave, Warning } from "@/components/form";
+import { LeaveGuard } from "@/app/LeaveGuard";
+import { Counter, Field, FIELD, fieldProblem, savesOnLeave, Warning } from "@/components/form";
 import { Button } from "@/components/primitives";
 import { PlaceholderHelp } from "@/features/welcome/components/PlaceholderHelp";
 import { insertToken } from "@/features/welcome/welcome.utils";
+import { useAsksBeforeClosing } from "@/hooks/useAsksBeforeClosing";
+import { useFocusAcross } from "@/hooks/useFocusAcross";
 import { cn } from "@/lib/cn";
-import { markupWarning, sanitiseInput } from "@/lib/sanitise";
+import { markupWarning, sanitiseInput, textChanged } from "@/lib/sanitise";
 
 export function MessageEditor({
 	id,
@@ -36,12 +39,15 @@ export function MessageEditor({
 }): React.JSX.Element {
 	const { t } = useTranslation();
 	const textarea = useRef<HTMLTextAreaElement>(null);
-	const dirty = draft !== saved;
+	const dirty = textChanged(draft, saved);
+	const box = useFocusAcross(dirty, { quietly: true });
 	const tooLong = draft.length > max;
-	const warning = markupWarning(draft);
+	const problem = tooLong ? t("welcome.tooLong") : markupWarning(draft);
+	const savable = problem === null && draft.trim() !== "";
+	useAsksBeforeClosing(dirty);
 
 	function save(): void {
-		if (!dirty || tooLong || draft.trim() === "") return;
+		if (!dirty || !savable) return;
 		const message = sanitiseInput(draft);
 		void onSave(message)?.catch(() => {
 			onDraft(message);
@@ -50,23 +56,24 @@ export function MessageEditor({
 
 	return (
 		<Field label={label} htmlFor={id}>
-			{/* The tokens, Save and Discard are part of the field, so moving to one of them is not leaving it. */}
-			<div className="contents" {...savesOnLeave(save)}>
+			{/* The tokens, Save, Discard and Send me a test are part of the field, so moving to one of them is not leaving it. */}
+			<div ref={box} className="contents" {...savesOnLeave(save)}>
+				{/* Leaving saves the rest, so only what cannot be saved would be lost. */}
+				<LeaveGuard when={dirty && problem !== null} />
 				<textarea
 					id={id}
 					ref={textarea}
 					rows={3}
 					value={draft}
 					disabled={disabled}
+					{...fieldProblem(id, problem !== null)}
 					onChange={(event) => {
 						onDraft(event.target.value);
 					}}
-					className={cn(FIELD, "resize-y font-mono", tooLong && "border-destructive")}
+					className={cn(FIELD, "resize-y font-mono")}
 				/>
 				{/* The counter is a status, not part of the field's name, so it sits after the control. */}
-				<span className="text-muted-foreground text-xs tabular-nums" aria-live="polite">
-					{t("common.partOf", { part: draft.length, whole: max })}
-				</span>
+				<Counter used={draft.length} max={max} />
 
 				<PlaceholderHelp
 					disabled={disabled}
@@ -77,11 +84,10 @@ export function MessageEditor({
 					}}
 				/>
 
-				{warning !== null && <Warning>{warning}</Warning>}
-				{tooLong && <Warning>{t("welcome.tooLong")}</Warning>}
+				{problem !== null && <Warning id={`${id}-problem`}>{problem}</Warning>}
 				{dirty && !tooLong && (
 					<div className="flex items-center gap-3">
-						<Button onClick={save} disabled={draft.trim() === ""}>
+						<Button onClick={save} disabled={!savable}>
 							{saveLabel}
 						</Button>
 						<Button
@@ -94,8 +100,8 @@ export function MessageEditor({
 						</Button>
 					</div>
 				)}
+				{children}
 			</div>
-			{children}
 		</Field>
 	);
 }

@@ -20,6 +20,7 @@ import {
 	saveTempVoiceSettings,
 	type StoredTempVoiceSettings,
 } from "@database/repositories/tempVoiceRepository";
+import { createChannelIn } from "@lib/discord/channels.util";
 import { MAKE_PAUSE_MS, SWEEP_BATCH } from "@lib/tempVoice/tempVoice.constants";
 import {
 	TEMP_VOICE_LIMITS,
@@ -35,13 +36,18 @@ function botCanManage(guild: Guild): boolean {
 	return guild.members.me?.permissions.has(NEEDED) === true;
 }
 
+function stillThere(guild: Guild, channelId: string | null): string | null {
+	return channelId !== null && guild.channels.cache.has(channelId) ? channelId : null;
+}
+
 export async function readTempVoiceSettings(guild: Guild): Promise<TempVoiceSettings> {
 	const [stored, active] = await Promise.all([getTempVoiceSettings(guild.id), countTempChannels(guild.id)]);
 
+	const lobbyChannelId = stillThere(guild, stored?.lobbyChannelId ?? null);
 	return {
-		enabled: stored?.enabled ?? false,
-		lobbyChannelId: stored?.lobbyChannelId ?? null,
-		categoryId: stored?.categoryId ?? null,
+		enabled: stored?.enabled === true && lobbyChannelId !== null,
+		lobbyChannelId,
+		categoryId: stillThere(guild, stored?.categoryId ?? null),
 		nameTemplate: stored?.nameTemplate ?? TEMP_VOICE_LIMITS.defaultTemplate,
 		userLimit: stored?.userLimit ?? 0,
 		canManage: botCanManage(guild),
@@ -115,19 +121,16 @@ export async function makeLobby(guild: Guild, updatedBy: string | null): Promise
 	if (!botCanManage(guild)) throw new UserFacingError("I need Manage Channels and Move Members to make a lobby.");
 	const current = await readTempVoiceSettings(guild);
 
-	const lobby = await guild.channels
-		.create({
-			name: TEMP_VOICE_LOBBY_NAME,
-			type: ChannelType.GuildVoice,
-			...(current.categoryId === null ? {} : { parent: current.categoryId }),
-			reason: "Join-to-create lobby made from the settings",
-		})
-		.catch((error: unknown) => {
-			if (error instanceof DiscordAPIError && error.code === RESTJSONErrorCodes.MissingPermissions) {
-				throw new UserFacingError("Discord would not let me make a channel there. Check my permissions.");
-			}
-			throw error;
-		});
+	const lobby = await createChannelIn(guild, current.categoryId, {
+		name: TEMP_VOICE_LOBBY_NAME,
+		type: ChannelType.GuildVoice,
+		reason: "Join-to-create lobby made from the settings",
+	}).catch((error: unknown) => {
+		if (error instanceof DiscordAPIError && error.code === RESTJSONErrorCodes.MissingPermissions) {
+			throw new UserFacingError("Discord would not let me make a channel there. Check my permissions.");
+		}
+		throw error;
+	});
 
 	return applyTempVoiceSettings(guild, { lobbyChannelId: lobby.id }, updatedBy);
 }
@@ -183,13 +186,12 @@ async function openTempChannel(
 	}
 
 	const lobby = settings.lobbyChannelId === null ? undefined : guild.channels.cache.get(settings.lobbyChannelId);
-	const parentId = settings.categoryId ?? lobby?.parentId ?? null;
+	const parentId = stillThere(guild, settings.categoryId) ?? lobby?.parentId ?? null;
 
 	// No overwrites are given, so the channel takes its category's; the owner's own is added after.
-	const channel = await guild.channels.create({
+	const channel = await createChannelIn(guild, parentId, {
 		name: tempChannelName(settings.nameTemplate, member.displayName),
 		type: ChannelType.GuildVoice,
-		...(parentId === null ? {} : { parent: parentId }),
 		...(settings.userLimit > 0 ? { userLimit: settings.userLimit } : {}),
 		reason: `Join-to-create channel for ${member.user.username}`,
 	});

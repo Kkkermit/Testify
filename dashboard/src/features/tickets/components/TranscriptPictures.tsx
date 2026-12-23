@@ -14,6 +14,10 @@ export function usePicture(url: string | null): string | null {
 	return pictureSource(url, useContext(Pictures), SHOWN_FROM);
 }
 
+export function takeFocus(element: HTMLElement | null): void {
+	element?.focus();
+}
+
 export function Picture({
 	url,
 	alt,
@@ -44,7 +48,14 @@ export function Picture({
 			className={cn(className, !shown && "blur-2xl")}
 		/>
 	);
-	if (shown) return image;
+	if (!spoiler) return image;
+	if (shown) {
+		return (
+			<span ref={takeFocus} tabIndex={-1} className="rounded-field block w-fit self-start">
+				{image}
+			</span>
+		);
+	}
 	return (
 		<button
 			type="button"

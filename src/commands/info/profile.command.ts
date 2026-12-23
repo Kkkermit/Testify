@@ -3,7 +3,7 @@ import { defineCommand } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import { deleteProfile, getProfile } from "@database/repositories/profileRepository";
 import { embed, reply, successEmbed } from "@lib/discord";
-import { discordTime } from "@lib/format";
+import { discordTime, escapeMarkdown } from "@lib/format";
 import { type ProfileProblem, profileProblem, saveOwnProfile } from "@lib/info";
 import { PROFILE_LIMITS, profileBody } from "@testify/shared";
 
@@ -25,13 +25,13 @@ export default defineCommand({
 			async run(interaction) {
 				const target = interaction.options.getUser("user") ?? interaction.user;
 				const profile = await getProfile(target.id);
-				if (!profile) throw new UserFacingError(`${target.username} has not set up a profile yet.`);
+				if (!profile) throw new UserFacingError(`${escapeMarkdown(target.username)} has not set up a profile yet.`);
 
 				await reply(interaction, {
 					embeds: [
 						embed({
 							category: "info",
-							title: `${target.displayName}'s profile`,
+							title: `${escapeMarkdown(target.displayName)}'s profile`,
 							description: profile.about,
 							fields: [
 								{ name: "Favourite song", value: profile.favouriteSong, inline: true },
@@ -85,7 +85,10 @@ export default defineCommand({
 					hobbies: interaction.options.getString("hobbies"),
 					birthday: interaction.options.getString("birthday"),
 				});
-				if (!parsed.success) throw new UserFacingError("Write a bio and a favourite song, each within its limit.");
+				if (!parsed.success)
+					throw new UserFacingError(
+						"Write a bio and a favourite song. Every answer has to fit its limit, and none can contain HTML.",
+					);
 
 				const problem = profileProblem(parsed.data);
 				if (problem !== null) throw new UserFacingError(PROBLEM_TEXT[problem]);

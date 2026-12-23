@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { config as loadDotenv } from "dotenv";
 import { z } from "zod";
+import { settingProblem } from "@config/settingProblem";
 import { BOT_FEATURE_KEYS, isBotFeature } from "@testify/shared";
 
 const id = z.string().regex(/^\d{17,20}$/, "should be a Discord ID (17-20 digits)");
@@ -14,7 +15,7 @@ const flag = z.enum(["true", "false"]).transform((value) => value === "true");
  * address with nothing in it a reader should not see: no login, query or fragment, and no character it would escape.
  */
 const siteAddress = z
-	.url()
+	.url({ abort: true })
 	.regex(/^[^\s"'<>\\`]+$/, "should be a plain web address")
 	.refine((value) => {
 		const url = new URL(value);
@@ -22,9 +23,15 @@ const siteAddress = z
 		return web && url.username === "" && url.password === "" && url.search === "" && url.hash === "";
 	}, "should be an http:// or https:// address with no user name, password, query or #");
 
-const fields = z.object({
+/** Atlas leaves this in the string it gives, for the reader to replace. */
+const LEFT_BLANK = /<(?:db_)?(?:username|password)>/i;
+
+export const envFields = z.object({
 	// Required.
-	DISCORD_TOKEN: z.string().min(1, "is required — copy it from the Developer Portal"),
+	DISCORD_TOKEN: z
+		.string()
+		.trim()
+		.regex(/^[^\s"'“”‘’]+$/, "should be the token alone, with no spaces or quotes"),
 	DISCORD_CLIENT_ID: id,
 	DISCORD_OWNER_IDS: z
 		.string()
@@ -35,7 +42,11 @@ const fields = z.object({
 				.filter(Boolean),
 		)
 		.pipe(z.array(id).min(1, "needs at least one Discord user ID")),
-	MONGODB_URI: z.string().min(1, "is required — a MongoDB connection string"),
+	MONGODB_URI: z
+		.string()
+		.trim()
+		.regex(/^mongodb(?:\+srv)?:\/\//, "should start with mongodb:// or mongodb+srv://")
+		.refine((value) => !LEFT_BLANK.test(value), "still has <password> in it, where your database's own login goes"),
 
 	// Optional.
 	NODE_ENV: z.enum(["development", "production", "test"]).default("production"),
@@ -123,9 +134,9 @@ const fields = z.object({
 });
 
 /** Every variable name, so the support assistant can refuse to repeat one. */
-export const ENV_KEYS: readonly string[] = Object.keys(fields.shape);
+export const ENV_KEYS: readonly string[] = Object.keys(envFields.shape);
 
-const schema = fields.superRefine((env, ctx) => {
+const schema = envFields.superRefine((env, ctx) => {
 	if (!env.DASHBOARD_ENABLED) return;
 
 	for (const key of ["DISCORD_CLIENT_SECRET", "DASHBOARD_BASE_URL", "DASHBOARD_SESSION_SECRET"] as const) {
@@ -140,13 +151,18 @@ export type Env = z.infer<typeof schema>;
 /** Shorter than this and a value would be found inside ordinary text, so it is not treated as a secret. */
 const MIN_SECRET_LENGTH = 8;
 
-function credentialsIn(uri: string): string[] {
+function decoded(text: string): string {
 	try {
-		const { username, password } = new URL(uri);
-		return [decodeURIComponent(username), decodeURIComponent(password)];
+		return decodeURIComponent(text);
 	} catch {
-		return [];
+		return text;
 	}
+}
+
+/** By pattern, since `URL` refuses a connection string that lists several hosts. */
+function credentialsIn(uri: string): string[] {
+	const login = /^[a-z+]+:\/\/([^:@/]+)(?::([^@/]+))?@/i.exec(uri)?.slice(1) ?? [];
+	return login.filter(Boolean).map(decoded);
 }
 
 /** Every configured value that must never be shown, the database's login on its own included. */
@@ -220,15 +236,17 @@ export function loadEnv(): Env {
 	if (process.env.JEST_WORKER_ID === undefined && file.exists) loadDotenv({ path: file.path, quiet: true });
 
 	const source = withoutBlanks(process.env);
-	const result = schema.safeParse(source);
+	const result = schema.safeParse(source, { error: settingProblem });
 
 	if (!result.success) {
 		const problems = result.error.issues.map((issue): EnvProblem => {
-			const key = issue.path.join(".");
-			const missing = !(String(issue.path[0]) in source);
+			const key = String(issue.path[0]);
+			const missing = !(key in source);
 			return { key, missing, message: missing && issue.code !== "custom" ? "is not set" : issue.message };
 		});
-		throw new EnvError(file, problems);
+		// Each wrong ID in a list is an issue of its own, all saying the same.
+		const once = new Map(problems.map((problem) => [`${problem.key} ${problem.message}`, problem]));
+		throw new EnvError(file, [...once.values()]);
 	}
 
 	// The Shardlens collector reads this itself when it is not handed it, so a key the bot warned about and left out

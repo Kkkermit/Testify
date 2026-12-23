@@ -10,6 +10,7 @@ import {
 	type Guild,
 	type GuildMember,
 	type Message,
+	MessageReferenceType,
 	MessageType,
 	SeparatorSpacingSize,
 	StickerFormatType,
@@ -17,6 +18,8 @@ import {
 	type User,
 } from "discord.js";
 import { type TicketRecord } from "@database/models/tickets.schema";
+import { shownIn } from "@lib/discord/forwards.util";
+import { clip } from "@lib/format/format.util";
 import { fetchRaw } from "@lib/infra/http.util";
 import {
 	messageText,
@@ -55,14 +58,6 @@ const PAGE = 100;
 
 /** People a transcript names but no message brought along, looked up one request each, so only so many. */
 const MAX_LOOKUPS = 25;
-
-/** Cut by code point, so a cut never leaves half an emoji behind. */
-function clip(text: string | null | undefined, max: number): string {
-	const value = text ?? "";
-	if (value.length <= max) return value;
-	const cut = value.slice(0, max);
-	return /[\ud800-\udbff]$/.test(cut) ? cut.slice(0, -1) : cut;
-}
 
 const clipOrNull = (text: string | null | undefined, max: number): string | null =>
 	text === null || text === undefined || text === "" ? null : clip(text, max);
@@ -218,7 +213,7 @@ const STICKER_FORMATS: Record<StickerFormatType, TranscriptMessage["stickers"][n
 	[StickerFormatType.GIF]: "gif",
 };
 
-function componentsOf(message: Message): TranscriptComponent[] {
+function componentsOf(message: Pick<Message, "components">): TranscriptComponent[] {
 	return message.components
 		.map((component) => componentOf(component.toJSON()))
 		.filter((component): component is TranscriptComponent => component !== null)
@@ -226,13 +221,16 @@ function componentsOf(message: Message): TranscriptComponent[] {
 }
 
 function wordsOf(message: Message): string {
-	return messageText({ content: message.content, components: componentsOf(message) });
+	const shown = shownIn(message);
+	return messageText({ content: shown.content, components: componentsOf(shown) });
 }
 
 function messageOf(message: Message, kind: TranscriptMessage["kind"]): TranscriptMessage {
-	const sameChannel = message.reference !== null && message.reference.channelId === message.channelId;
+	const shown = shownIn(message);
+	const answers =
+		message.reference?.channelId === message.channelId && message.reference.type !== MessageReferenceType.Forward;
 	const original =
-		sameChannel && kind === "default" && message.reference?.messageId !== undefined
+		answers && kind === "default" && message.reference?.messageId !== undefined
 			? message.channel.messages.cache.get(message.reference.messageId)
 			: undefined;
 	// Discord sends the command's name only on the older field; the newer one says who ran it and nothing more.
@@ -245,19 +243,19 @@ function messageOf(message: Message, kind: TranscriptMessage["kind"]): Transcrip
 		createdAt: message.createdAt.toISOString(),
 		editedAt: message.editedAt?.toISOString() ?? null,
 		kind,
-		content: clip(message.content, 4_000),
+		content: clip(shown.content, 4_000),
 		command: ranBy === null ? null : { name: clip(command?.commandName ?? "", 100), userId: ranBy.id },
-		attachments: [...message.attachments.values()].slice(0, 10).map(attachmentOf),
-		embeds: message.embeds.slice(0, 10).map(embedOf),
-		components: componentsOf(message),
+		attachments: [...shown.attachments.values()].slice(0, 10).map(attachmentOf),
+		embeds: shown.embeds.slice(0, 10).map(embedOf),
+		components: componentsOf(shown),
 		reactions: [...message.reactions.cache.values()].slice(0, 20).flatMap((reaction) => {
 			const emoji = emojiOf(reaction.emoji);
 			return emoji === null || reaction.count < 1 ? [] : [{ emoji, count: reaction.count }];
 		}),
-		stickers: [...message.stickers.values()]
+		stickers: [...shown.stickers.values()]
 			.slice(0, 3)
 			.map((sticker) => ({ id: sticker.id, name: clip(sticker.name, 64), format: STICKER_FORMATS[sticker.format] })),
-		replyTo: sameChannel ? (message.reference?.messageId ?? null) : null,
+		replyTo: answers ? (message.reference?.messageId ?? null) : null,
 		reply:
 			original === undefined
 				? null

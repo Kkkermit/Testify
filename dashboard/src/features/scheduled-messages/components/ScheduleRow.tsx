@@ -8,14 +8,16 @@ import {
 import { Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { LeaveGuard } from "@/app/LeaveGuard";
 import { Warning } from "@/components/form";
 import { Button, cardClass } from "@/components/primitives";
 import { ScheduleFields, type ScheduleDraft } from "@/features/scheduled-messages/components/ScheduleFields";
 import { fromLocalInput, REPEAT_LABELS, toLocalInput } from "@/features/scheduled-messages/scheduledMessages.utils";
+import { useFocusAcross } from "@/hooks/useFocusAcross";
 import { channelLabel } from "@/lib/channels";
 import { dateAndTime } from "@/lib/datetime";
 import { problemText } from "@/lib/problemText";
-import { markupWarning } from "@/lib/sanitise";
+import { markupWarning, textChanged } from "@/lib/sanitise";
 
 function draftOf(entry: ScheduledMessage): ScheduleDraft {
 	return {
@@ -53,8 +55,9 @@ export function ScheduleRow({
 	const dirty =
 		timeChanged ||
 		draft.channelId !== saved.channelId ||
-		draft.message !== saved.message ||
+		textChanged(draft.message, saved.message) ||
 		draft.repeat !== saved.repeat;
+	const box = useFocusAcross(dirty, { quietly: true });
 	// An unchanged time is sent back as it was stored, so a post already due can still have its words corrected.
 	const nextAt = timeChanged ? fromLocalInput(draft.localTime) : new Date(entry.nextAt);
 	const blocked =
@@ -64,7 +67,8 @@ export function ScheduleRow({
 	const channel = channelLabel(channels, entry.channelId, t);
 
 	return (
-		<li className={cardClass("compact", "flex flex-col gap-3")}>
+		<li ref={box} className={cardClass("compact", "flex flex-col gap-3")}>
+			<LeaveGuard when={dirty && !saving} />
 			<div className="flex flex-wrap items-center justify-between gap-2">
 				<h3 className="min-w-0 text-sm font-medium wrap-anywhere">
 					{t("scheduled.rowTitle", { channel, when: dateAndTime(entry.nextAt) })}
@@ -91,14 +95,20 @@ export function ScheduleRow({
 						{t("common.save")}
 					</Button>
 				)}
-				<Button variant="ghost" aria-label={t("scheduled.removeIn", { channel })} onClick={onRemove} disabled={saving}>
+				<Button
+					variant="ghost"
+					aria-label={t("scheduled.removeIn", { channel })}
+					onClick={onRemove}
+					disabled={saving}
+					className="ml-auto"
+				>
 					<Trash2 size={16} aria-hidden="true" />
 				</Button>
 			</div>
 
 			{dirty && blocked !== null && <Warning>{blocked}</Warning>}
 			{!entry.canSend && <Warning>{t("scheduled.cannotPost", { channel })}</Warning>}
-			{failure !== null && <Warning>{failure}</Warning>}
+			{failure !== null && <Warning urgent>{failure}</Warning>}
 		</li>
 	);
 }
