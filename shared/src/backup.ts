@@ -205,6 +205,13 @@ export interface BackupStep {
 	unchanged: boolean;
 }
 
+/** Only a feature nobody set up reads back an empty place that its own route refuses. */
+function neverSetUp({ fields, schema }: Restorable, section: Plain): boolean {
+	return fields.some(
+		(field) => placeKind(field) !== null && section[field] === null && !schema.safeParse({ [field]: null }).success,
+	);
+}
+
 interface BackupPlan {
 	steps: BackupStep[];
 	/** Sections whose values this server's routes would refuse as malformed, such as a file edited by hand. */
@@ -231,6 +238,7 @@ export function planBackup(
 		const section = document.sections[action];
 		if (!isPlain(section)) continue;
 		const entry: Restorable = RESTORABLE[action];
+		if (neverSetUp(entry, section)) continue;
 		const missing: BackupStep["missing"] = [];
 
 		const mapped = (kind: "channel" | "role", id: unknown): string | null | undefined => {

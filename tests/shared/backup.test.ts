@@ -96,6 +96,13 @@ describe("planBackup", () => {
 		expect(music?.missing).toEqual([{ kind: "role", name: "Old role" }]);
 	});
 
+	it("brings nothing for a lottery the source never set up", () => {
+		const lottery = { entryFee: 100, basePrizePool: 0, maxWinners: 1, frequency: "weekly", frozen: false };
+		const unused = buildBackup("Source", { "lottery.update": { ...lottery, announcementChannelId: null } }, source);
+
+		expect(planBackup(unused, here, {})).toEqual({ steps: [], unusable: [], left: [] });
+	});
+
 	it("marks a section this server already matches", () => {
 		const current = { "starboard.update": { enabled: true, channelId: HERE_STARS, threshold: 5, selfStar: false } };
 
