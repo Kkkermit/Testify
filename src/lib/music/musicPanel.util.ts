@@ -23,7 +23,7 @@ import {
 } from "@lib/music/music.constants";
 import { type MusicSource, type QueueState, type Track } from "@lib/music/music.types";
 import { clampVolume } from "@lib/music/musicFormat.util";
-import { currentTrack, totalDurationMs, upcomingPage } from "@lib/music/musicQueue.util";
+import { currentTrack, type QueuePage, totalDurationMs, upcomingPage } from "@lib/music/musicQueue.util";
 
 /** The player as one screen: what is on, what is next, and the controls beside them. */
 
@@ -70,10 +70,12 @@ export function markdownLink(label: string, url: string): string {
 }
 
 export function trackLine(track: Track): string {
-	const length = track.durationMs === null ? "live" : formatClock(track.durationMs);
 	const author = track.author === null ? "" : ` — ${escapeMarkdown(truncate(track.author, 30))}`;
+	const named = `**${escapeMarkdown(truncate(track.title, TITLE_MAX))}**${author}`;
+	if (track.durationMs !== null) return `${named} \`${formatClock(track.durationMs)}\``;
 
-	return `**${escapeMarkdown(truncate(track.title, TITLE_MAX))}**${author} \`${length}\``;
+	// SoundCloud has no broadcasts, so one with no length is a song its playlist did not give one for.
+	return track.source === "soundcloud" ? named : `${named} \`live\``;
 }
 
 /** The current track's own line, which links out because the panel is the only place the address is shown. */
@@ -126,7 +128,7 @@ function queueSummary(state: QueueState): string {
 	if (upcoming.length === 0) return "-# Nothing queued after this.";
 
 	const total = totalDurationMs(upcoming);
-	const length = total === null ? "some of it live" : formatDuration(total);
+	const length = total === null ? "length unknown" : formatDuration(total);
 
 	return `**Up next** · ${String(upcoming.length)} queued · ${length}`;
 }
@@ -210,26 +212,26 @@ function extras(state: PanelState, userId: string): ContainerPart {
 	);
 }
 
-function paging(state: PanelState, pageCount: number, userId: string): ContainerPart[] {
+function paging({ page, pageCount }: Pick<QueuePage, "page" | "pageCount">, userId: string): ContainerPart[] {
 	if (pageCount < 2) return [];
 
 	return [
 		row(
 			button({
-				id: customId(MUSIC_ID, "page", String(state.page - 1), userId),
+				id: customId(MUSIC_ID, "page", String(page - 1), userId),
 				label: "Previous page",
-				disabled: state.page <= 0,
+				disabled: page <= 0,
 			}),
 			// Its own page number, because two buttons in one message may not share a custom ID.
 			button({
-				id: customId(MUSIC_ID, "page", String(state.page), userId),
-				label: `Page ${String(state.page + 1)}/${String(pageCount)}`,
+				id: customId(MUSIC_ID, "page", String(page), userId),
+				label: `Page ${String(page + 1)}/${String(pageCount)}`,
 				disabled: true,
 			}),
 			button({
-				id: customId(MUSIC_ID, "page", String(state.page + 1), userId),
+				id: customId(MUSIC_ID, "page", String(page + 1), userId),
 				label: "Next page",
-				disabled: state.page >= pageCount - 1,
+				disabled: page >= pageCount - 1,
 			}),
 		),
 	];
@@ -238,7 +240,8 @@ function paging(state: PanelState, pageCount: number, userId: string): Container
 /** Names who asked for each track and what the service called it, so nothing on it may ping. */
 export function musicPanel(state: PanelState, userId: string): ContainerMessage & { allowedMentions: { parse: [] } } {
 	const track = currentTrack(state.queue);
-	const parts: ContainerPart[] = [text(state.paused ? "## ⏸️ Paused" : "## 🎵 Now playing")];
+	const heading = track === null ? "## 🎵 Music" : state.paused ? "## ⏸️ Paused" : "## 🎵 Now playing";
+	const parts: ContainerPart[] = [text(heading)];
 
 	if (state.note !== undefined) parts.push(text(`-# ${state.note}`));
 
@@ -289,12 +292,7 @@ export function musicPanel(state: PanelState, userId: string): ContainerMessage 
 		parts.push(text(`\`${String(position - state.queue.index)}.\` ${trackLine(queued)}`));
 	}
 
-	parts.push(
-		divider({ spacer: true }),
-		transport(state, userId),
-		extras(state, userId),
-		...paging(state, page.pageCount, userId),
-	);
+	parts.push(divider({ spacer: true }), transport(state, userId), extras(state, userId), ...paging(page, userId));
 
 	return withoutPings(containerMessage(container({ category: "music", parts })));
 }

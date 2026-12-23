@@ -1,7 +1,10 @@
 import { DiscordAPIError, type Guild, HTTPError, RESTJSONErrorCodes } from "discord.js";
 import { type ContentfulStatusCode } from "hono/utils/http-status";
 import { botName } from "@core/brand";
+import { databaseDown } from "@core/databaseDown";
 import { UserFacingError } from "@core/errors";
+import { say } from "@core/language";
+import { storageFull } from "@core/storageFull";
 import { type ApiErrorBody } from "@testify/shared";
 
 export interface ApiIssue {
@@ -97,6 +100,15 @@ export const tooManyRequests = (retryAfterSeconds: number): ApiProblem =>
 		{ "Retry-After": String(retryAfterSeconds) },
 	);
 
+export const databaseAway = (): ApiProblem =>
+	new ApiProblem(
+		503,
+		"database_unreachable",
+		`${botName()} cannot reach its database right now. Try again in a minute.`,
+	);
+
+const databaseFull = (): ApiProblem => new ApiProblem(503, "database_full", say("en", "storageFull"));
+
 /** Discord turning the bot away in a server is the server's to fix, not a bug, whatever route ran into it. */
 const REFUSED_THE_BOT = new Set<number | string>([
 	RESTJSONErrorCodes.MissingAccess,
@@ -132,6 +144,8 @@ export function asProblem(error: unknown, guild?: Guild): ApiProblem {
 			`Discord refused, because ${botName()} is missing a permission or cannot see the channel for that in this server.`,
 		);
 	}
+	if (databaseDown(error)) return databaseAway();
+	if (storageFull(error) !== null) return databaseFull();
 	if (error instanceof DiscordAPIError && GONE.has(error.code)) {
 		return notFound("gone_from_discord", "Discord says that is no longer there. Reload the page and try again.");
 	}

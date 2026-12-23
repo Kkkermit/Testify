@@ -1,10 +1,17 @@
 import { randomBytes } from "node:crypto";
 import { isNativeError } from "node:util/types";
-import { type ContextMenuCommandInteraction, EmbedBuilder, MessageFlags } from "discord.js";
+import {
+	type ContextMenuCommandInteraction,
+	DiscordAPIError,
+	EmbedBuilder,
+	MessageFlags,
+	RESTJSONErrorCodes,
+} from "discord.js";
 import { theme } from "@config/theme";
 import { type ComponentInteraction } from "@core/button";
 import { type TestifyClient } from "@core/client";
 import { type Command, type CommandInput, commandWithSubcommand, dispatch, givenOptions } from "@core/command";
+import { databaseDown, reportDatabaseDown } from "@core/databaseDown";
 import { readerLanguage, say } from "@core/language";
 import { scrubSecrets } from "@core/logRing";
 import { reportStorageFull } from "@core/storageFull";
@@ -12,6 +19,7 @@ import { triageRow } from "@lib/bot/errorTriage.util";
 import { logAuthor, loggedOptionsText, loggedUser, loggedUserText, placeFields } from "@lib/bot/logFields.util";
 import { measured } from "@lib/bot/shardlens.util";
 import { embed } from "@lib/discord/embeds.util";
+import { type ActivityOutcome } from "@testify/shared";
 
 /** Anything the bot can answer privately: a command on either surface, a button or form, a right-click action. */
 type Answerable = CommandInput | ComponentInteraction | ContextMenuCommandInteraction;
@@ -33,6 +41,10 @@ export class ServiceError extends Error {
 	) {
 		super(`${service} is not responding`);
 		this.name = "ServiceError";
+	}
+
+	get theirs(): boolean {
+		return this.status === null || this.status === 429 || this.status >= 500;
 	}
 }
 
@@ -71,14 +83,16 @@ function errorReference(): string {
 }
 
 interface RunOutcome {
-	ok: boolean;
+	outcome: ActivityOutcome;
 	/** Set only for an unexpected failure, which is the one kind written to the log with a reference. */
 	reference: string | null;
 	/** What the command threw, undefined when it finished. */
 	error: unknown;
 }
 
-/** Runs a command so the user always gets an answer, and says whether it finished cleanly. */
+const outcomeOf = (error: unknown): ActivityOutcome => (error instanceof UserFacingError ? "refused" : "failed");
+
+/** Runs a command so the user always gets an answer, and says how it ended. */
 export async function runCommand(
 	interaction: CommandInput,
 	command: Command,
@@ -86,11 +100,22 @@ export async function runCommand(
 ): Promise<RunOutcome> {
 	try {
 		await measured(client, interaction, () => dispatch(interaction, command, client));
-		return { ok: true, reference: null, error: undefined };
+		return { outcome: "ok", reference: null, error: undefined };
 	} catch (error) {
 		const reference = await reportFailure(interaction, error, client, command.name, `\`/${command.name}\``, command);
-		return { ok: false, reference, error };
+		return { outcome: outcomeOf(error), reference, error };
 	}
+}
+
+/** For a failure before the command itself ran, such as in its checks. */
+export async function answerFailure(
+	interaction: Answerable,
+	error: unknown,
+	client: TestifyClient,
+	label: string,
+	command?: Command,
+): Promise<void> {
+	await reportFailure(interaction, error, client, label, command === undefined ? null : `\`/${label}\``, command);
 }
 
 export async function runButton(
@@ -98,13 +123,13 @@ export async function runButton(
 	handler: () => Promise<void>,
 	client: TestifyClient,
 	label: string,
-): Promise<boolean> {
+): Promise<ActivityOutcome> {
 	try {
 		await measured(client, interaction, handler);
-		return true;
+		return "ok";
 	} catch (error) {
 		await reportFailure(interaction, error, client, label, null);
-		return false;
+		return outcomeOf(error);
 	}
 }
 
@@ -118,19 +143,36 @@ async function reportFailure(
 ): Promise<string | null> {
 	if (error instanceof UserFacingError || error instanceof SetupError) {
 		if (error instanceof SetupError)
-			client.logger.error({ err: error, command: label }, "[COMMAND_ERROR] A command failed.");
+			client.logger.warn({ err: error, command: label }, "[SETUP] A command needs a setting this bot does not have.");
 		await tell(interaction, failureEmbed(error.message));
 		return null;
 	}
 
 	if (error instanceof ServiceError) {
-		client.logger.error({ err: error, command: label }, "[COMMAND_ERROR] A command failed.");
+		const context = { err: error, command: label, status: error.status };
+		if (error.theirs) client.logger.warn(context, "[SERVICE] An outside service did not answer, so a command failed.");
+		else client.logger.error(context, "[SERVICE_ERROR] An outside service refused a request, or its answer changed.");
 		await tell(interaction, failureEmbed(say(readerLanguage(interaction), "serviceDown", { service: error.service })));
+		return null;
+	}
+
+	if (databaseDown(error)) {
+		reportDatabaseDown(client.logger, label, error);
+		await tell(interaction, failureEmbed(say(readerLanguage(interaction), "databaseDown")));
 		return null;
 	}
 
 	if (reportStorageFull(client.logger, label, error)) {
 		await tell(interaction, failureEmbed(say(readerLanguage(interaction), "storageFull")));
+		return null;
+	}
+
+	// Discord has already told them, and nothing sent now can reach them.
+	if (error instanceof DiscordAPIError && error.code === RESTJSONErrorCodes.UnknownInteraction) {
+		client.logger.warn(
+			{ command: label, user: interaction.user.id, guild: interaction.guildId },
+			"[COMMAND] Discord closed an interaction before it was answered. The bot or the network was slow.",
+		);
 		return null;
 	}
 

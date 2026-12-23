@@ -51,5 +51,6 @@ export function parseDuration(input: string): number | null {
 		matched = true;
 	}
 
-	return matched ? withinReach(Math.round(total)) : null;
+	const unread = /\d/.test(trimmed.replace(PATTERN, ""));
+	return matched && !unread ? withinReach(Math.round(total)) : null;
 }

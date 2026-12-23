@@ -334,6 +334,22 @@ function ellipsize(ctx: SKRSContext2D, text: string, style: TextStyle, size: num
 	return "…";
 }
 
+/** A word wider than the line, such as a sentence in Japanese, in pieces that fit it. */
+function fitWord(ctx: SKRSContext2D, word: string, style: TextStyle, maxWidth: number): string[] {
+	if (measureText(ctx, word, style) <= maxWidth) return [word];
+
+	const pieces: string[] = [];
+	let piece = "";
+	for (const cluster of clusters(word)) {
+		if (piece !== "" && measureText(ctx, piece + cluster, style) > maxWidth) {
+			pieces.push(piece);
+			piece = "";
+		}
+		piece += cluster;
+	}
+	return [...pieces, piece];
+}
+
 /** Wraps at spaces to at most `maxLines`, ending the last line in an ellipsis when anything was left out. */
 export function wrapLines(
 	ctx: SKRSContext2D,
@@ -342,7 +358,10 @@ export function wrapLines(
 	maxWidth: number,
 	maxLines = Number.POSITIVE_INFINITY,
 ): string[] {
-	const words = text.split(/\s+/).filter((word) => word !== "");
+	const words = text
+		.split(/\s+/)
+		.filter((word) => word !== "")
+		.flatMap((word) => fitWord(ctx, word, style, maxWidth));
 	const lines: string[] = [];
 	let current = "";
 

@@ -381,6 +381,12 @@ describe("secretValues", () => {
 		DASHBOARD_BIND: "127.0.0.1",
 	} as Env;
 
+	it("finds the database's login in a string naming several hosts", () => {
+		const uri = `mongodb://testify:${encodeURIComponent("p@ss/word")}@one:27017,two:27017/testify`;
+
+		expect(secretValues({ ...env, MONGODB_URI: uri })).toContain("p@ss/word");
+	});
+
 	/** `/eval`, the logs and the support assistant all hide these, so one missing here is shown by all three. */
 	it("holds every secret the bot is configured with, and the database's password on its own", () => {
 		const secrets = secretValues(env);

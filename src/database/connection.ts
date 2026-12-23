@@ -188,6 +188,22 @@ export function databaseConnected(): boolean {
 	return mongoose.connection.readyState === mongoose.ConnectionStates.connected;
 }
 
+export function databaseLost(): boolean {
+	return everConnected && !closing && !databaseConnected();
+}
+
+const RECONNECT_POLL_MS = 100;
+
+/** Gives a lost connection a moment to come back, as it does while a cluster picks a new primary. */
+export async function databaseBack(withinMs = 1_500): Promise<boolean> {
+	const giveUpAt = Date.now() + withinMs;
+	while (databaseLost()) {
+		if (Date.now() >= giveUpAt) return false;
+		await new Promise((done) => setTimeout(done, RECONNECT_POLL_MS));
+	}
+	return true;
+}
+
 /** Round-trip time of one `ping`, or null when there is no connection or it did not answer in time. */
 export async function pingDatabase(timeoutMs = 2_000): Promise<number | null> {
 	const db = mongoose.connection.db;

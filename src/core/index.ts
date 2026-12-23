@@ -7,6 +7,7 @@ export * from "./client";
 export * from "./command";
 export * from "./commandLocales";
 export * from "./contextMenu";
+export * from "./databaseDown";
 export * from "./errors";
 export * from "./event";
 export * from "./language";

@@ -356,7 +356,7 @@ function EntryItem({ entry, onNarrow }: { entry: ActivityEntry; onNarrow: Narrow
 			<div className="flex shrink-0 flex-col items-end gap-1">
 				<Badge tone={OUTCOME_TONES[entry.outcome]}>{t(OUTCOME_LABELS[entry.outcome])}</Badge>
 				{entry.developer && <Badge tone="warning">{t("owner.audit.ownerOnly")}</Badge>}
-				{entry.developer && entry.outcome === "refused" && (
+				{entry.developer && entry.reason === "owner_only" && (
 					<Link to={`/owner?tab=blacklist&block=${entry.actor.id}`} className={cn(LINK, "text-xs")}>
 						{t("owner.audit.blacklist")}
 					</Link>
