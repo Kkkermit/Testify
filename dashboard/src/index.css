@@ -494,6 +494,10 @@
 		text-underline-offset: 0.25em;
 	}
 
+	button[data-variant] {
+		border: 1px solid;
+	}
+
 	[data-readout] {
 		forced-color-adjust: none;
 	}

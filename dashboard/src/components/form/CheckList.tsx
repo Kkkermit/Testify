@@ -59,7 +59,7 @@ export function CheckList({
 									onChange(checked ? value.filter((id) => id !== item.id) : [...value, item.id]);
 								}}
 							/>
-							<span className="min-w-0 truncate">{item.label}</span>
+							<span className="min-w-0 wrap-break-word">{item.label}</span>
 							{item.blocked === true && item.blockedNote !== undefined && (
 								<span className="text-muted-foreground ml-auto max-w-1/2 shrink-0 text-right text-xs">
 									{item.blockedNote}
