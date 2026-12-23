@@ -38,4 +38,9 @@ describe("SupportSearch", () => {
 		expect(top("how do I get the bot into my server")).toBe("add");
 		expect(top("how do I remove the bot")).toBe("remove");
 	});
+
+	/** Every question holding this word once ended in an error, because a plain object answers for it. */
+	it("reads a word JavaScript gives every object like any other", () => {
+		expect(top("how do I add the constructor")).toBe("add");
+	});
 });
