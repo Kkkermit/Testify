@@ -133,8 +133,6 @@ Found in the November 2026 audit. Each says what is awkward today, what would be
   load; the role menus page already does. Build on `ErrorState` and `Refusal`.
 - **Insights hours in the reader's own time.** The busiest-hours chart counts UTC hours, and only its sentence says
   so. Send `tz` as the owner console's analytics routes do (`analyticsZoneQuery`) and fold the hours in that zone.
-- **The status page from the website's header.** Only the footer links `/status`, which a newcomer on a phone rarely
-  reaches. Put **Status** in `SiteShell`'s header from `md` up, and on the 404 page. Build on `SiteLink`.
 - **Screen names in the owner's usage figures, translated.** `screenLabel` builds English names from route patterns.
   Name each screen through `config/navigation.ts`'s `labelKey` for its route. Build on `allNavItems` and
   `SCREEN_ROUTES`.

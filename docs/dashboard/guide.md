@@ -1173,7 +1173,7 @@ reported a 500 as "No usage yet". Two things to check on any screen with a read:
 as "a deleted channel" until the list arrives, and for good if it fails. Wait for `useChannels` and `useRoles` beside
 the page's own read, and return the `ErrorState` on `isLoadingError`, so a failed refresh keeps the page already drawn.
 
-**A gate above the page answers its own failure.** `RequireAuth`, `RequireGuild` and `ReaderShell` wait on reads the
+**A gate above the page answers its own failure.** `RequireAuth` and `RequireGuild` wait on reads the
 screens below them share, and a screen mounting asks a failed read again. A gate that goes back to its skeleton for that
 unmounts the screen, which mounts and asks once more: one failing `/auth/me` was asked 400 times in twenty seconds.
 
