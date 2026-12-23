@@ -60,6 +60,7 @@ export function StickyPage(): React.JSX.Element {
 	const entries = list.data.entries.filter((entry) => !undo.isHidden(keyOf(entry.channelId)));
 	const channelName = (id: string): string => channelLabel(channels.data, id, t);
 	const blocked = problemText(stickyBlocked({ channelId, message }, taken), t);
+	const markup = markupWarning(message);
 	const full = taken.length >= list.data.limit;
 
 	// A row's save and the add form share one write, so a refusal is shown under whichever channel it was for.
@@ -67,7 +68,7 @@ export function StickyPage(): React.JSX.Element {
 	const addFailure = failedFor !== null && taken.includes(failedFor) ? null : save.error;
 
 	function add(): void {
-		if (blocked !== null || channelId === null || !capAllowed(cap) || full) return;
+		if (blocked !== null || markup !== null || channelId === null || !capAllowed(cap) || full) return;
 		save.mutate(
 			{ channelId, message: sanitiseInput(message), cap },
 			{
@@ -174,13 +175,16 @@ export function StickyPage(): React.JSX.Element {
 				</Field>
 
 				{!capAllowed(cap) && <Warning id="sticky-cap-problem">{t("raid.outOfRange", CAP_RANGE)}</Warning>}
-				{markupWarning(message) !== null && <Warning>{markupWarning(message)}</Warning>}
+				{markup !== null && <Warning>{markup}</Warning>}
 				{full && <Warning>{t("sticky.full")}</Warning>}
 				{blocked !== null && message !== "" && <Warning>{blocked}</Warning>}
 				<Refusal error={addFailure} />
 
 				<RowActions>
-					<Button disabled={blocked !== null || !capAllowed(cap) || full || save.isPending} onClick={add}>
+					<Button
+						disabled={blocked !== null || markup !== null || !capAllowed(cap) || full || save.isPending}
+						onClick={add}
+					>
 						<Plus size={16} aria-hidden="true" /> {t("sticky.addSticky")}
 					</Button>
 				</RowActions>

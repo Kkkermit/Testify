@@ -67,7 +67,7 @@ export function AnnouncementsPage(): React.JSX.Element {
 	const problem = draftProblem(draft);
 	const tooLong = draft.message.length > ANNOUNCEMENT_LIMITS.maxMessage;
 	const postable = postableChannels(channels.data);
-	const markup = markupWarning(draft.message);
+	const markup = markupWarning(draft.title) ?? markupWarning(draft.message);
 
 	return (
 		<>
@@ -175,7 +175,7 @@ export function AnnouncementsPage(): React.JSX.Element {
 
 				<RowActions>
 					<Button
-						disabled={problem !== null || post.isPending}
+						disabled={problem !== null || markup !== null || post.isPending}
 						onClick={() => {
 							if (draft.channelId === null) return;
 							post.mutate(bodyOf({ ...draft, channelId: draft.channelId }), {

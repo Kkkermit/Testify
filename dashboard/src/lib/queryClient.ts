@@ -12,6 +12,8 @@ export function createQueryClient(): QueryClient {
 			mutations: { networkMode: "always" },
 			queries: {
 				networkMode: "always",
+				// `always` turns this off, and a screen that failed offline would then stay failed.
+				refetchOnReconnect: true,
 				staleTime: 5_000,
 				// Retrying a refusal only delays the screen that explains it.
 				retry: (failureCount, error) => !(error instanceof ApiError && error.status < 500) && failureCount < 2,

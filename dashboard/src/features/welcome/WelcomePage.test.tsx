@@ -5,6 +5,7 @@ import { insertToken } from "@/features/welcome/welcome.utils";
 import { WelcomePage } from "@/features/welcome/WelcomePage";
 import { expectNoViolations } from "@/test/axe";
 import { goodbyeConfig, welcomeConfig } from "@/test/fixtures/community";
+import { asksBeforeUnload } from "@/test/leaving";
 import { renderWithProviders } from "@/test/renderWithProviders";
 import { server } from "@/test/setup";
 
@@ -76,6 +77,23 @@ describe("the welcome page", () => {
 		});
 		// Pressing Save left the field first, and that saved it too, so every press was two writes.
 		expect(captured.sent).toBe(1);
+	});
+
+	/** Leaving the field saved it with everything after the `<` cut off, over the message members were being sent. */
+	it("saves nothing holding HTML, and asks before the tab is closed on it", async () => {
+		const user = userEvent.setup();
+		const captured = capturePatch();
+
+		renderPage();
+		const box = await screen.findByLabelText("Message");
+		await user.clear(box);
+		await user.type(box, "Read this if your rank x<y today");
+		await user.click(document.body);
+
+		expect(box).toHaveValue("Read this if your rank x<y today");
+		expect(screen.getByRole("button", { name: /save message/i })).toBeDisabled();
+		expect(captured.sent).toBe(0);
+		expect(asksBeforeUnload()).toBe(true);
 	});
 
 	/** Leaving the field for Discard saved what was typed before Discard threw it away. */

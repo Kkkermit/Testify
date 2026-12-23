@@ -61,7 +61,8 @@ export function AutomodPage(): React.JSX.Element {
 	const keyOf = (ruleId: string): string => `automod:${guildId}:${ruleId}`;
 	const list = all.filter((rule) => !undo.isHidden(keyOf(rule.id)));
 	const blocked = problemText(automodBlocked({ preset, word, limit }), t);
-	const wordProblem = word === "" ? null : (markupWarning(word) ?? blocked);
+	const markup = preset === "keyword" ? markupWarning(word) : null;
+	const wordProblem = word === "" ? null : (markup ?? blocked);
 	const busy = add.isPending || toggle.isPending || remove.isPending;
 
 	function ruleToAdd(): AutomodCreate {
@@ -180,7 +181,7 @@ export function AutomodPage(): React.JSX.Element {
 
 					<RowActions>
 						<Button
-							disabled={blocked !== null || busy}
+							disabled={blocked !== null || markup !== null || busy}
 							onClick={() => {
 								add.mutate(ruleToAdd(), {
 									onSuccess: () => {

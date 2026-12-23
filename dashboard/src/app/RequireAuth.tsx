@@ -16,7 +16,7 @@ export function RequireAuth(): React.JSX.Element {
 
 	if (me.isPending) return <PageSkeleton framed />;
 	// With the dashboard off the bot has no account routes at all.
-	if (me.error instanceof ApiError && me.error.status === 404) return <DashboardOff />;
+	if (me.isLoadingError && me.error instanceof ApiError && me.error.status === 404) return <DashboardOff />;
 	if (me.isLoadingError) {
 		return (
 			<main className="mx-auto w-full max-w-3xl p-4 sm:p-6">

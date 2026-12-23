@@ -1,6 +1,7 @@
 import { type ChannelSummary, type RoleSummary, VERIFY_LIMITS, verificationBlocked } from "@testify/shared";
 import { useTranslation } from "react-i18next";
 import { ErrorState } from "@/app/ErrorState";
+import { LeaveGuard } from "@/app/LeaveGuard";
 import {
 	ChannelPicker,
 	Field,
@@ -41,7 +42,7 @@ export function VerificationSection({
 	const blocked = value === undefined ? null : verificationBlocked(value);
 	const markup = markupWarning(draft);
 	const dirty = value !== undefined && draft.trim() !== value.message;
-	const unsaved = dirty && draft.trim() !== "" ? { message: sanitiseInput(draft) } : {};
+	const unsaved = dirty && markup === null && draft.trim() !== "" ? { message: sanitiseInput(draft) } : {};
 
 	return (
 		<Section
@@ -97,6 +98,7 @@ export function VerificationSection({
 					</Field>
 					{!mayGiveRoles && <NeedsPermission permission="ManageRoles" />}
 
+					<LeaveGuard when={dirty && markup !== null} />
 					<Field label={t("settings.verifyPanel")} htmlFor="verify-message">
 						<textarea
 							id="verify-message"
@@ -122,7 +124,7 @@ export function VerificationSection({
 					{blocked === null && (
 						<RowActions>
 							<Button
-								disabled={save.isPending}
+								disabled={markup !== null || save.isPending}
 								onMouseDown={holdsFocus}
 								onClick={() => {
 									save.mutate({ ...unsaved, publish: true });
