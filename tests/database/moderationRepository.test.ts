@@ -1,4 +1,10 @@
-import { getWarnings, recordWarning, removeWarning } from "@database/repositories/moderationRepository";
+import {
+	createSoftban,
+	getWarnings,
+	listActiveSoftbans,
+	recordWarning,
+	removeWarning,
+} from "@database/repositories/moderationRepository";
 import { describeWithMongo } from "@tests/helpers/mongo";
 
 const GUILD = "111111111111111111";
@@ -33,5 +39,14 @@ describeWithMongo("moderationRepository", () => {
 		expect(await removeWarning(GUILD, ALICE, "nope")).toBe(false);
 		expect(await removeWarning(GUILD, ALICE, entry.warnId)).toBe(true);
 		expect(await removeWarning(GUILD, ALICE, entry.warnId)).toBe(false);
+	});
+
+	it("keeps one end for somebody two moderators softban at once", async () => {
+		const softban = (reason: string) =>
+			createSoftban({ guildId: GUILD, userId: ALICE, moderatorId: MODERATOR.id, reason, expiresAt: new Date() });
+
+		await Promise.all([softban("spam"), softban("more spam")]);
+
+		expect(await listActiveSoftbans(GUILD)).toHaveLength(1);
 	});
 });

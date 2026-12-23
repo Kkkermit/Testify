@@ -177,16 +177,20 @@ export async function createSoftban(entry: {
 	expiresAt: Date;
 	deleteMessageSeconds?: number;
 }): Promise<SoftbanEntry> {
-	await Softban.updateMany(
-		{ guildId: entry.guildId, userId: entry.userId, isActive: true },
-		{ $set: { isActive: false } },
-	).exec();
-
-	return Softban.create({
+	const { guildId, userId } = entry;
+	const softban = await Softban.create({
 		...entry,
 		deleteMessageSeconds: entry.deleteMessageSeconds ?? 0,
 		isActive: true,
-	}).then((doc) => doc.toObject<SoftbanEntry>());
+	});
+
+	// Only older ones, so of two given at once exactly one is left and its end is the one that counts.
+	await Softban.updateMany(
+		{ guildId, userId, isActive: true, _id: { $lt: softban._id } },
+		{ $set: { isActive: false } },
+	).exec();
+
+	return softban.toObject<SoftbanEntry>();
 }
 
 export async function getActiveSoftban(guildId: string, userId: string): Promise<SoftbanEntry | null> {
