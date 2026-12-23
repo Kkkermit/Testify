@@ -243,7 +243,7 @@ describe("the app shell", () => {
 		const owner = await screen.findByRole("link", { name: "Owner console" });
 		const label = owner.querySelector("span:not([aria-hidden])");
 
-		expect(label).toHaveClass("sr-only");
+		expect(label).toHaveClass("max-lg:sr-only");
 		expect(label).not.toHaveClass("hidden");
 	});
 });

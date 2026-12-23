@@ -5,7 +5,7 @@ import { Link, NavLink } from "react-router";
 import { GuildSwitcher } from "@/app/layout/GuildSwitcher";
 import { SidebarLink } from "@/app/layout/SidebarLink";
 import { SidebarSection } from "@/app/layout/SidebarSection";
-import { GROUP_HEADING, ICON_SLOT, ROW } from "@/app/layout/sidebarStyles";
+import { GROUP_HEADING, ICON_SLOT, RAIL_LABEL, ROW } from "@/app/layout/sidebarStyles";
 import { BotMark } from "@/components/brand/BotMark";
 import { FlagIcon } from "@/components/brand/FlagIcon";
 import { Warning } from "@/components/form";
@@ -54,7 +54,7 @@ export function Sidebar({
 	const active: Locale = isLocale(i18n.resolvedLanguage) ? i18n.resolvedLanguage : "en";
 	const featuresOff = useFeaturesOff();
 	const signOut = useSignOut();
-	const label = (extra = ""): string => cn(expanded ? "" : "sr-only lg:not-sr-only", extra);
+	const label = (extra = ""): string => cn(expanded ? "" : RAIL_LABEL, extra);
 
 	return (
 		<nav
