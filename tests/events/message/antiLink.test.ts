@@ -56,12 +56,14 @@ describe("the link filter", () => {
 
 	it("reads a message its author has just edited, and not one Discord only redrew", async () => {
 		const edited = (editedTimestamp: number | null) => Object.assign(linked(true), { editedTimestamp }) as never;
+		const now = Date.now();
 
 		await editHandler.run(createMockClient(), edited(null), edited(null));
-		await editHandler.run(createMockClient(), edited(null), edited(Date.now() - 3_600_000));
+		await editHandler.run(createMockClient(), edited(null), edited(now - 3_600_000));
+		await editHandler.run(createMockClient(), edited(now), edited(now));
 		expect(issueWarning).not.toHaveBeenCalled();
 
-		await editHandler.run(createMockClient(), edited(null), edited(Date.now()));
+		await editHandler.run(createMockClient(), edited(null), edited(now));
 		expect(issueWarning).toHaveBeenCalledTimes(1);
 	});
 });
