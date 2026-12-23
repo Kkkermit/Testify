@@ -33,7 +33,8 @@ export const casinoPatch = z
 		minBet: bet,
 		maxBet: bet.nullable(),
 	})
-	.partial();
+	.partial()
+	.refine((patch) => Object.keys(patch).length > 0, "must change something");
 
 export type CasinoPatch = Omit<z.infer<typeof casinoPatch>, "games"> & {
 	games?: Partial<Record<CasinoGame, boolean>>;

@@ -43,7 +43,12 @@ lottery.delete("/", async (context) => {
 });
 
 function summaryOf(patch: LotteryPatch): string {
-	if ("frozen" in patch) return patch.frozen === true ? "Froze the lottery" : "Unfroze the lottery";
+	const { frozen, ...rest } = patch;
+	const changed = Object.keys(rest);
+	const parts: string[] = [];
 
-	return `Changed the lottery ${Object.keys(patch).join(", ")}`;
+	if (frozen !== undefined) parts.push(frozen ? "Froze the lottery" : "Unfroze the lottery");
+	if (changed.length > 0) parts.push(`Changed the lottery ${changed.join(", ")}`);
+
+	return parts.join(", ");
 }
