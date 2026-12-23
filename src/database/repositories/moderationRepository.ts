@@ -190,22 +190,20 @@ export async function getActiveSoftban(guildId: string, userId: string): Promise
 	return Softban.findOne({ guildId, userId, isActive: true }).lean<SoftbanEntry>().exec();
 }
 
-/** Claims one expired softban atomically, so two ticks cannot unban the same user twice. */
-export async function claimExpiredSoftban(now: Date = new Date()): Promise<SoftbanEntry | null> {
-	return Softban.findOneAndUpdate({ isActive: true, expiresAt: { $lte: now } }, { $set: { isActive: false } }, LEAN)
+/** Holds the softban until `retryAt`, so one whose unban is refused or cut off by a restart comes back. */
+export async function claimExpiredSoftban(retryAt: Date, now: Date = new Date()): Promise<SoftbanEntry | null> {
+	return Softban.findOneAndUpdate({ isActive: true, expiresAt: { $lte: now } }, { $set: { expiresAt: retryAt } }, LEAN)
 		.lean<SoftbanEntry>()
 		.exec();
 }
 
-/** Hands a claimed softban back with a later expiry, for an unban Discord refused for a reason that may pass. */
-export async function retrySoftbanAt(
-	softban: Pick<SoftbanEntry, "guildId" | "userId" | "expiresAt">,
-	at: Date,
-): Promise<void> {
-	await Softban.updateOne(
-		{ guildId: softban.guildId, userId: softban.userId, isActive: false, expiresAt: softban.expiresAt },
-		{ $set: { isActive: true, expiresAt: at } },
-	).exec();
+/** Matched on `expiresAt`, so a new softban given meanwhile stays active. */
+export async function finishSoftban({
+	guildId,
+	userId,
+	expiresAt,
+}: Pick<SoftbanEntry, "guildId" | "userId" | "expiresAt">): Promise<void> {
+	await Softban.updateOne({ guildId, userId, expiresAt, isActive: true }, { $set: { isActive: false } }).exec();
 }
 
 export async function deactivateSoftban(guildId: string, userId: string): Promise<boolean> {
