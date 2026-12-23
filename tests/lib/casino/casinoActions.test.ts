@@ -81,6 +81,13 @@ describe("taking a stake", () => {
 		expect(debitWallet).not.toHaveBeenCalled();
 	});
 
+	it("holds each chip to the limits rather than the pile put down together", async () => {
+		jest.mocked(getCasinoSettings).mockResolvedValue({ enabled: true, disabledGames: [], minBet: 100, maxBet: 200 });
+
+		await expect(takeStake(PLAYER, "50", 4)).rejects.toThrow(/smallest bet/);
+		await expect(takeStake(PLAYER, "200", 4)).resolves.toEqual({ bet: 800, wallet: 200 });
+	});
+
 	it("refuses more than the wallet holds", async () => {
 		await expect(takeStake(PLAYER, "5000")).rejects.toThrow(/more in your wallet/);
 		expect(wallet).toBe(1_000);

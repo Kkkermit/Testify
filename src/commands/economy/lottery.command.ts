@@ -15,6 +15,7 @@ import {
 import { embed, reply, requirePostable, successEmbed } from "@lib/discord";
 import { capitalise, discordTime, formatNumber } from "@lib/format";
 import { recordsSettings } from "@lib/settings";
+import { LOTTERY_LIMITS } from "@testify/shared";
 
 const FREQUENCIES: LotteryFrequency[] = ["hourly", "daily", "weekly"];
 
@@ -105,7 +106,14 @@ export default recordsSettings(
 				permissions: [PermissionFlagsBits.ManageGuild],
 				description: "Create or reconfigure the lottery.",
 				options: [
-					{ name: "entry-fee", description: "Cost of one ticket.", type: "integer", required: true, min: 1 },
+					{
+						name: "entry-fee",
+						description: "Cost of one ticket.",
+						type: "integer",
+						required: true,
+						min: LOTTERY_LIMITS.minEntryFee,
+						max: LOTTERY_LIMITS.maxEntryFee,
+					},
 					{ name: "channel", description: "Where draws are announced.", type: "channel", required: true },
 					{
 						name: "frequency",
@@ -113,8 +121,20 @@ export default recordsSettings(
 						type: "string",
 						choices: FREQUENCIES.map((frequency) => ({ name: frequency, value: frequency })),
 					},
-					{ name: "winners", description: "How many winners per draw.", type: "integer", min: 1, max: 10 },
-					{ name: "base-pool", description: "Prize money seeded into every round.", type: "integer", min: 0 },
+					{
+						name: "winners",
+						description: "How many winners per draw.",
+						type: "integer",
+						min: LOTTERY_LIMITS.minWinners,
+						max: LOTTERY_LIMITS.maxWinners,
+					},
+					{
+						name: "base-pool",
+						description: "Prize money seeded into every round.",
+						type: "integer",
+						min: LOTTERY_LIMITS.minBasePool,
+						max: LOTTERY_LIMITS.maxBasePool,
+					},
 				],
 				async run(interaction) {
 					const guild = inGuild(interaction);
