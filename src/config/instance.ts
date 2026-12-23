@@ -2,6 +2,7 @@ import { readFileSync, statSync } from "node:fs";
 import { basename, resolve } from "node:path";
 import { z } from "zod";
 import { type Env } from "@config/env";
+import { settingProblem } from "@config/settingProblem";
 import {
 	contactHref,
 	DEFAULT_PREFIX,
@@ -66,7 +67,7 @@ export const instanceFileSchema = z.strictObject({
 		)
 		.optional(),
 	supportServer: z
-		.union([z.null(), httpsLink])
+		.union([z.null(), httpsLink], "should be an https:// link or null")
 		.describe("Where the bot's Support buttons lead, such as a Discord invite. null hides them.")
 		.optional(),
 	developer: plainLine(1, 64).describe("Who /bot info names as the developer.").optional(),
@@ -146,13 +147,13 @@ export class InstanceError extends Error {
 	}
 }
 
-function problemsOf(error: z.ZodError): InstanceProblem[] {
+function problemsOf(error: z.ZodError, file: string): InstanceProblem[] {
 	return error.issues.map((issue): InstanceProblem => {
 		if (issue.code === "unrecognized_keys") {
 			const where = issue.path.length === 0 ? "" : `${issue.path.join(".")}.`;
 			return { key: issue.keys.map((key) => `${where}${key}`).join(", "), message: "is not a setting this bot has" };
 		}
-		return { key: issue.path.join("."), message: issue.message };
+		return { key: issue.path.join(".") || file, message: issue.message };
 	});
 }
 
@@ -162,14 +163,15 @@ export function readInstance(file: InstanceFile): InstanceConfig {
 
 	let raw: unknown;
 	try {
-		raw = JSON.parse(file.text ?? readFileSync(file.path, "utf8"));
+		// Some Windows editors start a file with a byte order mark, which JSON does not allow.
+		raw = JSON.parse((file.text ?? readFileSync(file.path, "utf8")).replace(/^\uFEFF/, ""));
 	} catch (error) {
 		const reason = error instanceof Error ? error.message : String(error);
 		throw new InstanceError(file, [{ key: file.name, message: `is not valid JSON: ${reason}` }]);
 	}
 
-	const result = instanceFileSchema.safeParse(raw);
-	if (!result.success) throw new InstanceError(file, problemsOf(result.error));
+	const result = instanceFileSchema.safeParse(raw, { error: settingProblem });
+	if (!result.success) throw new InstanceError(file, problemsOf(result.error, file.name));
 
 	const given = Object.fromEntries(
 		Object.entries(result.data).filter(([key, value]) => key !== "$schema" && value !== undefined),
