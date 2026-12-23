@@ -252,6 +252,9 @@ export function serveDashboard(
 
 		const asset = resolveAsset(root, context.req.path, files);
 
+		// The build's page before the server has filled it in: no name, no preview, and stored for a day.
+		if (asset === join(root, "index.html")) return context.redirect("/", 301);
+
 		// The build's own record of the pages, which the pages themselves already serve.
 		if (asset !== null && relative(root, asset).split(sep)[0] === "prerender") return missing(context);
 

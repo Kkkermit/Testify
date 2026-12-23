@@ -142,6 +142,14 @@ describe("serveDashboard", () => {
 		expect(response.headers.get("cache-control")).toBe("public, max-age=86400");
 	});
 
+	/** The file on disk has no name or preview filled in, and would be kept for a day past the release it belongs to. */
+	it("sends the built page's own file name to the home page", async () => {
+		const response = await appFor().request("/index.html");
+
+		expect(response.status).toBe(301);
+		expect(response.headers.get("location")).toBe("/");
+	});
+
 	it("serves the manifest as a manifest", async () => {
 		const response = await appFor().request("/manifest.webmanifest");
 
