@@ -212,6 +212,8 @@ export interface Command {
 	ownerOnly?: boolean;
 	nsfw?: boolean;
 	private?: boolean;
+	/** Runs by prefix even where the bot may not write, being what lets it write there again. */
+	opensChannel?: boolean;
 
 	/** Optional when the command is nothing but subcommands. */
 	run?(interaction: CommandInput, client: TestifyClient): Promise<void>;

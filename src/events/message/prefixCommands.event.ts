@@ -90,7 +90,7 @@ export default defineMessageHandler({
 			return true;
 		}
 		// Asked last, so an attempt at an owner-only command is still refused and kept as one.
-		const unanswerable = refusal === null && !canReplyWithEmbed(message);
+		const unanswerable = refusal === null && command.opensChannel !== true && !canReplyWithEmbed(message);
 		if (refusal !== null || unanswerable) {
 			const reason = refusal?.reason ?? "bot_lacks";
 			recordRefusal(client, command.name, reason, "prefix", message.guildId);
