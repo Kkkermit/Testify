@@ -60,7 +60,10 @@ export async function getWarnings(guildId: string, userId: string): Promise<Warn
 }
 
 export async function removeWarning(guildId: string, userId: string, warnId: string): Promise<boolean> {
-	const result = await Warnings.updateOne({ guildId, userId }, { $pull: { warnings: { warnId } } }).exec();
+	const result = await Warnings.updateOne(
+		{ guildId, userId, "warnings.warnId": warnId },
+		{ $pull: { warnings: { warnId } } },
+	).exec();
 	return result.modifiedCount > 0;
 }
 
