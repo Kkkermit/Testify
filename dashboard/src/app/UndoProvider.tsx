@@ -125,7 +125,8 @@ export function UndoProvider({ children }: { children: ReactNode }): React.JSX.E
 				<div role="status" className="flex flex-col items-center">
 					{waiting !== null && (
 						<div
-							onMouseEnter={() => {
+							// Moved, not entered: the notice often opens under a pointer still resting on what was pressed.
+							onMouseMove={() => {
 								hold("hover", true);
 							}}
 							onMouseLeave={() => {
