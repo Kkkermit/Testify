@@ -147,7 +147,10 @@ export function TabBar<Key extends string>({
 							<Icon size={15} aria-hidden="true" />
 							{t(labelKey)}
 							{active === key && (
-								<span aria-hidden="true" className="bg-primary motion-fade absolute inset-x-0 bottom-0 h-0.5" />
+								<span
+									aria-hidden="true"
+									className="bg-primary motion-fade absolute inset-x-0 bottom-0 h-0.5 forced-colors:bg-[Highlight]"
+								/>
 							)}
 						</button>
 					);

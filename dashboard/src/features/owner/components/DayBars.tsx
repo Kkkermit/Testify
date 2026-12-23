@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { ChartReadout } from "@/components/primitives";
+import { CHART_BAR } from "@/components/primitives/stateStyles";
 import { countOrDash, shortDay } from "@/features/owner/owner.utils";
 import { cn } from "@/lib/cn";
 
@@ -51,7 +52,7 @@ export function ColumnBars({
 					<span
 						key={column.key}
 						data-readout={readout(column, index)}
-						className={cn("min-h-px flex-1 rounded-t-chip", tint)}
+						className={cn(CHART_BAR, tint)}
 						style={{ height: `${String(Math.round(((column.value ?? 0) / max) * 100))}%` }}
 					/>
 				))}

@@ -4,7 +4,7 @@ import { cn } from "@/lib/cn";
 
 function Mock({ scheme }: { scheme: "light" | "dark" }): React.JSX.Element {
 	return (
-		<div data-scheme={scheme} className="bg-background flex h-full w-full gap-1 p-1.5">
+		<div data-scheme={scheme} className="bg-background forced-color-adjust-none flex h-full w-full gap-1 p-1.5">
 			<div className="bg-card border-border flex w-1/4 flex-col gap-1 rounded-chip border p-1">
 				<span className="bg-primary h-1 w-full rounded-full" />
 				<span className="bg-muted h-1 w-3/4 rounded-full" />

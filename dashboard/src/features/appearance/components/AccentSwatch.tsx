@@ -27,7 +27,7 @@ export function AccentSwatch({
 				selected ? "border-primary bg-primary/10" : "border-border hover:bg-muted",
 			)}
 		>
-			<span className="bg-primary flex size-6 shrink-0 items-center justify-center rounded-full">
+			<span className="bg-primary forced-color-adjust-none flex size-6 shrink-0 items-center justify-center rounded-full">
 				{selected ? <Check size={14} className="text-primary-foreground" aria-hidden="true" /> : null}
 			</span>
 			<span className={selected ? "text-foreground" : "text-muted-foreground group-hover:text-foreground"}>
