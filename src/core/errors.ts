@@ -1,5 +1,11 @@
 import { randomBytes } from "node:crypto";
-import { type ContextMenuCommandInteraction, EmbedBuilder, MessageFlags } from "discord.js";
+import {
+	type ContextMenuCommandInteraction,
+	DiscordAPIError,
+	EmbedBuilder,
+	MessageFlags,
+	RESTJSONErrorCodes,
+} from "discord.js";
 import { theme } from "@config/theme";
 import { type ComponentInteraction } from "@core/button";
 import { type TestifyClient } from "@core/client";
@@ -33,6 +39,11 @@ export class ServiceError extends Error {
 	) {
 		super(`${service} is not responding`);
 		this.name = "ServiceError";
+	}
+
+	/** No answer, a limit or a 5xx is the service's to put right; any other answer means the bot's request is wrong. */
+	get theirs(): boolean {
+		return this.status === null || this.status === 429 || this.status >= 500;
 	}
 }
 
@@ -128,13 +139,15 @@ async function reportFailure(
 ): Promise<string | null> {
 	if (error instanceof UserFacingError || error instanceof SetupError) {
 		if (error instanceof SetupError)
-			client.logger.error({ err: error, command: label }, "[COMMAND_ERROR] A command failed.");
+			client.logger.warn({ err: error, command: label }, "[SETUP] A command needs a setting this bot does not have.");
 		await tell(interaction, failureEmbed(error.message));
 		return null;
 	}
 
 	if (error instanceof ServiceError) {
-		client.logger.error({ err: error, command: label }, "[COMMAND_ERROR] A command failed.");
+		const context = { err: error, command: label, status: error.status };
+		if (error.theirs) client.logger.warn(context, "[SERVICE] An outside service did not answer, so a command failed.");
+		else client.logger.error(context, "[SERVICE_ERROR] An outside service refused a request, or its answer changed.");
 		await tell(interaction, failureEmbed(say(readerLanguage(interaction), "serviceDown", { service: error.service })));
 		return null;
 	}
@@ -147,6 +160,15 @@ async function reportFailure(
 
 	if (reportStorageFull(client.logger, label, error)) {
 		await tell(interaction, failureEmbed(say(readerLanguage(interaction), "storageFull")));
+		return null;
+	}
+
+	// Whoever ran it has already been shown "the application did not respond", and nothing sent now can reach them.
+	if (error instanceof DiscordAPIError && error.code === RESTJSONErrorCodes.UnknownInteraction) {
+		client.logger.warn(
+			{ command: label, user: interaction.user.id, guild: interaction.guildId },
+			"[COMMAND] Discord closed an interaction before it was answered. The bot or the network was slow.",
+		);
 		return null;
 	}
 

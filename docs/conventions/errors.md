@@ -27,6 +27,10 @@ refusals use `replyBriefly`, a reply that deletes itself.
 is six characters, written into the log line and the error channel post beside the stack, and shown to the reader
 with a pointer to `/bug-report` — so a report can be matched to the failure it describes.
 
+**An outside service that fails is a `ServiceError`.** One that did not answer, refused at a limit or answered 5xx is its
+own to put right, so it is a `warn` tagged `[SERVICE]`; any other answer, or one in a shape the bot does not know, means
+the bot's request is wrong and is an `error` tagged `[SERVICE_ERROR]`.
+
 ## The database goes away
 
 **Nobody waits on a database that is not there.** The driver looks for one for ten seconds, and Discord closes an
