@@ -12,7 +12,8 @@ What it does not catch, all built deliberately:
 - **A field's problem is tied to the field.** `fieldProblem(id, wrong)` marks the control and points it at the `Warning`
   whose id is `${id}-problem`. A write that failed is `Refusal`, or a `Warning` marked `urgent`, which is an alert.
 - **Focus never goes with a button that swaps what is around it.** `useFocusAcross` moves it to the first control of the
-  new view, but never onto a destructive one.
+  new view, but never onto a destructive one, and only for somebody who last used that part of the page. A row whose
+  Save goes once it has worked passes `quietly`, which never scrolls or opens a phone's keyboard.
 - **Text the site only has in English carries `lang="en"`**: the documents, the help articles and command descriptions.
 - **Nothing is marked by its background alone**, because forced colours remove every background.
 - **Role colours are swatches.** `RoleSwatch` puts the colour on a bordered dot and leaves the name at full
