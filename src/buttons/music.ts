@@ -1,5 +1,6 @@
 import { type GuildMember, PermissionFlagsBits } from "discord.js";
 import { type ComponentInteraction, defineButton } from "@core/button";
+import { musicGate, refusalText } from "@core/checks";
 import { UserFacingError } from "@core/errors";
 import {
 	applyMusicSettings,
@@ -71,6 +72,10 @@ export default recordsSettings(
 			}
 
 			if (!interaction.isButton() || !interaction.inCachedGuild()) return;
+
+			// Asked again on every press, because a panel outlives the DJ role it was opened with.
+			const refused = await musicGate(guild.id, interaction.member);
+			if (refused !== null) throw new UserFacingError(refusalText(refused));
 
 			const session = requireSession(guild);
 			sameChannelAs(session, interaction.member);

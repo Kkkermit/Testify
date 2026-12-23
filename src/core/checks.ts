@@ -276,7 +276,7 @@ function roleIdsOf(member: CommandInput["member"]): string[] {
 }
 
 /** The music system's switch and DJ roles, which Manage Server always passes. */
-async function musicGate(guildId: string, member: CommandInput["member"]): Promise<CheckFailure> {
+export async function musicGate(guildId: string, member: CommandInput["member"]): Promise<CheckFailure> {
 	const settings = normaliseMusicSettings(await getMusicSettings(guildId));
 
 	return musicRefusal(settings, {

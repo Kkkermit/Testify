@@ -4,6 +4,7 @@ import { type TestifyClient } from "@core/client";
 import { type CommandInput } from "@core/command";
 import { toError, UserFacingError } from "@core/errors";
 import { permissionList, say } from "@core/language";
+import { saveMusicSettings } from "@database/repositories/musicSettingsRepository";
 import { LENS_EVENTS, recordEvent, recordMusicProblem } from "@lib/bot/shardlens.util";
 import { reply } from "@lib/discord/reply.util";
 import { escapeMarkdown } from "@lib/format/format.util";
@@ -13,9 +14,10 @@ import { aboutTheTrack } from "@lib/music/musicProblem.util";
 import { isPlaylistUrl, resolveQuery } from "@lib/music/musicQuery.util";
 import { addTracks } from "@lib/music/musicQueue.util";
 import { findSession, type MusicSession, type SessionEvent, sessionFor } from "@lib/music/musicSession.util";
+import { readMusicSettings } from "@lib/music/musicSettings.util";
 import { MusicProblemError, PLAYLIST_LIMIT, resolveTracks } from "@lib/music/musicSource.util";
 import { allowsSource, fallsBackToSoundCloud, readMusicSources, withinSources } from "@lib/music/musicSources.util";
-import { type MusicSourceChoice } from "@testify/shared";
+import { MUSIC_LIMITS, type MusicPatch, type MusicSettings, type MusicSourceChoice } from "@testify/shared";
 
 /** What `/play`, the `/music` subcommands and the panel buttons all need, written once. */
 
@@ -234,6 +236,26 @@ export function followListeners(guild: Guild): void {
 		// An uncached member counts as a person, so nobody is left in silence for want of a record.
 		guild.voiceStates.cache.some((state) => state.channelId === listening && state.member?.user.bot !== true),
 	);
+}
+
+/** Writes only what the patch carries, so a role change cannot silently flip the switch beside it. */
+export async function applyMusicSettings(
+	guildId: string,
+	patch: MusicPatch,
+	actorId: string | null,
+): Promise<MusicSettings> {
+	const current = await readMusicSettings(guildId);
+	const next: MusicSettings = {
+		enabled: patch.enabled ?? current.enabled,
+		djRoleIds: (patch.djRoleIds ?? current.djRoleIds).slice(0, MUSIC_LIMITS.maxDjRoles),
+		configured: true,
+	};
+
+	await saveMusicSettings(guildId, { enabled: next.enabled, djRoleIds: next.djRoleIds }, actorId);
+	// Every control is refused once it is off, so a player left running could not be stopped by anybody.
+	if (!next.enabled) findSession(guildId)?.destroy("The music system was switched off here.");
+
+	return next;
 }
 
 export function requireSession(guild: Guild): MusicSession {

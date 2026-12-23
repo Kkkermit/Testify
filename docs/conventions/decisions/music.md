@@ -262,8 +262,10 @@ prefix. Four things about it are load-bearing:
   the system off. Renaming the subcommand without `MUSIC_SYSTEM_SUBCOMMAND` would lock that server out, which
   `checks.test.ts` pins against the real `/music` command.
 - **Manage Server always reaches the player**, whatever the DJ roles say — a server could otherwise pick a role
-  nobody holds and lock itself out. The switch is not like that: off is off, for the manager too, because a
-  switch that quietly still works for one person is a worse thing to debug.
+  nobody holds and lock itself out. The player's own buttons ask again on each press (`musicGate`), since a panel outlives
+  the role it was opened with. The switch is not like that: off is off, for the manager too, because a
+  switch that quietly still works for one person is a worse thing to debug. Turning it off also ends what is playing,
+  since every control that could stop it is refused from then on.
 - **`Subcommand.permissions` exists for this.** `/music` is open to everybody and `/music system` is not, and a
   permission on the whole command would have locked the player to managers. `checkCommand` merges the two lists.
 

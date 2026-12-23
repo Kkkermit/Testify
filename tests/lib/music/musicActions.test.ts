@@ -2,6 +2,7 @@ import { type Guild, type GuildMember } from "discord.js";
 import { UserFacingError } from "@core/errors";
 import { type QueueState, type Track } from "@lib/music/music.types";
 import {
+	applyMusicSettings,
 	followListeners,
 	requireSession,
 	requireVolumeControl,
@@ -10,6 +11,11 @@ import {
 	voiceChannelOf,
 } from "@lib/music/musicActions.util";
 import { destroyAllSessions, findSession, type MusicSession, sessionFor } from "@lib/music/musicSession.util";
+
+jest.mock("@database/repositories/musicSettingsRepository", () => ({
+	getMusicSettings: jest.fn(() => Promise.resolve(null)),
+	saveMusicSettings: jest.fn(() => Promise.resolve()),
+}));
 
 const LOGGER = { debug: jest.fn(), info: jest.fn(), warn: jest.fn(), error: jest.fn(), trace: jest.fn() };
 const BINARIES = { ytDlp: "/bin/yt-dlp", ffmpeg: null };
@@ -83,6 +89,19 @@ describe("followListeners", () => {
 		).toBe(false);
 		expect(heard([{ channelId: "chan-1", bot: false }])).toBe(true);
 		expect(heard([{ channelId: "chan-1" }])).toBe(true);
+	});
+});
+
+describe("applyMusicSettings", () => {
+	/** Every control was refused once music was off, so what was playing could not be stopped by anybody. */
+	it("stops what is playing when music is switched off, and only then", async () => {
+		const session = sessionFor({ id: "guild-1" } as Guild, BINARIES, LOGGER as never);
+
+		await applyMusicSettings("guild-1", { djRoleIds: [USER] }, USER);
+		expect(findSession("guild-1")).toBe(session);
+
+		await applyMusicSettings("guild-1", { enabled: false }, USER);
+		expect(findSession("guild-1")).toBeNull();
 	});
 });
 
