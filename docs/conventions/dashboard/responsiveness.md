@@ -28,7 +28,8 @@ names at those limits and is what finds them; jsdom computes no layout, so no un
 scrolled the page behind it, and Sign out was out of reach. The account block is pinned to the foot only on the
 desktop rail — in the drawer it follows the sections, or a tall phone opens a band of nothing above it. Measured
 in a real browser at 390×640 and 520×1100, and pinned by `AppShell.test.tsx`. The hosting partner is
-the last row, under Sign out, and scrolls with the rest: pinned to the bottom, it was cut off on iPhones. Turning a large phone on its side closes the drawer, since the rail takes over and the page would otherwise
+the last row, under Sign out, and scrolls with the rest: pinned to the bottom, it was cut off on iPhones. The icon-only
+rail, which has no room for the badge, shows it as an icon row with the badge's words in its tooltip. Turning a large phone on its side closes the drawer, since the rail takes over and the page would otherwise
 stay `inert` with nothing open.
 
 **Anything over the whole screen is a `ScreenLayer`, never `fixed inset-0` or `fixed bottom-*`.** Opened from an iPhone's

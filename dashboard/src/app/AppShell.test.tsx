@@ -37,6 +37,9 @@ describe("the app shell", () => {
 		expect(badge).toHaveAttribute("href", "/go/partner?from=sidebar");
 		expect(badge).toHaveAttribute("rel", "sponsored noreferrer");
 		expect(screen.getAllByText("Affiliate link to a paid service").length).toBeGreaterThan(0);
+		// The icon-only rail, which has no room for the badge.
+		const row = screen.getByRole("link", { name: "Partnered with Blip Host · Affiliate link to a paid service" });
+		expect(row).toHaveAttribute("href", "/go/partner?from=sidebar");
 	});
 
 	/** Pinned to the bottom of the screen, it was cut off on iPhones that lay the page out taller than what shows. */
