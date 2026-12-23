@@ -314,32 +314,28 @@ describe("leaving a server", () => {
 		expect(leave).not.toHaveBeenCalled();
 	});
 
-	/** The name is unreadable once the guild is gone, so the record has to be written while it still is. */
-	it("writes the audit record before it leaves", async () => {
-		const order: string[] = [];
-		jest.mocked(recordAudit).mockImplementation(() => {
-			order.push("audit");
-			return Promise.resolve();
-		});
-		const { client } = clientThatCanLeave(
-			jest.fn(() => {
-				order.push("leave");
-				return Promise.resolve({});
-			}),
-		);
+	it("records which server it left", async () => {
+		const { client } = clientThatCanLeave();
 
 		await send(`/guilds/${GUILD}/leave`, { method: "POST", body: { confirm: "Test Server" }, client });
 
-		expect(order).toEqual(["audit", "leave"]);
+		expect(recordAudit).toHaveBeenCalledWith(
+			expect.objectContaining({
+				summary: "Left Test Server",
+				before: expect.objectContaining({ guildId: GUILD, name: "Test Server" }) as unknown,
+			}),
+		);
 	});
 
-	it("explains itself when Discord refuses", async () => {
+	/** The trail once said "Left Test Server" for a server the bot was still in. */
+	it("explains itself, and records nothing, when Discord refuses", async () => {
 		const { client } = clientThatCanLeave(jest.fn(() => Promise.reject(new Error("500 internal"))));
 
 		const response = await send(`/guilds/${GUILD}/leave`, { method: "POST", body: { confirm: "Test Server" }, client });
 
 		expect(response.status).toBe(400);
 		expect(client.logger.error).toHaveBeenCalled();
+		expect(recordAudit).not.toHaveBeenCalled();
 	});
 });
 
