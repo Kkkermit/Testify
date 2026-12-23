@@ -18,11 +18,27 @@ describe("classifyProblem", () => {
 	});
 
 	it("reads an unavailable, private or removed video as one nobody can have", () => {
-		const messages = ["Video unavailable", "Private video", "This video has been removed by the uploader"];
+		const messages = [
+			"Video unavailable",
+			"Private video",
+			"This video has been removed by the uploader",
+			"This video is not available",
+			"The uploader has not made this video available in your country",
+			"This video has been removed for violating YouTube's Terms of Service",
+		];
 
 		expect(
 			messages.filter((message) => classifyProblem(`ERROR: [youtube] abc: ${message}`)?.kind !== "unavailable"),
 		).toEqual([]);
+	});
+
+	/** It opens with the bot check's own words, so the host was told to update yt-dlp over somebody's film trailer. */
+	it("does not read an age-restricted video as YouTube refusing the host", () => {
+		const problem = classifyProblem(
+			"ERROR: [youtube] abc: Sign in to confirm your age. This video may be inappropriate for some users.",
+		);
+
+		expect([problem?.kind, aboutTheTrack(problem)]).toEqual(["unavailable", true]);
 	});
 
 	/** Verbatim from production: a SoundCloud upload only offered encrypted, which nothing here will ever decrypt. */
