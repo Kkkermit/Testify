@@ -1,4 +1,4 @@
-import { type Guild } from "discord.js";
+import { type Guild, PermissionsBitField } from "discord.js";
 import { countOpenTickets, getTicketSetup, saveTicketSetup } from "@database/repositories/ticketRepository";
 import { applyTickets, normaliseTicketSetup, publishTicketPanel } from "@lib/tickets/ticketActions.util";
 
@@ -26,6 +26,10 @@ function guildWith(sendable = true, existing: unknown = null): Guild {
 		channels: {
 			fetch: jest.fn().mockResolvedValue({
 				isSendable: () => sendable,
+				isTextBased: () => true,
+				isThread: () => false,
+				guild: { members: { me: {} } },
+				permissionsFor: () => new PermissionsBitField(PermissionsBitField.All),
 				send,
 				messages: { fetch: jest.fn().mockResolvedValue(existing) },
 			}),

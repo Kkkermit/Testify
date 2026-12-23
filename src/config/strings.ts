@@ -18,6 +18,8 @@ export const strings = {
 		created: "Your ticket has been created.",
 		alreadyExists: "You already have a ticket open. Close the current one before opening another.",
 		alreadyClosing: "This ticket is already closing.",
+		cannotCreate: "I need the Manage Channels permission to open a ticket. Ask an admin to give it to me.",
+		staffRoleGone: "The role that handles tickets has been deleted. Ask an admin to pick another with `/ticket setup`.",
 		noPermissions: "You do not have permission to do this.",
 		error: "Something went wrong, try again later.",
 		welcomeTitle: "Welcome, and thanks for opening a ticket. Please describe your problem in detail.",
