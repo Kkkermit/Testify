@@ -164,6 +164,17 @@ with `-af volume=`, and FFmpeg is the only thing in the stack that can do it. Fo
   meanwhile, opens nothing, so no download is left blocked on a pipe nobody reads; a level set while a track is
   opening is read once the open is ready, rather than starting the track again from 0:00.
 
+**A session never outlives its voice connection, or the server has no music until a restart.** Being kicked arrives as
+`Disconnected` and ends it after five seconds. Any other loss makes the library ask to rejoin, which Discord never answers
+for a channel that was deleted, so a connection that leaves `Ready` has twenty seconds to come back. `followListeners`
+usually ends a deleted channel's session sooner, on the event Discord sends for the people who were in it. discord.js destroys
+the connection itself when the bot leaves the server, and destroying one twice throws. Every way out goes through
+`destroy`, whose last act is to say so on the panel.
+
+**The bot leaves a channel nobody is in**, two minutes after the last person goes (`followListeners`, from its own
+`voiceStateUpdate` handler). It used to play the rest of the queue to nobody, for ever under a loop, and kept a
+join-to-create channel open by being in it.
+
 **A queue where nothing opens ends rather than walking itself.** Each failure to open steps past the track, and
 under `loop: "queue"` that is a circle — so `#failures` bounds it at one pass and then ends the queue. Without
 it the loop is microtasks, which starves the event loop rather than merely spinning.

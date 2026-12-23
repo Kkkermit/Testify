@@ -1,6 +1,7 @@
 import { EventEmitter } from "node:events";
 import { Readable } from "node:stream";
-import { type Guild } from "discord.js";
+import { type Guild, type VoiceBasedChannel } from "discord.js";
+import { UserFacingError } from "@core/errors";
 import { UNITY_VOLUME } from "@lib/music/music.constants";
 import { type MusicBinaries, type Track } from "@lib/music/music.types";
 import {
@@ -11,6 +12,7 @@ import {
 	type SessionEvent,
 	sessionFor,
 } from "@lib/music/musicSession.util";
+import type * as Source from "@lib/music/musicSource.util";
 
 /** A stand-in player, so the idle wiring can be driven without a voice connection. */
 class FakePlayer extends EventEmitter {
@@ -38,7 +40,22 @@ class FakePlayer extends EventEmitter {
 	}
 }
 
+/** A connection that only changes state when a test says so. */
+class FakeConnection extends EventEmitter {
+	joinConfig = { channelId: "chan" };
+	state = { status: "ready" };
+	subscribe = jest.fn();
+	destroy = jest.fn(() => this.become("destroyed"));
+	become(status: string): void {
+		const before = this.state;
+		this.state = { status };
+		this.emit("stateChange", before, this.state);
+		this.emit(status);
+	}
+}
+
 let player: FakePlayer;
+let connection: FakeConnection;
 let resource: { playbackDuration: number };
 
 jest.mock("@discordjs/voice", () => ({
@@ -48,17 +65,13 @@ jest.mock("@discordjs/voice", () => ({
 		Disconnected: "disconnected",
 		Signalling: "signalling",
 		Connecting: "connecting",
+		Destroyed: "destroyed",
 	},
 	StreamType: { WebmOpus: "webm/opus", OggOpus: "ogg/opus", Arbitrary: "arbitrary" },
 	NoSubscriberBehavior: { Pause: "pause" },
 	createAudioPlayer: () => player,
 	createAudioResource: () => resource,
-	joinVoiceChannel: () => ({
-		joinConfig: { channelId: "chan" },
-		on: jest.fn(),
-		subscribe: jest.fn(),
-		destroy: jest.fn(),
-	}),
+	joinVoiceChannel: () => connection,
 	entersState: jest.fn(() => Promise.resolve(undefined)),
 }));
 
@@ -72,6 +85,7 @@ jest.mock("@lib/music/musicSource.util", () => ({
 	describeTrack: jest.fn(),
 	openStream: jest.fn(),
 	forgetDescription: jest.fn(),
+	withDetails: jest.requireActual<typeof Source>("@lib/music/musicSource.util").withDetails,
 }));
 
 const DESCRIBED = {
@@ -107,6 +121,7 @@ function sessionWith(titles: string[], binaries = BINARIES): { session: MusicSes
 
 beforeEach(() => {
 	player = new FakePlayer();
+	connection = new FakeConnection();
 	resource = { playbackDuration: 0 };
 	jest.clearAllMocks();
 
@@ -171,6 +186,69 @@ describe("a track that comes apart", () => {
 		for (let attempt = 0; attempt < 4; attempt++) await player.goIdle();
 
 		expect(session.queue.index).toBe(1);
+	});
+});
+
+describe("the voice connection", () => {
+	const guild = { id: "guild-1" } as Guild;
+	const room = { id: "chan", guild } as VoiceBasedChannel;
+
+	async function connected(): Promise<MusicSession> {
+		const session = sessionFor(guild, BINARIES, LOGGER as never);
+		await session.connect(room);
+		return session;
+	}
+
+	beforeEach(() => {
+		jest.useFakeTimers();
+	});
+
+	afterEach(() => {
+		jest.useRealTimers();
+	});
+
+	/** A session that outlived its channel refused every /play in the server until the bot was restarted. */
+	it("ends the session when it is lost and never comes back, but not for a blip", async () => {
+		await connected();
+
+		connection.become("signalling");
+		connection.become("ready");
+		jest.advanceTimersByTime(60_000);
+		expect(findSession("guild-1")).not.toBeNull();
+
+		connection.become("signalling");
+		jest.advanceTimersByTime(60_000);
+		expect(findSession("guild-1")).toBeNull();
+	});
+
+	it("ends the session when discord.js destroys it, without destroying it twice", async () => {
+		await connected();
+		connection.become("destroyed");
+
+		expect(findSession("guild-1")).toBeNull();
+		expect(connection.destroy).not.toHaveBeenCalled();
+	});
+
+	it("says so when a channel cannot be joined, and leaves no session behind", async () => {
+		const { entersState } = jest.requireMock("@discordjs/voice");
+		entersState.mockRejectedValueOnce(new Error("The operation was aborted"));
+
+		await expect(connected()).rejects.toThrow(UserFacingError);
+		expect(findSession("guild-1")).toBeNull();
+	});
+
+	it("leaves a channel everybody left, unless somebody comes back in time", async () => {
+		const session = await connected();
+
+		session.setListened(false);
+		jest.advanceTimersByTime(60_000);
+		session.setListened(true);
+		jest.advanceTimersByTime(600_000);
+		expect(findSession("guild-1")).toBe(session);
+
+		session.setListened(false);
+		jest.advanceTimersByTime(120_000);
+		expect(findSession("guild-1")).toBeNull();
 	});
 });
 
@@ -487,6 +565,19 @@ describe("the live panel", () => {
 		await jest.advanceTimersByTimeAsync(PANEL_REFRESH_MS);
 
 		expect(edit).toHaveBeenCalledTimes(1);
+	});
+
+	/** The panel went on counting down a song after the bot had been disconnected. */
+	it("says the bot has left as its last edit", async () => {
+		const edit = jest.fn((payload: unknown) => Promise.resolve(payload));
+		const { session } = sessionWith(["a"]);
+		await session.play(0);
+		session.watchPanel({ userId: "100000000000000001", page: 0, edit });
+
+		session.destroy();
+		await jest.advanceTimersByTimeAsync(0);
+
+		expect(JSON.stringify(edit.mock.calls.at(-1)?.[0])).toContain("I have left the voice channel.");
 	});
 
 	/** A deleted message answers with a 404 for ever, so retrying it every ten seconds is pure noise. */

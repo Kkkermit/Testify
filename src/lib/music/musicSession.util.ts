@@ -11,7 +11,7 @@ import {
 	VoiceConnectionStatus,
 } from "@discordjs/voice";
 import { AttachmentBuilder, type Guild, type VoiceBasedChannel } from "discord.js";
-import { toError } from "@core/errors";
+import { toError, UserFacingError } from "@core/errors";
 import { type Logger } from "@core/logger";
 import { fetchArtwork, MUSIC_CARD_NAME, renderMusicCard } from "@lib/canvas/musicCard.util";
 import { type ContainerMessageWithFiles } from "@lib/discord/discord.types";
@@ -46,7 +46,7 @@ const READY_TIMEOUT_MS = 20_000;
 /** Long enough to survive a region change, short enough that a real disconnect is not held open. */
 const RECONNECT_GRACE_MS = 5_000;
 
-/** How long an idle player keeps the channel before the bot leaves on its own. */
+/** How long the bot keeps a channel with nothing to play, or with nobody left in it, before it leaves on its own. */
 const LEAVE_AFTER_IDLE_MS = 120_000;
 
 /** Discord allows five edits per five seconds in a channel, so this uses a fifth. */
@@ -133,9 +133,11 @@ export class MusicSession {
 	#volume: number;
 	#offsetMs = 0;
 	#reopening = false;
+	#joining = false;
 	#panel: PanelTarget | null = null;
 	#ticker: NodeJS.Timeout | null = null;
 	#leaveTimer: NodeJS.Timeout | null = null;
+	#aloneTimer: NodeJS.Timeout | null = null;
 	#destroyed = false;
 	#card: Card | null = null;
 
@@ -183,6 +185,11 @@ export class MusicSession {
 		return this.#reopening || this.#player.state.status !== AudioPlayerStatus.Idle;
 	}
 
+	/** Connecting to a channel, during which a request from another one must not take it away. */
+	get joining(): boolean {
+		return this.#joining;
+	}
+
 	get channelId(): string | null {
 		return this.#connection?.joinConfig.channelId ?? null;
 	}
@@ -209,7 +216,7 @@ export class MusicSession {
 	async connect(channel: VoiceBasedChannel): Promise<void> {
 		if (this.#connection !== null && this.channelId === channel.id) return;
 
-		this.#connection?.destroy();
+		this.#hangUp();
 		const connection = joinVoiceChannel({
 			channelId: channel.id,
 			guildId: channel.guild.id,
@@ -217,23 +224,69 @@ export class MusicSession {
 			selfDeaf: true,
 		});
 
-		// A region change arrives as a disconnect and recovers on its own; anything longer is a real departure.
-		connection.on(VoiceConnectionStatus.Disconnected, () => {
-			void Promise.race([
-				entersState(connection, VoiceConnectionStatus.Signalling, RECONNECT_GRACE_MS),
-				entersState(connection, VoiceConnectionStatus.Connecting, RECONNECT_GRACE_MS),
-			]).catch(() => this.destroy());
-		});
-
 		this.#connection = connection;
+		this.#joining = true;
+		this.#endWith(connection);
 		connection.subscribe(this.#player);
 
 		try {
 			await entersState(connection, VoiceConnectionStatus.Ready, READY_TIMEOUT_MS);
 		} catch (error) {
-			this.destroy();
-			throw error;
+			this.#logger.warn({ err: toError(error), guildId: this.guildId }, "[MUSIC] Could not join a voice channel.");
+			if (this.#connection === connection) this.destroy();
+			throw new UserFacingError("I could not connect to that voice channel. Try again, or try another channel.");
+		} finally {
+			if (this.#connection === connection) this.#joining = false;
 		}
+	}
+
+	/** Ends the session when its connection is gone for good, however it went, or the server could not play music again. */
+	#endWith(connection: VoiceConnection): void {
+		const gone = (): void => {
+			if (this.#connection === connection) this.destroy();
+		};
+
+		connection.on("error", (error) => {
+			this.#logger.warn({ err: error, guildId: this.guildId }, "[MUSIC] The voice connection reported a problem.");
+		});
+		connection.on(VoiceConnectionStatus.Destroyed, gone);
+
+		// A region change arrives as a disconnect and recovers on its own; anything longer is a real departure.
+		connection.on(VoiceConnectionStatus.Disconnected, () => {
+			void Promise.race([
+				entersState(connection, VoiceConnectionStatus.Signalling, RECONNECT_GRACE_MS),
+				entersState(connection, VoiceConnectionStatus.Connecting, RECONNECT_GRACE_MS),
+			]).catch(gone);
+		});
+
+		// After any other loss the library asks to rejoin, which Discord never answers for a channel that was deleted.
+		let lost: NodeJS.Timeout | undefined;
+		connection.on("stateChange", (before, after) => {
+			if (after.status === VoiceConnectionStatus.Ready) clearTimeout(lost);
+			else if (before.status === VoiceConnectionStatus.Ready) lost = setTimeout(gone, READY_TIMEOUT_MS).unref();
+		});
+	}
+
+	#hangUp(): void {
+		const connection = this.#connection;
+		this.#connection = null;
+		// discord.js destroys it when the bot leaves the server, and destroying one twice throws.
+		if (connection !== null && connection.state.status !== VoiceConnectionStatus.Destroyed) connection.destroy();
+	}
+
+	/** Told whether anybody is in the channel; the bot leaves an empty one, once a dropped call has had time to return. */
+	setListened(listened: boolean): void {
+		if (listened) {
+			this.#clearAloneTimer();
+			return;
+		}
+		if (this.#aloneTimer !== null || this.#destroyed) return;
+
+		this.#aloneTimer = setTimeout(
+			() => this.destroy("Everybody left the voice channel, so I did too."),
+			LEAVE_AFTER_IDLE_MS,
+		);
+		this.#aloneTimer.unref();
 	}
 
 	async play(index: number, options: PlayOptions = {}): Promise<void> {
@@ -627,25 +680,35 @@ export class MusicSession {
 		this.#leaveTimer = null;
 	}
 
+	#clearAloneTimer(): void {
+		if (this.#aloneTimer !== null) clearTimeout(this.#aloneTimer);
+		this.#aloneTimer = null;
+	}
+
 	#startLeaveTimer(): void {
 		this.#clearLeaveTimer();
 		this.#leaveTimer = setTimeout(() => this.destroy(), LEAVE_AFTER_IDLE_MS);
 		this.#leaveTimer.unref();
 	}
 
-	destroy(): void {
+	/** Its last act is on the panel, which would otherwise go on counting down a song nobody is playing. */
+	destroy(farewell = "I have left the voice channel."): void {
 		if (this.#destroyed) return;
 		this.#destroyed = true;
+		sessions.delete(this.guildId);
 
 		this.#clearLeaveTimer();
+		this.#clearAloneTimer();
 		this.#stopTicker();
 		this.#closeStream();
 		this.#player.stop(true);
-		this.#connection?.destroy();
-		this.#connection = null;
-		this.#panel = null;
+		this.#hangUp();
 		this.#listeners.clear();
-		sessions.delete(this.guildId);
+
+		this.queue = EMPTY_QUEUE;
+		this.#notify(farewell);
+		void this.refreshPanel();
+		this.#panel = null;
 	}
 }
 

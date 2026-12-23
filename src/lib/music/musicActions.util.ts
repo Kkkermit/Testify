@@ -46,7 +46,7 @@ export function sameChannelAs(session: MusicSession, member: GuildMember): void 
 
 /** Refuses a request that would pull the player out of the channel it is playing to; an idle player may move. */
 function refuseOtherChannel(session: MusicSession, channel: VoiceBasedChannel): void {
-	if (session.active && session.channelId !== null && session.channelId !== channel.id) {
+	if ((session.active || session.joining) && session.channelId !== null && session.channelId !== channel.id) {
 		throw new UserFacingError("I am already playing in another voice channel. Join that one to add to the queue.");
 	}
 }
@@ -183,6 +183,23 @@ function countTrack(client: TestifyClient, guildId: string, event: SessionEvent)
 	} else if (event.kind === "failed") {
 		recordMusicProblem(client, LENS_EVENTS.musicSkipped, event.track.source, event.problem, guildId);
 	}
+}
+
+/** Tells the player whether anybody but bots is still in its channel, and ends one whose channel was deleted. */
+export function followListeners(guild: Guild): void {
+	const session = findSession(guild.id);
+	const listening = session?.channelId ?? null;
+	if (session === null || listening === null) return;
+
+	if (!guild.channels.cache.has(listening)) {
+		session.destroy();
+		return;
+	}
+
+	session.setListened(
+		// An uncached member counts as a person, so nobody is left in silence for want of a record.
+		guild.voiceStates.cache.some((state) => state.channelId === listening && state.member?.user.bot !== true),
+	);
 }
 
 export function requireSession(guild: Guild): MusicSession {
