@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { useBlocker } from "react-router";
 import { Button, ScreenLayer } from "@/components/primitives";
+import { useAsksBeforeClosing } from "@/hooks/useAsksBeforeClosing";
 
 const waiting = new Set<string>();
 const listeners = new Set<() => void>();
@@ -46,16 +47,7 @@ function ArmedGuard(): React.JSX.Element | null {
 	const blocker = useBlocker(({ currentLocation, nextLocation }) => currentLocation.pathname !== nextLocation.pathname);
 	const blocked = blocker.state === "blocked";
 
-	useEffect(() => {
-		const onBeforeUnload = (event: BeforeUnloadEvent): void => {
-			event.preventDefault();
-		};
-
-		window.addEventListener("beforeunload", onBeforeUnload);
-		return () => {
-			window.removeEventListener("beforeunload", onBeforeUnload);
-		};
-	}, []);
+	useAsksBeforeClosing(true);
 
 	useEffect(() => {
 		if (!blocked) return;

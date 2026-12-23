@@ -73,7 +73,9 @@ export function TicketsPage(): React.JSX.Element {
 
 	const problems = draftProblems(draft, t);
 	const markup = markupWarning(draft.description);
-	const blocked = problems.length > 0;
+	const labelMarkup = markupWarning(draft.buttonLabel);
+	const incomplete = problems.length > 0;
+	const blocked = incomplete || markup !== null || labelMarkup !== null;
 	const dirty = isDirty(draft, settings);
 	const busy = save.isPending || disable.isPending;
 	const roleProblem = staffRoleWarning(roles.data, draft.staffRoleId, t);
@@ -195,8 +197,10 @@ export function TicketsPage(): React.JSX.Element {
 						onChange={(event) => {
 							set("buttonLabel", event.target.value);
 						}}
+						{...fieldProblem("ticket-button", labelMarkup !== null)}
 						className={cn(FIELD, "max-w-64")}
 					/>
+					{labelMarkup !== null && <Warning id="ticket-button-problem">{labelMarkup}</Warning>}
 				</Field>
 
 				<FieldGroup label={t("common.preview")}>
@@ -207,7 +211,7 @@ export function TicketsPage(): React.JSX.Element {
 					</PostPreview>
 				</FieldGroup>
 
-				{blocked && <Warning>{problems.join(t("common.sentenceSeparator"))}</Warning>}
+				{incomplete && <Warning>{problems.join(t("common.sentenceSeparator"))}</Warning>}
 				<Refusal error={save.error} />
 
 				<RowActions>

@@ -78,6 +78,7 @@ export default defineCommand({
 					buttonLabel,
 					buttonEmoji: "🎫",
 					messageId,
+					enabled: true,
 				});
 
 				await reply(interaction, {

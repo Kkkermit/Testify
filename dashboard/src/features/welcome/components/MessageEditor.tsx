@@ -1,10 +1,12 @@
 import { WELCOME_LIMITS, WELCOME_PLACEHOLDERS, type WelcomePlaceholder } from "@testify/shared";
 import { type ReactNode, useRef } from "react";
 import { useTranslation } from "react-i18next";
+import { LeaveGuard } from "@/app/LeaveGuard";
 import { Counter, Field, FIELD, fieldProblem, savesOnLeave, Warning } from "@/components/form";
 import { Button } from "@/components/primitives";
 import { PlaceholderHelp } from "@/features/welcome/components/PlaceholderHelp";
 import { insertToken } from "@/features/welcome/welcome.utils";
+import { useAsksBeforeClosing } from "@/hooks/useAsksBeforeClosing";
 import { useFocusAcross } from "@/hooks/useFocusAcross";
 import { cn } from "@/lib/cn";
 import { markupWarning, sanitiseInput, textChanged } from "@/lib/sanitise";
@@ -40,10 +42,12 @@ export function MessageEditor({
 	const dirty = textChanged(draft, saved);
 	const box = useFocusAcross(dirty, { quietly: true });
 	const tooLong = draft.length > max;
-	const warning = markupWarning(draft);
+	const problem = tooLong ? t("welcome.tooLong") : markupWarning(draft);
+	const savable = problem === null && draft.trim() !== "";
+	useAsksBeforeClosing(dirty);
 
 	function save(): void {
-		if (!dirty || tooLong || draft.trim() === "") return;
+		if (!dirty || !savable) return;
 		const message = sanitiseInput(draft);
 		void onSave(message)?.catch(() => {
 			onDraft(message);
@@ -54,13 +58,15 @@ export function MessageEditor({
 		<Field label={label} htmlFor={id}>
 			{/* The tokens, Save, Discard and Send me a test are part of the field, so moving to one of them is not leaving it. */}
 			<div ref={box} className="contents" {...savesOnLeave(save)}>
+				{/* Leaving saves the rest, so only what cannot be saved would be lost. */}
+				<LeaveGuard when={dirty && problem !== null} />
 				<textarea
 					id={id}
 					ref={textarea}
 					rows={3}
 					value={draft}
 					disabled={disabled}
-					{...fieldProblem(id, tooLong)}
+					{...fieldProblem(id, problem !== null)}
 					onChange={(event) => {
 						onDraft(event.target.value);
 					}}
@@ -78,11 +84,10 @@ export function MessageEditor({
 					}}
 				/>
 
-				{warning !== null && <Warning>{warning}</Warning>}
-				{tooLong && <Warning id={`${id}-problem`}>{t("welcome.tooLong")}</Warning>}
+				{problem !== null && <Warning id={`${id}-problem`}>{problem}</Warning>}
 				{dirty && !tooLong && (
 					<div className="flex items-center gap-3">
-						<Button onClick={save} disabled={draft.trim() === ""}>
+						<Button onClick={save} disabled={!savable}>
 							{saveLabel}
 						</Button>
 						<Button

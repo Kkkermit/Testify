@@ -66,9 +66,8 @@ describe("the notifications card", () => {
 		});
 	});
 
-	it("says HTML will be removed, and posts without it", async () => {
+	it("waits for HTML to be taken out before it can be posted", async () => {
 		const user = userEvent.setup();
-		const sent = capture("post");
 		renderTab();
 
 		const post = await screen.findByRole("button", { name: "Post a notification" });
@@ -76,11 +75,7 @@ describe("the notifications card", () => {
 		await user.type(within(form).getByLabelText("Title"), "Music is <b>down</b>");
 		await user.type(within(form).getByLabelText(/What everybody should know/), "Soon.");
 		expect(screen.getByText(/HTML is not allowed here/)).toBeInTheDocument();
-		await user.click(post);
-
-		await waitFor(() => {
-			expect(sent.bodies).toEqual([expect.objectContaining({ title: "Music is down" })]);
-		});
+		expect(post).toBeDisabled();
 	});
 
 	/** The Discord panel cannot draw more than this, so the web refuses before the server has to. */

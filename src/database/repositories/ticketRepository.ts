@@ -21,13 +21,9 @@ export async function getTicketSetup(guildId: string, { evenIfOff = false } = {}
 
 export async function saveTicketSetup(
 	guildId: string,
-	fields: Omit<TicketSetupRecord, "guildId" | "enabled" | "createdAt" | "updatedAt">,
+	fields: Omit<TicketSetupRecord, "guildId" | "enabled" | "createdAt" | "updatedAt"> & { enabled: boolean },
 ): Promise<TicketSetupRecord> {
-	return TicketSetup.findOneAndUpdate(
-		{ guildId },
-		{ $set: { ...fields, enabled: true } },
-		UPSERT,
-	).exec() as Promise<TicketSetupRecord>;
+	return TicketSetup.findOneAndUpdate({ guildId }, { $set: fields }, UPSERT).exec() as Promise<TicketSetupRecord>;
 }
 
 export async function disableTickets(guildId: string): Promise<boolean> {

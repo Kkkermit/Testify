@@ -169,7 +169,7 @@ function NoticeForm({
 
 			<div className="flex flex-wrap gap-2">
 				<Button
-					disabled={!valid || problem !== null || busy || disabled}
+					disabled={!valid || markup !== null || problem !== null || busy || disabled}
 					onClick={() => {
 						onSubmit({ ...words, ...change }, () => {
 							setDraft(EMPTY);

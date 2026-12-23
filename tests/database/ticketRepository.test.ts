@@ -12,6 +12,7 @@ const SETUP = {
 	buttonLabel: "Ask",
 	buttonEmoji: "🎫",
 	messageId: null,
+	enabled: true,
 };
 
 describeWithMongo("ticketRepository", () => {
@@ -21,7 +22,7 @@ describeWithMongo("ticketRepository", () => {
 		expect(await disableTickets(GUILD)).toBe(true);
 		expect(await disableTickets(GUILD)).toBe(false);
 		expect(await getTicketSetup(GUILD)).toBeNull();
-		expect(await getTicketSetup(GUILD, { evenIfOff: true })).toMatchObject(SETUP);
+		expect(await getTicketSetup(GUILD, { evenIfOff: true })).toMatchObject({ ...SETUP, enabled: false });
 
 		await saveTicketSetup(GUILD, SETUP);
 		expect(await getTicketSetup(GUILD)).toMatchObject(SETUP);

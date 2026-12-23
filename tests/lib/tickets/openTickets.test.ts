@@ -46,7 +46,9 @@ const guild = {
 	id: GUILD,
 	members: { cache: new Collection([[OWNER, { displayName: "Kate" }]]) },
 	channels: {
-		cache: new Collection([[CHANNEL, { id: CHANNEL, name: "ticket-abc123", type: ChannelType.GuildText, send }]]),
+		cache: new Collection([
+			[CHANNEL, { id: CHANNEL, name: "ticket-abc123", type: ChannelType.GuildText, viewable: true, send }],
+		]),
 	},
 } as unknown as Guild;
 const client = { users: { fetch: jest.fn(() => Promise.resolve({ username: "gone" })) } } as unknown as TestifyClient;

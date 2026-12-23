@@ -51,3 +51,16 @@ it("says the dashboard is off on a copy that serves only the website", async () 
 	expect(await screen.findByRole("heading", { name: /the dashboard is off/i })).toBeInTheDocument();
 	expect(screen.getByRole("link", { name: /home page/i })).toHaveAttribute("href", "/");
 });
+
+it("keeps an open screen when a proxy answers 404 while the bot restarts", async () => {
+	const page = renderWithProviders(<RequireAuth />, { path: "/guilds" });
+	await page.settled();
+
+	server.use(http.get("/api/auth/me", () => new HttpResponse("404 page not found", { status: 404 })));
+	await act(() => page.client.invalidateQueries({ queryKey: keys.me() }));
+
+	await page.settled();
+
+	expect(page.client.getQueryState(keys.me())?.status).toBe("error");
+	expect(screen.queryByRole("heading", { name: /the dashboard is off/i })).toBeNull();
+});

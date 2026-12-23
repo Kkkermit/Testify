@@ -23,9 +23,9 @@ export const PLACEHOLDER_HELP: Record<WelcomePlaceholder, string> = {
 	"{count}": "How many members there are now",
 };
 
-const CODE = /(```[\s\S]*?```|`[^`\n]+`)/;
+const CODE_OR_LINK = /(```[\s\S]*?```|`[^`\n]+`|https?:\/\/\S+)/;
 
-/** Fills a template for Discord with names shown as written: escaped in the text, but not in code, where an escape shows. */
+/** Fills a template for Discord with names shown as written: escaped in the text, but not in code or a link, where an escape shows. */
 export function fillPost(template: string, context: Parameters<typeof fillTemplate>[1]): string {
 	const escaped = {
 		...context,
@@ -33,7 +33,7 @@ export function fillPost(template: string, context: Parameters<typeof fillTempla
 		serverName: escapeMarkdown(context.serverName),
 	};
 	return template
-		.split(CODE)
+		.split(CODE_OR_LINK)
 		.map((part, index) => fillTemplate(part, index % 2 === 1 ? context : escaped))
 		.join("");
 }

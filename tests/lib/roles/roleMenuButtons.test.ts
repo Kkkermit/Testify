@@ -121,6 +121,16 @@ describe("picking from a menu", () => {
 		expect(presser.add).toHaveBeenCalledWith(["blue"], expect.any(String));
 		expect(presser.remove).not.toHaveBeenCalled();
 	});
+
+	it("still swaps out a role the open picker never showed when only one may be held", async () => {
+		found.mockResolvedValue({ ...MENU, mode: "one" });
+		const { guild, presser } = setting();
+		const picker = { ...interaction(guild, "string", ["blue"]), component: { options: [{ value: "blue" }] } };
+
+		await roleMenu.run(picker as never, context("pick", MENU.id));
+
+		expect(presser.remove).toHaveBeenCalledWith(["red"], expect.any(String));
+	});
 });
 
 describe("the manager's panel", () => {

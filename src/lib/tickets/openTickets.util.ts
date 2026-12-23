@@ -71,10 +71,11 @@ export async function closeTicketFrom(
 	if (ticket?.guildId !== guild.id) throw new UserFacingError("That ticket is not open in this server.");
 
 	const channel = guild.channels.cache.get(channelId);
-	if (channel?.type !== ChannelType.GuildText) {
+	if (!channel?.viewable) {
 		await deleteTicket(channelId);
 		return;
 	}
+	if (channel.type !== ChannelType.GuildText) throw new UserFacingError(strings.ticket.error);
 
 	if (ticketClosing(channelId)) throw new UserFacingError(strings.ticket.alreadyClosing);
 	await requireTranscriptPostable(client, setup);
