@@ -1,9 +1,19 @@
 import { defineCommand } from "@core/command";
 import { UserFacingError } from "@core/errors";
-import { addToBlacklist, listBlacklist, removeFromBlacklist } from "@database/repositories/blacklistRepository";
+import {
+	addToBlacklist,
+	countBlacklist,
+	listBlacklist,
+	removeFromBlacklist,
+} from "@database/repositories/blacklistRepository";
 import { embed, reply, successEmbed } from "@lib/discord";
-import { discordTime } from "@lib/format";
+import { discordTime, escapeMarkdown, truncate } from "@lib/format";
 import { assertBlacklistable } from "@lib/moderation";
+import { BLACKLIST_LIMITS } from "@testify/shared";
+
+const LISTED = 25;
+/** Short enough that every entry listed fits in one embed. */
+const LISTED_REASON = 80;
 
 export default defineCommand({
 	name: "blacklist",
@@ -17,7 +27,7 @@ export default defineCommand({
 			description: "Blacklist a user.",
 			options: [
 				{ name: "user", description: "Who to blacklist.", type: "user", required: true },
-				{ name: "reason", description: "Why.", type: "string" },
+				{ name: "reason", description: "Why.", type: "string", maxLength: BLACKLIST_LIMITS.maxReason },
 			],
 			async run(interaction, client) {
 				const target = interaction.options.getUser("user", true);
@@ -47,17 +57,21 @@ export default defineCommand({
 			name: "list",
 			description: "Show everyone on the blacklist.",
 			async run(interaction) {
-				const entries = await listBlacklist(25);
+				const [entries, total] = await Promise.all([listBlacklist(LISTED), countBlacklist()]);
 
 				await reply(interaction, {
 					embeds: [
 						embed({
 							category: "owner",
-							title: `Blacklist (${entries.length})`,
+							title: `Blacklist (${total})`,
 							description:
 								entries
-									.map((entry) => `<@${entry.userId}> \u2014 ${entry.reason} (${discordTime(entry.createdAt, "R")})`)
+									.map(
+										(entry) =>
+											`<@${entry.userId}> \u2014 ${escapeMarkdown(truncate(entry.reason, LISTED_REASON))} (${discordTime(entry.createdAt, "R")})`,
+									)
 									.join("\n") || "Nobody is blacklisted.",
+							...(total > entries.length ? { footer: `The newest ${entries.length} of ${total}` } : {}),
 						}),
 					],
 				});

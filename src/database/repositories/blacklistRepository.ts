@@ -34,6 +34,10 @@ export async function listBlacklist(limit = 100): Promise<BlacklistEntry[]> {
 	return Blacklist.find().sort({ createdAt: -1 }).limit(limit).lean<BlacklistEntry[]>().exec();
 }
 
+export async function countBlacklist(): Promise<number> {
+	return Blacklist.countDocuments().exec();
+}
+
 export function clearBlacklistCache(): void {
 	cache.clear();
 }

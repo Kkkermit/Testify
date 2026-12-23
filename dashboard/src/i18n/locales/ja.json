@@ -314,6 +314,7 @@
 		"reminder": "リマインダー「{{text}}」",
 		"profile": "あなたのプロフィール",
 		"access": "{{name}} のダッシュボードへのアクセス",
+		"block": "{{name}} のブロック",
 		"logsNow": "現在の実行のログ",
 		"logsPast": "{{time}} に起動した実行のログ"
 	},

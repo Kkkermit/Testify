@@ -326,6 +326,7 @@
 		"reminder": "le rappel « {{text}} »",
 		"profile": "ton profil",
 		"access": "accès au tableau de bord de {{name}}",
+		"block": "blocage de {{name}}",
 		"logsNow": "les journaux de l’exécution en cours",
 		"logsPast": "les journaux de l’exécution du {{time}}"
 	},

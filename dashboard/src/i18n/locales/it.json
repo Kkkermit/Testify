@@ -326,6 +326,7 @@
 		"reminder": "il promemoria «{{text}}»",
 		"profile": "il tuo profilo",
 		"access": "l’accesso al pannello di {{name}}",
+		"block": "il blocco di {{name}}",
 		"logsNow": "i log dell’esecuzione in corso",
 		"logsPast": "i log dell’esecuzione del {{time}}"
 	},

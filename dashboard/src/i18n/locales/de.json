@@ -320,6 +320,7 @@
 		"reminder": "die Erinnerung „{{text}}“",
 		"profile": "dein Profil",
 		"access": "Dashboard-Zugang von {{name}}",
+		"block": "die Sperre von {{name}}",
 		"logsNow": "die Logs des aktuellen Laufs",
 		"logsPast": "die Logs des Laufs vom {{time}}"
 	},

@@ -320,6 +320,7 @@
 		"reminder": "de herinnering ‘{{text}}’",
 		"profile": "je profiel",
 		"access": "de toegang van {{name}} tot het dashboard",
+		"block": "de blokkering van {{name}}",
 		"logsNow": "de logs van de huidige run",
 		"logsPast": "de logs van de run van {{time}}"
 	},
