@@ -7,6 +7,16 @@ import { cn } from "@/lib/cn";
 import { shortDate } from "@/lib/datetime";
 import { formatNumber, NO_FIGURE } from "@/lib/intl";
 
+type Figure = "joined" | "commands" | "dashboard";
+
+const SORT_FIGURES: Partial<Record<OwnerGuildSort, Figure>> = {
+	newest: "joined",
+	oldest: "joined",
+	commands: "commands",
+	quietest: "commands",
+	dashboard: "dashboard",
+};
+
 export function OwnerGuildTable({
 	guilds,
 	sort = "members",
@@ -23,13 +33,10 @@ export function OwnerGuildTable({
 	onSelect?: (guildId: string) => void;
 }): React.JSX.Element {
 	const { t } = useTranslation();
-	const shown = (column: "joined" | "commands" | "dashboard"): string | false => {
-		const active = { joined: ["newest", "oldest"], commands: ["commands", "quietest"], dashboard: ["dashboard"] }[
-			column
-		];
-		if (column === "joined" && filter === "inactive") return false;
-		return !active.includes(sort) && LARGE_ONLY;
-	};
+	// Beside the name a small screen has room for one figure, the one the list is ordered by.
+	const figure = SORT_FIGURES[sort] ?? (filter === "inactive" ? "joined" : "members");
+	const shown = (column: Figure): string | false => column !== figure && LARGE_ONLY;
+	const members = figure !== "members" && WIDE_ONLY;
 
 	return (
 		<DataTable
@@ -39,7 +46,7 @@ export function OwnerGuildTable({
 					<th scope="col" className={TH}>
 						{t("owner.server")}
 					</th>
-					<th scope="col" className={TH_NUM}>
+					<th scope="col" className={cn(TH_NUM, members)}>
 						{t("owner.members")}
 					</th>
 					<th scope="col" className={cn(TH_NUM, "w-28 sm:w-36", shown("joined"))}>
@@ -94,7 +101,7 @@ export function OwnerGuildTable({
 							</button>
 						)}
 					</td>
-					<td className={CELL_NUM}>{formatNumber(guild.memberCount)}</td>
+					<td className={cn(CELL_NUM, members)}>{formatNumber(guild.memberCount)}</td>
 					<td className={cn(CELL_NUM, "font-sans whitespace-nowrap", shown("joined"))}>
 						{guild.joinedAt === null ? NO_FIGURE : shortDate(guild.joinedAt)}
 					</td>

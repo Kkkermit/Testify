@@ -8,7 +8,7 @@ export const CELL_NUM = "px-3 py-3 text-right tabular-nums sm:px-6";
 
 export const WIDE_ONLY = "hidden sm:table-cell";
 
-export const LARGE_ONLY = "hidden lg:table-cell";
+export const LARGE_ONLY = "hidden xl:table-cell";
 
 export function DataTable({
 	caption,
