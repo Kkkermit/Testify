@@ -34,10 +34,7 @@ describe("passive income", () => {
 
 	it("pays everybody after an account that cannot be paid", async () => {
 		const earners = ["a", "b", "c"].map((userId) => ({ guildId: GUILD_ID, userId, house }));
-		jest
-			.mocked(creditBank)
-			.mockResolvedValueOnce(undefined)
-			.mockRejectedValueOnce(new Error("refused"));
+		jest.mocked(creditBank).mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error("refused"));
 
 		expect((await paidAt(0, earners)).map(([, userId]) => userId)).toEqual(["a", "b", "c"]);
 	});
