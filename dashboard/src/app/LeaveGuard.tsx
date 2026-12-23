@@ -58,7 +58,7 @@ export function LeaveGuard({ when }: { when: boolean }): React.JSX.Element | nul
 						buttons[(at + (event.shiftKey ? -1 : 1) + buttons.length) % buttons.length]?.focus();
 					}
 				}}
-				className="bg-popover border-border rounded-card motion-pop relative flex w-full max-w-sm flex-col gap-4 border p-6 shadow-lg"
+				className="bg-popover border-border rounded-card motion-pop relative flex max-h-full w-full max-w-sm flex-col gap-4 overflow-y-auto border p-6 shadow-lg"
 			>
 				<h2 id={titleId} className="font-semibold">
 					{t("leave.title")}
