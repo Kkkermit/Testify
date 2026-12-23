@@ -42,6 +42,8 @@ const hex = (color: number): string => `#${color.toString(16).padStart(6, "0")}`
 /** As Discord's own client writes a mention it cannot name. */
 const UNNAMED: UnnamedMentions = { user: "unknown-user", role: "deleted-role", channel: "unknown-channel" };
 
+const UNDESCRIBED = "Picture without a description";
+
 const DATE_AND_TIME = new Intl.DateTimeFormat("en-GB", { dateStyle: "short", timeStyle: "short", timeZone: "UTC" });
 const LONG_DATE = new Intl.DateTimeFormat("en-GB", { dateStyle: "long", timeZone: "UTC" });
 const TIME = new Intl.DateTimeFormat("en-GB", { timeStyle: "short", timeZone: "UTC" });
@@ -78,7 +80,8 @@ class Page {
 		const key = imageKey(url);
 		const saved = this.images[key];
 		if (saved !== undefined && SAVED_IMAGE.test(saved)) {
-			return `<span class="pic p-${key} ${className}" role="img" aria-label="${escapeHtml(alt)}"${styled}></span>`;
+			const named = alt === "" ? 'aria-hidden="true"' : `role="img" aria-label="${escapeHtml(alt)}"`;
+			return `<span class="pic p-${key} ${className}" ${named}${styled}></span>`;
 		}
 		try {
 			const parsed = new URL(url);
@@ -206,12 +209,18 @@ class Page {
 						? ""
 						: component.accessory.type === "button"
 							? this.button(component.accessory)
-							: this.picture(component.accessory.image.url, component.accessory.image.description ?? "", "thumbnail");
+							: this.picture(
+									component.accessory.image.url,
+									component.accessory.image.description ?? UNDESCRIBED,
+									"thumbnail",
+								);
 				return `<div class="section"><div>${component.texts.map((text) => `<div class="v2-text">${this.markdown(text)}</div>`).join("")}</div>${accessory === "" ? "" : `<div class="accessory">${accessory}</div>`}</div>`;
 			}
 			case "gallery":
 				return `<div class="gallery">${component.items
-					.map((item) => this.spoilered(this.picture(item.url, item.description ?? "", "gallery-item"), item.spoiler))
+					.map((item) =>
+						this.spoilered(this.picture(item.url, item.description ?? UNDESCRIBED, "gallery-item"), item.spoiler),
+					)
 					.join("")}</div>`;
 			case "file":
 				return `<div class="file"><span class="file-icon" aria-hidden="true">📄</span>${escapeHtml(component.name)}</div>`;
@@ -281,7 +290,7 @@ class Page {
 				? ""
 				: this.picture(
 						item.image.url,
-						"",
+						UNDESCRIBED,
 						"embed-image",
 						item.image.width !== null && item.image.height !== null && item.image.width > 0 && item.image.height > 0
 							? `aspect-ratio: ${String(item.image.width)} / ${String(item.image.height)}`
@@ -385,7 +394,7 @@ class Page {
 			if (startsGroup) {
 				const person = this.person(message.authorId);
 				out.push(
-					`<div class="message first${highlight}" id="m${message.id}">${this.context(message)}<div class="line"><div class="gutter">${this.avatar(message.authorId, "large")}</div><div class="content"><h3 class="head">${this.name(message.authorId)}${person.bot ? '<span class="tag">BOT</span>' : ""}<time>${escapeHtml(when(message.createdAt))}</time></h3>${this.body(message)}</div></div></div>`,
+					`<div class="message first${highlight}" id="m${message.id}">${this.context(message)}<div class="line"><div class="gutter">${this.avatar(message.authorId, "large")}</div><div class="content"><h2 class="head">${this.name(message.authorId)}${person.bot ? '<span class="tag">BOT</span>' : ""}<time>${escapeHtml(when(message.createdAt))}</time></h2>${this.body(message)}</div></div></div>`,
 				);
 			} else {
 				out.push(
@@ -422,12 +431,12 @@ const STYLE = `
   --highlight: rgba(240, 178, 50, 0.08); --highlight-line: #f0b232;
   --primary: #5865f2; --secondary: #4e5058; --success: #248046; --danger: #da373c; }
 @media (prefers-color-scheme: light) { :root {
-  --bg: #ffffff; --text: #313338; --strong: #060607; --muted: #5c5e66; --link: #006ce7;
+  --bg: #ffffff; --text: #313338; --strong: #060607; --muted: #5c5e66; --link: #0063d3;
   --panel: #f2f3f5; --deep: #e3e5e8; --line: #e1e2e4; --spine: #c4c9ce; --hover: #f7f7f8;
-  --mention: #505cdc; --mention-bg: rgba(88, 101, 242, 0.15); --secondary: #6d6f78; } }
+  --mention: #4752c4; --mention-bg: rgba(88, 101, 242, 0.15); --secondary: #6d6f78; } }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.375 "gg sans", "Noto Sans", "Helvetica Neue", Helvetica, Arial, sans-serif; }
-a { color: var(--link); text-decoration: none; } a:hover { text-decoration: underline; }
+a { color: var(--link); text-underline-offset: 2px; }
 header { display: flex; flex-wrap: wrap; gap: 16px 32px; align-items: center; justify-content: space-between; padding: 16px; border-bottom: 1px solid var(--line); }
 .guild { display: flex; gap: 12px; align-items: center; }
 .guild-icon { width: 48px; height: 48px; border-radius: 16px; flex: none; }
@@ -455,8 +464,9 @@ main { padding: 16px 0 8px; }
 .name { color: var(--strong); font-weight: 500; }
 .tag { padding: 0 4px; border-radius: 3px; background: var(--tag); color: #ffffff; font-size: 10px; font-weight: 600; line-height: 15px; vertical-align: 2px; }
 time { color: var(--muted); font-size: 12px; }
-.hover-time { visibility: hidden; font-size: 11px; line-height: 22px; }
-.message:hover .hover-time { visibility: visible; }
+.hover-time { opacity: 0; font-size: 11px; line-height: 22px; }
+.message:hover .hover-time { opacity: 1; }
+@media (hover: none) { .hover-time { opacity: 1; } }
 .context { display: flex; align-items: center; gap: 4px; margin-left: 72px; color: var(--muted); font-size: 14px; position: relative; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .context::before { content: ""; position: absolute; left: -36px; top: 8px; width: 30px; height: 10px; border-left: 2px solid var(--spine); border-top: 2px solid var(--spine); border-top-left-radius: 6px; }
 .context a, .context span { color: var(--muted); } .context .name { font-weight: 500; }
@@ -509,8 +519,7 @@ img.embed-image { aspect-ratio: auto; height: auto; }
 .embed-footer { display: flex; align-items: center; gap: 8px; margin-top: 8px; color: var(--muted); font-size: 12px; }
 .embed-footer .embed-icon { width: 20px; height: 20px; }
 .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-.button { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 2px 16px; border-radius: 8px; color: #ffffff; font-size: 14px; font-weight: 500; }
-.button:hover { text-decoration: none; }
+.button { text-decoration: none; display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 2px 16px; border-radius: 8px; color: #ffffff; font-size: 14px; font-weight: 500; }
 .b-primary { background: var(--primary); } .b-secondary, .b-link, .b-premium { background: var(--secondary); }
 .b-success { background: var(--success); } .b-danger { background: var(--danger); }
 .button.disabled { opacity: 0.5; }

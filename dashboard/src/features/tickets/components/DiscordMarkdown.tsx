@@ -82,7 +82,7 @@ function Node({ node, names, big }: { node: MarkdownNode; names: Names; big: boo
 					href={href}
 					target="_blank"
 					rel="noopener noreferrer nofollow"
-					className="text-accent underline-offset-2 hover:underline"
+					className="text-accent underline underline-offset-2"
 				>
 					{renderNodes(node.children, names)}
 				</a>

@@ -74,7 +74,7 @@ function tags(html: string): Tag[] {
 }
 
 const RENDERER_TAGS = new Set(
-	"html head meta title style body header h1 h3 dl dt dd main footer p div span img a strong em u s code pre blockquote small time br hr label input".split(
+	"html head meta title style body header h1 h2 dl dt dd main footer p div span img a strong em u s code pre blockquote small time br hr label input".split(
 		" ",
 	),
 );
