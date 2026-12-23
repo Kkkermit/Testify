@@ -650,10 +650,12 @@ A drawer below `md`, an icon-only rail from `md`, the full sidebar from `lg`.
 computes no styles, so that rule can only report false negatives there. It is a floor, roughly 40% of issues;
 the manual passes that cover the rest are in [§22](#22-checking-a-screen).
 
-Four things it does not catch, all built deliberately:
+What it does not catch, all built deliberately:
 
 - **`RouteAnnouncer`** reads the new `document.title` into a polite live region after a navigation. Without it a
-  screen reader gets no signal that an SPA changed page at all.
+  screen reader gets no signal that an SPA changed page at all. It sits above every shell and waits for the
+  `<title>` to change, or it would read the page just left.
+- **A field's problem is tied to the field** by `fieldProblem`, and a write that failed is announced as an alert.
 - **Role colours are swatches.** `RoleSwatch` puts the colour on a bordered dot and leaves the name at full
   contrast — a role set to `#1a1a1a` as text is invisible on this background.
 - **Sidebar groups are labelled lists, not headings.** A heading there would put the server name into the page's
@@ -895,22 +897,22 @@ other in view. The palette is a graphite dark theme and a cool grey light one, w
 | `--color-popover`            | ![](https://img.shields.io/badge/%20-%20-2e3137?style=flat-square) `#2e3137` | ![](https://img.shields.io/badge/%20-%20-ffffff?style=flat-square) `#ffffff` | Anything floating: tooltips, native `<option>` lists                               |
 | `--color-border`             | ![](https://img.shields.io/badge/%20-%20-383c43?style=flat-square) `#383c43` | ![](https://img.shields.io/badge/%20-%20-d9dde4?style=flat-square) `#d9dde4` | Card borders, dividers, table rules                                                |
 | `--color-input`              | ![](https://img.shields.io/badge/%20-%20-7d838e?style=flat-square) `#7d838e` | ![](https://img.shields.io/badge/%20-%20-767d8a?style=flat-square) `#767d8a` | Field borders — further from the page than a divider, so a control looks touchable |
-| `--color-primary`            | ![](https://img.shields.io/badge/%20-%20-bf3a94?style=flat-square) `#bf3a94` | ![](https://img.shields.io/badge/%20-%20-8a2a6b?style=flat-square) `#8a2a6b` | The one action colour: primary buttons, the active nav marker                      |
+| `--color-primary`            | ![](https://img.shields.io/badge/%20-%20-c53f9a?style=flat-square) `#c53f9a` | ![](https://img.shields.io/badge/%20-%20-8a2a6b?style=flat-square) `#8a2a6b` | The one action colour: primary buttons, the active nav marker                      |
 | `--color-primary-foreground` | ![](https://img.shields.io/badge/%20-%20-ffffff?style=flat-square) `#ffffff` | ![](https://img.shields.io/badge/%20-%20-ffffff?style=flat-square) `#ffffff` | Text on primary                                                                    |
 | `--color-accent`             | ![](https://img.shields.io/badge/%20-%20-e08ac4?style=flat-square) `#e08ac4` | ![](https://img.shields.io/badge/%20-%20-7a2260?style=flat-square) `#7a2260` | **Every accent colour that is text**: links, live state                            |
 | `--color-accent-wash`        | ![](https://img.shields.io/badge/%20-%20-3a2433?style=flat-square) `#3a2433` | ![](https://img.shields.io/badge/%20-%20-f6e9f2?style=flat-square) `#f6e9f2` | Behind a chosen row or chip, under accent text                                     |
 | `--color-ring`               | ![](https://img.shields.io/badge/%20-%20-e08ac4?style=flat-square) `#e08ac4` | ![](https://img.shields.io/badge/%20-%20-8a2a6b?style=flat-square) `#8a2a6b` | The focus ring, and nothing else                                                   |
 | `--color-success`            | ![](https://img.shields.io/badge/%20-%20-3ddc97?style=flat-square) `#3ddc97` | ![](https://img.shields.io/badge/%20-%20-047857?style=flat-square) `#047857` | Saved, connected, healthy                                                          |
-| `--color-warning`            | ![](https://img.shields.io/badge/%20-%20-fbbf24?style=flat-square) `#fbbf24` | ![](https://img.shields.io/badge/%20-%20-a16207?style=flat-square) `#a16207` | A missing permission, a hierarchy problem, "nothing set up"                        |
+| `--color-warning`            | ![](https://img.shields.io/badge/%20-%20-fbbf24?style=flat-square) `#fbbf24` | ![](https://img.shields.io/badge/%20-%20-955b06?style=flat-square) `#955b06` | A missing permission, a hierarchy problem, "nothing set up"                        |
 | `--color-destructive`        | ![](https://img.shields.io/badge/%20-%20-dc2626?style=flat-square) `#dc2626` | ![](https://img.shields.io/badge/%20-%20-b91c1c?style=flat-square) `#b91c1c` | Delete, leave, block — as a **fill**, always with white on it                      |
-| `--color-destructive-text`   | ![](https://img.shields.io/badge/%20-%20-f87171?style=flat-square) `#f87171` | ![](https://img.shields.io/badge/%20-%20-b91c1c?style=flat-square) `#b91c1c` | The same meaning as **text**. One token cannot be legible as both                  |
+| `--color-destructive-text`   | ![](https://img.shields.io/badge/%20-%20-f87777?style=flat-square) `#f87777` | ![](https://img.shields.io/badge/%20-%20-b91c1c?style=flat-square) `#b91c1c` | The same meaning as **text**. One token cannot be legible as both                  |
 
 Two conventions worth keeping:
 
 - **`--color-input` is further from the page than `--color-border` on purpose** — lighter in dark, darker in
   light. A field that borrows the divider colour reads as a label. If the two converge in a rewrite, every form
   goes flat.
-- **`--color-ring` is used by exactly one rule** — `:focus-visible` in the base layer. Keeping it separate from
+- **`--color-ring` is for focus alone** — `:focus-visible` in the base layer, and the option a search has reached. Keeping it separate from
   `--color-accent` means a rebrand can make the focus ring louder than the brand without touching links.
 
 **The accent is the reader's to change.** Appearance offers the twelve accents as swatches and a colour of the

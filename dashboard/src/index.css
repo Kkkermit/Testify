@@ -98,17 +98,19 @@
 	--color-input: light-dark(#767d8a, #7d838e);
 	/* The sidebar, a step back from the page as Discord's own column is. */
 	--color-sidebar: light-dark(#e7e9ee, #191b1f);
-	--color-primary: light-dark(#8a2a6b, #bf3a94);
+	--color-primary: light-dark(#8a2a6b, #c53f9a);
 	--color-primary-foreground: #ffffff;
+	/* Mixed with black, because a see-through amber or cyan fill on a white card is too pale for its white text. */
+	--color-primary-hover: color-mix(in oklab, var(--color-primary), black 10%);
 	--color-accent: light-dark(#7a2260, #e08ac4);
 	/* Behind the selected row or chip, under accent text. */
 	--color-accent-wash: light-dark(#f6e9f2, #3a2433);
 	--color-ring: light-dark(#8a2a6b, #e08ac4);
 	--color-success: light-dark(#047857, #3ddc97);
-	--color-warning: light-dark(#a16207, #fbbf24);
+	--color-warning: light-dark(#955b06, #fbbf24);
 	--color-destructive: light-dark(#b91c1c, #dc2626);
 	/* Red is legible as a fill or as text, never as both, so the text cut is its own token. */
-	--color-destructive-text: light-dark(#b91c1c, #f87171);
+	--color-destructive-text: light-dark(#b91c1c, #f87777);
 
 	/* Category hues, at AA as text on the card, worn on icons. */
 	--color-hue-violet: light-dark(#6d28d9, #a78bfa);
@@ -200,84 +202,84 @@
 
 	/** Only the accent tokens move; the attribute is not pinned to `:root` so a swatch can paint itself, and plum restates the base for its swatch. */
 	[data-accent="plum"] {
-		--color-primary: light-dark(#8a2a6b, #bf3a94);
+		--color-primary: light-dark(#8a2a6b, #c53f9a);
 		--color-accent: light-dark(#7a2260, #e08ac4);
 		--color-accent-wash: light-dark(#f6e9f2, #3a2433);
 		--color-ring: light-dark(#8a2a6b, #e08ac4);
 	}
 
 	[data-accent="indigo"] {
-		--color-primary: light-dark(#4338ca, #6961d5);
+		--color-primary: light-dark(#4338ca, #6e66d6);
 		--color-accent: light-dark(#3730a3, #a5b4fc);
 		--color-accent-wash: light-dark(#f0effa, #2a2849);
 		--color-ring: light-dark(#4338ca, #a5b4fc);
 	}
 
 	[data-accent="blue"] {
-		--color-primary: light-dark(#1d4ed8, #3a66e5);
+		--color-primary: light-dark(#1d4ed8, #436de6);
 		--color-accent: light-dark(#1e40af, #93c5fd);
 		--color-accent-wash: light-dark(#ecf0fa, #242b42);
 		--color-ring: light-dark(#1d4ed8, #93c5fd);
 	}
 
 	[data-accent="sky"] {
-		--color-primary: light-dark(#0369a1, #0376b4);
+		--color-primary: light-dark(#0369a1, #037bbb);
 		--color-accent: light-dark(#075985, #7dd3fc);
 		--color-accent-wash: light-dark(#e6f2f8, #1d2e37);
 		--color-ring: light-dark(#0369a1, #7dd3fc);
 	}
 
 	[data-accent="cyan"] {
-		--color-primary: light-dark(#0e7490, #0f7997);
+		--color-primary: light-dark(#0e7490, #107f9e);
 		--color-accent: light-dark(#155e75, #67e8f9);
 		--color-accent-wash: light-dark(#e3f3f7, #1c2e34);
 		--color-ring: light-dark(#0e7490, #67e8f9);
 	}
 
 	[data-accent="teal"] {
-		--color-primary: light-dark(#0f766e, #107e75);
+		--color-primary: light-dark(#0f766e, #11837a);
 		--color-accent: light-dark(#115e59, #5eead4);
 		--color-accent-wash: light-dark(#ddf5f3, #1a2f2e);
 		--color-ring: light-dark(#0f766e, #5eead4);
 	}
 
 	[data-accent="emerald"] {
-		--color-primary: light-dark(#047857, #04805c);
+		--color-primary: light-dark(#047857, #048560);
 		--color-accent: light-dark(#065f46, #6ee7b7);
 		--color-accent-wash: light-dark(#def5ef, #1a3029);
 		--color-ring: light-dark(#047857, #6ee7b7);
 	}
 
 	[data-accent="amber"] {
-		--color-primary: light-dark(#b45309, #b65409);
+		--color-primary: light-dark(#b45309, #bd5709);
 		--color-accent: light-dark(#92400e, #fcd34d);
 		--color-accent-wash: light-dark(#f8efe7, #37291e);
 		--color-ring: light-dark(#b45309, #fcd34d);
 	}
 
 	[data-accent="orange"] {
-		--color-primary: light-dark(#c2410c, #c7430c);
+		--color-primary: light-dark(#c2410c, #d0460d);
 		--color-accent: light-dark(#9a3412, #fdba74);
 		--color-accent-wash: light-dark(#f9eee9, #3b2720);
 		--color-ring: light-dark(#c2410c, #fdba74);
 	}
 
 	[data-accent="rose"] {
-		--color-primary: light-dark(#be123c, #dc1546);
+		--color-primary: light-dark(#be123c, #e51649);
 		--color-accent: light-dark(#9f1239, #fda4af);
 		--color-accent-wash: light-dark(#faedf0, #41232a);
 		--color-ring: light-dark(#be123c, #fda4af);
 	}
 
 	[data-accent="pink"] {
-		--color-primary: light-dark(#be185d, #d71b69);
+		--color-primary: light-dark(#be185d, #e01c6d);
 		--color-accent: light-dark(#9d174d, #f9a8d4);
 		--color-accent-wash: light-dark(#faedf2, #40232f);
 		--color-ring: light-dark(#be185d, #f9a8d4);
 	}
 
 	[data-accent="slate"] {
-		--color-primary: light-dark(#475569, #5f718c);
+		--color-primary: light-dark(#475569, #637692);
 		--color-accent: light-dark(#334155, #cbd5e1);
 		--color-accent-wash: light-dark(#eef0f4, #252c37);
 		--color-ring: light-dark(#475569, #cbd5e1);
@@ -285,7 +287,7 @@
 
 	/* Somebody's own colour, written onto the root by `customAccent`, with plum's shades as the fallback. */
 	[data-accent="custom"] {
-		--color-primary: light-dark(var(--custom-primary-light, #8a2a6b), var(--custom-primary-dark, #bf3a94));
+		--color-primary: light-dark(var(--custom-primary-light, #8a2a6b), var(--custom-primary-dark, #c53f9a));
 		--color-accent: light-dark(var(--custom-accent-light, #7a2260), var(--custom-accent-dark, #e08ac4));
 		--color-accent-wash: light-dark(var(--custom-wash-light, #f6e9f2), var(--custom-wash-dark, #3a2433));
 		--color-ring: light-dark(var(--custom-primary-light, #8a2a6b), var(--custom-accent-dark, #e08ac4));
@@ -445,6 +447,15 @@
 	}
 }
 
+/** Marks trouble on a status strip by more than its colour. */
+@utility bar-gapped {
+	background-image: repeating-linear-gradient(to top, transparent 0 4px, var(--color-card) 4px 6px);
+}
+
+@utility bar-broken {
+	background-image: repeating-linear-gradient(to top, transparent 0 3px, var(--color-card) 3px 7px);
+}
+
 .tippy-box[data-theme~="testify"] {
 	background-color: var(--color-popover);
 	color: var(--color-foreground);
@@ -471,6 +482,20 @@
 	:root {
 		--color-border: var(--color-input);
 		--color-muted-foreground: var(--color-foreground);
+	}
+}
+
+/** Forced colours drop every background, so what only a background marks needs another sign. */
+@media (forced-colors: active) {
+	[aria-pressed="true"],
+	[aria-selected="true"],
+	[aria-current]:not([aria-current="false"]) {
+		text-decoration: underline 2px;
+		text-underline-offset: 0.25em;
+	}
+
+	[data-readout] {
+		forced-color-adjust: none;
 	}
 }
 

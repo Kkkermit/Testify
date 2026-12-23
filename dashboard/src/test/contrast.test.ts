@@ -93,9 +93,13 @@ it("meets every threshold the base palette is used at, in both themes", () => {
 					["red text on a card", of("destructive-text"), card, TEXT],
 					["success on a card", of("success"), card, TEXT],
 					["warning on a card", of("warning"), card, TEXT],
+					["warning on the page", of("warning"), page, TEXT],
+					["warning on a recessed fill", of("warning"), of("muted"), TEXT],
+					["red text on a recessed fill", of("destructive-text"), of("muted"), TEXT],
 					["a field border on a card", of("input"), card, NON_TEXT],
 					["the focus ring on the page", of("ring"), page, NON_TEXT],
 					["a filled primary against the page", of("primary"), page, NON_TEXT],
+					["a filled primary against a card", of("primary"), card, NON_TEXT],
 					// A filled button is measured with the text colour it draws, not `foreground`.
 					["white on primary", "#ffffff", of("primary"), TEXT],
 					["white on destructive", "#ffffff", of("destructive"), TEXT],
@@ -136,6 +140,7 @@ it("meets every threshold with each accent, in both themes", () => {
 				[`${accent} in ${scheme}: a link on a card`, of("accent"), card, TEXT],
 				[`${accent} in ${scheme}: accent text on its wash`, of("accent"), of("accent-wash"), TEXT],
 				[`${accent} in ${scheme}: a filled button against the page`, of("primary"), page, NON_TEXT],
+				[`${accent} in ${scheme}: a switch that is on against a card`, of("primary"), card, NON_TEXT],
 				[`${accent} in ${scheme}: the focus ring on the page`, of("ring"), page, NON_TEXT],
 				// The fill only ever wears white, so this is the pair a button draws.
 				[`${accent} in ${scheme}: white on its fill`, "#ffffff", of("primary"), TEXT],
@@ -195,6 +200,7 @@ it("meets every threshold with any colour somebody picks, in both themes", () =>
 				[`${picked} in ${scheme}: a link on a card`, accent, card, TEXT],
 				[`${picked} in ${scheme}: accent text on its wash`, accent, wash, TEXT],
 				[`${picked} in ${scheme}: a filled button against the page`, primary, page, NON_TEXT],
+				[`${picked} in ${scheme}: a switch that is on against a card`, primary, card, NON_TEXT],
 				[`${picked} in ${scheme}: the focus ring on the page`, ring, page, NON_TEXT],
 				[`${picked} in ${scheme}: white on its fill`, "#ffffff", primary, TEXT],
 			]).concat(

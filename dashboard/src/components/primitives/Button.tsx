@@ -2,7 +2,7 @@ import { type ComponentPropsWithRef } from "react";
 import { cn } from "@/lib/cn";
 
 const VARIANTS = {
-	primary: "bg-primary text-primary-foreground hover:bg-primary/90",
+	primary: "bg-primary text-primary-foreground hover:bg-primary-hover",
 	secondary: "bg-muted text-foreground hover:bg-muted/70 border border-border",
 	ghost: "text-muted-foreground hover:text-foreground hover:bg-muted",
 	destructive: "bg-destructive text-white hover:bg-destructive/90",

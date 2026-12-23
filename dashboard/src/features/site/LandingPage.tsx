@@ -31,7 +31,7 @@ const SECONDARY = cn(
 	"focus-visible:outline-ring focus-visible:outline-2 focus-visible:outline-offset-2",
 );
 const PRIMARY_LINK = cn(
-	"bg-primary text-primary-foreground hover:bg-primary/90 rounded-card inline-flex min-h-11 items-center",
+	"bg-primary text-primary-foreground hover:bg-primary-hover rounded-card inline-flex min-h-11 items-center",
 	"justify-center gap-2 px-4 py-2 text-sm font-medium transition-colors duration-150",
 	"focus-visible:outline-ring focus-visible:outline-2 focus-visible:outline-offset-2",
 );
