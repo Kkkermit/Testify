@@ -7,6 +7,5 @@ export function usePlaces(guildId: string): UseQueryResult<GuildPlaces> {
 	return useQuery({
 		queryKey: keys.guild(guildId).places(),
 		queryFn: () => api.get<GuildPlaces>(`/guilds/${guildId}/places`),
-		staleTime: 30_000,
 	});
 }

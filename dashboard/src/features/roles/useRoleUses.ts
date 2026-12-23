@@ -7,6 +7,5 @@ export function useRoleUses(guildId: string): UseQueryResult<GuildRoleUses> {
 	return useQuery({
 		queryKey: keys.guild(guildId).roleUses(),
 		queryFn: () => api.get<GuildRoleUses>(`/guilds/${guildId}/role-uses`),
-		staleTime: 30_000,
 	});
 }

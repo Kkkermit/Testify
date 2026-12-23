@@ -15,6 +15,5 @@ export function useBoard(
 	return useQuery({
 		queryKey: keys.guild(guildId).board(board, page, sort, scope),
 		queryFn: () => api.get<BoardPage>(`/guilds/${guildId}/members/leaderboard?${query.toString()}`),
-		staleTime: 30_000,
 	});
 }
