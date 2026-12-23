@@ -107,8 +107,8 @@ export function TicketsPage(): React.JSX.Element {
 				{ticketSummary(settings, channelLabel(postableChannels(channels.data), settings.panelChannelId, t), t)}
 			</Summary>
 
-			{settings.enabled && <OpenTicketsCard guildId={guildId} />}
-			{settings.enabled && <ClosedTicketsCard guildId={guildId} />}
+			{(settings.enabled || settings.openTickets > 0) && <OpenTicketsCard guildId={guildId} />}
+			{settings.panelChannelId !== null && <ClosedTicketsCard guildId={guildId} />}
 
 			<SettingRows title={t("tickets.whereTitle")} description={t("tickets.whereBody")}>
 				<ChannelPicker
@@ -224,7 +224,8 @@ export function TicketsPage(): React.JSX.Element {
 							patch(true);
 						}}
 					>
-						<Send size={16} aria-hidden="true" /> {settings.posted ? t("tickets.updatePanel") : t("tickets.postPanel")}
+						<Send size={16} aria-hidden="true" />{" "}
+						{t(settings.enabled && settings.posted ? "tickets.updatePanel" : "tickets.postPanel")}
 					</Button>
 				</RowActions>
 			</SettingRows>

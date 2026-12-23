@@ -27,7 +27,10 @@ export async function readOpenTickets(
 	guild: Guild,
 	reader: GuildMember | undefined,
 ): Promise<OpenTicketList> {
-	const [setup, tickets] = await Promise.all([getTicketSetup(guild.id), listOpenTickets(guild.id)]);
+	const [setup, tickets] = await Promise.all([
+		getTicketSetup(guild.id, { evenIfOff: true }),
+		listOpenTickets(guild.id),
+	]);
 
 	return {
 		canClose: setup !== null && mayClose(reader, setup.handlerRoleId || null),
@@ -55,7 +58,7 @@ export async function closeTicketFrom(
 	closedBy: User,
 	reader: GuildMember | undefined,
 ): Promise<void> {
-	const setup = await getTicketSetup(guild.id);
+	const setup = await getTicketSetup(guild.id, { evenIfOff: true });
 	if (setup === null) throw new UserFacingError("The ticket system is not set up here.");
 	if (!mayClose(reader, setup.handlerRoleId || null)) throw new UserFacingError(strings.ticket.noPermissions);
 

@@ -12,19 +12,27 @@ import {
 import { UPSERT } from "@database/query.util";
 import { TRANSCRIPT_LIMITS } from "@testify/shared";
 
-export async function getTicketSetup(guildId: string): Promise<TicketSetupRecord | null> {
-	return TicketSetup.findOne({ guildId }).lean<TicketSetupRecord>().exec();
+/** Null while tickets are off; `evenIfOff` reads the set-up kept to close the ones still open and to turn it on again. */
+export async function getTicketSetup(guildId: string, { evenIfOff = false } = {}): Promise<TicketSetupRecord | null> {
+	return TicketSetup.findOne(evenIfOff ? { guildId } : { guildId, enabled: { $ne: false } })
+		.lean<TicketSetupRecord>()
+		.exec();
 }
 
 export async function saveTicketSetup(
 	guildId: string,
-	fields: Omit<TicketSetupRecord, "guildId" | "createdAt" | "updatedAt">,
+	fields: Omit<TicketSetupRecord, "guildId" | "enabled" | "createdAt" | "updatedAt">,
 ): Promise<TicketSetupRecord> {
-	return TicketSetup.findOneAndUpdate({ guildId }, { $set: fields }, UPSERT).exec() as Promise<TicketSetupRecord>;
+	return TicketSetup.findOneAndUpdate(
+		{ guildId },
+		{ $set: { ...fields, enabled: true } },
+		UPSERT,
+	).exec() as Promise<TicketSetupRecord>;
 }
 
-export async function deleteTicketSetup(guildId: string): Promise<boolean> {
-	return (await TicketSetup.deleteOne({ guildId }).exec()).deletedCount > 0;
+export async function disableTickets(guildId: string): Promise<boolean> {
+	const off = await TicketSetup.updateOne({ guildId, enabled: { $ne: false } }, { $set: { enabled: false } }).exec();
+	return off.modifiedCount > 0;
 }
 
 export async function countOpenTickets(guildId: string): Promise<number> {
