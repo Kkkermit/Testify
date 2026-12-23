@@ -153,6 +153,7 @@ describe("checkPrefix", () => {
 		const verdict = checkPrefix("t ?");
 
 		expect(checkPrefix("   ").ok).toBe(false);
+		expect(checkPrefix("\u200b\u2060").ok).toBe(false);
 		expect(verdict.ok).toBe(false);
 		expect(verdict.ok ? "" : verdict.reason).toMatch(/spaces/i);
 	});
