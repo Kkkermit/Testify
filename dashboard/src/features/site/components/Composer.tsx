@@ -1,7 +1,8 @@
 import { type BotFeature, commandIsOff } from "@testify/shared";
-import { Hash, PlusCircle } from "lucide-react";
+import { Hash, Pause, Play, PlusCircle } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Button, Tooltip } from "@/components/primitives";
 import {
 	type ComposerFrame,
 	type ComposerScene,
@@ -27,6 +28,7 @@ export function Composer({
 	const { t } = useTranslation();
 	const reduced = usePrefersReducedMotion();
 	const visible = useDocumentVisible();
+	const [paused, setPaused] = useState(false);
 	const scenes = useMemo<ComposerScene[]>(
 		() =>
 			SCENES.filter((scene) => {
@@ -47,7 +49,7 @@ export function Composer({
 	const current = frames[position.frame];
 
 	useEffect(() => {
-		if (reduced || !visible || current === undefined) return;
+		if (reduced || paused || !visible || current === undefined) return;
 
 		const timer = setTimeout(() => {
 			setPosition(({ scene: at, frame }) =>
@@ -57,13 +59,14 @@ export function Composer({
 		return () => {
 			clearTimeout(timer);
 		};
-	}, [reduced, visible, current, frames.length, scenes.length]);
+	}, [reduced, paused, visible, current, frames.length, scenes.length]);
 
 	if (scene === undefined) return null;
 	const frame = reduced || current === undefined ? finishedFrame(scene) : current;
+	const toggle = paused ? t("landing.composer.play") : t("landing.composer.pause");
 
 	return (
-		<figure className="flex flex-col gap-3">
+		<figure className="relative flex flex-col gap-3">
 			{/* The moving box is for the eye; what it types is said once, in words, below it. */}
 			<div aria-hidden="true" className="bg-card border-border rounded-card overflow-hidden border">
 				<div className="text-muted-foreground border-border flex items-center gap-2 border-b px-4 py-2.5 text-sm">
@@ -74,9 +77,24 @@ export function Composer({
 				<div className="relative flex h-64 flex-col justify-end gap-3 p-4">
 					<History />
 					{frame.menu.length > 0 && <Menu commands={frame.menu} typed={frame.typing ?? ""} />}
-					<Line frame={frame} command={scene.command} />
+					<Line frame={frame} command={scene.command} still={paused} />
 				</div>
 			</div>
+
+			{!reduced && (
+				<Tooltip label={toggle}>
+					<Button
+						variant="ghost"
+						aria-label={toggle}
+						className="absolute top-1 right-1 size-9 min-h-0 p-0"
+						onClick={() => {
+							setPaused(!paused);
+						}}
+					>
+						{paused ? <Play size={15} aria-hidden="true" /> : <Pause size={15} aria-hidden="true" />}
+					</Button>
+				</Tooltip>
+			)}
 
 			<figcaption className="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
 				<span className="sr-only">{t("landing.composer.example", { command: slashLine(scene) })}</span>
@@ -132,7 +150,7 @@ function Menu({ commands, typed }: { commands: readonly PaletteCommand[]; typed:
 	);
 }
 
-function Line({ frame, command }: { frame: ComposerFrame; command: string }): React.JSX.Element {
+function Line({ frame, command, still }: { frame: ComposerFrame; command: string; still: boolean }): React.JSX.Element {
 	return (
 		<div className="bg-muted rounded-field flex min-h-12 flex-wrap items-center gap-2 px-3 py-2 font-mono text-sm">
 			<PlusCircle size={18} className="text-muted-foreground shrink-0" />
@@ -149,7 +167,7 @@ function Line({ frame, command }: { frame: ComposerFrame; command: string }): Re
 					))}
 				</>
 			)}
-			<span className="bg-foreground animate-caret -ml-1 h-4 w-px" />
+			<span className={cn("bg-foreground -ml-1 h-4 w-px", !still && "animate-caret")} />
 		</div>
 	);
 }

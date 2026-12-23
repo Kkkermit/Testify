@@ -57,7 +57,9 @@ export function CommandCard({
 						{command.nsfw && <Badge tone="warning">{t("commands.nsfw")}</Badge>}
 					</div>
 
-					<p className="text-muted-foreground mt-1 text-sm">{command.description}</p>
+					<p lang="en" className="text-muted-foreground mt-1 text-sm">
+						{command.description}
+					</p>
 				</div>
 
 				{availability !== undefined && onToggle !== undefined && (
@@ -95,7 +97,9 @@ export function CommandCard({
 							<code className="font-mono text-xs">
 								/{command.name} {subcommand.name}
 							</code>
-							<span className="text-muted-foreground min-w-0 flex-1 text-xs">{subcommand.description}</span>
+							<span lang="en" className="text-muted-foreground min-w-0 flex-1 text-xs">
+								{subcommand.description}
+							</span>
 						</li>
 					))}
 				</DividedList>

@@ -24,7 +24,7 @@ export function Markdown({
 	const anchors = new Set(doc.headings.map((heading) => heading.id));
 
 	return (
-		<div className="flex min-w-0 flex-col gap-4">
+		<div lang="en" className="flex min-w-0 flex-col gap-4">
 			{doc.blocks.map((block) => (
 				<Blocks
 					key={block.file}
@@ -203,7 +203,7 @@ const ALERT_LOOK: Record<Alert, { label: TranslationKey; icon: typeof Info; tint
 };
 
 function Quote({ quote, scope }: { quote: Tokens.Blockquote; scope: Scope }): React.JSX.Element {
-	const { t } = useTranslation();
+	const { t, i18n } = useTranslation();
 	const alert = alertOf(quote.text);
 
 	if (alert === null) {
@@ -218,7 +218,7 @@ function Quote({ quote, scope }: { quote: Tokens.Blockquote; scope: Scope }): Re
 	const Icon = look.icon;
 	return (
 		<aside className={cn("bg-card rounded-field flex flex-col gap-2 border-l-2 px-4 py-3", look.tint)}>
-			<p className="flex items-center gap-2 text-sm font-semibold">
+			<p lang={i18n.resolvedLanguage} className="flex items-center gap-2 text-sm font-semibold">
 				<Icon size={16} aria-hidden="true" />
 				{t(look.label)}
 			</p>
@@ -230,13 +230,15 @@ function Quote({ quote, scope }: { quote: Tokens.Blockquote; scope: Scope }): Re
 }
 
 function List({ list, scope }: { list: Tokens.List; scope: Scope }): React.JSX.Element {
-	const { t } = useTranslation();
+	const { t, i18n } = useTranslation();
 	const items = list.items.map((item, index) => (
 		<li key={index} className={cn("flex-col gap-2 pl-1", item.task ? "flex list-none" : "")}>
 			{item.task ? (
 				<span className="flex items-start gap-2">
 					<span aria-hidden="true">{item.checked === true ? "☑" : "☐"}</span>
-					<span className="sr-only">{item.checked === true ? t("docs.taskDone") : t("docs.taskOpen")}</span>
+					<span lang={i18n.resolvedLanguage} className="sr-only">
+						{item.checked === true ? t("docs.taskDone") : t("docs.taskOpen")}
+					</span>
 					<span>
 						<Blocks tokens={item.tokens.filter((token) => token.type !== "checkbox")} scope={scope} />
 					</span>

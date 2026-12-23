@@ -10,7 +10,7 @@ export function ArticleBody({ body }: { body: string }): React.JSX.Element {
 	const blocks = useMemo(() => articleBlocks(body), [body]);
 
 	return (
-		<div className="flex flex-col gap-3 text-sm">
+		<div lang="en" className="flex flex-col gap-3 text-sm">
 			{blocks.map((block, index) => (
 				<Block key={index} block={block} />
 			))}

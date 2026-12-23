@@ -37,7 +37,7 @@ export function ConfigurationTable(): React.JSX.Element {
 					aria-label={group === "" ? t("docs.configuration.general") : group}
 					className="flex flex-col gap-3"
 				>
-					<h2 className="font-display text-xl font-bold tracking-tight">
+					<h2 lang={group === "" ? undefined : "en"} className="font-display text-xl font-bold tracking-tight">
 						{group === "" ? t("docs.configuration.general") : group}
 					</h2>
 					<dl className="border-border divide-border rounded-card flex flex-col divide-y border">
@@ -48,7 +48,11 @@ export function ConfigurationTable(): React.JSX.Element {
 									{required.has(variable.name) && <Badge tone="warning">{t("docs.configuration.required")}</Badge>}
 								</dt>
 								<dd className="text-muted-foreground text-sm">
-									{variable.description === "" ? t("docs.configuration.noComment") : variable.description}
+									{variable.description === "" ? (
+										t("docs.configuration.noComment")
+									) : (
+										<span lang="en">{variable.description}</span>
+									)}
 									{variable.example !== "" && (
 										<span className="text-foreground mt-1 block font-mono text-xs">
 											{t("docs.configuration.example", { value: variable.example })}
