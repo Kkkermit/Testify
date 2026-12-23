@@ -457,6 +457,16 @@ describe("GET /auth/me", () => {
 		expect(((await response.json()) as { guilds: { id: string }[] }).guilds.map((g) => g.id)).toEqual([guild.id]);
 	});
 
+	/** Any failed refresh was read as Discord ending the sign-in, so an outage told people their session had expired. */
+	it("keeps somebody signed in when their token falls due while Discord is down", async () => {
+		const userId = "100000000000000014";
+		guildLists.set(userId, [guild], Date.now() - 60_000);
+		jest.mocked(refreshTokens).mockRejectedValueOnce(new UpstreamProblem(503, "Discord did not answer."));
+		const due = { ...signedIn(userId), tokenExpiresAt: new Date(Date.now() + 60_000) };
+
+		expect((await app(envFor(), due).request("/auth/me")).status).toBe(200);
+	});
+
 	it("still says Discord failed when there is no earlier list to fall back on", async () => {
 		guildsFetched.mockRejectedValueOnce(new UpstreamProblem(500, "Discord did not answer. Try again shortly."));
 

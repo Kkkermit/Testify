@@ -22,6 +22,11 @@
   which keys itself the same way: a write started while another was on its way never puts its snapshot back, because
   that snapshot is the other write's optimistic value, and a burst of overlapping writes, whose answers can land in any
   order, or a refusal at its end, is settled by a read.
+- **Writes to one address take turns** (`inTurn` in `src/api/middleware/turns.ts`, on every route under
+  `/guilds/:guildId`). Most screens read a record, lay the change over it and save it whole, and most lists are counted
+  before one is added, so two managers saving at once were both told it worked while one change was lost, and a burst
+  passed the limits, posted a panel twice and messaged a kicked member once for each press. The key is the whole path,
+  so a slow bulk ban holds up only other bulk bans in that server.
 - **A field saved when it is left is left only when focus goes outside it and its own buttons.** `savesOnLeave` goes
   on the element holding the field, its placeholder tokens and its Save and Discard, and holds a press on one of
   those from blurring the field first, which Safari does without focusing the button. Pressing Save once was two

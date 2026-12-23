@@ -30,7 +30,8 @@ export const ticketPatch = z
 		/** Posting is its own decision: choosing a channel must not drop a panel into it. */
 		publish: z.boolean(),
 	})
-	.partial();
+	.partial()
+	.refine((patch) => Object.keys(patch).length > 0, "must change something");
 
 export type TicketPatch = z.infer<typeof ticketPatch>;
 

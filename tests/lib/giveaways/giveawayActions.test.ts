@@ -1,4 +1,4 @@
-import { type Guild, type User } from "discord.js";
+import { type Guild, PermissionFlagsBits, PermissionsBitField, type User } from "discord.js";
 import { type TestifyClient } from "@core/client";
 import { UserFacingError } from "@core/errors";
 import { Giveaway } from "@database/models/giveaway.schema";
@@ -27,8 +27,16 @@ jest.mock("@lib/discord/channelPick.util", () => ({ requireSendable: jest.fn(() 
 const GUILD = "900000000000000001";
 const OTHER = "900000000000000002";
 const CHANNEL = "400000000000000001";
+/** Everything but Administrator, which would answer for any permission taken away. */
+const ORDINARY = PermissionsBitField.All & ~PermissionFlagsBits.Administrator;
+let allowed = ORDINARY;
 const MESSAGE = "500000000000000001";
-const channel = { id: CHANNEL };
+const channel = {
+	id: CHANNEL,
+	guild: { members: { me: {} } },
+	isThread: () => false,
+	permissionsFor: () => new PermissionsBitField(allowed),
+};
 
 const client = {
 	users: { cache: new Map([["100000000000000003", { tag: "winner#0001" }]]) },
@@ -39,6 +47,11 @@ const guild = { id: GUILD } as Guild;
 
 beforeEach(() => {
 	jest.clearAllMocks();
+	allowed = ORDINARY;
+});
+
+afterEach(() => {
+	jest.useRealTimers();
 });
 
 describe("startGiveaway", () => {
@@ -49,6 +62,23 @@ describe("startGiveaway", () => {
 
 		await expect(startGiveaway(client, guild, draft)).rejects.toThrow(UserFacingError);
 		expect(manager.start).not.toHaveBeenCalled();
+	});
+
+	it("refuses a channel the bot cannot react in, before a giveaway nobody can enter is posted", async () => {
+		allowed &= ~PermissionFlagsBits.AddReactions;
+
+		await expect(startGiveaway(client, guild, draft)).rejects.toThrow(UserFacingError);
+		expect(manager.start).not.toHaveBeenCalled();
+	});
+
+	/** `discord-giveaways` leaves its promise unsettled when Discord refuses a call part-way. */
+	it("answers whoever asked when the library never does", async () => {
+		jest.useFakeTimers();
+		manager.start.mockReturnValueOnce(new Promise(() => undefined));
+
+		const refused = expect(startGiveaway(client, guild, draft)).rejects.toThrow(UserFacingError);
+		await jest.advanceTimersByTimeAsync(15_000);
+		await refused;
 	});
 
 	/** The prize is typed by whoever started it, and its win message pinged `@everyone` when the prize said so. */

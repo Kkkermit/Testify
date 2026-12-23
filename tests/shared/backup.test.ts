@@ -24,11 +24,12 @@ const source = {
 };
 const here = {
 	channels: [
-		{ id: HERE_STARS, name: "hall-of-fame" },
+		{ id: "200000000000000008", name: "Hall-of-Fame", kind: "category" },
+		{ id: HERE_STARS, name: "hall-of-fame", kind: "text" },
 		{ id: "200000000000000009", name: null },
 	],
 	roles: [{ id: HERE_DJ, name: "dj" }],
-};
+} satisfies Parameters<typeof planBackup>[1];
 
 const settingsAnswer = {
 	prefix: { prefix: "!", enabled: true },

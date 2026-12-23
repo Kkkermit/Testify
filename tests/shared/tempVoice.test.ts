@@ -6,6 +6,10 @@ describe("tempChannelName", () => {
 		expect(tempChannelName("{user}", "x".repeat(150))).toHaveLength(100);
 		expect(tempChannelName("   ", "Carol")).toBe("Carol's channel");
 	});
+
+	it("keeps a name with dollar signs in it as it is", () => {
+		expect(tempChannelName("{user}'s channel", "$$cash$'")).toBe("$$cash$''s channel");
+	});
 });
 
 describe("the patches the dashboard sends", () => {

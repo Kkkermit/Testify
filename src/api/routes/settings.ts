@@ -13,6 +13,7 @@ import { setAutoRoles } from "@database/repositories/autoRoleRepository";
 import { disableCounting, resetCount, setCounting } from "@database/repositories/countingRepository";
 import { setPrefix, setPrefixEnabled } from "@database/repositories/prefixRepository";
 import { setVoiceCounter } from "@database/repositories/voiceCounterRepository";
+import { requireSendable } from "@lib/discord";
 import { offerProblem } from "@lib/roles";
 import { readServerSettings } from "@lib/settings";
 import {
@@ -22,7 +23,6 @@ import {
 	autoRolePut,
 	type CountingPatch,
 	countingPatch,
-	DEFAULT_BYPASS,
 	type GuildNickname,
 	nicknamePatch,
 	type PrefixPatch,
@@ -99,6 +99,11 @@ settings.patch("/anti-link", async (context) => {
 	const patch = await parseBody(context, antiLinkPatch);
 	const before = await readServerSettings(guildId);
 
+	// Who may post links is kept only while links are removed, so choosing it alone would have turned removal on.
+	if (patch.enabled === undefined && !before.antiLink.enabled) {
+		throw badRequest("Turn link removal on before choosing who may still post links.");
+	}
+
 	if (patch.enabled === false) {
 		await disableAntiLink(guildId);
 	} else {
@@ -138,6 +143,7 @@ settings.patch("/counting", async (context) => {
 
 		// The stored record requires a channel, and counting with nowhere to count is not a configuration.
 		if (channelId === null) throw badRequest("Choose a channel for counting before turning it on.");
+		if (channelId !== before.counting.channelId) await requireSendable(guildOf(context), channelId);
 
 		await setCounting(guildId, channelId, patch.maxCount ?? before.counting.maxCount);
 		if (patch.reset === true) await resetCount(guildId);
@@ -150,6 +156,12 @@ settings.patch("/voice-stats", async (context) => {
 	const guildId = guildIdOf(context);
 	const patch = await parseBody(context, voiceStatsPatch);
 	const before = await readServerSettings(guildId);
+
+	for (const channelId of [patch.memberChannelId, patch.botChannelId]) {
+		if (typeof channelId === "string" && guildOf(context).channels.cache.get(channelId)?.isVoiceBased() !== true) {
+			throw badRequest("Pick a voice channel for that.");
+		}
+	}
 
 	// An absent key means "leave it", so only the keys that were sent reach `$set`.
 	await setVoiceCounter(guildId, {
@@ -191,9 +203,11 @@ function summarisePrefix(patch: PrefixPatch): string {
 
 function summariseAntiLink(patch: AntiLinkPatch): string {
 	if (patch.enabled === false) return "Turned link filtering off";
-	if (patch.enabled === true) return "Turned link filtering on";
 
-	return `Only ${patch.bypassPermission ?? DEFAULT_BYPASS} may post links`;
+	const parts = patch.enabled === true ? ["Turned link filtering on"] : [];
+	if (patch.bypassPermission !== undefined) parts.push(`Only ${patch.bypassPermission} may post links`);
+
+	return parts.join(", ");
 }
 
 function summariseCounting(patch: CountingPatch): string {

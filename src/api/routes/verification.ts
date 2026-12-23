@@ -8,6 +8,7 @@ import { requireGuild } from "@api/middleware/session";
 import { parseBody } from "@api/validate";
 import { botName } from "@core/brand";
 import { deleteVerifyConfig, getVerifyConfig, saveVerifyConfig } from "@database/repositories/verificationRepository";
+import { requireSendable } from "@lib/discord";
 import { offerProblem } from "@lib/roles";
 import {
 	isReady,
@@ -55,6 +56,7 @@ verification.patch("/", async (context) => {
 	if (next.channelId === null || next.roleId === null) {
 		throw badRequest("Choose a channel and a role before turning verification on.");
 	}
+	if (next.channelId !== before.channelId) await requireSendable(guild, next.channelId);
 
 	if (roleTooHigh(guild, next.roleId)) {
 		const name = botName();

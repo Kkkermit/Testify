@@ -1,6 +1,7 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { PermissionFlagsBits } from "discord.js";
 import { ApiProblem, UpstreamProblem } from "@api/errors";
+import { LIMITS } from "@config/constants";
 import { type DashboardUser } from "@testify/shared";
 
 /** Discord's OAuth2 endpoints; the browser never holds a token or the client secret. */
@@ -73,8 +74,17 @@ interface TokenResponse {
 	expires_in: number;
 }
 
+/** One way out to Discord, so a connection that drops or hangs is Discord's trouble as much as a 5xx is. */
+async function ask(path: string, init: RequestInit): Promise<Response> {
+	try {
+		return await fetch(`${API}${path}`, { ...init, signal: AbortSignal.timeout(LIMITS.externalApiTimeoutMs) });
+	} catch {
+		throw new UpstreamProblem(0, "Discord did not answer. Try again shortly.");
+	}
+}
+
 async function token(body: URLSearchParams): Promise<OauthTokens> {
-	const response = await fetch(`${API}/oauth2/token`, {
+	const response = await ask("/oauth2/token", {
 		method: "POST",
 		headers: { "content-type": "application/x-www-form-urlencoded" },
 		body,
@@ -132,8 +142,7 @@ function retryAfterMs(response: Response): number | null {
 }
 
 async function authed<T>(path: string, accessToken: string): Promise<T> {
-	const request = (): Promise<Response> =>
-		fetch(`${API}${path}`, { headers: { authorization: `Bearer ${accessToken}` } });
+	const request = (): Promise<Response> => ask(path, { headers: { authorization: `Bearer ${accessToken}` } });
 	let response = await request();
 
 	const delay = response.status === 429 ? retryAfterMs(response) : null;

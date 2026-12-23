@@ -1,11 +1,36 @@
 import { type GiveawaysManager } from "discord-giveaways";
-import { type Guild, type User } from "discord.js";
+import { type Guild, PermissionFlagsBits, type User } from "discord.js";
+import { SECOND_MS } from "@config/constants";
 import { type TestifyClient } from "@core/client";
 import { UserFacingError } from "@core/errors";
 import { Giveaway, type GiveawayRecord } from "@database/models/giveaway.schema";
 import { requireSendable } from "@lib/discord/channelPick.util";
+import { requirePostable } from "@lib/discord/channels.util";
 import { giveaways } from "@lib/giveaways/giveaways.util";
 import { GIVEAWAY_POST, type GiveawayRow } from "@testify/shared";
+
+/** The post carries an embed and the reaction people enter with, which Discord refuses without the message history. */
+export const GIVEAWAY_PERMISSIONS = [
+	PermissionFlagsBits.EmbedLinks,
+	PermissionFlagsBits.AddReactions,
+	PermissionFlagsBits.ReadMessageHistory,
+] as const;
+
+const ANSWER_WITHIN_MS = 15 * SECOND_MS;
+
+/** `discord-giveaways` never settles when a call to Discord fails part-way, so waiting for it has to end here. */
+async function answered<T>(work: Promise<T>): Promise<T> {
+	let timer: NodeJS.Timeout | undefined;
+	const late = new Promise<never>((_, reject) => {
+		timer = setTimeout(() => {
+			reject(new UserFacingError("Discord did not finish that. Look at the giveaway’s channel, then try again."));
+		}, ANSWER_WITHIN_MS);
+	});
+
+	return Promise.race([work, late]).finally(() => {
+		clearTimeout(timer);
+	});
+}
 
 interface StartGiveaway {
 	channelId: string;
@@ -17,16 +42,19 @@ interface StartGiveaway {
 
 export async function startGiveaway(client: TestifyClient, guild: Guild, draft: StartGiveaway): Promise<void> {
 	const channel = await requireSendable(guild, draft.channelId);
+	requirePostable(channel, "en", GIVEAWAY_PERMISSIONS);
 
-	await giveaways(client).start(channel, {
-		prize: draft.prize,
-		winnerCount: draft.winnerCount,
-		duration: draft.durationMs,
-		hostedBy: draft.hostedBy,
-		messages: GIVEAWAY_POST,
-		// The prize is typed by whoever started it, so its win message pings people and never a role or everyone.
-		allowedMentions: { parse: ["users"] },
-	});
+	await answered(
+		giveaways(client).start(channel, {
+			prize: draft.prize,
+			winnerCount: draft.winnerCount,
+			duration: draft.durationMs,
+			hostedBy: draft.hostedBy,
+			messages: GIVEAWAY_POST,
+			// The prize is typed by whoever started it, so its win message pings people and never a role or everyone.
+			allowedMentions: { parse: ["users"] },
+		}),
+	);
 }
 
 /** `discord-giveaways` finds a giveaway by message id in every server, so each action first checks it is this one's. */
@@ -40,29 +68,35 @@ function managerFor(client: TestifyClient, guildId: string, messageId: string, m
 
 export async function endGiveaway(client: TestifyClient, guildId: string, messageId: string): Promise<void> {
 	const missing = "I could not find a running giveaway with that message id.";
-	await managerFor(client, guildId, messageId, missing)
-		.end(messageId)
-		.catch(() => {
-			throw new UserFacingError(missing);
-		});
+	await answered(
+		managerFor(client, guildId, messageId, missing)
+			.end(messageId)
+			.catch(() => {
+				throw new UserFacingError(missing);
+			}),
+	);
 }
 
 export async function rerollGiveaway(client: TestifyClient, guildId: string, messageId: string): Promise<void> {
 	const missing = "I could not reroll that giveaway. Check the message id.";
-	await managerFor(client, guildId, messageId, missing)
-		.reroll(messageId)
-		.catch(() => {
-			throw new UserFacingError(missing);
-		});
+	await answered(
+		managerFor(client, guildId, messageId, missing)
+			.reroll(messageId)
+			.catch(() => {
+				throw new UserFacingError(missing);
+			}),
+	);
 }
 
 export async function deleteGiveaway(client: TestifyClient, guildId: string, messageId: string): Promise<void> {
 	const missing = "I could not find a giveaway with that message id.";
-	await managerFor(client, guildId, messageId, missing)
-		.delete(messageId)
-		.catch(() => {
-			throw new UserFacingError(missing);
-		});
+	await answered(
+		managerFor(client, guildId, messageId, missing)
+			.delete(messageId)
+			.catch(() => {
+				throw new UserFacingError(missing);
+			}),
+	);
 }
 
 /** Newest first: a manager opening the screen wants whatever is running now, not the oldest thing they ever ran. */

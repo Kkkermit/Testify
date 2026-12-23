@@ -62,4 +62,5 @@ Rules that are easy to break and silent when broken:
 - **Discord turning the bot away is a 403, not a 500** (`asProblem`). `Missing Access` and `Missing Permissions`
   from any route become `bot_missing_permission`, logged as a refusal, never with Discord's path or wording: the
   server's roles are what is wrong, and a 500 told its managers the bot was broken. A route that can check first still
-  does (`requireBotPermission`), so nobody is told something happened halfway.
+  does (`requireBotPermission`), so nobody is told something happened halfway. Something Discord says is gone is a 404,
+  and a 5xx from Discord is a 502 logged as its outage.

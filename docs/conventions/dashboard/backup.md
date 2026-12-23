@@ -36,7 +36,8 @@ setup, all over the eighteen sections `RESTORABLE` already lists for Put back. F
   the route through the real app, fails on any blacklist write, and each of its defences was proved to go red.
 - **Ids are moved by name** (`planBackup`): an id this server has is kept, otherwise the name the file stored is
   matched without regard to case against channels the reader can see and roles here, and anything with no match is
-  left as it is and named. A list where nothing matched is left alone rather than emptied, and a section with nothing
+  left as it is and named. A category is matched only for a category field, since servers often name one after the
+  channel inside it. A list where nothing matched is left alone rather than emptied, and a section with nothing
   left to send is reported as left as it is. A lottery nobody set up has no channel, which its route refuses, so it
   brings nothing at all (`neverSetUp`).
 - **Nothing is written before the plan is shown**, and only what is ticked. A section already the same here starts

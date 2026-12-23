@@ -33,6 +33,10 @@ describe("stem", () => {
 });
 
 describe("SupportSearch", () => {
+	it("reads a word that is also a property of every object as an ordinary word", () => {
+		expect(top("constructor")).toBeUndefined();
+	});
+
 	/** Both articles say "the bot" and "server"; the word that differs has to decide it. */
 	it("tells adding the bot from removing it", () => {
 		expect(top("how do I get the bot into my server")).toBe("add");

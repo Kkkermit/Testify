@@ -24,7 +24,12 @@ music.patch("/", async (context) => {
 });
 
 function summaryOf(patch: MusicPatch): string {
-	if ("enabled" in patch) return patch.enabled === true ? "Turned the music system on" : "Turned the music system off";
+	const parts: string[] = [];
 
-	return "Changed which roles may use the music system";
+	if (patch.enabled !== undefined) {
+		parts.push(patch.enabled ? "Turned the music system on" : "Turned the music system off");
+	}
+	if (patch.djRoleIds !== undefined) parts.push("Changed which roles may use the music system");
+
+	return parts.join(", ");
 }

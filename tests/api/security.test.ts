@@ -1,4 +1,4 @@
-import { DiscordAPIError, RESTJSONErrorCodes } from "discord.js";
+import { DiscordAPIError, HTTPError, RESTJSONErrorCodes } from "discord.js";
 import { indexable } from "@api/middleware/security";
 import { createApi } from "@api/server";
 import { type Env } from "@config/env";
@@ -235,6 +235,23 @@ describe("the error boundary", () => {
 
 		expect([response.status, body.error.code]).toEqual([403, "bot_missing_permission"]);
 		expect(body.error.message).not.toContain("/channels/");
+		expect(logged).not.toHaveBeenCalled();
+	});
+
+	it("says Discord is down, or has lost the thing asked for, rather than that the bot is broken", async () => {
+		const client = createMockClient({ isReady: () => true } as never);
+		const logged = jest.spyOn(client.logger, "error");
+		const app = apiFor(envFor(), client);
+		const code = RESTJSONErrorCodes.UnknownChannel;
+		app.get("/api/down", () => {
+			throw new HTTPError(503, "Service Unavailable", "POST", "/channels/1/messages", {});
+		});
+		app.get("/api/gone", () => {
+			throw new DiscordAPIError({ message: "Unknown Channel", code }, code, 404, "POST", "/channels/1/messages", {});
+		});
+
+		expect((await app.request("/api/down")).status).toBe(502);
+		expect((await app.request("/api/gone")).status).toBe(404);
 		expect(logged).not.toHaveBeenCalled();
 	});
 

@@ -239,9 +239,8 @@ async function rawGuilds(oauth: OauthConfig, session: DashboardSession): Promise
 	const fresh = guildLists.fresh(session.userId);
 	if (fresh !== null) return fresh;
 
-	const accessToken = await usableToken(oauth, session);
 	try {
-		const guilds = await fetchGuilds(accessToken);
+		const guilds = await fetchGuilds(await usableToken(oauth, session));
 		guildLists.set(session.userId, guilds);
 		return guilds;
 	} catch (error) {
@@ -269,9 +268,11 @@ async function usableToken(oauth: OauthConfig, session: DashboardSession): Promi
 }
 
 async function refreshAccess(oauth: OauthConfig, sessionId: string, refreshToken: string): Promise<string> {
-	const refreshed = await refreshTokens(oauth, refreshToken).catch(() => null);
-	// A refusal to refresh means the sign-in is over, and a 401 shows the sign-in screen rather than an error.
-	if (refreshed === null) throw unauthorised();
+	const refreshed = await refreshTokens(oauth, refreshToken).catch((error: unknown) => {
+		if (error instanceof UpstreamProblem && error.theirs) throw error;
+		// A refusal to refresh means the sign-in is over, and a 401 shows the sign-in screen rather than an error.
+		throw unauthorised();
+	});
 
 	await updateTokens(oauth.box, sessionId, {
 		accessToken: refreshed.accessToken,

@@ -6,7 +6,7 @@ import { badRequest, notFound } from "@api/errors";
 import { requireGuild } from "@api/middleware/session";
 import { parseBody, parseParams } from "@api/validate";
 import { listSticky, removeSticky, setSticky } from "@database/repositories/stickyRepository";
-import { canPostIn } from "@lib/discord";
+import { canPostIn, requireSendable } from "@lib/discord";
 import { STICKY_LIMITS, type StickyList, stickyChannelParam, stickyPut } from "@testify/shared";
 
 export const sticky = new Hono<ApiBindings>();
@@ -42,10 +42,7 @@ sticky.put("/", async (context) => {
 		throw badRequest(`A server can hold ${String(STICKY_LIMITS.maxPerGuild)} sticky messages.`);
 	}
 
-	if (guild.channels.cache.get(body.channelId) === undefined) {
-		throw badRequest("That channel is not in this server.");
-	}
-
+	await requireSendable(guild, body.channelId);
 	await setSticky(guild.id, body.channelId, body.message, body.cap);
 	await auditChange(context, {
 		action: isNew ? "sticky.create" : "sticky.update",

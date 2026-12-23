@@ -45,7 +45,8 @@ export const lotteryPatch = z
 		announcementChannelId: z.string().regex(/^\d{17,20}$/, "is not a channel ID"),
 		frozen: z.boolean(),
 	})
-	.partial();
+	.partial()
+	.refine((patch) => Object.keys(patch).length > 0, "must change something");
 
 export type LotteryPatch = z.infer<typeof lotteryPatch>;
 

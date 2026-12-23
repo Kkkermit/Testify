@@ -15,6 +15,7 @@ jest.mock("@database/repositories/verificationRepository", () => ({
 	saveVerifyConfig: jest.fn(() => Promise.resolve({})),
 }));
 jest.mock("@database/repositories/dashboardAuditRepository", () => ({ recordAudit: jest.fn(() => Promise.resolve()) }));
+jest.mock("@lib/discord/channelPick.util", () => ({ requireSendable: jest.fn(() => Promise.resolve()) }));
 jest.mock("@lib/settings/verifyActions.util", () => ({
 	publishVerifyPanel: jest.fn(() => Promise.resolve("500000000000000001")),
 	roleTooHigh: jest.fn(() => false),
