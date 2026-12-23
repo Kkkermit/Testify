@@ -10,6 +10,7 @@ import { createLogger, type Logger } from "@core/logger";
 import { hideInLogs } from "@core/logRing";
 import { handleProcessSignals, isShuttingDown } from "@core/shutdown";
 import { connectDatabase } from "@database/connection";
+import { buildIndexes } from "@database/indexes.util";
 import { dateUndatedDirectMessages } from "@database/repositories/profileRepository";
 import {
 	activityRecorder,
@@ -104,6 +105,8 @@ async function main(): Promise<void> {
 		(counts) =>
 			`${String(counts.commands)} commands · ${String(counts.menus)} right-click · ${String(counts.buttons)} buttons · ${String(counts.events)} events`,
 	);
+
+	await buildIndexes(logger);
 
 	const fonts = missingFontsNote(cardFontStatus());
 	if (fonts !== null) report.note("warning", "Card fonts", fonts);

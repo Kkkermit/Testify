@@ -12,6 +12,7 @@ async function main(): Promise<void> {
 	handleProcessSignals(client); // registered exactly once
 	await connectDatabase({ uri: env.MONGODB_URI, logger });
 	const counts = loadEverything(client, client.featuresOff); // registers all but what a switched-off feature owns
+	await buildIndexes(logger); // once every model is loaded, and before anything can write
 	await publishCommands(client); // AWAITED, before login
 	await client.login(env.DISCORD_TOKEN);
 }
