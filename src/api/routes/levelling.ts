@@ -1,11 +1,12 @@
 import { PermissionFlagsBits } from "discord.js";
 import { Hono } from "hono";
 import { auditChange, auditSettings } from "@api/audit";
-import { type ApiBindings, guildIdOf } from "@api/context";
+import { type ApiBindings, guildIdOf, guildOf } from "@api/context";
 import { requireGrantable, requirePermission } from "@api/middleware/reach";
 import { requireGuild } from "@api/middleware/session";
 import { parseBody } from "@api/validate";
 import { deleteLevelSettings, saveLevelSettings } from "@database/repositories/levelRepository";
+import { requireSendable } from "@lib/discord";
 import { sortRewards } from "@lib/levelling";
 import { readLevelConfig } from "@lib/settings";
 import { boostsSchema, ignoresSchema, type LevellingPatch, levellingPatchSchema, rewardsSchema } from "@testify/shared";
@@ -20,6 +21,9 @@ levelling.patch("/", async (context) => {
 	const guildId = guildIdOf(context);
 	const patch = await parseBody(context, levellingPatchSchema);
 	const before = await readLevelConfig(guildId);
+	if (typeof patch.levelUpChannelId === "string" && patch.levelUpChannelId !== before.levelUpChannelId) {
+		await requireSendable(guildOf(context), patch.levelUpChannelId);
+	}
 
 	await saveLevelSettings(guildId, {
 		...(patch.enabled === undefined ? {} : { isDisabled: !patch.enabled }),

@@ -1,10 +1,11 @@
 import { Hono } from "hono";
 import { auditChange, auditSettings } from "@api/audit";
-import { type ApiBindings, guildIdOf } from "@api/context";
+import { type ApiBindings, guildIdOf, guildOf } from "@api/context";
 import { badRequest, notFound } from "@api/errors";
 import { requireGuild } from "@api/middleware/session";
 import { parseBody } from "@api/validate";
 import { deleteLottery } from "@database/repositories/lotteryRepository";
+import { requireSendable } from "@lib/discord";
 import { applyLottery, normaliseLottery, readLottery } from "@lib/economy";
 import { type LotteryPatch, lotteryPatch } from "@testify/shared";
 
@@ -18,6 +19,11 @@ lottery.patch("/", async (context) => {
 	const guildId = guildIdOf(context);
 	const body = await parseBody(context, lotteryPatch);
 	const before = await readLottery(guildId);
+
+	const channelId = body.announcementChannelId;
+	if (channelId !== undefined && channelId !== before.announcementChannelId) {
+		await requireSendable(guildOf(context), channelId);
+	}
 
 	const result = await applyLottery(guildId, body, context.get("session")?.userId ?? "");
 	if ("problem" in result) throw badRequest(result.problem);

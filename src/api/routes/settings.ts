@@ -13,6 +13,7 @@ import { setAutoRoles } from "@database/repositories/autoRoleRepository";
 import { disableCounting, resetCount, setCounting } from "@database/repositories/countingRepository";
 import { setPrefix, setPrefixEnabled } from "@database/repositories/prefixRepository";
 import { setVoiceCounter } from "@database/repositories/voiceCounterRepository";
+import { requireSendable } from "@lib/discord";
 import { offerProblem } from "@lib/roles";
 import { readServerSettings } from "@lib/settings";
 import {
@@ -138,6 +139,7 @@ settings.patch("/counting", async (context) => {
 
 		// The stored record requires a channel, and counting with nowhere to count is not a configuration.
 		if (channelId === null) throw badRequest("Choose a channel for counting before turning it on.");
+		if (channelId !== before.counting.channelId) await requireSendable(guildOf(context), channelId);
 
 		await setCounting(guildId, channelId, patch.maxCount ?? before.counting.maxCount);
 		if (patch.reset === true) await resetCount(guildId);
@@ -150,6 +152,12 @@ settings.patch("/voice-stats", async (context) => {
 	const guildId = guildIdOf(context);
 	const patch = await parseBody(context, voiceStatsPatch);
 	const before = await readServerSettings(guildId);
+
+	for (const channelId of [patch.memberChannelId, patch.botChannelId]) {
+		if (typeof channelId === "string" && guildOf(context).channels.cache.get(channelId)?.isVoiceBased() !== true) {
+			throw badRequest("Pick a voice channel for that.");
+		}
+	}
 
 	// An absent key means "leave it", so only the keys that were sent reach `$set`.
 	await setVoiceCounter(guildId, {

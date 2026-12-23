@@ -14,6 +14,7 @@ jest.mock("@database/repositories/auditLogRepository", () => ({
 	setAuditLogConfig: jest.fn(() => Promise.resolve({})),
 }));
 jest.mock("@database/repositories/dashboardAuditRepository", () => ({ recordAudit: jest.fn(() => Promise.resolve()) }));
+jest.mock("@lib/discord/channelPick.util", () => ({ requireSendable: jest.fn(() => Promise.resolve()) }));
 
 const GUILD = "900000000000000001";
 const OWNER = "100000000000000001";
