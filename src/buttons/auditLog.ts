@@ -3,7 +3,7 @@ import { defineButton } from "@core/button";
 import { UserFacingError } from "@core/errors";
 import { readerLanguage } from "@core/language";
 import { disableAuditLog, getAuditLogConfig, setAuditLogConfig } from "@database/repositories/auditLogRepository";
-import { requireSendable } from "@lib/discord";
+import { pickedChannelId, requireSendable } from "@lib/discord";
 import {
 	AUDIT_EVENTS,
 	AUDIT_PANEL_ID,
@@ -55,11 +55,8 @@ export default defineButton({
 
 		switch (context.action) {
 			case "channel": {
-				if (!interaction.isChannelSelectMenu()) return;
-
-				const [channelId] = interaction.values;
-				if (channelId === undefined) return;
-				await requireSendable(guild, channelId, readerLanguage(interaction));
+				const channelId = await pickedChannelId(interaction, guild);
+				if (channelId === null) return;
 
 				const fresh = saved.channelId === null && saved.enabled.length === 0 && draft.events.length === 0;
 				await showEditor({ channelId, events: fresh ? [...AUDIT_EVENTS] : draft.events });
