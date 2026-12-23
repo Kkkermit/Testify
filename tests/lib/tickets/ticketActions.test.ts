@@ -145,6 +145,17 @@ describe("applyTickets", () => {
 		expect(saved).toHaveBeenCalledWith(GUILD, expect.objectContaining({ buttonLabel: "Get help", channelId: PANEL }));
 	});
 
+	/** Editing the wording of a system somebody had turned off opened tickets again through the panel still in Discord. */
+	it("leaves tickets off while their wording is edited, and turns them on once the panel is posted", async () => {
+		configured({ enabled: false });
+
+		await applyTickets(guildWith(), { description: "New words" }, EVERYONE, true);
+		expect(saved).toHaveBeenLastCalledWith(GUILD, expect.objectContaining({ enabled: false }));
+
+		await applyTickets(guildWith(), { publish: true }, EVERYONE, true);
+		expect(saved).toHaveBeenLastCalledWith(GUILD, expect.objectContaining({ enabled: true }));
+	});
+
 	it("does not post the panel just because a channel was chosen", async () => {
 		await applyTickets(guildWith(), complete, EVERYONE, true);
 

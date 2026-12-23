@@ -118,6 +118,7 @@ function ticketChannel() {
 	return {
 		id: CHANNEL,
 		name: "ticket-0007",
+		viewable: true,
 		guild: { id: GUILD, name: "Pixel Harbour", members: { cache: new Collection() } },
 		client: { users: { fetch: jest.fn(() => Promise.resolve(moderator)) } },
 		messages: {
@@ -165,6 +166,15 @@ describe("openTicket", () => {
 		await openTicket(guild, setup, owner);
 
 		expect(deleteTicket).toHaveBeenCalledWith("400000000000000099");
+		expect(create).toHaveBeenCalledTimes(1);
+	});
+
+	it("opens another when the last one was made without letting the bot in", async () => {
+		jest.mocked(findOpenTicket).mockResolvedValue(ticket());
+		const { guild, create } = guildMaking({ ...ticketChannel(), viewable: false });
+
+		await openTicket(guild, setup, owner);
+
 		expect(create).toHaveBeenCalledTimes(1);
 	});
 
