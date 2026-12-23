@@ -253,7 +253,7 @@ class PrefixOptions extends OptionReader implements CommandInputOptions {
 			(member) => member.user.username.toLowerCase() === raw.toLowerCase(),
 		);
 
-		return this.require(name, byName?.user ?? null, required);
+		return byName?.user ?? this.notFound(name, "Mention them, or use their ID");
 	}
 
 	getChannel(name: string, required: true): GuildBasedChannel;
@@ -268,7 +268,7 @@ class PrefixOptions extends OptionReader implements CommandInputOptions {
 				? this.message.guild?.channels.cache.get(id)
 				: this.message.guild?.channels.cache.find((channel) => channel.name === raw.replace(/^#/, ""));
 
-		return this.require(name, found ?? null, required);
+		return found ?? this.notFound(name, "Mention it, or use its ID");
 	}
 
 	getRole(name: string, required: true): Role;
@@ -283,7 +283,12 @@ class PrefixOptions extends OptionReader implements CommandInputOptions {
 				? this.message.guild?.roles.cache.get(id)
 				: this.message.guild?.roles.cache.find((role) => role.name.toLowerCase() === raw.toLowerCase());
 
-		return this.require(name, found ?? null, required);
+		return found ?? this.notFound(name, "Mention it, or use its ID");
+	}
+
+	/** Never read as left out: `t?clear 50 <somebody unknown>` would then clear everybody's messages. */
+	private notFound(name: string, instead: string): never {
+		throw new UserFacingError(`I could not find the \`${name}\` you gave. ${instead}.`);
 	}
 
 	getAttachment(name: string, required: true): Attachment;
