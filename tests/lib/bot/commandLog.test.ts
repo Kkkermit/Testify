@@ -51,7 +51,7 @@ const give: Command = {
 	run: () => Promise.resolve(),
 };
 
-const slashRun: CommandRun = { surface: "slash", ok: true, durationMs: 42.4, channelId: CHANNEL_ID };
+const slashRun: CommandRun = { surface: "slash", outcome: "ok", durationMs: 42.4, channelId: CHANNEL_ID };
 
 function entry(setup: MockInteractionSetup = {}, run: Partial<CommandRun> = {}, command = music): CommandLogEntry {
 	return commandLogEntry(
@@ -116,6 +116,14 @@ describe("a command log entry", () => {
 });
 
 describe("a command log embed", () => {
+	it("tells a person's own mistake from a failure of the bot's", () => {
+		const resultOf = (outcome: CommandRun["outcome"]) =>
+			fields(commandLogEmbed(entry({}, { outcome })).toJSON()).Result;
+
+		expect(resultOf("refused")).not.toContain("error log");
+		expect(resultOf("failed")).toContain("error log");
+	});
+
 	it("uses the server's prefix for a prefix run, and says what was typed", () => {
 		const built = commandLogEmbed(entry({}, { surface: "prefix", prefix: "t?", typed: "T?mp" })).toJSON();
 

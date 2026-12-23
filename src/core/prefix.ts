@@ -35,16 +35,28 @@ const CHANNEL_MENTION = /^<#(\d+)>$/;
 const ROLE_MENTION = /^<@&(\d+)>$/;
 const SNOWFLAKE = /^\d{17,20}$/;
 
-/** Splits on spaces, but keeps "quoted phrases" in one piece. */
-function splitArgs(input: string): string[] {
-	const args: string[] = [];
-	const pattern = /"([^"]*)"|'([^']*)'|(\S+)/g;
+interface Word {
+	value: string;
+	/** With its quotes and the space in front of it. */
+	written: string;
+}
 
-	for (const match of input.matchAll(pattern)) {
-		args.push(match[1] ?? match[2] ?? match[3] ?? "");
-	}
+/** Splits on spaces, but keeps "quoted phrases" in one piece, in the curly quotes a phone types as well. */
+function splitArgs(input: string): Word[] {
+	const pattern = /\s*(?:"([^"]*)"|[“”„]([^“”„]*)[“”]|'([^']*)'|(\S+))/g;
 
-	return args;
+	return [...input.matchAll(pattern)].map((match) => ({
+		value: match[1] ?? match[2] ?? match[3] ?? match[4] ?? "",
+		written: match[0],
+	}));
+}
+
+function freeText(words: Word[]): string {
+	if (words.length === 1) return words[0]!.value;
+	return words
+		.map((word) => word.written)
+		.join("")
+		.trim();
 }
 
 /** Whether a word can only be meant for an option of this type, so free text before it never claims it. */
@@ -69,7 +81,7 @@ function plainlyFor(option: CommandOption, word: string): boolean {
 }
 
 /** Words to options in order; free text takes the rest, less the words plainly meant for the options after it. */
-function positionalValues(declared: CommandOption[], words: string[]): Map<string, string> {
+function positionalValues(declared: CommandOption[], words: Word[]): Map<string, string> {
 	const values = new Map<string, string>();
 	const set = (name: string, value: string | undefined): void => {
 		if (value !== undefined && value !== "") values.set(name, value);
@@ -80,7 +92,7 @@ function positionalValues(declared: CommandOption[], words: string[]): Map<strin
 	for (const [index, option] of options.entries()) {
 		const later = options.slice(index + 1);
 		if (option.type !== "string" || later.some((next) => next.type === "string")) {
-			set(option.name, words[index]);
+			set(option.name, words[index]?.value);
 			continue;
 		}
 
@@ -88,13 +100,13 @@ function positionalValues(declared: CommandOption[], words: string[]): Map<strin
 		let claimed = Math.max(0, Math.min(later.length, rest.length - 1));
 		while (
 			claimed > 0 &&
-			!later.slice(0, claimed).every((next, at) => plainlyFor(next, rest[rest.length - claimed + at]!))
+			!later.slice(0, claimed).every((next, at) => plainlyFor(next, rest[rest.length - claimed + at]!.value))
 		) {
 			claimed -= 1;
 		}
 
-		set(option.name, rest.slice(0, rest.length - claimed).join(" "));
-		later.slice(0, claimed).forEach((next, at) => set(next.name, rest[rest.length - claimed + at]));
+		set(option.name, freeText(rest.slice(0, rest.length - claimed)));
+		later.slice(0, claimed).forEach((next, at) => set(next.name, rest[rest.length - claimed + at]?.value));
 		break;
 	}
 
@@ -103,7 +115,7 @@ function positionalValues(declared: CommandOption[], words: string[]): Map<strin
 
 interface ParsedMessage {
 	name: string;
-	args: string[];
+	args: Word[];
 	/** The prefix as it was typed, or null when the bot was mentioned instead. */
 	prefix: string | null;
 }
@@ -117,22 +129,22 @@ export function parseMessage(content: string, prefix: string, botId: string): Pa
 	if (used === null) return null;
 
 	const [name, ...args] = splitArgs(content.slice(used.length).trim());
-	if (name === undefined || name === "") return null;
+	if (name === undefined || name.value === "") return null;
 
-	return { name: name.toLowerCase(), args, prefix: mentioned === null ? used : null };
+	return { name: name.value.toLowerCase(), args, prefix: mentioned === null ? used : null };
 }
 
 class PrefixOptions extends OptionReader implements CommandInputOptions {
 	private readonly message: Message;
 	private readonly command: Command;
-	private readonly args: string[];
+	private readonly args: Word[];
 	private parsed: { values: Map<string, string>; subcommand: string | null; declared: CommandOption[] } | null = null;
 
-	constructor(message: Message, command: Command, args: string[]) {
+	constructor(message: Message, command: Command, args: readonly (string | Word)[]) {
 		super();
 		this.message = message;
 		this.command = command;
-		this.args = args;
+		this.args = args.map((arg) => (typeof arg === "string" ? { value: arg, written: ` ${arg}` } : arg));
 	}
 
 	/** Parsed on first use; a missing or unknown subcommand throws, which `checkCommand` answers as a refusal. */
@@ -149,7 +161,7 @@ class PrefixOptions extends OptionReader implements CommandInputOptions {
 		const bare = remaining.length === 0 && this.command.run !== undefined;
 
 		if (subcommands.length > 0 && !bare) {
-			const wanted = remaining[0]?.toLowerCase() ?? "";
+			const wanted = remaining[0]?.value.toLowerCase() ?? "";
 			const chosen = subcommands.find((candidate) => candidate.name === wanted);
 
 			if (!chosen) {
@@ -241,19 +253,19 @@ class PrefixOptions extends OptionReader implements CommandInputOptions {
 		if (raw === undefined) return this.require(name, null, required);
 
 		const mentioned = this.message.mentions.users.find((user) => raw.includes(user.id));
-		if (mentioned) return this.require(name, mentioned, required);
+		if (mentioned) return mentioned;
 
 		const id = MENTION.exec(raw)?.[1] ?? (SNOWFLAKE.test(raw) ? raw : null);
 		if (id !== null) {
 			const cached = this.message.client.users.cache.get(id);
-			if (cached) return this.require(name, cached, required);
+			if (cached) return cached;
 		}
 
 		const byName = this.message.guild?.members.cache.find(
 			(member) => member.user.username.toLowerCase() === raw.toLowerCase(),
 		);
 
-		return byName?.user ?? this.notFound(name, "Mention them, or use their ID");
+		return this.found(name, byName?.user);
 	}
 
 	getChannel(name: string, required: true): GuildBasedChannel;
@@ -268,7 +280,7 @@ class PrefixOptions extends OptionReader implements CommandInputOptions {
 				? this.message.guild?.channels.cache.get(id)
 				: this.message.guild?.channels.cache.find((channel) => channel.name === raw.replace(/^#/, ""));
 
-		return found ?? this.notFound(name, "Mention it, or use its ID");
+		return this.found(name, found);
 	}
 
 	getRole(name: string, required: true): Role;
@@ -283,12 +295,7 @@ class PrefixOptions extends OptionReader implements CommandInputOptions {
 				? this.message.guild?.roles.cache.get(id)
 				: this.message.guild?.roles.cache.find((role) => role.name.toLowerCase() === raw.toLowerCase());
 
-		return found ?? this.notFound(name, "Mention it, or use its ID");
-	}
-
-	/** Refused rather than read as left out, since `/clear` without a member clears everybody's messages. */
-	private notFound(name: string, instead: string): never {
-		throw new UserFacingError(`I could not find the \`${name}\` you gave. ${instead}.`);
+		return this.found(name, found);
 	}
 
 	getAttachment(name: string, required: true): Attachment;
@@ -320,7 +327,7 @@ export class PrefixInteraction implements CommandInput {
 	constructor(
 		private readonly message: Message,
 		command: Command,
-		args: string[],
+		args: readonly (string | Word)[],
 	) {
 		this.id = message.id;
 		this.options = new PrefixOptions(message, command, args);
@@ -341,7 +348,8 @@ export class PrefixInteraction implements CommandInput {
 	/** A message has no thinking state, so the channel shows typing instead. */
 	async deferReply(): Promise<void> {
 		this.deferred = true;
-		if (this.channel !== null && "sendTyping" in this.channel) await this.channel.sendTyping();
+		// Only a courtesy, so a refusal is ignored.
+		if (this.channel !== null && "sendTyping" in this.channel) await this.channel.sendTyping().catch(() => undefined);
 	}
 
 	async reply(options: InteractionReplyOptions | string): Promise<Message> {
@@ -383,7 +391,8 @@ export class PrefixInteraction implements CommandInput {
 
 		if (first) {
 			this.deleteLater(this.sent);
-			this.deleteLater(this.message);
+			// Never somebody's own message in a direct message, nor one without Manage Messages.
+			if (this.message.deletable) this.deleteLater(this.message);
 		}
 
 		return this.sent;

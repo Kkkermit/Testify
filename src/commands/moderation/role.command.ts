@@ -41,7 +41,6 @@ async function apply(interaction: CommandInput, mode: "add" | "remove"): Promise
 	const target = interaction.options.getUser("user", true);
 	const role = roleOption(interaction, "role");
 
-	if (!role) throw new UserFacingError("I could not find that role.");
 	const problem = grantProblem(moderator, role.id, guild);
 	if (problem !== null) throw new UserFacingError(problem);
 

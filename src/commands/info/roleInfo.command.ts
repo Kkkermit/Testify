@@ -13,7 +13,6 @@ export default defineCommand({
 
 	async run(interaction) {
 		const role = roleOption(interaction, "role");
-		if (!role) throw new UserFacingError("I could not find that role in this server.");
 		if (role.name === "@everyone") throw new UserFacingError("The `@everyone` role has no useful information.");
 
 		const permissions = role.permissions.toArray();

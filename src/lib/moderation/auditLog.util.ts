@@ -1,8 +1,10 @@
-import { type APIEmbedField, type ColorResolvable, type Guild } from "discord.js";
+import { type APIEmbedField, type ColorResolvable, type Guild, PermissionFlagsBits } from "discord.js";
 import { theme } from "@config/theme";
 import { type TestifyClient } from "@core/client";
+import { reportDatabaseTrouble } from "@core/databaseDown";
 import { toError } from "@core/errors";
 import { getAuditLogConfig } from "@database/repositories/auditLogRepository";
+import { canPostNow } from "@lib/discord/channels.util";
 import { embed } from "@lib/discord/embeds.util";
 import { AUDIT_EVENTS, type AuditEvent } from "@testify/shared";
 
@@ -44,6 +46,7 @@ export async function writeAuditLog(client: TestifyClient, guild: Guild, entry: 
 
 		const channel = await client.channels.fetch(config.channelId).catch(() => null);
 		if (!channel?.isTextBased() || !channel.isSendable()) return;
+		if (!canPostNow(channel, [PermissionFlagsBits.EmbedLinks])) return;
 
 		await channel.send({
 			embeds: [
@@ -58,6 +61,8 @@ export async function writeAuditLog(client: TestifyClient, guild: Guild, entry: 
 			],
 		});
 	} catch (error) {
+		if (reportDatabaseTrouble(client.logger, "AUDIT_LOG", error)) return;
+
 		client.logger.warn(
 			{ err: toError(error), guildId: guild.id },
 			"[AUDIT_LOG] Could not write the audit log entry. Check the bot can post in the log channel.",

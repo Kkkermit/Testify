@@ -9,6 +9,8 @@ const en = {
 	youNeed: "You need these permissions: {permissions}",
 	iNeed: "I need these permissions: {permissions}",
 	iNeedIn: "I need these permissions in {channel}: {permissions}",
+	cannotAnswerIn:
+		"I did not run that, because I could not answer you in {channel}. I need these permissions there: {permissions}",
 	pickSubcommand: "That command needs one of these after its name: {subcommands}.",
 	paused: "{bot} is paused right now. The bot owner can resume it from the dashboard.",
 	offHere: "That command is switched off in this server. Anybody with Manage Server can turn it back on.",
@@ -25,6 +27,7 @@ const en = {
 	failure:
 		"Something broke on our side while {what} — nothing you did caused it. It has been reported, so try again in a moment.\n-# Still happening? Use `/bug-report` and quote **{reference}**.",
 	serviceDown: "{service} is not answering right now, so that could not finish. Try again in a minute or two.",
+	databaseDown: "I cannot reach my database right now, so nothing was done. Try again in a few minutes.",
 	storageFull:
 		"That could not be saved because the bot's database is full. The bot's owner has been told, so try again later.",
 	blockedTitle: "You are blocked from {bot}",
@@ -54,6 +57,8 @@ export const REPLIES: Record<BotLanguage, Record<ReplyKey, string>> = {
 		youNeed: "Dir fehlen diese Berechtigungen: {permissions}",
 		iNeed: "Mir fehlen diese Berechtigungen: {permissions}",
 		iNeedIn: "In {channel} fehlen mir diese Berechtigungen: {permissions}",
+		cannotAnswerIn:
+			"Ich habe das nicht ausgeführt, weil ich dir in {channel} nicht antworten könnte. Dort fehlen mir diese Berechtigungen: {permissions}",
 		pickSubcommand: "Dieser Befehl braucht nach seinem Namen eines davon: {subcommands}.",
 		paused: "{bot} ist gerade pausiert. Der Bot-Betreiber kann ihn im Dashboard fortsetzen.",
 		offHere:
@@ -73,6 +78,8 @@ export const REPLIES: Record<BotLanguage, Record<ReplyKey, string>> = {
 			"Bei uns ist {what} etwas kaputtgegangen — es lag nicht an dir. Es wurde gemeldet, also versuch es gleich noch einmal.\n-# Passiert es weiter? Nutze `/bug-report` und nenne **{reference}**.",
 		serviceDown:
 			"{service} antwortet gerade nicht, darum ließ sich das nicht abschließen. Versuch es in ein, zwei Minuten noch einmal.",
+		databaseDown:
+			"Ich erreiche meine Datenbank gerade nicht, deshalb ist nichts passiert. Versuch es in ein paar Minuten noch einmal.",
 		storageFull:
 			"Das ließ sich nicht speichern, weil die Datenbank des Bots voll ist. Der Betreiber des Bots weiß Bescheid, also versuch es später noch einmal.",
 		blockedTitle: "Du bist für {bot} gesperrt",
@@ -96,6 +103,8 @@ export const REPLIES: Record<BotLanguage, Record<ReplyKey, string>> = {
 		youNeed: "Necesitas estos permisos: {permissions}",
 		iNeed: "Necesito estos permisos: {permissions}",
 		iNeedIn: "Necesito estos permisos en {channel}: {permissions}",
+		cannotAnswerIn:
+			"No lo he ejecutado porque no podría responderte en {channel}. Allí necesito estos permisos: {permissions}",
 		pickSubcommand: "Ese comando necesita una de estas opciones después de su nombre: {subcommands}.",
 		paused: "{bot} está en pausa ahora mismo. El dueño del bot puede reanudarlo desde el panel.",
 		offHere:
@@ -114,6 +123,8 @@ export const REPLIES: Record<BotLanguage, Record<ReplyKey, string>> = {
 			"Algo falló por nuestra parte {what}; no fue por nada que hicieras. Ya se ha informado, así que inténtalo de nuevo en un momento.\n-# ¿Sigue pasando? Usa `/bug-report` y cita **{reference}**.",
 		serviceDown:
 			"{service} no responde ahora mismo, así que no se pudo terminar. Inténtalo de nuevo en un par de minutos.",
+		databaseDown:
+			"Ahora mismo no puedo acceder a mi base de datos, así que no se ha hecho nada. Inténtalo de nuevo en unos minutos.",
 		storageFull:
 			"No se pudo guardar porque la base de datos del bot está llena. El dueño del bot ya está avisado, así que inténtalo de nuevo más tarde.",
 		blockedTitle: "Estás bloqueado en {bot}",
@@ -138,6 +149,8 @@ export const REPLIES: Record<BotLanguage, Record<ReplyKey, string>> = {
 		youNeed: "Il vous faut ces permissions : {permissions}",
 		iNeed: "Il me faut ces permissions : {permissions}",
 		iNeedIn: "Il me faut ces permissions dans {channel} : {permissions}",
+		cannotAnswerIn:
+			"Je ne l’ai pas exécutée, car je ne pourrais pas vous répondre dans {channel}. Il m’y faut ces permissions : {permissions}",
 		pickSubcommand: "Cette commande attend l’une de ces options après son nom : {subcommands}.",
 		paused: "{bot} est en pause pour le moment. Le propriétaire du bot peut le relancer depuis le tableau de bord.",
 		offHere: "Cette commande est désactivée sur ce serveur. Toute personne ayant Gérer le serveur peut la réactiver.",
@@ -155,6 +168,8 @@ export const REPLIES: Record<BotLanguage, Record<ReplyKey, string>> = {
 			"Quelque chose a cassé de notre côté {what}, et vous n’y êtes pour rien. C’est signalé, alors réessayez dans un instant.\n-# Ça continue ? Utilisez `/bug-report` en citant **{reference}**.",
 		serviceDown:
 			"{service} ne répond pas pour le moment, donc cela n’a pas pu aboutir. Réessayez dans une minute ou deux.",
+		databaseDown:
+			"Je n’arrive pas à joindre ma base de données pour le moment, donc rien n’a été fait. Réessayez dans quelques minutes.",
 		storageFull:
 			"Cela n’a pas pu être enregistré, car la base de données du bot est pleine. Le propriétaire du bot a été prévenu, alors réessayez plus tard.",
 		blockedTitle: "Vous êtes bloqué sur {bot}",
@@ -179,6 +194,8 @@ export const REPLIES: Record<BotLanguage, Record<ReplyKey, string>> = {
 		youNeed: "Ti servono questi permessi: {permissions}",
 		iNeed: "Mi servono questi permessi: {permissions}",
 		iNeedIn: "Mi servono questi permessi in {channel}: {permissions}",
+		cannotAnswerIn:
+			"Non l'ho eseguito perché non potrei risponderti in {channel}. Lì mi servono questi permessi: {permissions}",
 		pickSubcommand: "Quel comando richiede una di queste opzioni dopo il nome: {subcommands}.",
 		paused: "{bot} è in pausa al momento. Il proprietario del bot può riprenderlo dalla dashboard.",
 		offHere: "Quel comando è disattivato in questo server. Chiunque abbia Gestisci server può riattivarlo.",
@@ -196,6 +213,8 @@ export const REPLIES: Record<BotLanguage, Record<ReplyKey, string>> = {
 			"Qualcosa si è rotto da parte nostra {what}, e non per colpa tua. È stato segnalato, quindi riprova tra un momento.\n-# Succede ancora? Usa `/bug-report` e cita **{reference}**.",
 		serviceDown:
 			"{service} non risponde al momento, quindi non è stato possibile finire. Riprova tra un paio di minuti.",
+		databaseDown:
+			"In questo momento non riesco a raggiungere il mio database, quindi non è stato fatto nulla. Riprova tra qualche minuto.",
 		storageFull:
 			"Non è stato possibile salvarlo perché il database del bot è pieno. Il proprietario del bot è stato avvisato, quindi riprova più tardi.",
 		blockedTitle: "Sei bloccato su {bot}",
@@ -220,6 +239,8 @@ export const REPLIES: Record<BotLanguage, Record<ReplyKey, string>> = {
 		youNeed: "Вам нужны эти права: {permissions}",
 		iNeed: "Мне нужны эти права: {permissions}",
 		iNeedIn: "Мне нужны эти права в {channel}: {permissions}",
+		cannotAnswerIn:
+			"Я не выполнил эту команду, потому что не смог бы ответить вам в {channel}. Там мне нужны эти права: {permissions}",
 		pickSubcommand: "После названия этой команды нужно указать одно из: {subcommands}.",
 		paused: "{bot} сейчас на паузе. Владелец бота может возобновить его в панели.",
 		offHere: "Эта команда выключена на этом сервере. Любой с правом «Управлять сервером» может включить её снова.",
@@ -235,6 +256,8 @@ export const REPLIES: Record<BotLanguage, Record<ReplyKey, string>> = {
 		failure:
 			"У нас что-то сломалось {what} — вы здесь ни при чём. Об этом уже сообщено, так что попробуйте ещё раз чуть позже.\n-# Повторяется? Используйте `/bug-report` и укажите **{reference}**.",
 		serviceDown: "{service} сейчас не отвечает, поэтому это не удалось завершить. Попробуйте через пару минут.",
+		databaseDown:
+			"Сейчас у меня нет связи с базой данных, поэтому ничего не выполнено. Попробуйте через несколько минут.",
 		storageFull:
 			"Не удалось сохранить: база данных бота заполнена. Владелец бота уже знает об этом, так что попробуйте позже.",
 		blockedTitle: "Вы заблокированы в {bot}",
@@ -258,6 +281,8 @@ export const REPLIES: Record<BotLanguage, Record<ReplyKey, string>> = {
 		youNeed: "Je hebt deze rechten nodig: {permissions}",
 		iNeed: "Ik heb deze rechten nodig: {permissions}",
 		iNeedIn: "Ik heb deze rechten nodig in {channel}: {permissions}",
+		cannotAnswerIn:
+			"Ik heb dat niet uitgevoerd, omdat ik je niet kan antwoorden in {channel}. Daar heb ik deze rechten nodig: {permissions}",
 		pickSubcommand: "Die opdracht heeft na de naam een van deze nodig: {subcommands}.",
 		paused: "{bot} is nu gepauzeerd. De eigenaar van de bot kan hem in het dashboard hervatten.",
 		offHere: "Die opdracht staat uit in deze server. Iedereen met Server beheren kan hem weer aanzetten.",
@@ -275,6 +300,8 @@ export const REPLIES: Record<BotLanguage, Record<ReplyKey, string>> = {
 			"Er ging bij ons iets mis {what}, en niet door iets wat jij deed. Het is gemeld, dus probeer het zo opnieuw.\n-# Blijft het gebeuren? Gebruik `/bug-report` en noem **{reference}**.",
 		serviceDown:
 			"{service} antwoordt nu niet, dus dat kon niet worden afgerond. Probeer het over een paar minuten opnieuw.",
+		databaseDown:
+			"Ik kan mijn database nu niet bereiken, dus er is niets gedaan. Probeer het over een paar minuten opnieuw.",
 		storageFull:
 			"Dat kon niet worden opgeslagen, omdat de database van de bot vol is. De eigenaar van de bot weet ervan, dus probeer het later opnieuw.",
 		blockedTitle: "Je bent geblokkeerd voor {bot}",
@@ -298,6 +325,8 @@ export const REPLIES: Record<BotLanguage, Record<ReplyKey, string>> = {
 		youNeed: "次の権限が必要です：{permissions}",
 		iNeed: "ボットに次の権限が必要です：{permissions}",
 		iNeedIn: "{channel} でボットに次の権限が必要です：{permissions}",
+		cannotAnswerIn:
+			"{channel} では返信できないため、このコマンドは実行していません。そのチャンネルでボットに次の権限が必要です：{permissions}",
 		pickSubcommand: "このコマンドの名前の後に、次のいずれかを付けてください：{subcommands}",
 		paused: "{bot} は現在一時停止中です。ボットのオーナーがダッシュボードから再開できます。",
 		offHere: "このコマンドはこのサーバーでオフになっています。「サーバー管理」の権限があれば誰でもオンに戻せます。",
@@ -314,6 +343,7 @@ export const REPLIES: Record<BotLanguage, Record<ReplyKey, string>> = {
 		failure:
 			"{what}こちら側で問題が起きました。あなたの操作が原因ではありません。報告済みなので、少し待ってからもう一度お試しください。\n-# まだ起きる場合は `/bug-report` で **{reference}** を伝えてください。",
 		serviceDown: "{service} が現在応答していないため、完了できませんでした。1〜2 分後にもう一度お試しください。",
+		databaseDown: "現在データベースに接続できないため、何も実行されていません。数分後にもう一度お試しください。",
 		storageFull:
 			"ボットのデータベースがいっぱいのため、保存できませんでした。ボットのオーナーには伝わっているので、後でもう一度お試しください。",
 		blockedTitle: "{bot} の利用がブロックされています",

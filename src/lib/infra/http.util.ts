@@ -67,12 +67,12 @@ export async function fetchJson<T>(
 	try {
 		payload = await response.json();
 	} catch (error) {
-		throw new ServiceError(service, error);
+		throw new ServiceError(service, error, response.status);
 	}
 
 	const parsed = schema.safeParse(payload);
 	if (!parsed.success) {
-		throw new ServiceError(service, new Error(`Unexpected response shape: ${parsed.error.message}`));
+		throw new ServiceError(service, new Error(`Unexpected response shape: ${parsed.error.message}`), response.status);
 	}
 	return parsed.data;
 }

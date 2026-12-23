@@ -160,7 +160,7 @@ describe("a right-click action", () => {
 
 		await interactionCreate.run(client(), interaction as unknown as Interaction);
 
-		expect(recordMenuActivity).toHaveBeenCalledWith(interaction, expect.objectContaining({ ok: true }));
+		expect(recordMenuActivity).toHaveBeenCalledWith(interaction, expect.objectContaining({ outcome: "ok" }));
 	});
 });
 

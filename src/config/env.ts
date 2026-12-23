@@ -147,13 +147,18 @@ export type Env = z.infer<typeof schema>;
 /** Shorter than this and a value would be found inside ordinary text, so it is not treated as a secret. */
 const MIN_SECRET_LENGTH = 8;
 
-function credentialsIn(uri: string): string[] {
+function decoded(text: string): string {
 	try {
-		const { username, password } = new URL(uri);
-		return [decodeURIComponent(username), decodeURIComponent(password)];
+		return decodeURIComponent(text);
 	} catch {
-		return [];
+		return text;
 	}
+}
+
+/** By pattern, since `URL` refuses a connection string that lists several hosts. */
+function credentialsIn(uri: string): string[] {
+	const login = /^[a-z+]+:\/\/([^:@/]+)(?::([^@/]+))?@/i.exec(uri)?.slice(1) ?? [];
+	return login.filter(Boolean).map(decoded);
 }
 
 /** Every configured value that must never be shown, the database's login on its own included. */

@@ -21,7 +21,7 @@ import { dashboardUrl } from "@lib/bot/dashboard.util";
 import { partnerButton, partnerLink, partnerNote, projectLinkButtons } from "@lib/bot/projectLinks.util";
 import { button, option, row, select } from "@lib/discord/components.util";
 import { embed } from "@lib/discord/embeds.util";
-import { formatDuration, truncate } from "@lib/format/format.util";
+import { formatDuration, inlineCode, truncate } from "@lib/format/format.util";
 import { HELP_HOME } from "@lib/info/info.constants";
 
 type Surface = "slash" | "prefix";
@@ -70,7 +70,7 @@ export function helpHome(client: TestifyClient, surface: Surface, prefix: string
 		category: "info",
 		title: `${botName()} help centre`,
 		description: [
-			`Everything here works as a slash command **and** with the \`${prefix}\` prefix.`,
+			`Everything here works as a slash command **and** with the ${inlineCode(prefix)} prefix.`,
 			"",
 			"Pick a category from the menu below to browse.",
 			...partnerLines(client),
@@ -83,7 +83,7 @@ export function helpHome(client: TestifyClient, surface: Surface, prefix: string
 			},
 			{
 				name: "🔤 Prefix here",
-				value: `> \`${prefix}\` — change it with \`/prefix\`. Mentioning me works too.`,
+				value: `> ${inlineCode(prefix)} — change it with \`/prefix\`. Mentioning me works too.`,
 			},
 			{
 				name: "📂 Categories",
@@ -138,13 +138,13 @@ export function categoryPage(
 			if (subs.length > 0) {
 				lines.push("", "**Subcommands**");
 				for (const sub of subs.slice(0, 10)) {
-					lines.push(`> \`${usage(command, surface, prefix)} ${sub.name}\` — ${sub.description}`);
+					lines.push(`> ${inlineCode(`${usage(command, surface, prefix)} ${sub.name}`)} — ${sub.description}`);
 				}
 				if (subs.length > 10) lines.push(`> …and ${subs.length - 10} more.`);
 			}
 
 			if (surface === "prefix" && aliases.length > 0) {
-				lines.push("", `**Also** ${aliases.map((alias) => `\`${prefix}${alias}\``).join(", ")}`);
+				lines.push("", `**Also** ${aliases.map((alias) => inlineCode(`${prefix}${alias}`)).join(", ")}`);
 			}
 
 			return { name: usage(command, surface, prefix), value: truncate(lines.join("\n"), 1_000), inline: false };
@@ -162,12 +162,12 @@ export function commandPage(command: Command, surface: Surface, prefix: string):
 		description: command.description,
 		fields: [
 			{ name: "Category", value: categoryLabel(command.category), inline: true },
-			{ name: "Usage", value: `\`/${command.name}\` or \`${prefix}${command.name}\``, inline: true },
+			{ name: "Usage", value: `\`/${command.name}\` or ${inlineCode(`${prefix}${command.name}`)}`, inline: true },
 			...(command.cooldown !== undefined
 				? [{ name: "Cooldown", value: formatDuration(command.cooldown), inline: true }]
 				: []),
 			...(command.aliases?.length
-				? [{ name: "Aliases", value: command.aliases.map((alias) => `\`${prefix}${alias}\``).join(", ") }]
+				? [{ name: "Aliases", value: command.aliases.map((alias) => inlineCode(`${prefix}${alias}`)).join(", ") }]
 				: []),
 			...(command.options?.length
 				? [
