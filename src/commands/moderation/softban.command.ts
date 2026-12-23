@@ -4,7 +4,7 @@ import { defineCommand, inGuild } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import { createSoftban, listActiveSoftbans } from "@database/repositories/moderationRepository";
 import { embed, reply, successEmbed } from "@lib/discord";
-import { discordTime, formatDurationLong, parseDuration } from "@lib/format";
+import { discordTime, escapeMarkdown, formatDurationLong, parseDuration } from "@lib/format";
 import {
 	actionEmbed,
 	assertModeratable,
@@ -61,7 +61,7 @@ export default defineCommand({
 				await notifyTarget(
 					target,
 					dmEmbed({
-						action: `temporarily banned from ${guild.name}`,
+						action: `temporarily banned from ${escapeMarkdown(guild.name)}`,
 						emoji: theme.emoji.moderation,
 						guild,
 						moderator: interaction.user,

@@ -2,7 +2,7 @@ import QuickChart from "quickchart-js";
 import { defineCommand, inGuild } from "@core/command";
 import { ServiceError } from "@core/errors";
 import { embed, reply } from "@lib/discord";
-import { formatNumber } from "@lib/format";
+import { escapeMarkdown, formatNumber } from "@lib/format";
 import { readMemberCounts } from "@lib/info";
 
 export default defineCommand({
@@ -63,7 +63,7 @@ export default defineCommand({
 			embeds: [
 				embed({
 					category: "info",
-					title: `Member count for ${guild.name}`,
+					title: `Member count for ${escapeMarkdown(guild.name)}`,
 					description: [
 						`**Total** ${formatNumber(total)}`,
 						`**People** ${formatNumber(people)}`,

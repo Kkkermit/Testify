@@ -125,6 +125,15 @@ describe("planBackup", () => {
 		expect(plan.unusable).toEqual(["starboard.update"]);
 		expect(plan.steps.map((step) => step.body)).toEqual([{ enabled: true }]);
 	});
+
+	/** `toString` is on every object, so it once came back as a name and took the page down. */
+	it("reads a channel called after a built-in property as one it could not find", () => {
+		const edited = { ...document, sections: { "ideas.update": { channelId: "toString" } } };
+
+		expect(planBackup(edited, here, {}).left).toEqual([
+			{ action: "ideas.update", missing: [{ kind: "channel", name: null }] },
+		]);
+	});
 });
 
 describe("readBackupFile", () => {

@@ -320,6 +320,7 @@
 		"reminder": "the reminder “{{text}}”",
 		"profile": "your profile",
 		"access": "{{name}}’s dashboard access",
+		"block": "the block on {{name}}",
 		"logsNow": "the logs of the run going now",
 		"logsPast": "the logs of the run started {{time}}"
 	},

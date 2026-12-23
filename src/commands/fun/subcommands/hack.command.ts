@@ -2,6 +2,7 @@ import { setTimeout as wait } from "node:timers/promises";
 import { defineCommand } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import { embed, reply } from "@lib/discord";
+import { escapeMarkdown } from "@lib/format";
 import { HACK_STAGES, hackData, hackFields, hackProgress } from "@lib/games";
 
 const STAGE_MS = 1_500;
@@ -23,7 +24,9 @@ export default defineCommand({
 		const name = target.username;
 
 		await reply(interaction, {
-			content: self ? `Hacking yourself, **${name}**? Bold. Starting…` : `Starting the process on **${name}**…`,
+			content: self
+				? `Hacking yourself, **${escapeMarkdown(name)}**? Bold. Starting…`
+				: `Starting the process on **${escapeMarkdown(name)}**…`,
 		});
 
 		for (const [index, stage] of HACK_STAGES.entries()) {
@@ -35,7 +38,7 @@ export default defineCommand({
 
 		const result = embed({
 			category: "fun",
-			title: `${name}’s “data”`,
+			title: `${escapeMarkdown(name)}’s “data”`,
 			description: "None of this is real. It is a joke command.",
 			fields: hackFields(name, hackData()),
 			thumbnail: target.displayAvatarURL(),

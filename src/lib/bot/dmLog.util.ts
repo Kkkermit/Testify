@@ -1,4 +1,5 @@
 import { type BaseMessageOptions, ButtonStyle, DiscordAPIError, RESTJSONErrorCodes } from "discord.js";
+import { LIMITS } from "@config/constants";
 import { customId } from "@core/button";
 import { type TestifyClient } from "@core/client";
 import { logAuthor, type LoggedUser, loggedUserText } from "@lib/bot/logFields.util";
@@ -47,6 +48,9 @@ export function dmLogRow(authorId: string, view: DmLogView): ReturnType<typeof r
 
 export function dmLogMessage(author: LoggedUser, dm: LoggedDirectMessage): BaseMessageOptions {
 	const image = dm.attachmentUrls.find(isImage);
+	const links = dm.attachmentUrls.map((url) => `[${escapeMarkdown(attachmentName(url))}](${url})`);
+	// Whole links only, since half of one is an address that opens nothing; the field's name still counts them all.
+	while (links.join("\n").length > LIMITS.embedFieldValue) links.pop();
 
 	return {
 		embeds: [
@@ -63,15 +67,7 @@ export function dmLogMessage(author: LoggedUser, dm: LoggedDirectMessage): BaseM
 						inline: true,
 					},
 					...(dm.attachmentUrls.length > 0
-						? [
-								{
-									name: `Attachments (${String(dm.attachmentUrls.length)})`,
-									value: dm.attachmentUrls
-										.map((url) => `[${escapeMarkdown(attachmentName(url))}](${url})`)
-										.join("\n")
-										.slice(0, 1_024),
-								},
-							]
+						? [{ name: `Attachments (${String(dm.attachmentUrls.length)})`, value: links.join("\n") }]
 						: []),
 				],
 				thumbnail: author.avatarUrl,

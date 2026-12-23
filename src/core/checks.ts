@@ -144,7 +144,7 @@ function blacklistRefusal(
 		fields: [
 			{
 				name: say(language, "blockedReason"),
-				value: entry.reason.trim() === "" ? say(language, "blockedNoReason") : entry.reason.slice(0, 1_000),
+				value: entry.reason.trim() === "" ? say(language, "blockedNoReason") : entry.reason,
 			},
 			{
 				name: say(language, "blockedSince"),

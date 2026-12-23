@@ -17,6 +17,7 @@ import {
 	type User,
 } from "discord.js";
 import { type TicketRecord } from "@database/models/tickets.schema";
+import { clip } from "@lib/format/format.util";
 import { fetchRaw } from "@lib/infra/http.util";
 import {
 	messageText,
@@ -55,14 +56,6 @@ const PAGE = 100;
 
 /** People a transcript names but no message brought along, looked up one request each, so only so many. */
 const MAX_LOOKUPS = 25;
-
-/** Cut by code point, so a cut never leaves half an emoji behind. */
-function clip(text: string | null | undefined, max: number): string {
-	const value = text ?? "";
-	if (value.length <= max) return value;
-	const cut = value.slice(0, max);
-	return /[\ud800-\udbff]$/.test(cut) ? cut.slice(0, -1) : cut;
-}
 
 const clipOrNull = (text: string | null | undefined, max: number): string | null =>
 	text === null || text === undefined || text === "" ? null : clip(text, max);

@@ -6,7 +6,7 @@ import { type TestifyClient } from "@core/client";
 import { UserFacingError } from "@core/errors";
 import { deactivateSoftban, getActiveSoftban } from "@database/repositories/moderationRepository";
 import { appealLink } from "@lib/appeals/appealLink.util";
-import { formatDurationLong } from "@lib/format/format.util";
+import { escapeMarkdown, formatDurationLong } from "@lib/format/format.util";
 import { recordCase } from "@lib/moderation/caseActions.util";
 import { auditReason, dmEmbed, notifyTarget } from "@lib/moderation/moderationActions.util";
 
@@ -40,7 +40,7 @@ export async function kickMember(
 	const notified = await notifyTarget(
 		member.user,
 		dmEmbed({
-			action: `kicked from ${guild.name}`,
+			action: `kicked from ${escapeMarkdown(guild.name)}`,
 			emoji: theme.emoji.moderation,
 			guild,
 			moderator: { username: moderator.name },
@@ -75,7 +75,7 @@ export async function banUser(
 			: await notifyTarget(
 					user,
 					dmEmbed({
-						action: `banned from ${guild.name}`,
+						action: `banned from ${escapeMarkdown(guild.name)}`,
 						emoji: theme.emoji.moderation,
 						guild,
 						moderator: { username: moderator.name },
@@ -120,7 +120,7 @@ export async function timeoutMember(
 	const notified = await notifyTarget(
 		member.user,
 		dmEmbed({
-			action: `timed out in ${guild.name}`,
+			action: `timed out in ${escapeMarkdown(guild.name)}`,
 			emoji: theme.emoji.moderation,
 			guild,
 			moderator: { username: moderator.name },
@@ -151,7 +151,7 @@ export async function removeTimeout(
 	const notified = await notifyTarget(
 		member.user,
 		dmEmbed({
-			headline: `Your timeout in ${guild.name} was lifted`,
+			headline: `Your timeout in ${escapeMarkdown(guild.name)} was lifted`,
 			emoji: theme.emoji.success,
 			guild,
 			moderator: { username: moderator.name },

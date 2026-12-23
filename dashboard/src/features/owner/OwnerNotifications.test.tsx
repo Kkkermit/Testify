@@ -66,6 +66,24 @@ describe("the notifications card", () => {
 		});
 	});
 
+	/** The button once went dead at the first tag, with nothing to say why. */
+	it("says HTML will be removed, and posts without it", async () => {
+		const user = userEvent.setup();
+		const sent = capture("post");
+		renderTab();
+
+		const post = await screen.findByRole("button", { name: "Post a notification" });
+		const form = post.closest<HTMLElement>("div.flex-col")!;
+		await user.type(within(form).getByLabelText("Title"), "Music is <b>down</b>");
+		await user.type(within(form).getByLabelText(/What everybody should know/), "Soon.");
+		expect(screen.getByText(/HTML is not allowed here/)).toBeInTheDocument();
+		await user.click(post);
+
+		await waitFor(() => {
+			expect(sent.bodies).toEqual([expect.objectContaining({ title: "Music is down" })]);
+		});
+	});
+
 	/** The Discord panel cannot draw more than this, so the web refuses before the server has to. */
 	it("refuses another once as many are up as Discord can show", async () => {
 		server.use(

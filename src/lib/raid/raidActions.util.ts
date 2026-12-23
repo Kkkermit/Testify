@@ -144,7 +144,7 @@ const WHY_NOT: Record<Exclude<HoldOutcome, null | { held: true }>["reason"], str
 
 function joinLine(join: WatchedJoin, now: number): string {
 	const mark = join.held === true ? " · **held**" : join.held === false ? " · too new, not held" : "";
-	return `<@${join.userId}> · ${join.username} · account ${ageWords(accountAgeMinutes(join.createdAt, now))} old${mark}`;
+	return `<@${join.userId}> · ${escapeMarkdown(join.username)} · account ${ageWords(accountAgeMinutes(join.createdAt, now))} old${mark}`;
 }
 
 /** One young account, told to staff when no spike is already being reported. */

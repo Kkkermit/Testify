@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { type MarkdownNames } from "./discordMarkdown";
 import { COMMAND_NAME, snowflake } from "./schemas";
 
 /** Running an owner command from the browser; embed-based owner commands only, never the panel commands. */
@@ -25,6 +26,8 @@ export interface CommandRunResult {
 	subcommand: string | null;
 	ranAt: string;
 	outputs: RunOutput[];
+	/** What the ids it mentions are called, as far as the bot knows. */
+	names: MarkdownNames;
 	degraded: boolean;
 }
 

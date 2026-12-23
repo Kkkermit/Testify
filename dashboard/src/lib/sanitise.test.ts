@@ -13,6 +13,7 @@ describe("sanitiseInput", () => {
 		["a timestamp", "Starts <t:1700000000:R>"],
 		["a bare timestamp", "At <t:1700000000>"],
 		["a slash command mention", "Try </pet rehome:123456789012345678>"],
+		["a link kept from unfolding", "Read <https://example.com/a?b=1&c=2>"],
 	])("leaves %s untouched", (_name, value) => {
 		expect(sanitiseInput(value)).toBe(value);
 	});
@@ -39,15 +40,16 @@ describe("sanitiseInput", () => {
 		expect(sanitiseInput("Tom & Jerry")).toBe("Tom & Jerry");
 	});
 
-	/** The one decode must not turn an already-encoded payload back into a live tag. */
-	it("does not revive a double-encoded script tag", () => {
-		const out = sanitiseInput("&lt;script&gt;alert(1)&lt;/script&gt;");
-		expect(out).not.toContain("<script");
-	});
+	/** Read as HTML, `&region` is `®ion`, `&copy` is `©` and a typed `&lt;` is `<`. */
+	it.each(["https://example.com/?a=1&region=eu&copy=2&not=3", "use &lt;b&gt; for bold, and &amp; for &"])(
+		"never reads what was typed as an HTML entity: %s",
+		(text) => {
+			expect(sanitiseInput(text)).toBe(text);
+		},
+	);
 
-	/** Three passes ended on the third decode, so a tag encoded three times deep came back as live markup. */
-	it("does not revive a tag however deep it was encoded", () => {
-		expect(sanitiseInput("&amp;amp;amp;lt;b&amp;amp;amp;gt;bold")).toBe("bold");
+	it("strips a tag that taking another out put together", () => {
+		expect(sanitiseInput("<<b></b>script>alert(1)</script>")).not.toMatch(/<[a-z/]/i);
 	});
 
 	it("survives a value that is only markup", () => {

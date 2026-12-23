@@ -4,6 +4,7 @@ import { defineMessageHandler } from "@core/message";
 import { getAntiLink } from "@database/repositories/antiLinkRepository";
 import { recordAction } from "@lib/bot";
 import { canPostNow, cleanupFooter, embed, TIDY_AFTER_MS } from "@lib/discord";
+import { escapeMarkdown } from "@lib/format";
 import { containsLink, issueWarning } from "@lib/moderation";
 
 export default defineMessageHandler({
@@ -45,7 +46,7 @@ export default defineMessageHandler({
 				embed({
 					category: "moderation",
 					title: "Link removed",
-					description: `${message.author}, links are not allowed in **${message.guild.name}**.`,
+					description: `${message.author}, links are not allowed in **${escapeMarkdown(message.guild.name)}**.`,
 					footer: cleanupFooter(),
 				}),
 			],

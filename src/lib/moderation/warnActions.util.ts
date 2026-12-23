@@ -11,7 +11,7 @@ import {
 	setWarningStep,
 } from "@database/repositories/moderationRepository";
 import { embed } from "@lib/discord/embeds.util";
-import { formatDurationLong } from "@lib/format/format.util";
+import { escapeMarkdown, formatDurationLong } from "@lib/format/format.util";
 import { recordCase } from "@lib/moderation/caseActions.util";
 import { auditReason, dmEmbed, notifyTarget } from "@lib/moderation/moderationActions.util";
 import {
@@ -204,7 +204,7 @@ export async function issueWarning(options: {
 			: await notifyTarget(
 					user,
 					dmEmbed({
-						action: `warned in ${guild.name}`,
+						action: `warned in ${escapeMarkdown(guild.name)}`,
 						emoji: theme.emoji.warning,
 						guild,
 						moderator: { username: moderator.tag },

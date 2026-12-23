@@ -16,6 +16,7 @@ import {
 import { type Category } from "@config/categories";
 import { categoryColour, theme } from "@config/theme";
 import { type ContainerMessage, type ContainerPart } from "@lib/discord/discord.types";
+import { clip } from "@lib/format/format.util";
 
 const MAX_COMPONENTS = 40;
 
@@ -66,7 +67,7 @@ export function sectionWithThumbnail(markdown: string, imageUrl: string, descrip
 /** One full-width image, for a drawn card; the description is what a screen reader says instead. */
 export function gallery(imageUrl: string, description?: string): MediaGalleryBuilder {
 	const item = new MediaGalleryItemBuilder().setURL(imageUrl);
-	if (description !== undefined) item.setDescription(description.slice(0, 1_024));
+	if (description !== undefined) item.setDescription(clip(description, 1_024));
 
 	return new MediaGalleryBuilder().addItems(item);
 }

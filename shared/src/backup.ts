@@ -245,7 +245,8 @@ export function planBackup(
 			if (id === null) return null;
 			if (typeof id !== "string") return undefined;
 			if (visible[kind].some((place) => place.id === id)) return id;
-			const name = (kind === "channel" ? document.channels : document.roles)[id] ?? null;
+			const names = kind === "channel" ? document.channels : document.roles;
+			const name = Object.hasOwn(names, id) ? (names[id] ?? null) : null;
 			const wanted = name === null ? null : backupName(name).toLowerCase();
 			const match =
 				wanted === null ? undefined : visible[kind].find((place) => backupName(place.name).toLowerCase() === wanted);

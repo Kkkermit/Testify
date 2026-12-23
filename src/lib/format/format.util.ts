@@ -109,9 +109,16 @@ export function blockquote(text: string): string {
 		.join("\n");
 }
 
+/** Cut by code point, so a cut never leaves half an emoji behind; half of one in an audit reason throws. */
+export function clip(text: string, max: number): string {
+	if (text.length <= max) return text;
+	const cut = text.slice(0, max);
+	return /[\ud800-\udbff]$/.test(cut) ? cut.slice(0, -1) : cut;
+}
+
 export function truncate(text: string, max: number): string {
 	if (text.length <= max) return text;
-	return `${text.slice(0, Math.max(0, max - 1))}…`;
+	return `${clip(text, Math.max(0, max - 1))}…`;
 }
 
 /**

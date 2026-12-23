@@ -13,6 +13,7 @@ describe("containsMarkup", () => {
 		["a bare timestamp", "<t:1700000000>"],
 		["a slash command mention", "</pet rehome:123456789012345678>"],
 		["a guild navigation link", "<id:customize>"],
+		["a link kept from unfolding", "Read <https://example.com/a?b=1&c=2#d>"],
 		["a bare comparison", "5 < 10"],
 		["an emoticon", "<3 you"],
 	])("allows %s", (_name, value) => {
@@ -25,6 +26,7 @@ describe("containsMarkup", () => {
 		["a formatting tag", "Hi <b>there</b>"],
 		["a closing tag on its own", "</div>"],
 		["a comment", "<!-- hidden -->"],
+		["a tag whose name only looks like a link", "<https://x onclick=alert(1)>"],
 		["an anchor", "<a href='https://evil.example'>click</a>"],
 	])("refuses %s", (_name, value) => {
 		expect(containsMarkup(value)).toBe(true);

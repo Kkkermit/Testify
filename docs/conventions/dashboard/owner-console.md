@@ -201,8 +201,8 @@ own labels (`featureLabel`), falling back to the key for one it does not know.
 
 **Leaving a server is confirmed by name, and the server is what compares it.** Rejoining needs a fresh invite
 from somebody still inside, so the browser asking for the name is the warning and `confirm !== guild.name` is
-the gate. The audit record is written **before** `guild.leave()`, because afterwards the name is no longer
-readable from the cache and the record would say only that something was left.
+the gate. What the audit record says is read **before** `guild.leave()`, because afterwards the name is gone from the
+cache, and it is written only once Discord has let the bot go, so the trail never says it left a server it is still in.
 
 **There is no "start the bot", and that is structural.** The HTTP server lives inside the bot process, so a
 stopped bot has nothing left to serve a start button. What exists instead:
