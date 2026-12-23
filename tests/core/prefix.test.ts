@@ -317,7 +317,6 @@ describe("options from a message", () => {
 		);
 	});
 
-	/** `t?clear 50 somebody` read a name it did not know as no name, and cleared fifty of everybody's messages. */
 	it("refuses a person it cannot find rather than reading them as left out", () => {
 		const command = defineCommand({
 			name: "clear",
@@ -455,6 +454,14 @@ describe("a value outside what the command declares", () => {
 
 		expect(() => input.options.getInteger("tickets")).toThrow(/at least 1/);
 		expect(new PrefixInteraction(fakeMessage(), lottery, ["enter", "3"]).options.getInteger("tickets")).toBe(3);
+	});
+
+	it("reads quoted spaces as an option left out", () => {
+		const ban = client.commands.get("ban")!;
+		const read = new PrefixInteraction(fakeMessage(), ban, [`<@${BOB}>`, "  "]).options;
+
+		expect(read.getString("reason")).toBeNull();
+		expect(() => read.getString("reason", true)).toThrow(/need to give me/);
 	});
 
 	/** A word an earlier option would take as typed, so the value under test lands on its own option. */

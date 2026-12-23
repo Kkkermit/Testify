@@ -88,7 +88,8 @@ export abstract class OptionReader {
 
 	protected text(name: string): string | null {
 		const raw = this.raw(name);
-		return raw === undefined ? null : this.withinDeclaration(name, String(raw));
+		if (raw === undefined || String(raw).trim() === "") return null;
+		return this.withinDeclaration(name, String(raw));
 	}
 
 	/** Discord refuses a slash command's value outside its declaration; nothing else does, so this does. */

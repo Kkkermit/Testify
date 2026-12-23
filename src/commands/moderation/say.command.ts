@@ -21,7 +21,8 @@ export default defineCommand({
 	],
 
 	async run(interaction) {
-		const message = interaction.options.getString("message", true);
+		const message = interaction.options.getString("message", true).trim();
+		if (message === "") throw new UserFacingError("Give me something to say.");
 		if (containsProfanity(message)) throw new UserFacingError(strings.generic.profanity);
 
 		const target = textChannelOption(interaction, "channel") ?? inTextChannel(interaction);
