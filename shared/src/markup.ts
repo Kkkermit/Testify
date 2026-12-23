@@ -1,6 +1,6 @@
-/** Discord's own angle-bracket syntax, which an HTML sanitiser would eat. */
+/** Discord's own angle-bracket syntax, a link kept from unfolding included, which an HTML sanitiser would eat. */
 const DISCORD_TOKEN_SOURCE =
-	"<(?:@[!&]?\\d{17,20}|#\\d{17,20}|a?:[\\w~]{2,32}:\\d{17,20}|t:-?\\d{1,17}(?::[tTdDfFR])?|\\/[\\w -]{1,64}:\\d{17,20}|id:[a-z-]{1,32})>";
+	"<(?:@[!&]?\\d{17,20}|#\\d{17,20}|a?:[\\w~]{2,32}:\\d{17,20}|t:-?\\d{1,17}(?::[tTdDfFR])?|\\/[\\w -]{1,64}:\\d{17,20}|id:[a-z-]{1,32}|https?:\\/\\/[^\\s<>\"'`]+)>";
 
 /** A fresh instance per call: a `/g` regex carries `lastIndex`, so a shared one skips every other match. */
 export function discordTokens(): RegExp {

@@ -59,6 +59,7 @@
 - **Every free-text field goes through `plainText` / `plainLine` in `@testify/shared`.** Not an HTML sanitiser —
   nothing renders these as HTML, and stripping tags would break the `<@123>` and `<#456>` Discord itself needs.
   What it strips is what a markup sanitiser would miss: control characters, and the bidi overrides and
-  zero-width characters that make a stored string read as something other than what was typed. The length bound
+  zero-width characters that make a stored string read as something other than what was typed. The joiners inside a
+  joined emoji and between Arabic or Devanagari letters stay, since those are what was typed. The length bound
   runs **after** the strip, so a value padded to the minimum with zero-width spaces is refused rather than
   stored short.
