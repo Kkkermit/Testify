@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
 import { ErrorState } from "@/app/ErrorState";
+import { LeaveGuard } from "@/app/LeaveGuard";
 import { useUndo } from "@/app/undo";
 import { RowActions, SavingIndicator, savingStateOf, SettingRows, Warning } from "@/components/form";
 import { Button, Card, EmptyState, PageHeader, SectionHeading, Skeleton, Summary } from "@/components/primitives";
@@ -77,6 +78,7 @@ export function ScheduledMessagesPage(): React.JSX.Element {
 
 	return (
 		<>
+			<LeaveGuard when={draft.message !== "" && !saving} />
 			<PageHeader
 				server={overview.data}
 				title={t("scheduled.title")}

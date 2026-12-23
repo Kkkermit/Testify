@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
 import { ErrorState } from "@/app/ErrorState";
+import { LeaveGuard } from "@/app/LeaveGuard";
 import { useUndo } from "@/app/undo";
 import {
 	ChannelPicker,
@@ -89,6 +90,7 @@ export function GiveawaysPage(): React.JSX.Element {
 
 	return (
 		<>
+			<LeaveGuard when={prize !== "" && !start.isPending} />
 			<PageHeader
 				server={overview.data}
 				title={t("giveaways.title")}

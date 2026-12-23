@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
 import { ErrorState } from "@/app/ErrorState";
+import { LeaveGuard } from "@/app/LeaveGuard";
 import {
 	ChannelPicker,
 	Field,
@@ -67,6 +68,7 @@ export function AnnouncementsPage(): React.JSX.Element {
 	return (
 		<>
 			<PageHeader server={overview.data} title={t("announcements.title")} subtitle={t("announcements.subtitle")} />
+			<LeaveGuard when={(draft.title !== "" || draft.message !== "") && !post.isPending} />
 
 			<Summary>{announcementSummary(draft, channelLabel(postable, draft.channelId, t), t)}</Summary>
 

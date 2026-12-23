@@ -2,6 +2,7 @@ import { STICKY_LIMITS, type ChannelSummary, type StickyEntry, type StickyPut } 
 import { Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { LeaveGuard } from "@/app/LeaveGuard";
 import { Field, FIELD, Refusal, Warning } from "@/components/form";
 import { Button, cardClass } from "@/components/primitives";
 import { channelLabel } from "@/lib/channels";
@@ -39,6 +40,7 @@ export function StickyRow({
 	return (
 		<li className={cardClass("compact", "flex flex-col gap-3")}>
 			<div className="flex flex-wrap items-center justify-between gap-2">
+				<LeaveGuard when={dirty && !saving} />
 				<h3 className="min-w-0 text-sm font-medium wrap-anywhere">
 					{channelLabel(channels, entry.channelId, t, "title")}
 				</h3>

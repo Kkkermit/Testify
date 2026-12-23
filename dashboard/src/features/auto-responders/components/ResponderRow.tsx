@@ -1,6 +1,7 @@
 import { type AutoResponder, autoResponderBlocked, type AutoResponderInput } from "@testify/shared";
 import { Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { LeaveGuard } from "@/app/LeaveGuard";
 import { Warning } from "@/components/form";
 import { Button, cardClass } from "@/components/primitives";
 import { MATCH_LABELS } from "@/features/auto-responders/autoResponders.utils";
@@ -33,6 +34,7 @@ export function ResponderRow({
 
 	return (
 		<li className={cardClass("compact", "flex flex-col gap-3")}>
+			<LeaveGuard when={dirty && !saving} />
 			<div className="flex flex-wrap items-center justify-between gap-2">
 				<h3 className="text-sm font-medium break-all">{responder.trigger}</h3>
 				<span className="text-muted-foreground text-xs">{t(MATCH_LABELS[responder.match])}</span>

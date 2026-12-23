@@ -8,6 +8,7 @@ import {
 import { Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { LeaveGuard } from "@/app/LeaveGuard";
 import { Warning } from "@/components/form";
 import { Button, cardClass } from "@/components/primitives";
 import { ScheduleFields, type ScheduleDraft } from "@/features/scheduled-messages/components/ScheduleFields";
@@ -65,6 +66,7 @@ export function ScheduleRow({
 
 	return (
 		<li className={cardClass("compact", "flex flex-col gap-3")}>
+			<LeaveGuard when={dirty && !saving} />
 			<div className="flex flex-wrap items-center justify-between gap-2">
 				<h3 className="min-w-0 text-sm font-medium wrap-anywhere">
 					{t("scheduled.rowTitle", { channel, when: dateAndTime(entry.nextAt) })}
