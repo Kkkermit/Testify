@@ -79,8 +79,8 @@ export function MemberDetailPage(): React.JSX.Element {
 					<MoneyCard
 						detail={detail}
 						busy={busy}
-						onChange={(purse, delta) => {
-							money.mutate({ purse, delta });
+						onChange={(purse, delta, done) => {
+							money.mutate({ purse, delta }, { onSuccess: done });
 						}}
 					/>
 				))}
@@ -92,8 +92,8 @@ export function MemberDetailPage(): React.JSX.Element {
 					<LevelCard
 						detail={detail}
 						busy={busy}
-						onChange={(body) => {
-							level.mutate(body);
+						onChange={(body, done) => {
+							level.mutate(body, { onSuccess: done });
 						}}
 					/>
 				))}
@@ -158,8 +158,8 @@ export function MemberDetailPage(): React.JSX.Element {
 				<TimeoutCard
 					detail={detail}
 					busy={busy}
-					onTimeout={(minutes, reason, confirm) => {
-						actions.timeout.mutate({ minutes, reason, confirm });
+					onTimeout={(minutes, reason, confirm, done) => {
+						actions.timeout.mutate({ minutes, reason, confirm }, { onSuccess: done });
 					}}
 					onLift={() => {
 						actions.liftTimeout.mutate();
@@ -172,11 +172,11 @@ export function MemberDetailPage(): React.JSX.Element {
 					detail={detail}
 					busy={busy}
 					missing={(["KickMembers", "BanMembers"] as const).filter(lacks)}
-					onKick={(reason, confirm) => {
-						kick.mutate({ reason, confirm });
+					onKick={(reason, confirm, done) => {
+						kick.mutate({ reason, confirm }, { onSuccess: done });
 					}}
-					onBan={(reason, confirm, deleteDays) => {
-						ban.mutate({ reason, confirm, deleteDays });
+					onBan={(reason, confirm, deleteDays, done) => {
+						ban.mutate({ reason, confirm, deleteDays }, { onSuccess: done });
 					}}
 				/>
 			)}

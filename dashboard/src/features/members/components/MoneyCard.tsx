@@ -17,7 +17,7 @@ export function MoneyCard({
 }: {
 	detail: MemberDetail;
 	busy: boolean;
-	onChange: (purse: MoneyPurse, delta: number) => void;
+	onChange: (purse: MoneyPurse, delta: number, done: () => void) => void;
 }): React.JSX.Element {
 	const { t } = useTranslation();
 	const [purse, setPurse] = useState<MoneyPurse>("wallet");
@@ -29,6 +29,10 @@ export function MoneyCard({
 
 	const addProblem = valid ? problemText(moneyProblem(Math.abs(parsed), purse, held), t) : null;
 	const takeProblem = valid ? problemText(moneyProblem(-Math.abs(parsed), purse, held), t) : null;
+
+	function clear(): void {
+		setAmount("");
+	}
 
 	return (
 		<SettingRows
@@ -70,8 +74,7 @@ export function MoneyCard({
 					variant="secondary"
 					disabled={!valid || addProblem !== null || busy}
 					onClick={() => {
-						onChange(purse, Math.abs(parsed));
-						setAmount("");
+						onChange(purse, Math.abs(parsed), clear);
 					}}
 				>
 					{t("members.addTo", { purse: t(LABELS[purse]).toLowerCase() })}
@@ -80,8 +83,7 @@ export function MoneyCard({
 					variant="secondary"
 					disabled={!valid || takeProblem !== null || busy}
 					onClick={() => {
-						onChange(purse, -Math.abs(parsed));
-						setAmount("");
+						onChange(purse, -Math.abs(parsed), clear);
 					}}
 				>
 					{t("members.takeFrom", { purse: t(LABELS[purse]).toLowerCase() })}

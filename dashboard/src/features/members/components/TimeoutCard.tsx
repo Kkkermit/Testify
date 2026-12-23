@@ -21,7 +21,7 @@ export function TimeoutCard({
 }: {
 	detail: MemberDetail;
 	busy: boolean;
-	onTimeout: (minutes: Minutes, reason: string, confirm: string) => void;
+	onTimeout: (minutes: Minutes, reason: string, confirm: string, done: () => void) => void;
 	onLift: () => void;
 }): React.JSX.Element {
 	const { t } = useTranslation();
@@ -119,8 +119,7 @@ export function TimeoutCard({
 							variant="destructive"
 							disabled={!ready}
 							onClick={() => {
-								onTimeout(minutes, sanitiseInput(reason), typed);
-								close();
+								onTimeout(minutes, sanitiseInput(reason), typed, close);
 							}}
 						>
 							{t("members.timeoutConfirm")}

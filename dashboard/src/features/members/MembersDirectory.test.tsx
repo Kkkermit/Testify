@@ -168,6 +168,9 @@ describe("the member directory", () => {
 
 		expect(await within(form).findByText("1 done, 1 skipped.")).toBeInTheDocument();
 		expect(within(form).getByText("Discord refused it.")).toBeInTheDocument();
+
+		await userEvent.click(screen.getByRole("button", { name: "Ban" }));
+		expect(screen.queryByText("1 done, 1 skipped.")).not.toBeInTheDocument();
 	});
 
 	/** The actions went missing without a word, so a reader could not tell a closed door from a broken page. */
