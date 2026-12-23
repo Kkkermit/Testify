@@ -29,12 +29,16 @@ const PATTERN = /(\d+(?:\.\d+)?)\s*([a-z]+)/gi;
 /** Longer than any real length; reading a longer one costs time that grows with the square of its length. */
 const MAX_INPUT = 100;
 
+const LONGEST_MS = 100 * 365 * DAY_MS;
+
+const withinReach = (ms: number): number | null => (ms <= LONGEST_MS ? ms : null);
+
 /** Parses "10m", "2h30m", "1d 12h" into milliseconds. */
 export function parseDuration(input: string): number | null {
 	const trimmed = input.trim().toLowerCase();
-	if (trimmed.length === 0 || trimmed.length > MAX_INPUT) return null;
+	if (trimmed.length === 0 || trimmed.length > MAX_INPUT || trimmed.includes("-")) return null;
 
-	if (/^\d+$/.test(trimmed)) return Number.parseInt(trimmed, 10) * SECOND_MS;
+	if (/^\d+$/.test(trimmed)) return withinReach(Number.parseInt(trimmed, 10) * SECOND_MS);
 
 	let total = 0;
 	let matched = false;
@@ -47,5 +51,5 @@ export function parseDuration(input: string): number | null {
 		matched = true;
 	}
 
-	return matched ? Math.round(total) : null;
+	return matched ? withinReach(Math.round(total)) : null;
 }
