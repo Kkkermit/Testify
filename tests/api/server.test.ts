@@ -270,6 +270,7 @@ describe("the guild settings sub-routes", () => {
 			["GET", "/api/analytics/runtime"],
 			["POST", "/api/screens"],
 			["GET", "/api/status"],
+			["GET", "/api/status/details"],
 			["GET", "/api/support"],
 			["POST", "/api/support/ask"],
 			["GET", "/api/support/articles/:articleId"],

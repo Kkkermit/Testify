@@ -62,7 +62,7 @@ export function CommandCard({
 					</p>
 				</div>
 
-				<div className="ml-auto flex items-center gap-3 empty:hidden">
+				<div className="ml-auto flex flex-wrap items-center justify-end gap-3 empty:hidden">
 					{availability !== undefined && onToggle !== undefined && (
 						<CommandSwitch name={command.name} availability={availability} onChange={onToggle} />
 					)}

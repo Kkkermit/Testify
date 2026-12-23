@@ -2,7 +2,6 @@ import { type ComponentType, lazy, type LazyExoticComponent, Suspense } from "re
 import { createBrowserRouter } from "react-router";
 import { AppShell } from "@/app/AppShell";
 import { OwnerRouteError } from "@/app/OwnerRouteError";
-import { ReaderShell } from "@/app/ReaderShell";
 import { RequireAuth } from "@/app/RequireAuth";
 import { RequireGuild } from "@/app/RequireGuild";
 import { RequireOwner } from "@/app/RequireOwner";
@@ -118,7 +117,7 @@ export const routes = [
 		],
 	},
 	{
-		element: <ReaderShell />,
+		element: <SiteShell column />,
 		children: [
 			{
 				errorElement: <RouteError />,

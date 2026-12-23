@@ -18,7 +18,7 @@ export function Standing(): React.JSX.Element {
 				<h1 className={PAGE_TITLE}>{t("source.title")}</h1>
 				{repo === undefined ? (
 					standing.isError ? null : (
-						<Skeleton className="h-5 w-2/3" />
+						<Skeleton className="h-6 w-2/3" />
 					)
 				) : (
 					<p className="text-muted-foreground max-w-3xl">
@@ -39,11 +39,14 @@ export function Standing(): React.JSX.Element {
 					}}
 				/>
 			) : repo === undefined ? (
-				<div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-					{[0, 1, 2, 3].map((tile) => (
-						<Skeleton key={tile} className="h-20" />
-					))}
-				</div>
+				<>
+					<div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+						{[0, 1, 2, 3].map((tile) => (
+							<Skeleton key={tile} className="h-20 sm:h-[86px]" />
+						))}
+					</div>
+					<Skeleton className="h-22 sm:h-14" />
+				</>
 			) : (
 				<>
 					<ul className="grid grid-cols-2 gap-3 sm:grid-cols-4" aria-label={t("source.numbers")}>

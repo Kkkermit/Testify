@@ -2,8 +2,8 @@
 
 The bot can serve two web pages from the same program:
 
-- **The website** is public. It has a landing page, these docs and a browser for the source code. It is on unless you
-  switch it off.
+- **The website** is public. It has a landing page, these docs, a browser for the source code, and the status and
+  appearance pages. It is on unless you switch it off.
 - **The dashboard** is where server admins change the bot's settings after signing in with Discord. It is off unless you
   switch it on.
 
@@ -80,7 +80,7 @@ they have changed in each server, and **Delete my data**.
 </tr>
 <tr>
 <td valign="top"><img alt="A member's page: their standing, money and level controls, warnings, and kick or ban" src="dashboard/screenshots/member.png"><br><sub><b>A member</b>: money, level, warnings, kick and ban</sub></td>
-<td valign="top"><img alt="The status page: uptime, response times, 30 days of heartbeats and the services the bot depends on" src="dashboard/screenshots/status.png"><br><sub><b>Status</b>: 30 days of uptime, and the services the bot relies on</sub></td>
+<td valign="top"><img alt="The status page: uptime, response times, 30 days of heartbeats and the services the bot depends on" src="dashboard/screenshots/status.png"><br><sub><b>Status</b>: open to anybody, with its checks and services for people signed in</sub></td>
 </tr>
 <tr>
 <td valign="top"><img alt="Casino settings: the casino switch, a switch per game and the bet limits" src="dashboard/screenshots/casino.png"><br><sub><b>Casino</b>: open or close it, switch games off, set bet limits</sub></td>

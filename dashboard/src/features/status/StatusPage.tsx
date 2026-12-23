@@ -1,4 +1,5 @@
-import { type StatusLevel, type StatusResponse } from "@testify/shared";
+import { type UseQueryResult } from "@tanstack/react-query";
+import { type StatusDetails, type StatusLevel, type StatusResponse } from "@testify/shared";
 import {
 	AlertTriangle,
 	CheckCircle2,
@@ -11,35 +12,22 @@ import {
 	XCircle,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import {
-	Badge,
-	Button,
-	Card,
-	CARD_HEADING,
-	DividedList,
-	PageHeader,
-	Skeleton,
-	StatTile,
-	TILE_ROW,
-} from "@/components/primitives";
+import { Link } from "react-router";
+import { ErrorState } from "@/app/ErrorState";
+import { Button, Card, CARD_HEADING, PageHeader, Skeleton, StatTile, TILE_ROW } from "@/components/primitives";
 import { INLINE_TARGET } from "@/components/primitives/targetStyles";
 import { useBot } from "@/features/auth/useBot";
+import { useReader } from "@/features/auth/useReader";
+import { TrailBack } from "@/features/site/components/TrailBack";
 import { RecentStrip } from "@/features/status/components/RecentStrip";
+import { StatusChecks } from "@/features/status/components/StatusChecks";
 import { UptimeStrip } from "@/features/status/components/UptimeStrip";
-import {
-	averageUptime,
-	HEADLINE,
-	LEVEL_LABEL,
-	LEVEL_TONE,
-	millis,
-	serviceName,
-	uptimePercent,
-} from "@/features/status/status.utils";
-import { useStatus } from "@/features/status/useStatus";
+import { averageUptime, HEADLINE, millis, uptimePercent } from "@/features/status/status.utils";
+import { useStatus, useStatusDetails } from "@/features/status/useStatus";
 import { usePageTitle } from "@/hooks/usePageTitle";
 import { BUILT_IN_BOT_NAME } from "@/lib/brand";
 import { cn } from "@/lib/cn";
-import { formatUptime, clockTime, dateAndTime, since } from "@/lib/datetime";
+import { formatUptime, clockTime, dateAndTime } from "@/lib/datetime";
 
 const HEADLINE_ICON = { operational: CheckCircle2, degraded: AlertTriangle, down: XCircle, unknown: CircleHelp };
 const HEADLINE_TINT = {
@@ -54,12 +42,19 @@ export function StatusPage(): React.JSX.Element {
 	usePageTitle(t("status.title"));
 
 	const bot = useBot();
+	const reader = useReader();
 	const status = useStatus();
+	const details = useStatusDetails({ enabled: reader.signedIn });
 	const name = bot.data?.name ?? BUILT_IN_BOT_NAME;
 
-	const header = <PageHeader title={t("status.title")} subtitle={t("status.subtitle", { name })} />;
+	const header = (
+		<>
+			<TrailBack />
+			<PageHeader title={t("status.title")} subtitle={t("status.subtitle", { name })} />
+		</>
+	);
 
-	if (status.isPending) {
+	if (status.isPending || (status.data !== undefined && reader.isPending)) {
 		return (
 			<>
 				{header}
@@ -125,31 +120,21 @@ export function StatusPage(): React.JSX.Element {
 				<p className="text-muted-foreground text-xs">{t("status.checkedAt", { time: clockTime(report.checkedAt) })}</p>
 			</Card>
 
-			<div className={TILE_ROW}>
+			<div className={cn(TILE_ROW, !reader.signedIn && "lg:flex")}>
 				<StatTile label={t("status.uptime")} value={formatUptime(report.uptimeMs)} icon={Clock} />
 				<StatTile
 					label={t("status.gateway")}
-					value={millis(report.gateway.pingMs)}
+					value={millis(report.gatewayPingMs)}
 					icon={Radio}
 					hint={t("status.gatewayHint")}
 				/>
-				<StatTile
-					label={t("status.database")}
-					value={millis(report.database.pingMs)}
-					icon={Database}
-					hint={t("status.databaseHint")}
-				/>
-				<StatTile
-					label={t("status.commands")}
-					value={millis(report.commands.p95Ms)}
-					icon={Gauge}
-					hint={t("status.commandsHint")}
-				/>
+				{reader.signedIn && <DetailTiles details={details.data} />}
 			</div>
 
 			<History report={report} />
-			<Checks report={report} />
-			<Services report={report} />
+
+			{reader.signedIn && <Details details={details} />}
+			{reader.canSignIn && !reader.signedIn && <SignInForMore />}
 		</>
 	);
 }
@@ -162,6 +147,53 @@ function Headline({ level, text }: { level: StatusLevel; text: string }): React.
 			<Icon size={24} aria-hidden="true" className={cn("shrink-0", HEADLINE_TINT[level])} />
 			{text}
 		</h2>
+	);
+}
+
+function DetailTiles({ details }: { details: StatusDetails | undefined }): React.JSX.Element {
+	const { t } = useTranslation();
+
+	return (
+		<>
+			<StatTile
+				label={t("status.database")}
+				value={millis(details?.database.pingMs ?? null)}
+				icon={Database}
+				hint={t("status.databaseHint")}
+			/>
+			<StatTile
+				label={t("status.commands")}
+				value={millis(details?.commands.p95Ms ?? null)}
+				icon={Gauge}
+				hint={t("status.commandsHint")}
+			/>
+		</>
+	);
+}
+
+function Details({ details }: { details: UseQueryResult<StatusDetails> }): React.JSX.Element {
+	if (details.data !== undefined) return <StatusChecks details={details.data} />;
+	if (details.isError) {
+		return <ErrorState as="h2" error={details.error} onRetry={() => void details.refetch()} />;
+	}
+
+	return <Skeleton className="h-64 w-full" />;
+}
+
+function SignInForMore(): React.JSX.Element {
+	const { t } = useTranslation();
+
+	return (
+		<Card className="flex flex-col items-start gap-3">
+			<h2 className={CARD_HEADING}>{t("status.moreTitle")}</h2>
+			<p className="text-muted-foreground max-w-prose text-sm">{t("status.moreBody")}</p>
+			<Link
+				to={`/sign-in?returnTo=${encodeURIComponent("/status")}`}
+				className={cn(INLINE_TARGET, "text-accent text-sm font-medium hover:underline")}
+			>
+				{t("auth.signIn")}
+			</Link>
+		</Card>
 	);
 }
 
@@ -187,115 +219,6 @@ function History({ report }: { report: StatusResponse }): React.JSX.Element {
 			</section>
 
 			<p className="text-muted-foreground text-xs">{t("status.historyNote")}</p>
-		</Card>
-	);
-}
-
-function Row({ label, detail, level }: { label: string; detail: string; level: StatusLevel }): React.JSX.Element {
-	const { t } = useTranslation();
-
-	return (
-		<li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
-			<div className="flex min-w-0 grow basis-32 flex-col gap-1">
-				<span className="text-sm font-medium">{label}</span>
-				<span className="text-muted-foreground text-xs break-words">{detail}</span>
-			</div>
-			<Badge tone={LEVEL_TONE[level]}>{t(LEVEL_LABEL[level])}</Badge>
-		</li>
-	);
-}
-
-function Checks({ report }: { report: StatusResponse }): React.JSX.Element {
-	const { t } = useTranslation();
-	const { gateway, database, eventLoop, memory, commands } = report;
-
-	return (
-		<Card className="flex flex-col gap-4">
-			<h2 className={CARD_HEADING}>{t("status.checks")}</h2>
-			<DividedList>
-				<Row
-					label={t("status.gatewayLabel")}
-					detail={
-						gateway.pingMs === null
-							? t("status.gatewayConnecting")
-							: t("status.gatewayDetail", { ping: millis(gateway.pingMs), count: gateway.shards })
-					}
-					level={gateway.level}
-				/>
-				<Row
-					label={t("status.database")}
-					detail={
-						database.pingMs === null
-							? t("status.databaseSilent")
-							: t("status.databaseDetail", { ping: millis(database.pingMs) })
-					}
-					level={database.level}
-				/>
-				<Row
-					label={t("status.eventLoopLabel")}
-					detail={
-						eventLoop.p99Ms === null
-							? t("status.notMeasured")
-							: t("status.eventLoopDetail", { typical: millis(eventLoop.p50Ms), slowest: millis(eventLoop.p99Ms) })
-					}
-					level={eventLoop.level}
-				/>
-				<Row
-					label={t("status.memoryLabel")}
-					detail={t("status.memoryDetail", { used: memory.heapUsedMb, limit: memory.heapLimitMb, rss: memory.rssMb })}
-					level={memory.level}
-				/>
-				<Row
-					label={t("status.commands")}
-					detail={
-						commands.runs === 0
-							? t("status.commandsIdle")
-							: t("status.commandsDetail", {
-									count: commands.runs,
-									typical: millis(commands.p50Ms),
-									slowest: millis(commands.p95Ms),
-									failures: commands.failures,
-								})
-					}
-					level={commands.level}
-				/>
-			</DividedList>
-		</Card>
-	);
-}
-
-function Services({ report }: { report: StatusResponse }): React.JSX.Element {
-	const { t } = useTranslation();
-
-	return (
-		<Card className="flex flex-col gap-4">
-			<div className="flex flex-col gap-1">
-				<h2 className={CARD_HEADING}>{t("status.services")}</h2>
-				<p className="text-muted-foreground text-sm">{t("status.servicesNote")}</p>
-			</div>
-
-			{report.services.length === 0 ? (
-				<p className="text-muted-foreground text-sm">{t("status.noServices")}</p>
-			) : (
-				<DividedList>
-					{report.services.map((service) => (
-						<Row
-							key={service.name}
-							label={serviceName(service.name)}
-							detail={
-								service.lastAt === null
-									? t("status.neverCalled")
-									: [
-											t("status.lastCall", { when: since(service.lastAt) }),
-											...(service.latencyMs === null ? [] : [millis(service.latencyMs)]),
-											t("status.failedOf", { failures: service.failures, count: service.calls }),
-										].join(" · ")
-							}
-							level={service.level}
-						/>
-					))}
-				</DividedList>
-			)}
 		</Card>
 	);
 }

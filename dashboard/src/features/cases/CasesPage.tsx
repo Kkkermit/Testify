@@ -75,7 +75,7 @@ function LogCard({ guildId }: { guildId: string }): React.JSX.Element {
 		return <ErrorState as="h2" error={settings.error} onRetry={() => void settings.refetch()} />;
 	if (channels.isLoadingError)
 		return <ErrorState as="h2" error={channels.error} onRetry={() => void channels.refetch()} />;
-	if (settings.isPending || channels.isPending) return <Skeleton className="h-36 w-full" />;
+	if (settings.isPending || channels.isPending) return <Skeleton className="h-68 w-full sm:h-48" />;
 
 	return (
 		<>

@@ -1,12 +1,17 @@
 # The status page
 
-`/status` is public, on the website as well as in the dashboard, because it names no server and no member — only how
-the bot itself is doing. Its API route is mounted with the public ones, so a site-only install has it, and a
-blacklisted account may read it like anybody signed out; `routes.test.tsx` pins the pages outside the sign-in gate.
-It has never listed package versions, and must not: which versions a host runs is the host's business, not every
-visitor's. `GET /api/status` builds it from `statusReport` in `src/lib/bot/status.util.ts`, and every threshold
-that decides "slow" lives in `STATUS_LIMITS` in `shared/src/status.ts`. Eight things about it are load-bearing:
+`/status` is a page of the website, open to anybody, because it names no server and no member: only how the bot itself
+is doing. It has never listed package versions, and must not: which versions a host runs is the host's business, not
+every visitor's. `statusReport` in `src/lib/bot/status.util.ts` builds it, and every threshold that decides "slow"
+lives in `STATUS_LIMITS` in `shared/src/status.ts`. Nine things about it are load-bearing:
 
+- **It comes in two halves, split on the server.** `GET /api/status` is what a visitor is sent: the level, the uptime,
+  the version, Discord's response time and the history. `GET /api/status/details` needs a session and holds what is
+  inside the bot: the database, the event loop, memory, the shards, how many commands ran and failed, and the outside
+  services. The browser hides nothing it was sent, so a new check goes in `StatusDetails` unless a visitor should read
+  it; a test lists the public half's fields. They are two routes because the public one is mounted before the session
+  is read, so it still answers while the database is away. A blacklisted account reads the public half only, and a
+  host with no dashboard serves no details, since nobody can sign in to it.
 - **Downtime is known by its gaps.** The dashboard lives inside the bot, so nothing can report the bot being off
   while it is off. `recordHeartbeat` writes one `statussamples` row every five minutes (30-day TTL), and a
   stretch with none is how an outage shows afterwards. Each heartbeat vouches for `HEARTBEAT_GRACE_MS` after it

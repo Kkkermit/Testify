@@ -18,6 +18,7 @@ import {
 	type ServiceCheck,
 	type StatusBucket,
 	type StatusDay,
+	type StatusDetails,
 	type StatusLevel,
 	STATUS_LIMITS,
 	type StatusResponse,
@@ -209,7 +210,12 @@ export function recentBuckets(samples: SampleInput[], firstAt: number | null, no
 	});
 }
 
-type LiveStatus = Omit<StatusResponse, "days" | "recent">;
+type LiveStatus = Omit<StatusResponse, "gatewayPingMs" | "days" | "recent"> & StatusDetails;
+
+interface StatusReport {
+	summary: StatusResponse;
+	details: StatusDetails;
+}
 
 interface StatusSources {
 	now?: number;
@@ -250,7 +256,7 @@ export async function liveStatus(client: TestifyClient, sources: StatusSources =
 	};
 }
 
-export async function statusReport(client: TestifyClient, sources: StatusSources = {}): Promise<StatusResponse> {
+export async function statusReport(client: TestifyClient, sources: StatusSources = {}): Promise<StatusReport> {
 	const now = sources.now ?? Date.now();
 	const live = await liveStatus(client, { ...sources, now });
 
@@ -269,7 +275,17 @@ export async function statusReport(client: TestifyClient, sources: StatusSources
 		}
 	}
 
-	return { ...live, days: uptimeDays(samples, firstAt, now), recent: recentBuckets(samples, firstAt, now) };
+	const { gateway, database, eventLoop, memory, commands, services, ...summary } = live;
+
+	return {
+		summary: {
+			...summary,
+			gatewayPingMs: gateway.pingMs,
+			days: uptimeDays(samples, firstAt, now),
+			recent: recentBuckets(samples, firstAt, now),
+		},
+		details: { gateway, database, eventLoop, memory, commands, services },
+	};
 }
 
 /** Discord's REST client reports every response it gets, so its health is recorded without a single extra call. */

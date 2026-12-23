@@ -3,6 +3,7 @@ import { http, HttpResponse } from "msw";
 import { helper, helperActivity } from "@/test/fixtures/access";
 import {
 	botStatus,
+	botStatusDetails,
 	catalogue,
 	levellingArticle,
 	musicNotice,
@@ -137,6 +138,7 @@ export const handlers = [
 		} satisfies SupportReply),
 	),
 	http.get("/api/status", () => HttpResponse.json(botStatus)),
+	http.get("/api/status/details", () => HttpResponse.json(botStatusDetails)),
 	http.post("/api/screens", () => new HttpResponse(null, { status: 204 })),
 	http.post("/api/guilds/:guildId/backup/program", () => new HttpResponse(null, { status: 204 })),
 	http.get("/api/notices", () => HttpResponse.json(quietFeed)),

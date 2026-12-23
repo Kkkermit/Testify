@@ -12,6 +12,7 @@ describe("what a blacklisted account may still reach", () => {
 			["GET", "/api/bot", true],
 			["GET", "/api/site/tree", true],
 			["GET", "/api/status", true],
+			["GET", "/api/status/details", false],
 			["GET", "/api/statuses", false],
 			["GET", "/api/support/articles/levelling", true],
 			["GET", "/api/auth/meh", false],

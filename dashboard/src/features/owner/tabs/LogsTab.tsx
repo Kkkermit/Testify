@@ -110,7 +110,7 @@ export function LogsTab({
 
 			<Card padding="compact" className="flex flex-wrap items-center gap-3">
 				<SearchField
-					className="min-w-52 flex-1"
+					className="min-w-[min(13rem,100%)] flex-1"
 					label={t("owner.searchLog")}
 					placeholder={t("owner.searchLogPlaceholder")}
 					value={search}
