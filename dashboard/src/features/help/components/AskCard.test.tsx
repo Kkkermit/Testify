@@ -34,6 +34,18 @@ describe("AskCard", () => {
 		expect(box()).toHaveAttribute("aria-expanded", "true");
 	});
 
+	/** Every article may say the bot's name, so counting it offered "Adding Testify" whatever else was typed. */
+	it("does not count the bot's own name as a word to look for", async () => {
+		renderCard();
+		await screen.findByRole("list", { name: "Where most people start" });
+		const user = userEvent.setup();
+
+		await user.type(box(), "testify tickets");
+
+		const options = within(screen.getByRole("listbox", { name: "Suggestions" })).getAllByRole("option");
+		expect(options.map((option) => option.textContent)).toEqual([expect.stringContaining("Setting up tickets")]);
+	});
+
 	it("opens a suggestion chosen with the keyboard, and moves to it", async () => {
 		renderCard();
 		await screen.findByRole("list", { name: "Where most people start" });

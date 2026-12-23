@@ -15,6 +15,7 @@ import {
 	isRelated,
 	partIsOff,
 	isSuggested,
+	nameWords,
 	type SearchHit,
 	type SupportArticle,
 	type SupportArticleLink,
@@ -298,7 +299,7 @@ export function supportDesk(client: TestifyClient): SupportDesk {
 			apiKey === undefined ? null : createClaudePicker({ apiKey, model: client.env.SUPPORT_AI_MODEL, entries, bot }),
 		secrets,
 		logger: client.logger,
-		ignore: bot.toLowerCase().split(/[^\p{L}\p{N}]+/u),
+		ignore: nameWords(bot),
 	});
 
 	return desk;
