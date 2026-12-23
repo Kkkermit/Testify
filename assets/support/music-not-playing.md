@@ -11,7 +11,7 @@ related: music-access, music, bot-permissions
 1. **Are you in a voice channel?** Join one before running `/play`.
 2. **Can the bot join it?** It needs **Connect** and **Speak** there, and the channel must not be full.
 3. **Is music switched on?** A server can turn it off, or limit it to DJ roles.
-4. **Is the track available?** Private and removed videos cannot be played, and the player shows the reason for a minute.
+4. **Is the track available?** Private, removed and age-restricted videos cannot be played, and the player shows the reason for a minute.
 
 ### YouTube refuses but SoundCloud works
 When YouTube says it would not hand over the audio, it has stopped trusting the server the bot runs on — the song is fine. Put `sc:` before your search to use SoundCloud meanwhile, and tell whoever hosts the bot: they may need to update its player, or switch music to SoundCloud.

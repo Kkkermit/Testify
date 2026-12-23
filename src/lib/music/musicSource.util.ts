@@ -4,7 +4,8 @@ import { readdir, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PassThrough, type Readable } from "node:stream";
-import { toError, UserFacingError } from "@core/errors";
+import { ServiceError, toError, UserFacingError } from "@core/errors";
+import { truncate } from "@lib/format/format.util";
 import { observe } from "@lib/infra/serviceHealth.util";
 import { MUSIC_SOURCE_NAMES, SEARCH_RESULTS, UNITY_VOLUME } from "@lib/music/music.constants";
 import {
@@ -18,7 +19,7 @@ import {
 	type Track,
 } from "@lib/music/music.types";
 import { clampVolume } from "@lib/music/musicFormat.util";
-import { aboutTheTrack, classifyProblem } from "@lib/music/musicProblem.util";
+import { aboutTheTrack, classifyProblem, neverAnswered } from "@lib/music/musicProblem.util";
 import { sourceOfHost } from "@lib/music/musicQuery.util";
 
 /** Everything that shells out to yt-dlp, with the parsing kept pure beside it. */
@@ -48,6 +49,34 @@ function addressOf(info: TrackInfo): string | null {
 	return info.webpage_url ?? info.original_url ?? info.url ?? null;
 }
 
+/** Longer than any service allows, so only a page that states something absurd is cut. */
+const NAME_MAX = 200;
+
+/** One line of ordinary length, since escaping and drawing a title takes time that grows with it. */
+function nameFrom(value: unknown): string | null {
+	if (typeof value !== "string") return null;
+
+	const name = truncate(
+		value
+			.slice(0, NAME_MAX * 4)
+			.replaceAll(/[\s\p{Cc}]+/gu, " ")
+			.trim(),
+		NAME_MAX,
+	);
+	return name === "" ? null : name;
+}
+
+/** A SoundCloud set is listed by address alone, whose last part is the track's name. */
+function nameFromAddress(url: string): string | null {
+	const slug = /^https?:\/\/(?:www\.|m\.)?soundcloud\.com\/[\w-]+\/([\w-]+)/i.exec(url)?.[1];
+	return nameFrom(slug?.replaceAll(/[-_]+/g, " "));
+}
+
+/** Discord refuses a whole message over one picture address it cannot read. */
+function pictureFrom(value: unknown): string | null {
+	return typeof value === "string" && /^https?:/i.test(value) && URL.canParse(value) ? value : null;
+}
+
 /**
  * One yt-dlp entry as a track, or null; a live stream has no duration, which stops an ended broadcast looking broken.
  */
@@ -55,17 +84,29 @@ export function trackFromInfo(info: TrackInfo, requestedBy: string, source: Trac
 	const url = addressOf(info);
 	if (url === null || url === "") return null;
 
-	const title = info.title ?? "Unknown track";
 	const durationSeconds = info.is_live === true ? null : (info.duration ?? null);
 
 	return {
 		url,
-		title,
-		author: info.uploader ?? info.channel ?? null,
+		title: nameFrom(info.title) ?? nameFromAddress(url) ?? "Unknown track",
+		author: nameFrom(info.uploader) ?? nameFrom(info.channel),
 		durationMs: durationSeconds === null || durationSeconds <= 0 ? null : Math.round(durationSeconds * 1_000),
-		thumbnail: info.thumbnail ?? null,
+		thumbnail: pictureFrom(info.thumbnail),
 		source,
 		requestedBy,
+	};
+}
+
+/** A listing leaves out what some services only say about the track itself, so the full record fills it in. */
+export function withDetails(track: Track, info: TrackInfo): Track {
+	const full = trackFromInfo({ ...info, url: track.url }, track.requestedBy, track.source);
+
+	return {
+		...track,
+		title: nameFrom(info.title) ?? track.title,
+		author: full?.author ?? track.author,
+		durationMs: full?.durationMs ?? track.durationMs,
+		thumbnail: full?.thumbnail ?? track.thumbnail,
 	};
 }
 
@@ -201,13 +242,17 @@ export async function resolveTracks(
 	// With this flag yt-dlp returns a protected result without formats rather than failing the whole search.
 	const results = skipping ? Math.max(options.results ?? SEARCH_RESULTS, SOUNDCLOUD_SEARCH_DEPTH) : options.results;
 
+	// A link to a channel or an artist is a list too, and read in full it is one request for everything they ever posted.
+	const listed = flat || query.kind === "url";
+
 	const args = [
 		"--dump-json",
 		"--no-warnings",
 		"--no-progress",
 		"--ignore-config",
 		...SITE_EXTRACTORS,
-		...(flat ? ["--flat-playlist"] : ["--no-playlist"]),
+		...(listed ? ["--flat-playlist", "--playlist-end", String(PLAYLIST_LIMIT)] : []),
+		...(flat ? [] : ["--no-playlist"]),
 		...(skipping ? ["--ignore-no-formats-error"] : []),
 		...argumentsFor(query, results),
 	];
@@ -216,13 +261,21 @@ export async function resolveTracks(
 	try {
 		stdout = await askSource(query.source, binaries.ytDlp, args);
 	} catch (error) {
-		const problem = classifyProblem(toError(error).message);
+		const { message } = toError(error);
+		const problem = classifyProblem(message);
 		if (problem !== null) throw new MusicProblemError(problem);
+		if (neverAnswered(message)) throw new ServiceError(MUSIC_SOURCE_NAMES[query.source], error);
 		throw error;
 	}
 	const documents = parseJsonLines(stdout);
 	const usable = skipping ? documents.filter(isPlayable) : documents;
 	if (usable.length === 0 && documents.length > 0) throw new MusicProblemError(NOTHING_PLAYABLE);
+
+	// A full record is the one the player asks for next, so keeping it saves asking the service twice for every song.
+	for (const info of usable) {
+		const url = addressOf(info);
+		if (url !== null && isPlayable(info)) remember(url, info, binaries.ytDlp);
+	}
 
 	return usable.flatMap((info) => tracksFromInfo(info, requestedBy, query.source));
 }
@@ -243,12 +296,22 @@ export function forgetDescription(url: string, binaries: MusicBinaries): void {
 	if (binaries.ytDlp !== null) described.delete(describedKey(url, binaries.ytDlp));
 }
 
+function remember(url: string, info: TrackInfo, binary: string, at = Date.now()): void {
+	const key = describedKey(url, binary);
+	described.delete(key);
+	described.set(key, { info, at });
+
+	if (described.size > DESCRIBED_MAX) {
+		const oldest = described.keys().next();
+		if (oldest.done !== true) described.delete(oldest.value);
+	}
+}
+
 /** The full record for one track, which is what carries the format list the plan is chosen from. */
 export async function describeTrack(url: string, binaries: MusicBinaries, now = Date.now()): Promise<TrackInfo | null> {
 	if (binaries.ytDlp === null) return null;
 
-	const key = describedKey(url, binaries.ytDlp);
-	const cached = described.get(key);
+	const cached = described.get(describedKey(url, binaries.ytDlp));
 	if (cached !== undefined && now - cached.at < DESCRIBED_TTL_MS) return cached.info;
 
 	const stdout = await askSource(sourceOfUrl(url), binaries.ytDlp, [
@@ -258,18 +321,13 @@ export async function describeTrack(url: string, binaries: MusicBinaries, now = 
 		"--ignore-config",
 		...SITE_EXTRACTORS,
 		"--no-playlist",
+		"--playlist-items",
+		"1",
 		url,
 	]);
 
 	const info = parseJsonLines(stdout).at(0) ?? null;
-	if (info === null) return null;
-
-	described.delete(key);
-	described.set(key, { info, at: now });
-	if (described.size > DESCRIBED_MAX) {
-		const oldest = described.keys().next();
-		if (oldest.done !== true) described.delete(oldest.value);
-	}
+	if (info !== null) remember(url, info, binaries.ytDlp, now);
 
 	return info;
 }
@@ -427,6 +485,8 @@ export function openStream(
 	let complaint = "";
 	source.stderr.setEncoding("utf8");
 	source.stderr.on("data", (chunk: string) => (complaint = `${complaint}${chunk}`.slice(-PROBLEM_TAIL)));
+	// Unlistened, a downloader that will not start is thrown at the whole process, and its folder is never cleared.
+	source.on("error", (error) => (complaint = error.message));
 	source.once("close", (code) => {
 		// A killed download leaves its pieces behind.
 		if (scratch !== undefined) void rm(scratch, { recursive: true, force: true }).catch(() => undefined);
@@ -454,6 +514,7 @@ export function openStream(
 		windowsHide: true,
 	});
 
+	transcoder.on("error", () => source.kill("SIGKILL"));
 	source.stdout.pipe(transcoder.stdin);
 	// A dead transcoder must not leave yt-dlp writing into a closed pipe for the rest of the process's life.
 	source.stdout.on("error", () => transcoder.kill("SIGKILL"));

@@ -79,8 +79,14 @@ describe("isPlaylistUrl", () => {
 	});
 
 	/** A track opened from inside a playlist is still one track; queueing 200 would be a nasty surprise. */
-	it("treats a watch link carrying a list parameter as a single track", () => {
-		expect(isPlaylistUrl("https://www.youtube.com/watch?v=abc&list=PLabc")).toBe(false);
+	it("treats a link to one video carrying a list parameter as a single track", () => {
+		const shared = [
+			"https://www.youtube.com/watch?v=abc&list=PLabc",
+			"https://youtu.be/abc?list=PLabc&si=share",
+			"https://www.youtube.com/shorts/abc?list=PLabc",
+		];
+
+		expect(shared.filter((url) => isPlaylistUrl(url))).toEqual([]);
 	});
 
 	it("says a single track, or something that is not a link, is not a playlist", () => {

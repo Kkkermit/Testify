@@ -37,7 +37,8 @@ old as the last `npm ci`. A configured `MUSIC_YTDLP_PATH` still wins outright, b
 downloader said: a 403 earns one fresh try (it is sometimes an address that expired between asking and
 downloading), a bot check, a refused session or an unavailable video earns none. Retrying either three times meant six more requests
 to YouTube, and request volume is part of what gets a host flagged in the first place. Descriptions are cached for
-ten minutes for the same reason — a volume change used to cost two extractions — and a refused track's entry is
+ten minutes for the same reason — a volume change used to cost two extractions, and the record `resolveTracks` read to
+answer `/play` was read again before the song could start — and a refused track's entry is
 dropped so its one retry looks afresh. The reason lands on the panel for a minute (`NOTICE_MS`), because the log
 is not where anybody in the voice channel looks. **The warning waits for the give-up.** YouTube refuses a first
 download now and then and the fresh try plays it, so a refusal is noted at `debug` and only a track actually
@@ -48,6 +49,19 @@ own `playabilityStatus` reason, which yt-dlp passes through untouched because it
 and rate-limit reasons — read out of `_video.py`, not assumed. It is handled like the bot check: no retry, a plain
 search falls back to SoundCloud under "both", and `hostAdvice` tells the host to update yt-dlp or to set `/play` to
 SoundCloud only.
+
+**Age-restricted is matched before the bot check**, since YouTube opens both with "Sign in to confirm". It is a fact about
+the video, so it moves no search to SoundCloud and warns no host. A service that never answers at all (`neverAnswered`)
+leaves `resolveTracks` as a `ServiceError`, not a crash.
+
+**A link is always read as a list, a hundred entries at most, and the limit is yt-dlp's own** (`--flat-playlist
+--playlist-end`). `--dump-json` prints one document per entry rather than an `entries` array, so slicing the answer capped
+nothing and a 5,000-song playlist queued 5,000 songs. A link that names one video stays one song whatever `list=` it
+carries (`isPlaylistUrl`), and what a listing leaves out is filled in when the track opens (`withDetails`).
+
+**What a page says about itself is cleaned once, in `trackFromInfo`**: a title or an artist becomes one line of at most 200
+characters, and a picture that is not an http address is dropped. A 5,000-character title held the whole bot for twenty
+seconds while it was escaped and drawn, and Discord refuses the entire player over one bad picture address.
 
 **A search asks for one result, because only one is played.** `queueRequest` passes `results: 1`; the old
 `ytsearch8:` extracted all eight in full, so a host YouTube had flagged was bot-checked eight times per `/play`, and
@@ -123,15 +137,18 @@ share one `/tmp`.
 
 **A stall and an ending arrive as the same event, and that distinction is the whole design.** `decideOnIdle` in
 `musicQueue.util.ts` compares `AudioResource.playbackDuration` against the track's stated length: short by more
-than `EARLY_TOLERANCE_MS` means it came apart, so it retries up to `MAX_TRACK_ATTEMPTS` rather than advancing.
+than `EARLY_TOLERANCE_MS` means it came apart, so it retries up to `MAX_TRACK_ATTEMPTS` rather than advancing, from where
+it stopped wherever FFmpeg can seek. A retry that hears nothing more, with no complaint from yt-dlp, is the last one, and is called
+broken only when a tenth or more is missing (`NEARLY_ALL`), because some services state a length that is too long.
 Skip and Stop set flags that beat the check, and a live stream reports no duration so it can never be judged
-short. It is pure arithmetic, so every branch is a test rather than a live stall.
+short — unless none of it played at all, which is broken whatever its length, or a loop would download a dead broadcast
+for ever. It is pure arithmetic, so every branch is a test rather than a live stall.
 
 **The volume is an FFmpeg filter, and it is not `inlineVolume`.** That option decodes Opus to PCM, scales it
 and encodes it again, which needs `@discordjs/opus`, `node-opus` or `opusscript` — read out of `prism-media`'s
 `opus/Opus.js`, none of which is installed — and it would undo the passthrough on every track whether or not
 anybody touched the level. So `/music volume` and the panel's two buttons instead re-open the current track
-with `-af volume=`, and FFmpeg is the only thing in the stack that can do it. Four things follow:
+with `-af volume=`, and FFmpeg is the only thing in the stack that can do it. Six things follow:
 
 - **The player starts at 50%, so FFmpeg is on the normal path wherever it is installed.** `DEFAULT_VOLUME` (50)
   is where a session starts and `UNITY_VOLUME` (100) is the track's own level. `planStream` takes `filtered`,
@@ -142,6 +159,8 @@ with `-af volume=`, and FFmpeg is the only thing in the stack that can do it. Fo
 - **The re-open seeks, and the seek has to be added back.** `-ss` sits before `-i` so packets are discarded
   rather than decoded, and `MusicSession` carries the offset in `playedMs` — without it a resource that starts
   counting from zero makes every changed track look like it came apart, and `decideOnIdle` replays it.
+- **A paused track waits for its resume**, because opening it again would start it, and **a broadcast is opened at the
+  present**, because seeking into one is silent for as long as the seek.
 - **Nothing waits for it.** yt-dlp takes longer than the three seconds Discord gives a button, so `setVolume`
   records the level, answers, and re-opens in the background.
 - **The player falling idle mid-swap is not the track ending.** `play` marks itself as re-opening before it
@@ -149,6 +168,17 @@ with `-af volume=`, and FFmpeg is the only thing in the stack that can do it. Fo
 - **Only the newest `play` opens a stream.** An older one still waiting on yt-dlp, or one whose session was destroyed
   meanwhile, opens nothing, so no download is left blocked on a pipe nobody reads; a level set while a track is
   opening is read once the open is ready, rather than starting the track again from 0:00.
+
+**A session never outlives its voice connection, or the server has no music until a restart.** Being kicked arrives as
+`Disconnected` and ends it after five seconds. Any other loss makes the library ask to rejoin, which Discord never answers
+for a channel that was deleted, so a connection that leaves `Ready` has twenty seconds to come back. `followListeners`
+usually ends a deleted channel's session sooner, on the event Discord sends for the people who were in it. discord.js destroys
+the connection itself when the bot leaves the server, and destroying one twice throws. Every way out goes through
+`destroy`, whose last act is to say so on the panel.
+
+**The bot leaves a channel nobody is in**, two minutes after the last person goes (`followListeners`, from its own
+`voiceStateUpdate` handler). It used to play the rest of the queue to nobody, for ever under a loop, and kept a
+join-to-create channel open by being in it.
 
 **A queue where nothing opens ends rather than walking itself.** Each failure to open steps past the track, and
 under `loop: "queue"` that is a circle — so `#failures` bounds it at one pass and then ends the queue. Without
@@ -232,8 +262,10 @@ prefix. Four things about it are load-bearing:
   the system off. Renaming the subcommand without `MUSIC_SYSTEM_SUBCOMMAND` would lock that server out, which
   `checks.test.ts` pins against the real `/music` command.
 - **Manage Server always reaches the player**, whatever the DJ roles say — a server could otherwise pick a role
-  nobody holds and lock itself out. The switch is not like that: off is off, for the manager too, because a
-  switch that quietly still works for one person is a worse thing to debug.
+  nobody holds and lock itself out. The player's own buttons ask again on each press (`musicGate`), since a panel outlives
+  the role it was opened with. The switch is not like that: off is off, for the manager too, because a
+  switch that quietly still works for one person is a worse thing to debug. Turning it off also ends what is playing,
+  since every control that could stop it is refused from then on.
 - **`Subcommand.permissions` exists for this.** `/music` is open to everybody and `/music system` is not, and a
   permission on the whole command would have locked the player to managers. `checkCommand` merges the two lists.
 
