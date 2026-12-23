@@ -32,6 +32,12 @@ async function answered<T>(work: Promise<T>): Promise<T> {
 	});
 }
 
+function loadedManager(client: TestifyClient): GiveawaysManager {
+	const manager = giveaways(client);
+	if (!manager.ready) throw new UserFacingError("Giveaways are still loading after a restart. Try again in a moment.");
+	return manager;
+}
+
 interface StartGiveaway {
 	channelId: string;
 	prize: string;
@@ -45,7 +51,7 @@ export async function startGiveaway(client: TestifyClient, guild: Guild, draft: 
 	requirePostable(channel, "en", GIVEAWAY_PERMISSIONS);
 
 	await answered(
-		giveaways(client).start(channel, {
+		loadedManager(client).start(channel, {
 			prize: draft.prize,
 			winnerCount: draft.winnerCount,
 			duration: draft.durationMs,
@@ -59,7 +65,7 @@ export async function startGiveaway(client: TestifyClient, guild: Guild, draft: 
 
 /** `discord-giveaways` finds a giveaway by message id in every server, so each action first checks it is this one's. */
 function managerFor(client: TestifyClient, guildId: string, messageId: string, missing: string): GiveawaysManager {
-	const manager = giveaways(client);
+	const manager = loadedManager(client);
 	if (!manager.giveaways.some((giveaway) => giveaway.messageId === messageId && giveaway.guildId === guildId)) {
 		throw new UserFacingError(missing);
 	}

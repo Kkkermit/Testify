@@ -14,6 +14,7 @@ import {
 import { describeWithMongo } from "@tests/helpers/mongo";
 
 const manager = {
+	ready: true,
 	giveaways: [] as { messageId: string; guildId: string }[],
 	start: jest.fn(() => Promise.resolve()),
 	end: jest.fn((_messageId: string) => Promise.resolve()),
@@ -48,6 +49,7 @@ const guild = { id: GUILD } as Guild;
 beforeEach(() => {
 	jest.clearAllMocks();
 	allowed = ORDINARY;
+	manager.ready = true;
 });
 
 afterEach(() => {
@@ -69,6 +71,13 @@ describe("startGiveaway", () => {
 
 		await expect(startGiveaway(client, guild, draft)).rejects.toThrow(UserFacingError);
 		expect(manager.start).not.toHaveBeenCalled();
+	});
+
+	it("says giveaways are loading until the library has read them back after a restart", async () => {
+		manager.ready = false;
+
+		await expect(startGiveaway(client, guild, draft)).rejects.toThrow(/still loading/);
+		await expect(endGiveaway(client, GUILD, MESSAGE)).rejects.toThrow(/still loading/);
 	});
 
 	it("answers whoever asked when the library never does", async () => {
