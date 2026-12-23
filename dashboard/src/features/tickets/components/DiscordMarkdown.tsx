@@ -1,7 +1,7 @@
 import { isOnlyEmoji, type MarkdownNode, parseDiscordMarkdown, safeHref, type TicketTranscript } from "@testify/shared";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Emoji } from "@/features/tickets/components/TranscriptPictures";
+import { Emoji, takeFocus } from "@/features/tickets/components/TranscriptPictures";
 import { dateAndTime } from "@/lib/datetime";
 
 /** Discord's markdown as React children, so nothing anybody wrote reaches the page as markup and a link is only ever http or https. */
@@ -50,7 +50,7 @@ function Node({ node, names, big }: { node: MarkdownNode; names: Names; big: boo
 			return <code className="bg-muted rounded-chip px-1 py-0.5 font-mono text-[0.85em]">{node.text}</code>;
 		case "codeBlock":
 			return (
-				<pre className="bg-muted rounded-field my-1 overflow-x-auto p-3 font-mono text-[0.85em] whitespace-pre">
+				<pre className="bg-muted rounded-field my-1 p-3 font-mono text-[0.85em] wrap-anywhere whitespace-pre-wrap">
 					<code>{node.text}</code>
 				</pre>
 			);
@@ -114,7 +114,13 @@ function Spoiler({ children }: { children: React.ReactNode }): React.JSX.Element
 	const { t } = useTranslation();
 	const [shown, setShown] = useState(false);
 
-	if (shown) return <span className="bg-muted rounded-chip px-0.5">{children}</span>;
+	if (shown) {
+		return (
+			<span ref={takeFocus} tabIndex={-1} className="bg-muted rounded-chip px-0.5">
+				{children}
+			</span>
+		);
+	}
 	return (
 		<button
 			type="button"
