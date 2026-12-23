@@ -20,6 +20,8 @@ function renderAt(start: string) {
 				),
 			},
 			{ path: "/source-code/*", element: <TrailBack /> },
+			{ path: "/guilds/:guildId", element: <Link to="/status">Status</Link> },
+			{ path: "/status", element: <TrailBack /> },
 			{ path: "/terms", element: <TrailBack fallback={<span>Back to the dashboard</span>} /> },
 		],
 		{ initialEntries: [start] },
@@ -49,6 +51,17 @@ describe("the way back", () => {
 			expect(router.state.location.pathname).toBe("/docs/quick-start");
 		});
 		expect(router.state.historyAction).toBe("POP");
+	});
+
+	it("leads back to the server a website page was opened from", async () => {
+		const user = userEvent.setup();
+		renderAt("/guilds/900000000000000001");
+
+		await user.click(screen.getByRole("link", { name: "Status" }));
+		expect(await screen.findByRole("link", { name: "Back to the dashboard" })).toHaveAttribute(
+			"href",
+			"/guilds/900000000000000001",
+		);
 	});
 
 	/** The legal pages keep their own way out for a reader who did not arrive by a docs link. */

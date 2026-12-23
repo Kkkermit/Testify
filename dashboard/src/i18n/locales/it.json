@@ -2938,7 +2938,7 @@
 	},
 	"status": {
 		"title": "Stato",
-		"subtitle": "Se {{name}} è online, quanto risponde in fretta e da cosa dipende.",
+		"subtitle": "Se {{name}} è online e quanto risponde in fretta.",
 		"operational": "Operativo",
 		"degraded": "Degradato",
 		"down": "Non disponibile",
@@ -2992,6 +2992,8 @@
 		"commandsDetail_many": "{{count}} esecuzioni nell’ultima ora, {{typical}} tipico, {{slowest}} nel caso peggiore; {{failures}} non riusciti",
 		"commandsDetail_other": "{{count}} esecuzioni nell’ultima ora, {{typical}} tipico, {{slowest}} nel caso peggiore; {{failures}} non riusciti",
 		"version": "Versione {{version}}",
+		"moreTitle": "Accedi per vedere altro",
+		"moreBody": "Dopo l’accesso vedi anche come stanno il database, la memoria e i comandi del bot, e i servizi esterni da cui dipende.",
 		"services": "Servizi da cui dipende",
 		"servicesNote": "Rilevato dalle richieste del bot nell’ultima ora. Nulla viene contattato solo per controllare.",
 		"noServices": "Non è stato chiamato nulla dall’avvio del bot.",

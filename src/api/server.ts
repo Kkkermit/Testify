@@ -26,7 +26,7 @@ import { owner } from "@api/routes/owner";
 import { partner } from "@api/routes/partner";
 import { screens } from "@api/routes/screens";
 import { siteRoutes } from "@api/routes/site";
-import { status } from "@api/routes/status";
+import { status, statusDetails } from "@api/routes/status";
 import { supportArticles, supportQuestions } from "@api/routes/support";
 import { dashboardRoot, serveDashboard } from "@api/static";
 import { MINUTE_MS, SECOND_MS } from "@config/constants";
@@ -194,6 +194,7 @@ export function createApi(client: TestifyClient, env: Env): Hono<ApiBindings> {
 		app.route("/api/owner", owner);
 		app.route("/api/analytics", analytics);
 		app.route("/api/screens", screens);
+		app.route("/api/status/details", statusDetails);
 		app.route("/api/notices", notices);
 		app.route("/api/support", supportQuestions);
 		app.route("/api/control", control);

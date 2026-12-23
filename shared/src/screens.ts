@@ -11,7 +11,6 @@ export interface ScreenTally {
 export const SCREEN_ROUTES = [
 	"/account",
 	"/appeals",
-	"/appearance",
 	"/guilds",
 	"/guilds/compare",
 	"/guilds/:guildId",
@@ -63,7 +62,6 @@ export const SCREEN_ROUTES = [
 	"/guilds/:guildId/commands",
 	"/commands",
 	"/help",
-	"/status",
 	"/notifications",
 	"/owner",
 ] as const;

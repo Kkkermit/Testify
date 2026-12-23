@@ -2860,7 +2860,7 @@
 	},
 	"status": {
 		"title": "Status",
-		"subtitle": "Whether {{name}} is online, how quickly it is answering, and what it depends on.",
+		"subtitle": "Whether {{name}} is online, and how quickly it is answering.",
 		"operational": "Operational",
 		"degraded": "Degraded",
 		"down": "Down",
@@ -2912,6 +2912,8 @@
 		"commandsDetail_one": "{{count}} run in the last hour, {{typical}} typical, {{slowest}} at the slowest; {{failures}} failed",
 		"commandsDetail_other": "{{count}} runs in the last hour, {{typical}} typical, {{slowest}} at the slowest; {{failures}} failed",
 		"version": "Version {{version}}",
+		"moreTitle": "Sign in to see more",
+		"moreBody": "Signed in, you also see how the bot’s database, memory and commands are doing, and the outside services it depends on.",
 		"services": "Services it depends on",
 		"servicesNote": "Recorded from the bot’s own requests over the last hour. Nothing is contacted just to check.",
 		"noServices": "Nothing has been called since the bot started.",

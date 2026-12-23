@@ -15,12 +15,17 @@ function leadsOn(pathname: string): boolean {
 	return /^\/(?:docs|source-code)(?:\/|$)/.test(pathname);
 }
 
+/** The signed-in screens, whose sidebar opens website pages that would otherwise have no way back to them. */
+export function inDashboard(pathname: string): boolean {
+	return /^\/(?:guilds|commands|help|notifications|account|appeals|owner)(?:\/|$)/.test(pathname);
+}
+
 /** These pages never write their own address, so returning to the top on arrival cannot undo a filter or a tab. */
 export function remembersScroll(pathname: string): boolean {
 	return (
 		leadsOn(pathname) ||
 		languageOfAddress(pathname) !== null ||
-		["/", "/appearance", "/terms", "/privacy"].includes(pathname)
+		["/", "/appearance", "/status", "/terms", "/privacy"].includes(pathname)
 	);
 }
 
@@ -33,8 +38,8 @@ export function followTrails(router: Pick<DataRouter, "state" | "subscribe">): (
 		if (state.location.key === from.key) return;
 		last = state.location;
 
-		if (state.historyAction !== NavigationType.Push || !leadsOn(from.pathname)) return;
-		if (from.pathname === state.location.pathname) return;
+		if (state.historyAction !== NavigationType.Push || from.pathname === state.location.pathname) return;
+		if (!leadsOn(from.pathname) && !(inDashboard(from.pathname) && !inDashboard(state.location.pathname))) return;
 		rememberTrail(state.location.key, { pathname: from.pathname, search: from.search, hash: from.hash });
 	});
 }
@@ -70,5 +75,5 @@ function asTrail(value: unknown): Trail | null {
 	const { pathname, search, hash } = value as Partial<Record<keyof Trail, unknown>>;
 	if (typeof pathname !== "string" || typeof search !== "string" || typeof hash !== "string") return null;
 
-	return leadsOn(pathname) ? { pathname, search, hash } : null;
+	return leadsOn(pathname) || inDashboard(pathname) ? { pathname, search, hash } : null;
 }

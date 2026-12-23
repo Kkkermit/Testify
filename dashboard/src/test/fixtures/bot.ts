@@ -3,6 +3,7 @@ import {
 	type FeedNotice,
 	type NoticeFeed,
 	type OwnerNotice,
+	type StatusDetails,
 	type StatusResponse,
 	type SupportArticle,
 	type SupportCatalogueEntry,
@@ -19,6 +20,19 @@ export const botStatus: StatusResponse = {
 	startedAt: "2026-09-21T09:00:00.000Z",
 	uptimeMs: 183_600_000,
 	paused: false,
+	gatewayPingMs: 42,
+	days: Array.from({ length: 30 }, (_, index) => ({
+		day: new Date(Date.UTC(2026, 7, 25 + index)).toISOString().slice(0, 10),
+		uptime: index < 27 ? null : index === 28 ? 0.9 : 1,
+	})),
+	recent: Array.from({ length: 48 }, (_, index) => ({
+		start: new Date(Date.UTC(2026, 8, 22, 12, 30) + index * 1_800_000).toISOString(),
+		level: index < 10 ? "none" : index === 20 ? "offline" : "operational",
+		gatewayPingMs: index < 10 || index === 20 ? null : 40 + index,
+	})),
+};
+
+export const botStatusDetails: StatusDetails = {
 	gateway: { level: "operational", pingMs: 42, shards: 1 },
 	database: { level: "operational", pingMs: 6 },
 	eventLoop: { level: "operational", p50Ms: 10.2, p99Ms: 21.4, maxMs: 40 },
@@ -36,15 +50,6 @@ export const botStatus: StatusResponse = {
 		},
 		{ name: "reddit", level: "degraded", calls: 4, failures: 1, lastAt: CHECKED_AT, lastOk: true, latencyMs: 310 },
 	],
-	days: Array.from({ length: 30 }, (_, index) => ({
-		day: new Date(Date.UTC(2026, 7, 25 + index)).toISOString().slice(0, 10),
-		uptime: index < 27 ? null : index === 28 ? 0.9 : 1,
-	})),
-	recent: Array.from({ length: 48 }, (_, index) => ({
-		start: new Date(Date.UTC(2026, 8, 22, 12, 30) + index * 1_800_000).toISOString(),
-		level: index < 10 ? "none" : index === 20 ? "offline" : "operational",
-		gatewayPingMs: index < 10 || index === 20 ? null : 40 + index,
-	})),
 };
 
 export const catalogue: CommandCatalogue = {

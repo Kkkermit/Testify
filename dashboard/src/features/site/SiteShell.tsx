@@ -51,6 +51,7 @@ export function SiteShell({ column = false }: { column?: boolean }): React.JSX.E
 					>
 						<SiteLink to="/docs">{t("site.docs")}</SiteLink>
 						<SiteLink to="/source-code">{t("site.source")}</SiteLink>
+						<SiteLink to="/status">{t("nav.status")}</SiteLink>
 					</nav>
 					<div className="flex items-center gap-2">
 						{/* A narrow phone has room for one control, and Appearance holds the language too. */}

@@ -34,6 +34,20 @@ describe("followTrails", () => {
 		expect(trailFor(landing.state.location.key)).toBeNull();
 	});
 
+	/** The sidebar opens Status and Appearance in the website, which would otherwise strand somebody mid-server. */
+	it("remembers the dashboard page a website page was opened from, but not a move inside the dashboard", async () => {
+		const router = routerAt("/guilds/900000000000000001/levelling?tab=rewards");
+		await router.navigate("/appearance");
+		expect(trailFor(router.state.location.key)).toMatchObject({
+			pathname: "/guilds/900000000000000001/levelling",
+			search: "?tab=rewards",
+		});
+
+		await router.navigate("/guilds");
+		await router.navigate("/help");
+		expect(trailFor(router.state.location.key)).toBeNull();
+	});
+
 	/** Back and Forward return to an entry rather than making one, so its trail must still be there. */
 	it("keeps an entry's trail through Back and Forward", async () => {
 		const router = routerAt("/docs/configuration");

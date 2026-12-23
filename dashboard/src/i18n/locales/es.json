@@ -2938,7 +2938,7 @@
 	},
 	"status": {
 		"title": "Estado",
-		"subtitle": "Si {{name}} está en línea, lo rápido que responde y de qué depende.",
+		"subtitle": "Si {{name}} está en línea y lo rápido que responde.",
 		"operational": "Operativo",
 		"degraded": "Degradado",
 		"down": "Caído",
@@ -2992,6 +2992,8 @@
 		"commandsDetail_many": "{{count}} ejecuciones en la última hora, {{typical}} habitual, {{slowest}} en el peor caso; {{failures}} fallaron",
 		"commandsDetail_other": "{{count}} ejecuciones en la última hora, {{typical}} habitual, {{slowest}} en el peor caso; {{failures}} fallaron",
 		"version": "Versión {{version}}",
+		"moreTitle": "Inicia sesión para ver más",
+		"moreBody": "Con la sesión iniciada también ves cómo van la base de datos, la memoria y los comandos del bot, y los servicios externos de los que depende.",
 		"services": "Servicios de los que depende",
 		"servicesNote": "Se registra a partir de las propias peticiones del bot durante la última hora. No se contacta con nada solo para comprobarlo.",
 		"noServices": "No se ha llamado a nada desde que se inició el bot.",
