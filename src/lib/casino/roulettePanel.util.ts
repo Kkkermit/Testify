@@ -67,9 +67,25 @@ function playerLine(player: RoundPlayer): string {
 	);
 }
 
+/** What the lists of players may fill of the 4,000 characters Discord gives all of a message's text together. */
+const LIST_TEXT = 3_000;
+
+/** Joins lines up to `limit`, naming how many were left off rather than failing the message. */
+function fitted(lines: string[], gap: string, limit: number): string {
+	let body = "";
+	for (const [index, line] of lines.entries()) {
+		if (body.length + gap.length + line.length > limit - 40) {
+			return `${body}\n-# …and ${String(lines.length - index)} more`;
+		}
+		body += `${index === 0 ? "" : gap}${line}`;
+	}
+	return body;
+}
+
 function playersText(view: RoundView): string {
 	const betting = view.players.filter((player) => player.bets.length > 0);
-	return betting.length === 0 ? "*No bets yet. Be the first to put a chip down.*" : betting.map(playerLine).join("\n");
+	if (betting.length === 0) return "*No bets yet. Be the first to put a chip down.*";
+	return fitted(betting.map(playerLine), "\n", LIST_TEXT);
 }
 
 /** Says who may bet, so a reader knows whether the buttons are for them. */
@@ -274,33 +290,27 @@ function playerBlock(result: PlayerResult, pocket: number): string {
 	].join("\n");
 }
 
-/** Keeps a list inside one text block, naming how many were left off rather than failing the message. */
-function fitted(heading: string, lines: string[], limit = 3_900): string {
-	let body = heading;
-	for (const [index, line] of lines.entries()) {
-		const gap = index === 0 ? "\n" : "\n\n";
-		const rest = lines.length - index;
-		if (body.length + line.length + gap.length > limit - 40) return `${body}\n-# …and ${String(rest)} more`;
-		body += `${gap}${line}`;
-	}
-	return body;
-}
-
 /** Grouped by where each player finished overall, biggest win and biggest loss first. */
 function resultsText(view: RoundView, pocket: number): string[] {
 	const results = roundResults(view, pocket);
 	const winners = results.filter((result) => profitOf(result) > 0).sort((a, b) => profitOf(b) - profitOf(a));
 	const even = results.filter((result) => profitOf(result) === 0);
 	const losers = results.filter((result) => profitOf(result) < 0).sort((a, b) => profitOf(a) - profitOf(b));
-	const blocks = (list: PlayerResult[]) => list.map((result) => playerBlock(result, pocket));
+	const share = LIST_TEXT / [winners, even, losers].filter((list) => list.length > 0).length;
+	const section = (heading: string, list: PlayerResult[]): string =>
+		`${heading}\n${fitted(
+			list.map((result) => playerBlock(result, pocket)),
+			"\n\n",
+			share,
+		)}`;
 
 	const parts: string[] = [
 		winners.length > 0
-			? fitted("### 🏆 Winners", blocks(winners))
+			? section("### 🏆 Winners", winners)
 			: "### 🏆 Winners\n*Nobody came out ahead this time. The house takes the table.*",
 	];
-	if (even.length > 0) parts.push(fitted("### 🤝 Broke even", blocks(even)));
-	if (losers.length > 0) parts.push(fitted("### 💸 Losers", blocks(losers)));
+	if (even.length > 0) parts.push(section("### 🤝 Broke even", even));
+	if (losers.length > 0) parts.push(section("### 💸 Losers", losers));
 
 	const paid = results.reduce((sum, result) => sum + result.returned, 0);
 	const players = results.length === 1 ? "1 player" : `${String(results.length)} players`;

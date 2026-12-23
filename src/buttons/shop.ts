@@ -100,7 +100,10 @@ async function purchase(state: ShopState, guild: Guild, userId: string, account:
 
 			const owned = account.inventory.filter((entry) => entry.quantity > 0).map((entry) => entry.itemId);
 			const missing = job.requirements.filter((required) => !owned.includes(required));
-			if (missing.length > 0) throw new UserFacingError(`You still need: ${missing.join(", ")}.`);
+			if (missing.length > 0) {
+				const names = missing.map((required) => findShopItem(required)?.name ?? required);
+				throw new UserFacingError(`You still need: ${names.join(", ")}.`);
+			}
 
 			await setAccountFields(guildId, userId, { job: job.name, jobLevel: 1 });
 			return `You are now a ${job.emoji} **${job.name}**.`;
@@ -220,6 +223,9 @@ export default defineButton({
 		if (context.action === "sell-yes") {
 			const account = await requireAccount(guildId, userId);
 			if (account.house === null) throw new UserFacingError("You do not own a house.");
+			if (account.house.houseId !== state.selectedId) {
+				throw new UserFacingError("That was a house you no longer own. Open the shop again to sell the one you have.");
+			}
 
 			const refund = Math.floor(account.house.value / 2);
 			const name = account.house.name;
@@ -246,19 +252,18 @@ export default defineButton({
 		const account = await requireAccount(guildId, userId);
 
 		// Re-checked, since the money may have been spent after the screen rendered.
-		const entry = findEntry(state, await balancesFor(guild, userId, account), state.selectedId ?? "");
+		const balances = await balancesFor(guild, userId, account);
+		const entry = findEntry(state, balances, state.selectedId ?? "");
 		if (entry?.blocked !== undefined) throw new UserFacingError(entry.blocked);
+		if (entry !== undefined && state.price !== undefined && state.price !== entry.price) {
+			await interaction.update(shopScreen(state, balances, userId));
+			return;
+		}
 
 		const message = await purchase(state, guild, userId, account);
 		const updated = await requireAccount(guildId, userId);
+		const { selectedId: _bought, price: _paid, ...here } = state;
 
-		await interaction.update(
-			shopScreen(
-				{ section: state.section, ...(state.from ? { from: state.from } : {}) },
-				await balancesFor(guild, userId, updated),
-				userId,
-				message,
-			),
-		);
+		await interaction.update(shopScreen(here, await balancesFor(guild, userId, updated), userId, message));
 	},
 });

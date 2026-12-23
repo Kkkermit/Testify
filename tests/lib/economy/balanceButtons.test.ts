@@ -1,6 +1,7 @@
-import { MessageFlags } from "discord.js";
+import { MessageFlags, type ModalBuilder } from "discord.js";
 import balance from "@buttons/balance";
 import money from "@buttons/money";
+import { parseCustomId } from "@core/button";
 import { UserFacingError } from "@core/errors";
 import { deposit, requireAccount } from "@database/repositories/economyRepository";
 import { type ContainerMessage } from "@lib/discord/discord.types";
@@ -86,6 +87,15 @@ describe("the balance panel's buttons", () => {
 });
 
 describe("moving money", () => {
+	/** A form is held to the owner check like a button, so one that named nobody was refused to everybody. */
+	it("names the owner on the form for an amount of their own", async () => {
+		const showModal = jest.fn((_modal: ModalBuilder) => Promise.resolve());
+		await money.run({ ...pressed(), showModal } as never, { client, action: "dep-custom", args: [OWNER] });
+
+		const id = parseCustomId(showModal.mock.calls[0]?.[0].toJSON().custom_id ?? "");
+		expect(id).toEqual({ id: MONEY_PANEL_ID, action: "dep-save", args: [OWNER] });
+	});
+
 	it("goes back to the balance panel, saying what moved, when it was opened from there", async () => {
 		const interaction = pressed();
 		await money.run(interaction as never, { client, action: "dep-bal", args: ["250", "quarter", OWNER] });

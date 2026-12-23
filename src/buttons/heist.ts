@@ -26,8 +26,8 @@ export default defineButton({
 				throw new UserFacingError("Only the person who started the heist can begin it early.");
 			}
 
-			context.client.timers.stop(`heist:${guildId}`);
 			await interaction.update({ components: [] });
+			context.client.timers.stop(`heist:${guildId}`);
 			await finishHeist(guildId, (message) => interaction.followUp({ ...message, allowedMentions: { parse: [] } }));
 			return;
 		}

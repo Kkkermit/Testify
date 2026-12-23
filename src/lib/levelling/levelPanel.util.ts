@@ -1,6 +1,6 @@
 import { ButtonStyle } from "discord.js";
 import { customId } from "@core/button";
-import { button, channelSelect, roleSelect, row } from "@lib/discord/components.util";
+import { button, channelSelect, option, roleSelect, row, select } from "@lib/discord/components.util";
 import {
 	container,
 	containerMessage,
@@ -151,20 +151,21 @@ function rewards(state: LevelPanelState, ownerId: string): ContainerPart[] {
 		),
 	];
 
+	// One menu rather than a button beside each: ten rewards with a button apiece is more than one message holds.
 	if (config.rewards.length > 0) {
-		parts.push(divider());
-		for (const reward of config.rewards) {
-			parts.push(
-				sectionWithButton(
-					`**Level ${reward.level}** → <@&${reward.roleId}>`,
-					button({
-						id: control("unreward", state, ownerId, reward.level),
-						label: "Remove",
-						style: ButtonStyle.Danger,
-					}),
-				),
-			);
-		}
+		parts.push(
+			divider(),
+			text(config.rewards.map((reward) => `**Level ${reward.level}** → <@&${reward.roleId}>`).join("\n")),
+			row(
+				select({
+					id: control("unreward", state, ownerId),
+					placeholder: "Remove a reward…",
+					options: config.rewards.map((reward) =>
+						option({ label: `Remove the level ${reward.level} reward`, value: String(reward.level) }),
+					),
+				}),
+			),
+		);
 	}
 
 	parts.push(

@@ -182,7 +182,7 @@ export default recordsSettings(
 				}
 
 				case "unreward": {
-					const [, level] = context.args;
+					const level = interaction.isStringSelectMenu() ? interaction.values[0] : context.args[1];
 					const target = Number.parseInt(level ?? "", 10);
 					if (Number.isNaN(target)) return;
 

@@ -30,7 +30,7 @@ const BROKE: Balances = { ...RICH, wallet: 0, ownedItemIds: [] };
 
 describe("shop state", () => {
 	it("round-trips through the custom ID", () => {
-		const state: ShopState = { section: "pets", rarity: "legendary", selectedId: "lion" };
+		const state: ShopState = { section: "pets", rarity: "legendary", selectedId: "lion", price: 90_000 };
 		const encoded = encodeShopState("nav", state, OWNER);
 
 		expect(decodeShopState(parseCustomId(encoded).args)).toEqual(state);
@@ -120,6 +120,19 @@ describe("the detail screen", () => {
 		expect(textOf(poor)).toContain("cannot afford");
 	});
 
+	/** A role's price can change while the shop is open, and the press must not charge what nobody was shown. */
+	it("says what the price was when it has changed since the button was drawn", () => {
+		const role = { roleId: "1", name: "VIP", price: 900, held: false, problem: null };
+		const moved = shopScreen(
+			{ section: "roles", selectedId: "1", price: 100 },
+			{ ...RICH, rolesForSale: [role] },
+			OWNER,
+		);
+
+		expect(textOf(moved)).toContain("The price was 100");
+		expect(decodeShopState(parseCustomId(idsOf(moved)[0]!).args).price).toBe(900);
+	});
+
 	/** A stale ID should show the catalogue rather than an empty detail view. */
 	it("falls back to the catalogue when the selection no longer exists", () => {
 		const stale = shopScreen({ section: "items", selectedId: "no_such_item" }, RICH, OWNER);
@@ -168,10 +181,12 @@ describe("a shop opened from the balance panel", () => {
 		for (const id of idsOf(detail)) expect(decodeShopState(parseCustomId(id).args).from).toBe("balance");
 	});
 
-	/** Discord caps a Components V2 message at 40 components, and the pets tab is the fullest screen. */
-	it("still fits Discord's component limit with the extra button", () => {
-		const pets = shopScreen({ section: "pets", from: "balance" }, RICH, OWNER);
+	/** Six tabs once went in one row, and Discord refused every shop message; the pets tab is the fullest screen. */
+	it("fits Discord's limits on every section, just after a purchase", () => {
+		for (const section of SHOP_SECTIONS) {
+			const screen = shopScreen({ section, from: "balance" }, RICH, OWNER, "You adopted a **Dog**.");
 
-		expect(componentCountOf(pets)).toBeLessThanOrEqual(40);
+			expect(componentCountOf(screen)).toBeLessThanOrEqual(40);
+		}
 	});
 });

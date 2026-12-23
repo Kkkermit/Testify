@@ -1,5 +1,6 @@
 import type * as crypto from "node:crypto";
 import { randomInt } from "node:crypto";
+import { PermissionsBitField } from "discord.js";
 import { type LotteryRecord } from "@database/models/lottery.schema";
 import { adjustWallet } from "@database/repositories/economyRepository";
 import { claimDueDraw, recordDraw } from "@database/repositories/lotteryRepository";
@@ -122,6 +123,20 @@ describe("the lottery draw", () => {
 
 		await expect(draw(lottery([{ userId: "a", tickets: 5 }], 1))).rejects.toThrow("write refused");
 		expect(paid).not.toHaveBeenCalled();
+	});
+
+	it("draws the next server's lottery after one whose channel it can no longer post in", async () => {
+		const send = jest.fn(() => Promise.reject(new Error("Missing Permissions")));
+		const locked = createMockChannel({ permissionsFor: jest.fn(() => new PermissionsBitField()), send });
+		const due = lottery([{ userId: "a", tickets: 5 }], 1);
+		claimed.mockReset();
+		claimed
+			.mockResolvedValueOnce(due)
+			.mockResolvedValueOnce({ ...due, guildId: "2" })
+			.mockResolvedValue(null);
+
+		await runLotteryDraws(createMockClient({ channels: { fetch: jest.fn(() => Promise.resolve(locked)) } } as never));
+		expect(paid.mock.calls.map(([guildId]) => guildId)).toEqual([GUILD_ID, "2"]);
 	});
 
 	it("rolls the pot over when nobody entered, and says when the next draw is", async () => {

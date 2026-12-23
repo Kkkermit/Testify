@@ -1,4 +1,5 @@
 import {
+	type APIMessageComponent,
 	type ButtonBuilder,
 	type ColorResolvable,
 	ContainerBuilder,
@@ -16,8 +17,21 @@ import { type Category } from "@config/categories";
 import { categoryColour, theme } from "@config/theme";
 import { type ContainerMessage, type ContainerPart } from "@lib/discord/discord.types";
 
+const MAX_COMPONENTS = 40;
+
+/** What Discord counts: the component, everything inside it, and the button or picture beside a section. */
+function componentCount(component: APIMessageComponent): number {
+	const inside = "components" in component ? component.components : [];
+	const beside = "accessory" in component ? 1 : 0;
+	return inside.reduce((total, child) => total + componentCount(child), 1 + beside);
+}
+
 /** Wraps a container into a payload that is safe to `reply()`, `update()` or `send()`. */
 export function containerMessage(container: ContainerBuilder): ContainerMessage {
+	const count = componentCount(container.toJSON());
+	if (count > MAX_COMPONENTS) {
+		throw new Error(`A message holds ${String(MAX_COMPONENTS)} components, and this one has ${String(count)}.`);
+	}
 	return { components: [container], flags: MessageFlags.IsComponentsV2 };
 }
 

@@ -73,7 +73,6 @@ function formingHeist(): void {
 		stake: 500,
 		participants: new Set([USER_ID, "300000000000000003"]),
 		startedAt: Date.now(),
-		messageId: null,
 	});
 }
 
@@ -163,6 +162,18 @@ describe("the heist", () => {
 		).rejects.toBeInstanceOf(UserFacingError);
 		expect(activeHeists().get(GUILD)?.participants.has("500000000000000009")).toBe(false);
 		expect(repository.findAccount).not.toHaveBeenCalled();
+	});
+
+	/** Stopping the timer first left a heist nobody could start, and no other could be organised until a restart. */
+	it("keeps its timer when the press to start it early cannot be answered", async () => {
+		formingHeist();
+		const client = createMockClient();
+		const interaction = pressed({ update: jest.fn(() => Promise.reject(new Error("Unknown interaction"))) });
+
+		await expect(heist.run(interaction as never, { client, action: "start", args: [GUILD, USER_ID] })).rejects.toThrow(
+			"Unknown interaction",
+		);
+		expect(client.timers.stop).not.toHaveBeenCalled();
 	});
 
 	/** Joining is a way in to the economy, so it is refused wherever `/heist` itself would be. */
