@@ -14,11 +14,13 @@ import { usePageTitle } from "@/hooks/usePageTitle";
 import { type TranslationKey } from "@/i18n";
 import { hardRedirect } from "@/lib/redirect";
 
-/** Why the last try came back here, as `routes/auth.ts` and the API's error boundary say it in the address. */
+/** Why the reader is back here, as `RequireAuth`, `routes/auth.ts` and the API's error boundary say it in the address. */
 function outcomeOf(params: URLSearchParams): TranslationKey | null {
 	if (params.get("denied") !== null) return "auth.cancelled";
-	if (params.get("error") === "state") return "auth.signInStale";
-	return params.get("error") === null ? null : "auth.signInFailed";
+	const error = params.get("error");
+	if (error === "ended") return "auth.sessionEnded";
+	if (error === "state") return "auth.signInStale";
+	return error === null ? null : "auth.signInFailed";
 }
 
 export function SignInPage(): React.JSX.Element {

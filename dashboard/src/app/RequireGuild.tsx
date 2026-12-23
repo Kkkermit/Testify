@@ -10,15 +10,14 @@ import { useGuildOverview } from "@/features/guild-overview/useGuildOverview";
 import { useFeaturesOff } from "@/features/site/useFeaturesOff";
 import { useSite } from "@/features/site/useSite";
 import { usePageTitle } from "@/hooks/usePageTitle";
-import { ApiError } from "@/lib/api";
+import { ApiError, isSignedOut } from "@/lib/api";
 import { keys } from "@/lib/queries";
 
 export const GUILD_REFUSED_NOTICE = "guild-refused";
 
 function deniesAccess(error: unknown): boolean {
-	if (!(error instanceof ApiError)) return false;
 	return (
-		error.status === 401 || (error.status === 403 && ["missing_manage_guild", "not_a_member"].includes(error.code))
+		error instanceof ApiError && error.status === 403 && ["missing_manage_guild", "not_a_member"].includes(error.code)
 	);
 }
 
@@ -34,7 +33,9 @@ export function RequireGuild(): React.JSX.Element {
 		keys.guild(guildId).overview(),
 	);
 
-	if (overview.isPending || !site.isFetched) return <PageSkeleton />;
+	if (overview.isPending || !site.isFetched || (overview.isLoadingError && isSignedOut(overview.error))) {
+		return <PageSkeleton />;
+	}
 	if (deniesAccess(overview.error)) return <Navigate to="/guilds" replace state={{ notice: GUILD_REFUSED_NOTICE }} />;
 	if (overview.isLoadingError) return <ErrorState error={overview.error} onRetry={() => void overview.refetch()} />;
 	if (screenIsOff(featuresOff, pathname) !== null) {
