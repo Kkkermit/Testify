@@ -37,7 +37,7 @@ export function StickyRow({
 
 	const name = channelLabel(channels, entry.channelId, t);
 	const dirty = textChanged(message, entry.message) || cap !== entry.cap;
-	const box = useFocusAcross(dirty, { onTouch: false });
+	const box = useFocusAcross(dirty, { quietly: true });
 	const blocked = markupWarning(message);
 
 	return (

@@ -38,7 +38,7 @@ export function MessageEditor({
 	const { t } = useTranslation();
 	const textarea = useRef<HTMLTextAreaElement>(null);
 	const dirty = textChanged(draft, saved);
-	const box = useFocusAcross(dirty, { onTouch: false });
+	const box = useFocusAcross(dirty, { quietly: true });
 	const tooLong = draft.length > max;
 	const warning = markupWarning(draft);
 

@@ -33,7 +33,7 @@ export function ResponderRow({
 		textChanged(draft.trigger, responder.trigger) ||
 		draft.match !== responder.match ||
 		textChanged(draft.reply, responder.reply);
-	const box = useFocusAcross(dirty, { onTouch: false });
+	const box = useFocusAcross(dirty, { quietly: true });
 	const blocked = problemText(autoResponderBlocked(draft, others), t) ?? markupWarning(draft.reply);
 
 	return (

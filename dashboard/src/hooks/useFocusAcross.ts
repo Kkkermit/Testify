@@ -10,10 +10,10 @@ function hasLostFocus(): boolean {
 }
 
 /**
- * Focuses the first control of the new `view` when the one just pressed in the box went with the old. `onTouch: false` is
- * for when that is a text field nobody asked for, as after a save, because focusing one opens a phone's keyboard.
+ * Focuses the first control of the new `view` when the one just pressed in the box went with the old. `quietly` is for a
+ * field nobody asked for, as after a save: it never opens a phone's keyboard or scrolls back to where the field is.
  */
-export function useFocusAcross(view: unknown, { onTouch = true } = {}): RefCallback<HTMLElement> {
+export function useFocusAcross(view: unknown, { quietly = false } = {}): RefCallback<HTMLElement> {
 	const box = useRef<HTMLElement | null>(null);
 	const last = useRef(view);
 	const usedLast = useRef(false);
@@ -35,9 +35,9 @@ export function useFocusAcross(view: unknown, { onTouch = true } = {}): RefCallb
 		if (last.current === view) return;
 		last.current = view;
 		if (!usedLast.current || !hasLostFocus()) return;
-		if (!onTouch && window.matchMedia("(pointer: coarse)").matches) return;
-		box.current?.querySelector<HTMLElement>(CONTROL)?.focus();
-	}, [view, onTouch]);
+		if (quietly && window.matchMedia("(pointer: coarse)").matches) return;
+		box.current?.querySelector<HTMLElement>(CONTROL)?.focus({ preventScroll: quietly });
+	}, [view, quietly]);
 
 	return useCallback((element) => {
 		box.current = element;

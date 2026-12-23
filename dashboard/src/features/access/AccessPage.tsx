@@ -42,7 +42,7 @@ export function AccessPage(): React.JSX.Element {
 	const [member, setMember] = useState<MemberMatch | null>(null);
 	const [areas, setAreas] = useState<AccessArea[]>([]);
 	const undo = useUndo();
-	const box = useFocusAcross(member, { onTouch: false });
+	const box = useFocusAcross(member, { quietly: true });
 	const people = list.data?.people.filter((person) => !undo.isHidden(accessUndoKey(guildId, person.userId)));
 
 	usePageTitle(t("access.title"), overview.data?.name);

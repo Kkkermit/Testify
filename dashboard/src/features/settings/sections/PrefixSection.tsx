@@ -21,7 +21,7 @@ export function PrefixSection({ guildId, value }: { guildId: string; value: Pref
 
 	const problem = prefixProblem(draft, t);
 	const dirty = draft.trim() !== value.prefix;
-	const box = useFocusAcross(dirty, { onTouch: false });
+	const box = useFocusAcross(dirty, { quietly: true });
 
 	function commit(): void {
 		if (!dirty || problem !== null) return;

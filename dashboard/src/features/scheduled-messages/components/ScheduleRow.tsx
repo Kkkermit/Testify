@@ -57,7 +57,7 @@ export function ScheduleRow({
 		draft.channelId !== saved.channelId ||
 		textChanged(draft.message, saved.message) ||
 		draft.repeat !== saved.repeat;
-	const box = useFocusAcross(dirty, { onTouch: false });
+	const box = useFocusAcross(dirty, { quietly: true });
 	// An unchanged time is sent back as it was stored, so a post already due can still have its words corrected.
 	const nextAt = timeChanged ? fromLocalInput(draft.localTime) : new Date(entry.nextAt);
 	const blocked =

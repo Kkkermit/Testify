@@ -39,7 +39,7 @@ export function CountingSection({
 
 	const problem = countCapProblem(cap, t);
 	const dirty = cap !== String(value.maxCount);
-	const box = useFocusAcross(dirty, { onTouch: false });
+	const box = useFocusAcross(dirty, { quietly: true });
 
 	function commit(): void {
 		if (!dirty || problem !== null) return;

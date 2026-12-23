@@ -45,7 +45,7 @@ export function NicknameSection({ guildId }: { guildId: string }): React.JSX.Ele
 	const saved = current.data?.nickname ?? "";
 	const allowed = (current.data?.canChange ?? false) && !blocked;
 	const dirty = textChanged(draft, saved);
-	const box = useFocusAcross(dirty, { onTouch: false });
+	const box = useFocusAcross(dirty, { quietly: true });
 
 	return (
 		<Section

@@ -25,7 +25,7 @@ export function BlacklistTab(): React.JSX.Element {
 	const [userId, setUserId] = useState(prefilled ?? "");
 	const [reason, setReason] = useState("");
 	const [lastBlocked, setLastBlocked] = useState<string | null>(null);
-	const form = useFocusAcross(lastBlocked, { onTouch: false });
+	const form = useFocusAcross(lastBlocked, { quietly: true });
 
 	const misshapen = userId !== "" && !isSnowflake(userId);
 	const blocked = rows.data?.filter((row) => !undo.isHidden(keyOf(row.userId)));
