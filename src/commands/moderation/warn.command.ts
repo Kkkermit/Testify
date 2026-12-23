@@ -150,6 +150,7 @@ export default defineCommand({
 									name: `Edits (${warning.edits.length})`,
 									value:
 										warning.edits
+											.toReversed()
 											.map(
 												(edit) =>
 													`${discordTime(edit.editedAt, "R")} by <@${edit.editedById}>\n` +

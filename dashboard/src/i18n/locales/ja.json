@@ -1179,6 +1179,7 @@
 		"permissionBanMembers": "メンバーを BAN",
 		"permissionChangeNickname": "ニックネームの変更",
 		"permissionConnect": "接続",
+		"permissionCreateGuildExpressions": "エクスプレッションの作成",
 		"permissionEmbedLinks": "埋め込みリンク",
 		"permissionKickMembers": "メンバーをキック",
 		"permissionManageChannels": "チャンネルの管理",

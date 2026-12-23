@@ -1,5 +1,6 @@
 export * from "./announcements.util";
 export * from "./antiLinkPanel.util";
+export * from "./auditChanges.util";
 export * from "./auditLabels.util";
 export * from "./auditLog.util";
 export * from "./auditPanel.util";
@@ -9,6 +10,7 @@ export * from "./blacklistActions.util";
 export * from "./caseActions.util";
 export * from "./channelTools.util";
 export * from "./contentFilter.util";
+export * from "./linkFilter.util";
 export * from "./memberBulk.util";
 export * from "./memberDirectory.util";
 export * from "./memberMenus.util";

@@ -7,6 +7,7 @@ const PERMISSION_LABELS: Record<string, TranslationKey> = {
 	BanMembers: "commands.permissionBanMembers",
 	ChangeNickname: "commands.permissionChangeNickname",
 	Connect: "commands.permissionConnect",
+	CreateGuildExpressions: "commands.permissionCreateGuildExpressions",
 	EmbedLinks: "commands.permissionEmbedLinks",
 	KickMembers: "commands.permissionKickMembers",
 	ManageChannels: "commands.permissionManageChannels",

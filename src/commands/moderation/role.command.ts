@@ -3,6 +3,7 @@ import { strings } from "@config/strings";
 import { asMember, defineCommand, inGuild, roleOption, type CommandInput } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import { reply, successEmbed } from "@lib/discord";
+import { grantProblem } from "@lib/roles";
 
 export default defineCommand({
 	name: "role",
@@ -41,16 +42,8 @@ async function apply(interaction: CommandInput, mode: "add" | "remove"): Promise
 	const role = roleOption(interaction, "role");
 
 	if (!role) throw new UserFacingError("I could not find that role.");
-	if (role.managed) throw new UserFacingError("That role is managed by an integration and cannot be assigned.");
-
-	if (moderator.id !== guild.ownerId && role.position >= moderator.roles.highest.position) {
-		throw new UserFacingError("That role is equal to or higher than your own.");
-	}
-
-	const me = guild.members.me;
-	if (me && role.position >= me.roles.highest.position) {
-		throw new UserFacingError("That role is higher than mine, so I cannot assign it.");
-	}
+	const problem = grantProblem(moderator, role.id, guild);
+	if (problem !== null) throw new UserFacingError(problem);
 
 	const member = await guild.members.fetch(target.id).catch(() => null);
 	if (!member) throw new UserFacingError(strings.moderation.memberNotFound);

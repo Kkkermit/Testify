@@ -3,7 +3,7 @@ import { type BotLanguage } from "@config/languages";
 import { theme } from "@config/theme";
 import { botName } from "@core/brand";
 import { type TestifyClient } from "@core/client";
-import { type Command, type CommandInput, type Subcommand, subcommandsOf } from "@core/command";
+import { type Command, type CommandInput, type Subcommand, subcommandsOf, typedText } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import { durationIn, eitherOf, permissionList, readerLanguage, say } from "@core/language";
 import { findBlacklistEntry } from "@database/repositories/blacklistRepository";
@@ -14,6 +14,7 @@ import { ownerContacts } from "@lib/bot/owners.util";
 import { CASINO_COMMAND, CASINO_SETTINGS_SUBCOMMAND, CASINO_STATS_SUBCOMMAND } from "@lib/casino/casino.constants";
 import { casinoRefusal, readCasinoSettings } from "@lib/casino/casinoSettings.util";
 import { ageRestricted } from "@lib/discord/channels.util";
+import { containsLink, linksBarred } from "@lib/moderation/contentFilter.util";
 import { MUSIC_SYSTEM_SUBCOMMAND } from "@lib/music/music.constants";
 import { musicRefusal, normaliseMusicSettings } from "@lib/music/musicSettings.util";
 import { type CasinoGame, isAlwaysEnabled, isCasinoGame, type RefusalReason } from "@testify/shared";
@@ -38,6 +39,14 @@ export function refusalText(refusal: string | TitledRefusal): string {
 export const OWNER_ONLY_REFUSAL = say("en", "ownerOnly");
 
 const cooldowns = new Map<string, number>();
+
+/** Manage Roles is not here: in one channel, Discord uses that flag for Manage Permissions. */
+const HELD_PER_CHANNEL = [
+	PermissionFlagsBits.ManageChannels,
+	PermissionFlagsBits.ManageMessages,
+	PermissionFlagsBits.ManageWebhooks,
+	PermissionFlagsBits.SendPolls,
+];
 
 /** Deleting your own data is not something the blacklist takes away; the blacklist entry itself is never deleted. */
 const OPEN_TO_THE_BLACKLISTED: ReadonlySet<string> = new Set(["delete-my-data"]);
@@ -93,16 +102,8 @@ export async function checkCommand(
 		if (!ageRestricted(interaction.channel)) return refused("nsfw_only", say(language, "nsfwOnly"));
 	}
 
-	const member = interaction.member;
-	const needed = [...(command.permissions ?? []), ...(subcommand?.permissions ?? [])];
-
-	if (needed.length > 0 && member !== null) {
-		// The channel's overrides count, as they do in Discord, so a role's permission is not enough where it is taken away.
-		const missing = (interaction.memberPermissions ?? permissionsOf(member)).missing(new PermissionsBitField(needed));
-		if (missing.length > 0) {
-			return refused("you_lack", lacking(language, "youNeed", missing));
-		}
-	}
+	const missingHere = missingPermissions(interaction, command, subcommand);
+	if (missingHere.length > 0) return refused("you_lack", lacking(language, "youNeed", missingHere));
 
 	if (command.botPermissions?.length && interaction.guild?.members.me) {
 		const missing = interaction.guild.members.me.permissions.missing(new PermissionsBitField(command.botPermissions));
@@ -111,7 +112,37 @@ export async function checkCommand(
 		}
 	}
 
+	if (await barredLink(interaction, command, subcommand)) return refused("you_lack", say(language, "noLinks"));
+
 	return refused("cooldown", checkCooldown(interaction, command, client, language));
+}
+
+/** A member who may not post links cannot have the bot post one for them. */
+async function barredLink(
+	interaction: CommandInput,
+	command: Command,
+	subcommand: Subcommand | null,
+): Promise<boolean> {
+	if (interaction.guildId === null || interaction.member === null || command.ownerOnly === true) return false;
+	if ([...(command.permissions ?? []), ...(subcommand?.permissions ?? [])].length > 0) return false;
+	if (!typedText(interaction, command).some(containsLink)) return false;
+
+	return linksBarred(interaction.guildId, permissionsOf(interaction.member));
+}
+
+/** A channel's overrides can take a permission away, and give only what `HELD_PER_CHANNEL` lists. */
+export function missingPermissions(
+	interaction: Pick<CommandInput, "member" | "memberPermissions">,
+	command: Pick<Command, "permissions">,
+	subcommand: Pick<Subcommand, "permissions"> | null | undefined,
+): string[] {
+	const needed = new PermissionsBitField([...(command.permissions ?? []), ...(subcommand?.permissions ?? [])]);
+	if (needed.bitfield === 0n || interaction.member === null) return [];
+
+	const serverWide = new PermissionsBitField(needed).remove(HELD_PER_CHANNEL);
+	const everywhere = permissionsOf(interaction.member);
+	const here = interaction.memberPermissions ?? everywhere;
+	return [...new Set([...here.missing(needed), ...everywhere.missing(serverWide)])];
 }
 
 function lacking(language: BotLanguage, who: "youNeed" | "iNeed", missing: string[]): string {

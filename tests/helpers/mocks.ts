@@ -280,6 +280,7 @@ export function createMockMessage(setup: MockMessageSetup = {}): Message & { sen
 		client: createMockClient(),
 		mentions: { users: mockCollection(mentions.map((user) => [user.id, user])) },
 		attachments: mockCollection(attachments.map((file, index) => [String(index), file])),
+		messageSnapshots: new Collection(),
 		reply: jest.fn((payload: Record<string, unknown>) => {
 			sent.push(payload);
 			return Promise.resolve({

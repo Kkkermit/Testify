@@ -48,7 +48,8 @@ router compares the last argument, and refuses everybody a custom ID with nothin
 `ownerOnly` says who opened the panel, not what they may still do. A panel outlives the permission it was opened
 with, so a settings panel asks its command's permission again on every press (`interaction.memberPermissions`), as
 every one in `src/buttons/` does; the audit logging panel once did not, and a demoted moderator could switch the log
-off.
+off. Manage Roles is asked of `interaction.member.permissions` instead, because in `memberPermissions` it can be one
+channel's Manage Permissions.
 
 ## Re-read before you write
 

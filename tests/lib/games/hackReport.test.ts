@@ -17,6 +17,12 @@ describe("the hack report data", () => {
 });
 
 describe("hackFields", () => {
+	it("writes a name with dollar signs in it as it is", () => {
+		const [password] = hackFields("$$&", { ...hackData(), passwords: ["{name}123"] }, first);
+
+		expect(password?.value).toBe("`$$&123`");
+	});
+
 	it("fits every field inside Discord's 1,024-character limit", () => {
 		for (const field of hackFields("a".repeat(32), hackData(), first)) {
 			expect(field.value.length).toBeLessThanOrEqual(1_024);

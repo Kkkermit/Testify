@@ -1214,6 +1214,7 @@
 		"permissionBanMembers": "Mitglieder bannen",
 		"permissionChangeNickname": "Nickname ändern",
 		"permissionConnect": "Verbinden",
+		"permissionCreateGuildExpressions": "Ausdrücke erstellen",
 		"permissionEmbedLinks": "Links einbetten",
 		"permissionKickMembers": "Mitglieder kicken",
 		"permissionManageChannels": "Kanäle verwalten",

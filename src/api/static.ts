@@ -148,7 +148,7 @@ function crumbsOf(
 		const page = step === path ? current : pages.get(step);
 		if (page === undefined) return [];
 		const name = step === "/" ? bot : (page.name ?? page.title.split(" · ")[0] ?? page.title);
-		return [{ name: name.replaceAll("{bot}", bot), url: publicAddress(publicUrl, step) }];
+		return [{ name: name.replaceAll("{bot}", () => bot), url: publicAddress(publicUrl, step) }];
 	});
 }
 
@@ -170,8 +170,15 @@ function headed(
 	try {
 		if (page === undefined) return withPreview(index, card);
 
-		const described = { ...card, description: page.description?.replaceAll("{bot}", card.name) ?? card.description };
-		const shown = withPreview(index, described, page.title.replaceAll("{bot}", card.name));
+		const described = {
+			...card,
+			description: page.description?.replaceAll("{bot}", () => card.name) ?? card.description,
+		};
+		const shown = withPreview(
+			index,
+			described,
+			page.title.replaceAll("{bot}", () => card.name),
+		);
 		// A language's home is not a page under the English one, so it gets the home page's data rather than a trail.
 		if (isHome(path, pages)) {
 			const { repository, profiles } = instanceConfig();

@@ -11,8 +11,8 @@ export const AUTOMOD_LIMITS = {
 	minMentions: 1,
 	maxMentions: 50,
 	maxKeyword: 60,
-	/** Discord's own cap per trigger type. */
-	maxRules: 6,
+	/** Discord's own cap on each kind of rule. */
+	maxRules: { "flagged-words": 1, spam: 1, "mention-spam": 1, keyword: 6 },
 } as const;
 
 export type AutomodAction = "block" | "alert" | "timeout" | "other";

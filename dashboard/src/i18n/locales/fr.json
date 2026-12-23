@@ -1249,6 +1249,7 @@
 		"permissionBanMembers": "Bannir des membres",
 		"permissionChangeNickname": "Changer le pseudo",
 		"permissionConnect": "Se connecter",
+		"permissionCreateGuildExpressions": "Créer des expressions",
 		"permissionEmbedLinks": "Intégrer des liens",
 		"permissionKickMembers": "Expulser des membres",
 		"permissionManageChannels": "Gérer les salons",

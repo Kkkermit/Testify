@@ -1,4 +1,4 @@
-import { getWarnings, recordWarning } from "@database/repositories/moderationRepository";
+import { getWarnings, recordWarning, removeWarning } from "@database/repositories/moderationRepository";
 import { describeWithMongo } from "@tests/helpers/mongo";
 
 const GUILD = "111111111111111111";
@@ -25,5 +25,13 @@ describeWithMongo("moderationRepository", () => {
 		const { count } = await recordWarning(GUILD, ALICE, "alice", MODERATOR, "new", since);
 
 		expect(count).toBe(1);
+	});
+
+	it("says whether there was a warning to remove", async () => {
+		const { entry } = await recordWarning(GUILD, ALICE, "alice", MODERATOR, "spam");
+
+		expect(await removeWarning(GUILD, ALICE, "nope")).toBe(false);
+		expect(await removeWarning(GUILD, ALICE, entry.warnId)).toBe(true);
+		expect(await removeWarning(GUILD, ALICE, entry.warnId)).toBe(false);
 	});
 });

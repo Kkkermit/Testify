@@ -117,7 +117,8 @@ export async function holdNewAccount(
 	if (member.user.bot) return null;
 
 	const until = holdUntil(member.user.createdTimestamp, settings.minAccountAgeMinutes, now);
-	if (until === null) return null;
+	// A timeout outlasts leaving, and a longer one must stay.
+	if (until === null || (member.communicationDisabledUntilTimestamp ?? 0) >= until) return null;
 
 	if (member.guild.members.me?.permissions.has(PermissionFlagsBits.ModerateMembers) !== true) {
 		return { held: false, reason: "permission" };

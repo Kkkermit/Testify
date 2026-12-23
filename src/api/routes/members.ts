@@ -237,16 +237,21 @@ members.post(
 );
 
 /** Skips the hierarchy check: a softbanned user is not a member and has no roles to compare. */
-members.delete("/:userId/softban", requirePermission(PermissionFlagsBits.BanMembers), async (context) => {
-	const guild = guildOf(context);
-	const { userId } = parseParams(context, memberParams);
-	if (!(await revokeSoftban(guild, userId, actorOf(context)))) {
-		throw notFound("softban_not_found", "There is no active softban for them.");
-	}
-	await auditChange(context, { action: "member.softban.revoke", summary: "Lifted a softban early" });
+members.delete(
+	"/:userId/softban",
+	requirePermission(PermissionFlagsBits.BanMembers),
+	requireBotPermission(PermissionFlagsBits.BanMembers),
+	async (context) => {
+		const guild = guildOf(context);
+		const { userId } = parseParams(context, memberParams);
+		if (!(await revokeSoftban(guild, userId, actorOf(context)))) {
+			throw notFound("softban_not_found", "There is no active softban for them.");
+		}
+		await auditChange(context, { action: "member.softban.revoke", summary: "Lifted a softban early" });
 
-	return context.json(await detail(context));
-});
+		return context.json(await detail(context));
+	},
+);
 
 members.post("/:userId/timeout", requirePermission(PermissionFlagsBits.ModerateMembers), async (context) => {
 	const { current, member } = await actOn(context);

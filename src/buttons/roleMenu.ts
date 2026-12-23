@@ -36,7 +36,10 @@ export default defineButton({
 
 		if (context.action !== "pick" || !interaction.isStringSelectMenu()) return;
 
-		const outcome = await applyRolePicks(guild, menu, member, interaction.values);
+		// Not the whole menu, or an old picker would take away a role added since.
+		const shown = new Set(interaction.component.options.map((choice) => choice.value));
+		const onScreen = { ...menu, roleIds: menu.roleIds.filter((roleId) => shown.has(roleId)) };
+		const outcome = await applyRolePicks(guild, onScreen, member, interaction.values);
 		const names = (ids: string[]): string[] => ids.map((id) => guild.roles.cache.get(id)?.name ?? "a deleted role");
 		const refreshed = await guild.members.fetch({ user: member.id, force: true }).catch(() => member);
 

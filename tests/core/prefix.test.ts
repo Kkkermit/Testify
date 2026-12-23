@@ -146,7 +146,7 @@ describe("options from a message", () => {
 		});
 		const input = new PrefixInteraction(message, ban, [stranger.id, "raiding"]);
 
-		expect(input.options.getUser("user")).toBeNull();
+		expect(() => input.options.getUser("user")).toThrow(UserFacingError);
 		await input.options.prepare();
 
 		expect(users.fetch).toHaveBeenCalledWith(stranger.id);
@@ -278,7 +278,7 @@ describe("options from a message", () => {
 		]);
 	});
 
-	it("finds a role by mention, by ID or by name, and nothing by a name no role has", () => {
+	it("finds a role by mention, by ID or by name, and says so when there is none", () => {
 		const command = defineCommand({
 			name: "give",
 			description: "Gives a role.",
@@ -289,12 +289,12 @@ describe("options from a message", () => {
 		const role = (word: string): string | null =>
 			new PrefixInteraction(fakeMessage(), command, [word]).options.getRole("role")?.id ?? null;
 
-		expect([role("<@&666666666666666666>"), role("666666666666666666"), role("staff"), role("Admins")]).toEqual([
+		expect([role("<@&666666666666666666>"), role("666666666666666666"), role("staff")]).toEqual([
 			"666666666666666666",
 			"666666666666666666",
 			"666666666666666666",
-			null,
 		]);
+		expect(() => role("Admins")).toThrow(UserFacingError);
 		expect(new PrefixInteraction(fakeMessage(), command, []).options.getRole("role")).toBeNull();
 	});
 
@@ -312,7 +312,23 @@ describe("options from a message", () => {
 		expect(new PrefixInteraction(fakeMessage(), command, ["#general"]).options.getChannel("channel")?.id).toBe(
 			"555555555555555555",
 		);
-		expect(new PrefixInteraction(fakeMessage(), command, ["#random"]).options.getChannel("channel")).toBeNull();
+		expect(() => new PrefixInteraction(fakeMessage(), command, ["#random"]).options.getChannel("channel")).toThrow(
+			UserFacingError,
+		);
+	});
+
+	it("refuses a person it cannot find rather than reading them as left out", () => {
+		const command = defineCommand({
+			name: "clear",
+			description: "Clears messages.",
+			category: "moderation",
+			options: [{ name: "user", description: "Whose.", type: "user" }],
+			run: jest.fn(),
+		});
+		const user = (words: string[]) => new PrefixInteraction(fakeMessage(), command, words).options.getUser("user");
+
+		expect(() => user(["somebody"])).toThrow(UserFacingError);
+		expect(user([])).toBeNull();
 	});
 });
 
@@ -438,6 +454,14 @@ describe("a value outside what the command declares", () => {
 
 		expect(() => input.options.getInteger("tickets")).toThrow(/at least 1/);
 		expect(new PrefixInteraction(fakeMessage(), lottery, ["enter", "3"]).options.getInteger("tickets")).toBe(3);
+	});
+
+	it("reads quoted spaces as an option left out", () => {
+		const ban = client.commands.get("ban")!;
+		const read = new PrefixInteraction(fakeMessage(), ban, [`<@${BOB}>`, "  "]).options;
+
+		expect(read.getString("reason")).toBeNull();
+		expect(() => read.getString("reason", true)).toThrow(/need to give me/);
 	});
 
 	/** A word an earlier option would take as typed, so the value under test lands on its own option. */

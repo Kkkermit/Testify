@@ -6,12 +6,7 @@ import verifySetup from "@buttons/verifySetup";
 import { UserFacingError } from "@core/errors";
 import { setAutoRoles } from "@database/repositories/autoRoleRepository";
 import { findBlacklistEntry } from "@database/repositories/blacklistRepository";
-import {
-	getPendingCode,
-	getVerifyConfig,
-	isVerified,
-	saveVerifyConfig,
-} from "@database/repositories/verificationRepository";
+import { getPendingCode, getVerifyConfig, saveVerifyConfig } from "@database/repositories/verificationRepository";
 import { fakeGuild, fakeMember } from "@tests/helpers/roles";
 
 jest.mock("@lib/settings/settingsReaders.util", () => ({ SETTING_READERS: {} }));
@@ -25,7 +20,6 @@ jest.mock("@database/repositories/verificationRepository", () => ({
 	deleteVerifyConfig: jest.fn(() => Promise.resolve()),
 	getPendingCode: jest.fn(),
 	issueCode: jest.fn(() => Promise.resolve("ABC123")),
-	isVerified: jest.fn(() => Promise.resolve(false)),
 	markVerified: jest.fn(() => Promise.resolve()),
 }));
 jest.mock("@database/repositories/levelRepository", () => ({
@@ -67,7 +61,9 @@ function picked(guild: Guild, values: string[], holds: PermissionsBitField) {
 		guild,
 		user: { id: CHOOSER },
 		locale: "en-GB",
+		member: { permissions: holds },
 		memberPermissions: holds,
+		inCachedGuild: () => true,
 		values,
 		isMessageComponent: () => true,
 		isRoleSelectMenu: () => true,
@@ -142,15 +138,17 @@ describe("pressing Verify", () => {
 		expect(add).not.toHaveBeenCalled();
 	});
 
-	it("offers the code to somebody who verified before but no longer holds the role", async () => {
+	it("lets somebody who lost the role verify again, and refuses only somebody holding it", async () => {
 		const { guild } = server(MANAGE_SERVER);
 		jest.mocked(getVerifyConfig).mockResolvedValue({ guildId: guild.id, roleId: "plain" } as never);
-		jest.mocked(isVerified).mockResolvedValue(true);
-		const pressed = { ...picked(guild, [], MANAGE_SERVER), isRoleSelectMenu: () => false, isButton: () => true };
+		const pressed = { ...picked(guild, [], MANAGE_SERVER), isButton: () => true };
 
 		await verify.run(pressed as never, context("start", []));
+		expect(pressed.showModal).toHaveBeenCalled();
 
-		expect(pressed.showModal).toHaveBeenCalledTimes(1);
+		const { member } = fakeMember(guild, CHOOSER, ["plain"]);
+		Object.assign(guild.members, { fetch: jest.fn(() => Promise.resolve(member)) });
+		await expect(verify.run(pressed as never, context("start", []))).rejects.toThrow(/already verified/);
 	});
 
 	it("refuses a blacklisted account, as every control anybody may press does", async () => {

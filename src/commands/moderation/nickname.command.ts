@@ -27,7 +27,8 @@ export default defineCommand({
 	async run(interaction) {
 		const guild = inGuild(interaction);
 		const target = interaction.options.getUser("user", true);
-		const nickname = interaction.options.getString("nickname");
+		const typed = interaction.options.getString("nickname")?.trim() ?? "";
+		const nickname = typed === "" ? null : typed;
 
 		if (nickname !== null && containsProfanity(nickname)) throw new UserFacingError(strings.generic.profanity);
 
