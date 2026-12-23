@@ -1,7 +1,7 @@
 import { strings } from "@config/strings";
 import { defineCommand, inGuild } from "@core/command";
 import { UserFacingError } from "@core/errors";
-import { findAccount } from "@database/repositories/economyRepository";
+import { requireAccountOf } from "@database/repositories/economyRepository";
 import { reply } from "@lib/discord";
 import { balancePanel, dailyReady } from "@lib/economy";
 
@@ -20,14 +20,7 @@ export default defineCommand({
 
 		if (target.bot) throw new UserFacingError(strings.economy.botTarget);
 
-		const account = await findAccount(guild.id, target.id);
-		if (!account) {
-			throw new UserFacingError(
-				target.id === interaction.user.id
-					? strings.economy.noAccount
-					: strings.economy.targetNoAccount(target.username),
-			);
-		}
+		const account = await requireAccountOf(guild.id, target, interaction.user.id);
 
 		await reply(
 			interaction,

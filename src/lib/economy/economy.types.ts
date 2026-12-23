@@ -6,7 +6,6 @@ export interface HeistState {
 	stake: number;
 	participants: Set<string>;
 	startedAt: number;
-	messageId: string | null;
 }
 
 export type BoardKind = (typeof BOARD_KINDS)[number];

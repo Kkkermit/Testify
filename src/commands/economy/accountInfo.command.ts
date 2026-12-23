@@ -1,5 +1,5 @@
 import { defineCommand, inGuild } from "@core/command";
-import { getGuildTotals, requireAccount } from "@database/repositories/economyRepository";
+import { getGuildTotals, requireAccountOf } from "@database/repositories/economyRepository";
 import { embed, reply } from "@lib/discord";
 import { decayValue, petStatus } from "@lib/economy";
 import { discordTime, formatNumber, mentionOf } from "@lib/format";
@@ -18,7 +18,7 @@ export default defineCommand({
 			async run(interaction) {
 				const guild = inGuild(interaction);
 				const target = interaction.options.getUser("user") ?? interaction.user;
-				const account = await requireAccount(guild.id, target.id);
+				const account = await requireAccountOf(guild.id, target, interaction.user.id);
 
 				const pet = account.pet;
 				const petLine =

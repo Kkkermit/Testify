@@ -28,6 +28,19 @@ export async function requireAccount(guildId: string, userId: string): Promise<E
 	return account;
 }
 
+/** The account of whoever is being looked at, whose refusal says whose account is missing. */
+export async function requireAccountOf(
+	guildId: string,
+	target: { id: string; username: string },
+	askerId: string,
+): Promise<EconomyAccount> {
+	const account = await findAccount(guildId, target.id);
+	if (account) return account;
+	throw new UserFacingError(
+		target.id === askerId ? strings.economy.noAccount : strings.economy.targetNoAccount(target.username),
+	);
+}
+
 async function accountExists(guildId: string, userId: string): Promise<boolean> {
 	return (await Economy.exists({ guildId, userId })) !== null;
 }
@@ -117,7 +130,6 @@ export async function withdraw(guildId: string, userId: string, amount: number):
 }
 
 export async function transfer(guildId: string, fromId: string, toId: string, amount: number): Promise<boolean> {
-	await getOrCreateAccount(guildId, toId);
 	const debited = await debitWallet(guildId, fromId, amount);
 	if (!debited) return false;
 

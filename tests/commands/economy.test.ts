@@ -1,4 +1,5 @@
 import beg from "@commands/economy/beg.command";
+import heist from "@commands/economy/heist.command";
 import lottery from "@commands/economy/lottery.command";
 import pet from "@commands/economy/pet.command";
 import rob from "@commands/economy/rob.command";
@@ -6,6 +7,7 @@ import work from "@commands/economy/work.command";
 import { type Command } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import { Lottery } from "@database/models/lottery.schema";
+import { activeHeists } from "@lib/economy/heistState.util";
 import { createMockClient, createMockInteraction, createMockUser, type MockOptions } from "@tests/helpers/mocks";
 
 jest.mock("@database/repositories/tuningRepository", () => ({
@@ -25,6 +27,7 @@ jest.mock("@database/repositories/economyRepository", () => ({
 			lastBegged: null,
 			lastWorked: null,
 			lastRobbed: null,
+			lastHeist: null,
 		}),
 	),
 	requireAccount: jest.fn(() =>
@@ -125,4 +128,13 @@ it("leaves a running lottery's pot alone when it is set up again, and starts a n
 	expect(changes?.$set).not.toHaveProperty("prizePool");
 	expect(changes?.$setOnInsert).toEqual(expect.objectContaining({ prizePool: 500 }));
 	update.mockRestore();
+});
+
+/** A heist nobody can see would hold the server's one place until a restart. */
+it("keeps no heist whose message could not be posted", async () => {
+	const interaction = createMockInteraction({ options: {} });
+	jest.mocked(interaction.reply).mockRejectedValue(new Error("Unknown interaction"));
+
+	await expect(heist.run?.(interaction, createMockClient())).rejects.toThrow("Unknown interaction");
+	expect(activeHeists().size).toBe(0);
 });
