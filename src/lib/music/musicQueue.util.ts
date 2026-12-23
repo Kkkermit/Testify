@@ -119,7 +119,7 @@ export function decideOnIdle(input: {
 	return following === null ? { action: "stop", reason: "empty" } : { action: "play", index: following };
 }
 
-interface QueuePage {
+export interface QueuePage {
 	entries: { position: number; track: Track }[];
 	page: number;
 	pageCount: number;

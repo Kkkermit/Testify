@@ -92,8 +92,8 @@ export default recordsSettings(
 					break;
 				case "previous": {
 					if (session.queue.tracks.length === 0) throw new UserFacingError("Nothing has been played yet.");
+					note = session.queue.index <= 0 ? "Started this one again." : "Back a track.";
 					session.previous();
-					note = session.queue.index === 0 ? "Started this one again." : "Back a track.";
 					break;
 				}
 				case "skip":
