@@ -9,6 +9,8 @@ import { serveDashboard } from "@api/static";
 /** The real files over a stub index.html, since CI's test job never builds `dashboard/dist`. */
 const PUBLIC = resolve(__dirname, "../..", "dashboard/public");
 
+const DRAWN_FROM = ["/assets/", "/fonts/", "/api/bot", "/api/site", "/api/support", "/api/support/articles/"];
+
 let root: string;
 let app: Hono<ApiBindings>;
 
@@ -46,13 +48,22 @@ describe("well-known paths", () => {
 		const allowed = [...readFileSync(join(PUBLIC, "robots.txt"), "utf8").matchAll(/^Allow: (\S+?)\$?$/gm)].map(
 			(match) => match[1] ?? "",
 		);
-		const readOnly = ["/llms.txt", "/llms-full.txt", "/sitemap.xml"];
+		const readOnly = ["/llms.txt", "/llms-full.txt", "/sitemap.xml", ...DRAWN_FROM];
 
 		expect(allowed).toEqual(
 			expect.arrayContaining(["/favicon.png", "/apple-touch-icon.png", "/icon-192.png", "/icon-512.png"]),
 		);
 		expect(allowed.filter((path) => path.startsWith("/source-code"))).toEqual([]);
 		expect(allowed.filter((path) => !readOnly.includes(path) && !indexable(path))).toEqual([]);
+	});
+
+	/** Google runs no script it may not fetch, and draws a public page from these; none of them is a result itself. */
+	it("lets a crawler fetch what a public page is drawn from, without keeping any of it", () => {
+		const robots = readFileSync(join(PUBLIC, "robots.txt"), "utf8");
+
+		expect(DRAWN_FROM.filter((path) => !new RegExp(`^Allow: ${path}\\$?$`, "m").test(robots))).toEqual([]);
+		expect(DRAWN_FROM.filter(indexable)).toEqual([]);
+		expect(robots).not.toMatch(/^Allow: \/api\/$/m);
 	});
 
 	/** The website's languages are the dashboard's, so a language it adds has a home a crawler may reach and keep. */

@@ -211,7 +211,7 @@ export async function prerenderSite(repository: string, version: string): Promis
 					? configurationHtml(template)
 					: "";
 		pages[`/docs/${page.slug}`] = {
-			title: titleOf(english(page.titleKey), english("docs.title"), BOT),
+			title: titleOf(english(page.titleKey), english("docs.titleContext"), BOT),
 			description: english(page.summaryKey),
 			html: article(english(page.titleKey), english(page.summaryKey), body),
 			name: english(page.titleKey),
@@ -220,7 +220,7 @@ export async function prerenderSite(repository: string, version: string): Promis
 	}
 
 	pages["/docs"] = {
-		title: titleOf(english("docs.title"), BOT),
+		title: titleOf(english("docs.titleContext"), BOT),
 		description: english("docs.subtitle"),
 		html: article(english("docs.title"), english("docs.subtitle"), ""),
 		name: english("docs.title"),

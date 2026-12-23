@@ -3255,6 +3255,7 @@
 	},
 	"docs": {
 		"title": "Doku",
+		"titleContext": "Doku zum Discord-Bot",
 		"subtitle": "Alles, was du brauchst, um {{bot}} selbst zu betreiben, auf einem Server zu nutzen und zu ändern. Jede Seite wird aus dem Repository gelesen und beschreibt also den Code, den du ausführst.",
 		"nav": "Doku",
 		"contents": "Alle Seiten",
@@ -3265,6 +3266,8 @@
 			"learn": "So funktioniert es"
 		},
 		"pages": {
+			"workingCode": "Discord-Bot-Code, der auch zum Start von 2027 läuft",
+			"workingCodeSummary": "Ein kleiner discord.js-Bot zum Kopieren, warum älterer Bot-Code nicht mehr läuft, und ein vollständiger Bot als Ausgangspunkt. Geprüft im Dezember 2026.",
 			"oneCommand": "Ein Befehl, zwei Wege",
 			"oneCommandSummary": "Wie jeder Befehl aus einer Datei als /ban und als t?ban läuft.",
 			"negativeNumber": "Die negative Zahl, die Geld erschuf",

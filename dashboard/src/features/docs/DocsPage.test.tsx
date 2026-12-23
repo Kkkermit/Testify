@@ -69,8 +69,9 @@ describe("the docs", () => {
 	it("titles a guide by the guide, as the server does", async () => {
 		open("/docs/guides/levelling");
 
-		await screen.findByRole("heading", { name: "Article levelling" });
-		expect(document.title).toMatch(/^Article levelling · Guides · /);
+		await screen.findByRole("heading", { level: 1, name: "Article levelling" });
+		expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+		expect(document.title).toMatch(/^Article levelling · Discord bot docs · /);
 	});
 
 	/** The page had no level-one heading at all, so a screen reader's heading list began at the nav's groups. */

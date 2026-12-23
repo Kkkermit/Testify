@@ -168,7 +168,7 @@ export function guideAt(path: string, source: GuideSource, shell: PrerenderedPag
 		kind: "page",
 		page: {
 			// In the format the website titles a page, with `{bot}` for the server to fill as it does on every docs page.
-			title: [guide.article.title, "Guides", "{bot}"].join(" · "),
+			title: [guide.article.title, "Discord bot docs", "{bot}"].join(" · "),
 			description: guideDescription(guide.article),
 			html: ARTICLE.test(shell.html) ? shell.html.replace(ARTICLE, () => article) : `<main>${article}</main>`,
 		},

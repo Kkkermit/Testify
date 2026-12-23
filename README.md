@@ -31,8 +31,7 @@ dashboard.</h3>
 </p>
 
 > [!TIP]
-> If Testify is useful to you, or you've used any of its code, please give it a star. It helps other people find the
-> project, and shows it's worth keeping going.
+> If Testify is useful to you, or you've used any of its code, please give it a star. It helps other people find it.
 
 ## What is Testify?
 
@@ -40,14 +39,16 @@ Testify is an all-in-one Discord bot: it does the jobs most servers need several
 economy and casino, levels and XP, music, tickets, giveaways, games and community tools, and server admins set it up
 with commands in Discord or on a web dashboard.
 
-Every command works two ways: as a slash command, such as `/ban`, and as a prefix command, such as `t?ban`. Both run
-the same code.
+Every command works two ways: as a slash command, such as `/ban`, and as a prefix command, such as `t?ban`.
+
+Looking for Discord bot code that works? [Copy a small bot](docs/articles/discord-bot-code-that-works.md), or start
+from this one, which is tested every night.
 
 You can add the copy that's already running, or host your own. Every feature is free, there's no premium tier, and the
 code is yours to use, change and share under the [MIT licence](LICENSE). Looking for an open-source alternative to
 MEE6, Dyno or Carl-bot? [See how they compare](docs/comparison.md).
 
-- **92 commands** and 153 subcommands, each a slash command and a prefix command
+- **92 commands** and 153 subcommands
 - **A web dashboard** for server admins, in eight languages
 - **Built with TypeScript**, on [discord.js](https://discord.js.org) v14 and Node.js 24, with MongoDB for data
 - **Easy to host yourself** with npm on Windows, macOS and Linux, or with Docker on amd64 and arm64
@@ -80,7 +81,7 @@ MEE6, Dyno or Carl-bot? [See how they compare](docs/comparison.md).
 ## Add Testify to your server
 
 Click **Invite Testify** above, pick a server where you have the **Manage Server** permission, and confirm. Then type
-`/help` in that server to see what it can do. There's nothing to install.
+`/help` in that server to see what it can do.
 
 ## Quick start
 

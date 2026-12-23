@@ -3255,6 +3255,7 @@
 	},
 	"docs": {
 		"title": "Documentatie",
+		"titleContext": "Documentatie van de Discordbot",
 		"subtitle": "Alles wat je nodig hebt om {{bot}} zelf te draaien, het in een server te gebruiken en het aan te passen. Elke pagina wordt uit de repository gelezen, dus ze beschrijft de code die je draait.",
 		"nav": "Documentatie",
 		"contents": "Alle pagina’s",
@@ -3265,6 +3266,8 @@
 			"learn": "Hoe het werkt"
 		},
 		"pages": {
+			"workingCode": "Discordbotcode die werkt op weg naar 2027",
+			"workingCodeSummary": "Een kleine discord.js-bot om te kopiëren, waarom oudere botcode niet meer werkt, en een complete bot om mee te beginnen. Gecontroleerd in december 2026.",
 			"oneCommand": "Eén opdracht, twee ingangen",
 			"oneCommandSummary": "Hoe elke opdracht vanuit één bestand werkt als /ban én als t?ban.",
 			"negativeNumber": "Het negatieve getal dat geld maakte",

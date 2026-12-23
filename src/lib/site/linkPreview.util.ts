@@ -104,7 +104,7 @@ export interface PrerenderedPage {
 	title: string;
 	description: string | null;
 	html: string;
-	/** What the page is called in a trail of pages, such as "Setup" for a title of "Setup · Docs · {bot}". */
+	/** What the page is called in a trail of pages, such as "Setup" for a title of "Setup · Discord bot docs · {bot}". */
 	name?: string;
 	/** The language the page is written in; English when absent. */
 	lang?: string;

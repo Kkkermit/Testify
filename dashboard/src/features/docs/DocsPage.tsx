@@ -40,10 +40,10 @@ export function DocsPage(): React.JSX.Element {
 	const guide = useSupportArticle(articleId ?? null).data?.answer ?? null;
 	const [title, context] =
 		guide !== null
-			? [guide.title, t("docs.pages.guides")]
+			? [guide.title, t("docs.titleContext")]
 			: page === undefined
-				? [t("docs.title"), undefined]
-				: [t(page.titleKey), t("docs.title")];
+				? [t("docs.titleContext"), undefined]
+				: [t(page.titleKey), t("docs.titleContext")];
 	usePageTitle(title, context);
 
 	return (
@@ -59,7 +59,7 @@ export function DocsPage(): React.JSX.Element {
 					) : page === undefined ? (
 						<SiteError as="h1" title={t("docs.missingTitle")} body={t("docs.missingBody")} />
 					) : (
-						<DocView page={page} articleId={articleId} />
+						<DocView page={page} articleId={articleId} guided={guide !== null} />
 					)}
 				</div>
 			</div>
@@ -162,14 +162,22 @@ function DocsIndex(): React.JSX.Element {
 	);
 }
 
-function DocView({ page, articleId }: { page: DocPage; articleId: string | undefined }): React.JSX.Element {
+interface DocViewProps {
+	page: DocPage;
+	articleId: string | undefined;
+	/** Whether a guide is open, whose own title is then the page's heading. */
+	guided: boolean;
+}
+
+function DocView({ page, articleId, guided }: DocViewProps): React.JSX.Element {
 	const { t, i18n } = useTranslation();
+	const Title = guided ? "p" : "h1";
 
 	return (
 		<article className="flex flex-col gap-6">
 			<header className="flex flex-col gap-2">
 				<SectionHeading>{t(GROUP_LABELS[page.group])}</SectionHeading>
-				<h1 className={PAGE_TITLE}>{t(page.titleKey)}</h1>
+				<Title className={PAGE_TITLE}>{t(page.titleKey)}</Title>
 				<p className="text-muted-foreground">{t(page.summaryKey)}</p>
 				{i18n.resolvedLanguage !== "en" && (
 					<p className="text-muted-foreground flex items-center gap-2 text-sm">
