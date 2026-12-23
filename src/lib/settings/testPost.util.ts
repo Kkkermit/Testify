@@ -19,7 +19,11 @@ async function realPost(test: TestPost, member: GuildMember): Promise<MessageCre
 	switch (test.kind) {
 		case "greeting":
 			// The saved background is what a card would be drawn on, whatever the draft's words.
-			return greetingFor(member, { message: test.message, style: test.style }, await getWelcome(member.guild.id));
+			return greetingFor(
+				member,
+				{ message: test.message, style: test.style },
+				await getWelcome(member.guild.id, { evenIfOff: true }),
+			);
 		case "goodbye":
 			return farewellFor(member, { message: test.message, style: test.style });
 		case "birthday":
