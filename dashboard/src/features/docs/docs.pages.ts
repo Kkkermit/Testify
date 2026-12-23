@@ -30,6 +30,7 @@ export const DOC_FILES = [
 	"docs/contributing.md",
 	"docs/security.md",
 	"docs/dashboard/guide.md",
+	"docs/articles/discord-bot-code-that-works.md",
 	"docs/articles/one-command-two-surfaces.md",
 	"docs/articles/a-negative-number-that-minted-money.md",
 	"docs/articles/switching-features-off.md",
@@ -70,6 +71,8 @@ export const LOADERS: Record<DocFile, () => Promise<string>> = {
 	"docs/contributing.md": async () => (await import("@repo/docs/contributing.md?raw")).default,
 	"docs/security.md": async () => (await import("@repo/docs/security.md?raw")).default,
 	"docs/dashboard/guide.md": async () => (await import("@repo/docs/dashboard/guide.md?raw")).default,
+	"docs/articles/discord-bot-code-that-works.md": async () =>
+		(await import("@repo/docs/articles/discord-bot-code-that-works.md?raw")).default,
 	"docs/articles/one-command-two-surfaces.md": async () =>
 		(await import("@repo/docs/articles/one-command-two-surfaces.md?raw")).default,
 	"docs/articles/a-negative-number-that-minted-money.md": async () =>
@@ -330,6 +333,14 @@ export const DOC_PAGES: readonly DocPage[] = [
 		titleKey: "docs.pages.security",
 		summaryKey: "docs.pages.securitySummary",
 		sources: [{ file: "docs/security.md" }],
+	},
+	{
+		slug: "discord-bot-code-that-works",
+		group: "learn",
+		kind: "markdown",
+		titleKey: "docs.pages.workingCode",
+		summaryKey: "docs.pages.workingCodeSummary",
+		sources: [{ file: "docs/articles/discord-bot-code-that-works.md" }],
 	},
 	{
 		slug: "one-command-two-surfaces",

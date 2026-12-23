@@ -61,11 +61,17 @@ with the name alone, and a preview that throws costs the card and never the page
 each other language (`/de`, `/fr` and the rest, from `BOT_LANGUAGES`), `/docs`, a docs page, a help article
 (`/docs/guides/<id>`), `/terms`, `/privacy` and the four icons a search result shows beside the site (`indexable`), and
 `robots.txt` says the same, which `wellKnown.test.ts` holds it to, along with a home for every language the dashboard's
-`LOCALES` lists. The source browser is not indexed: a crawler sees an empty shell titled like the home page there, and a
-source file is GitHub's to be found by, not this copy's. `serveDashboard` answers a path with a file extension under
-`/source-code/` with the page rather than a 404, because `src/core/loader.ts` is a route there, not an asset. A
-`/docs/<slug>` that names no pre-rendered page, and a help article this copy hides or never had, gets the app, which
-draws its own not-found, with a 404 and `noindex`, so a mistyped address is never a page a search engine keeps.
+`LOCALES` lists. `robots.txt` also allows `/assets/`, `/fonts/` and the public API answers those pages are drawn from:
+Google runs no script it may not fetch, so without them it judged each page by its text alone and never saw its
+layout. The header still keeps every one of them out of results. A docs page is titled `<page> · Discord bot docs ·
+<bot>` (`docs.titleContext`), since "Quick start · Docs" says nothing of what it is about to somebody reading a
+result, and `docs/articles/discord-bot-code-that-works.md` answers a search for bot code by year, so its year,
+versions and table of errors are checked again each December. The source browser is not indexed: a crawler sees an
+empty shell titled like the home page there, and a source file is GitHub's to be found by, not this copy's.
+`serveDashboard` answers a path with a file extension under `/source-code/` with the page rather than a 404, because
+`src/core/loader.ts` is a route there, not an asset. A `/docs/<slug>` that names no pre-rendered page, and a help
+article this copy hides or never had, gets the app, which draws its own not-found, with a 404 and `noindex`, so a
+mistyped address is never a page a search engine keeps.
 
 **Every public page is also plain HTML, for a reader that runs no script.** Most AI crawlers and some search engines
 never run the app, so they used to see an empty `<div id="root">`. Four things about it are load-bearing:

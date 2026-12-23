@@ -1,7 +1,8 @@
 # The home page in each language, the docs and the legal pages are public and worth finding. Everything else is an
 # admin panel behind a sign-in, and the source browser reads each file from GitHub on request, so neither is crawled.
 # llms.txt and each docs page's Markdown (/docs/<page>.md) are the same docs as text, for tools that read rather than
-# render. The icons are allowed so a search result can show the site's own.
+# render. The icons are allowed so a search result can show the site's own. The scripts, styles, fonts and the few API
+# answers a public page is drawn from are allowed so a search engine can draw it; a header keeps them out of results.
 User-agent: *
 Allow: /$
 Allow: /de$
@@ -21,4 +22,10 @@ Allow: /favicon.png
 Allow: /apple-touch-icon.png
 Allow: /icon-192.png
 Allow: /icon-512.png
+Allow: /assets/
+Allow: /fonts/
+Allow: /api/bot$
+Allow: /api/site$
+Allow: /api/support$
+Allow: /api/support/articles/
 Disallow: /

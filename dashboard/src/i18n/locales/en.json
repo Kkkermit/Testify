@@ -3255,6 +3255,7 @@
 	},
 	"docs": {
 		"title": "Docs",
+		"titleContext": "Discord bot docs",
 		"subtitle": "Everything you need to run {{bot}} yourself, use it in a server and change it. Each page is read from the repository, so it describes the code you run.",
 		"nav": "Docs",
 		"contents": "All pages",
@@ -3265,6 +3266,8 @@
 			"learn": "How it works"
 		},
 		"pages": {
+			"workingCode": "Discord bot code that works going into 2027",
+			"workingCodeSummary": "A small discord.js bot to copy, why older bot code stopped working, and a complete bot to start from. Checked in December 2026.",
 			"oneCommand": "One command, two surfaces",
 			"oneCommandSummary": "How every command runs as both /ban and t?ban from one file.",
 			"negativeNumber": "The negative number that minted money",

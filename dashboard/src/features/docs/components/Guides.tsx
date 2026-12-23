@@ -86,13 +86,13 @@ function Guide({ id }: { id: string }): React.JSX.Element {
 				<SiteError title={t("docs.guides.missingTitle")} body={t("docs.guides.missingBody")} />
 			) : (
 				<Card className="flex flex-col gap-4">
-					<h2 lang="en" className="font-display text-xl font-bold tracking-tight">
+					<h1 lang="en" className="font-display text-xl font-bold tracking-tight">
 						{article.title}
-					</h2>
-					<ArticleBody body={article.body} heading="h3" />
+					</h1>
+					<ArticleBody body={article.body} heading="h2" />
 					{(reply.data?.related.length ?? 0) > 0 && (
 						<div className="border-border flex flex-col gap-2 border-t pt-4">
-							<h3 className="text-muted-foreground text-sm font-medium">{t("docs.guides.related")}</h3>
+							<h2 className="text-muted-foreground text-sm font-medium">{t("docs.guides.related")}</h2>
 							<ul className="flex flex-wrap gap-2">
 								{reply.data?.related.map((link) => (
 									<li key={link.id}>
