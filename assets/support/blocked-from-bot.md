@@ -3,7 +3,7 @@ id: blocked-from-bot
 title: “You are blocked from using this bot”
 topic: troubleshooting
 keywords: blocked, blacklisted, banned from bot, blacklist, cannot use bot, spam, abuse
-questions: Why am I blocked from using the bot? | Can I get blacklisted for spamming commands? | Can I still delete my data if I am blocked?
+questions: Why am I blocked from using the bot? | Can I get blacklisted for spamming commands?
 related: getting-more-help
 ---
 The bot's owner has blocked your account from every command and from the dashboard, in every server. The message gives the reason they recorded, and when.

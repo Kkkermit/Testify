@@ -53,6 +53,9 @@ export function AskCard({ name }: { name: string }): React.JSX.Element {
 	}
 
 	function onKeyDown(event: KeyboardEvent<HTMLInputElement>): void {
+		// The arrows and Enter belong to the input method while it is choosing characters.
+		if (event.nativeEvent.isComposing) return;
+
 		if (event.key === "ArrowDown" || event.key === "ArrowUp") {
 			if (suggestions.length === 0) return;
 			event.preventDefault();

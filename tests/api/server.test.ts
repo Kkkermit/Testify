@@ -1,4 +1,5 @@
-import { UpstreamProblem } from "@api/errors";
+import { Status } from "discord.js";
+import { ApiProblem, UpstreamProblem } from "@api/errors";
 import { createApi, listenAdvice, startApi, worthRetrying } from "@api/server";
 import { type Env } from "@config/env";
 import { type TestifyClient } from "@core/client";
@@ -51,6 +52,18 @@ describe("the health endpoint", () => {
 
 		expect(body).toMatchObject({ ok: false, discord: "connecting" });
 	});
+
+	it("is not ok once a running bot has lost Discord", async () => {
+		connected.mockReturnValue(true);
+		const client = readyClient();
+		client.ws.shards.forEach((shard) => {
+			shard.status = Status.Connecting;
+		});
+
+		const body = (await (await apiFor(client).request("/api/health")).json()) as HealthResponse;
+
+		expect(body).toMatchObject({ ok: false, discord: "connecting" });
+	});
 });
 
 describe("the error boundary", () => {
@@ -100,6 +113,18 @@ describe("the error boundary", () => {
 			expect(response.status).toBe(302);
 			expect(response.headers.get("location")).toBe("/sign-in?error=failed");
 		}
+	});
+
+	it("logs no error for a refusal the route chose, whatever its status", async () => {
+		const client = readyClient();
+		const errors = jest.spyOn(client.logger, "error");
+		const app = apiFor(client);
+		app.get("/api/busy", () => {
+			throw new ApiProblem(503, "source_busy", "Try this one again later.");
+		});
+
+		expect((await app.request("/api/busy")).status).toBe(503);
+		expect(errors).not.toHaveBeenCalled();
 	});
 
 	it("answers an unknown path with the same error shape", async () => {

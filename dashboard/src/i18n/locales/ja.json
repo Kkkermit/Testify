@@ -349,7 +349,6 @@
 		"details": "技術的な詳細"
 	},
 	"notFound": {
-		"backToDashboard": "ダッシュボードに戻る",
 		"title": "ページが見つかりません",
 		"subtitle": "そのアドレスはこのダッシュボードのどの画面にも当てはまりません。",
 		"emptyTitle": "ここには何もありません",

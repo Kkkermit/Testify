@@ -48,12 +48,12 @@ If Discord shows commands that no longer exist, run `npm run commands:clear` and
 ### Prefix commands don't work
 
 Check that **Message Content Intent** is on in the Developer Portal. Without it, Discord sends the bot empty messages and
-it can't see the prefix; the bot warns about this at start-up. Then check `/prefix show`, and that prefix commands
-haven't been turned off with `/prefix disable`.
+it can't see the prefix; the bot warns about this at start-up. Then run `/prefix`, which shows the
+server's prefix and whether prefix commands are switched on.
 
 ### Can I use only slash commands?
 
-Yes. Run `/prefix disable` in each server.
+Yes. Run `/prefix` in each server and switch text commands off.
 
 ### Which privileged intents does it need, and why?
 

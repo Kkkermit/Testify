@@ -1,6 +1,7 @@
 import { ActivityType, type PresenceStatusData } from "discord.js";
 import { type TestifyClient } from "@core/client";
 import { toError } from "@core/errors";
+import { connectedShards } from "@lib/bot/gateway.util";
 import { type BotControlState, type GatewayState } from "@testify/shared";
 
 /** Pausing and resuming the bot without ending the process the dashboard is served from. */
@@ -8,7 +9,7 @@ import { type BotControlState, type GatewayState } from "@testify/shared";
 function gatewayStateOf(client: TestifyClient): GatewayState {
 	if (client.paused) return "paused";
 
-	return client.isReady() ? "online" : "connecting";
+	return connectedShards(client) > 0 ? "online" : "connecting";
 }
 
 export function controlState(client: TestifyClient): BotControlState {
@@ -17,7 +18,7 @@ export function controlState(client: TestifyClient): BotControlState {
 		since: client.pausedAt === null ? null : new Date(client.pausedAt).toISOString(),
 		guilds: client.guilds.cache.size,
 		// -1 is discord.js's not-measured-yet.
-		pingMs: client.isReady() && client.ws.ping >= 0 ? Math.round(client.ws.ping) : null,
+		pingMs: connectedShards(client) > 0 && client.ws.ping >= 0 ? Math.round(client.ws.ping) : null,
 	};
 }
 

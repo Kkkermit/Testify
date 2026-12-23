@@ -361,7 +361,6 @@
 		"details": "Detalles técnicos"
 	},
 	"notFound": {
-		"backToDashboard": "Volver al panel",
 		"title": "Página no encontrada",
 		"subtitle": "Esa dirección no corresponde a ninguna pantalla de este panel.",
 		"emptyTitle": "Aquí no hay nada",

@@ -27,6 +27,7 @@ import { SiteError } from "@/features/site/components/SiteError";
 import { TrailBack } from "@/features/site/components/TrailBack";
 import { useFeaturesOff } from "@/features/site/useFeaturesOff";
 import { useSite } from "@/features/site/useSite";
+import { useLateHashTarget } from "@/hooks/useHashTarget";
 import { usePageTitle } from "@/hooks/usePageTitle";
 import { cn } from "@/lib/cn";
 import { keys } from "@/lib/queries";
@@ -197,6 +198,7 @@ function MarkdownDoc({ page }: { page: MarkdownPage }): React.JSX.Element {
 					),
 		[sources.data, featuresOff],
 	);
+	useLateHashTarget(doc !== null);
 
 	if (sources.isError) {
 		return (

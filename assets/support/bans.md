@@ -2,8 +2,8 @@
 id: bans
 title: Bans, unbans and softbans
 topic: moderation
-keywords: ban, unban, softban, temporary ban, tempban, kick, remove member, ban length, how long, hours, days, week
-questions: How do I ban someone? | How do I unban someone? | How do I ban someone temporarily? | What is a softban?
+keywords: ban, ban a member, unban, softban, temporary ban, tempban, kick, kick a member, remove member, ban length, how long, hours, days, week
+questions: How do I ban someone? | How do I kick someone? | How do I unban someone? | How do I ban someone temporarily? | What is a softban?
 commands: kick, ban, unban, softban
 related: moderation, dashboard-members
 ---

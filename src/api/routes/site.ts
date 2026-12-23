@@ -8,6 +8,8 @@ import { botVersion } from "@lib/bot";
 import { type GitHubReader, SiteProblem, type SiteRefusal } from "@lib/site";
 import { BOT_FEATURE_KEYS, type SiteInfo, sourceFileQuery } from "@testify/shared";
 
+const LIMITED = "GitHub is limiting how often it is asked. Try again later.";
+
 const REFUSALS: Record<SiteRefusal, () => ApiProblem> = {
 	no_repository: () => notFound("no_repository", "This bot's code is not in a GitHub repository this page can read."),
 	private_repository: () =>
@@ -15,6 +17,7 @@ const REFUSALS: Record<SiteRefusal, () => ApiProblem> = {
 	unknown_file: () => notFound("unknown_file", "There is no such file in this release."),
 	busy: () =>
 		new ApiProblem(503, "source_busy", "Enough files have been read from GitHub this hour. Try this one again later."),
+	paused: () => new ApiProblem(502, "github_unreachable", LIMITED),
 };
 
 /** What the host can change when GitHub refuses; null when waiting is all there is to do. */
@@ -39,9 +42,7 @@ async function fromGitHub<T>(github: GitHubReader, task: () => Promise<T>): Prom
 			const limited = status === 403 || status === 429;
 			throw new UpstreamProblem(
 				status,
-				limited
-					? "GitHub is limiting how often it is asked. Try again later."
-					: "GitHub did not answer. Try again in a moment.",
+				limited ? LIMITED : "GitHub did not answer. Try again in a moment.",
 				"GitHub",
 				gitHubAdvice(status, github.signedIn),
 			);

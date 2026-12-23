@@ -293,7 +293,7 @@ describe("what visitors can make it ask GitHub for", () => {
 
 		await expect(limited.standing()).rejects.toThrow(ServiceError);
 		const asked = jest.mocked(fetchJson).mock.calls.length;
-		await expect(limited.tree()).rejects.toThrow(ServiceError);
+		await expect(limited.tree()).rejects.toThrow(new SiteProblem("paused"));
 		expect(fetchJson).toHaveBeenCalledTimes(asked);
 
 		now += SITE_LIMITS.pauseMinutes * 60_000;
@@ -305,5 +305,22 @@ describe("what visitors can make it ask GitHub for", () => {
 		const signedIn = reader({ token: "a-token", now: () => now });
 		await expect(signedIn.traffic()).resolves.toEqual({ available: false, reason: "refused" });
 		await expect(signedIn.standing()).resolves.toMatchObject({ ref: "release/v2.0.9" });
+	});
+
+	/** A few minutes of refusals used up the hour's files, so the page stayed shut long after GitHub was back. */
+	it("spends none of the hour's files while GitHub is limiting it", async () => {
+		let now = 0;
+		github(releaseAnswers);
+		jest.mocked(fetchRaw).mockRejectedValue(new ServiceError("GitHub", new Error("HTTP 429"), 429));
+		const limited = reader({ now: () => now });
+
+		await expect(limited.file("src/index.ts")).rejects.toThrow(ServiceError);
+		for (let asked = 0; asked < SITE_LIMITS.freshFilesPerHour; asked += 1) {
+			await expect(limited.file("src/index.ts")).rejects.toThrow(new SiteProblem("paused"));
+		}
+
+		now += SITE_LIMITS.pauseMinutes * 60_000;
+		rawFile("# Hello");
+		await expect(limited.file("src/index.ts")).resolves.toMatchObject({ text: "# Hello" });
 	});
 });

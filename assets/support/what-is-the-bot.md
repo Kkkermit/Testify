@@ -2,12 +2,12 @@
 id: what-is-the-bot
 title: What {bot} does
 topic: getting-started
-keywords: about, what, features, overview, purpose, introduction, capabilities, everything, explainer
-questions: What can this bot do? | What is {bot}? | What features does the bot have?
+keywords: free, price, cost, premium, about, what, features, overview, purpose, introduction, capabilities, everything, explainer
+questions: What can this bot do? | What is {bot}? | What features does the bot have? | Is the bot free? | Is there a premium version?
 related: first-steps, add-the-bot, how-commands-work
 featured: true
 ---
-{bot} is an all-in-one Discord bot. One bot covers what most servers need, and you switch on only the parts you want.
+{bot} is an all-in-one Discord bot. One bot covers what most servers need, and you switch on only the parts you want. Every feature is free, with no premium version.
 
 ### What it can do
 - **Community:** welcome messages, levelling with role rewards, leaderboards and counting.

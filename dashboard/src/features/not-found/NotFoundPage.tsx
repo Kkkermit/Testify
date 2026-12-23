@@ -13,7 +13,7 @@ export function NotFoundContent(): React.JSX.Element {
 
 	return (
 		<>
-			<BackLink to="/guilds">{t("notFound.backToDashboard")}</BackLink>
+			<BackLink to="/">{t("site.backHome")}</BackLink>
 
 			<PageHeader title={t("notFound.title")} subtitle={t("notFound.subtitle")} />
 

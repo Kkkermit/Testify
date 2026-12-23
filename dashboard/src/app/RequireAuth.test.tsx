@@ -40,3 +40,15 @@ it("sends somebody signed out mid-visit to sign in again, saying why and coming 
 	});
 	expect(page.search()).toBe("?returnTo=%2Fguilds%2F1%2Fwelcome%3Ftab%3Da&error=ended");
 });
+
+it("says the dashboard is off on a copy that serves only the website", async () => {
+	server.use(
+		http.get("/api/auth/me", () =>
+			HttpResponse.json({ error: { code: "not_found", message: "No such endpoint." } }, { status: 404 }),
+		),
+	);
+	renderWithProviders(<RequireAuth />, { path: "/guilds" });
+
+	expect(await screen.findByRole("heading", { name: /the dashboard is off/i })).toBeInTheDocument();
+	expect(screen.getByRole("link", { name: /home page/i })).toHaveAttribute("href", "/");
+});

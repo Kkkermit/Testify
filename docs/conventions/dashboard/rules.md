@@ -59,7 +59,8 @@
   limits tightly, so right after start-up and a fresh sign-in it can answer 429. `authed` in `src/api/discord.ts`
   waits out a `Retry-After` of up to `MAX_RETRY_WAIT_MS` once; `GuildListCache` reuses a list for 30 seconds and
   stands in with one up to 15 minutes old while Discord refuses; and whatever still fails is an `UpstreamProblem`,
-  logged as one `warn` line naming Discord's status rather than as an `[API_ERROR]` with a stack.
+  logged as one `warn` line naming Discord's status rather than as an `[API_ERROR]` with a stack. An `ApiProblem` a
+  route throws is a refusal it chose, so it is logged at `debug` whatever its status.
 - **No `GET` may mutate anything.** CSRF protection exempts them.
 - **`/eval` is never exposed.** It turns a stolen session cookie into a remote shell.
 - **`DISCORD_CLIENT_SECRET` never reaches a browser.** The API holds it and nothing else does.

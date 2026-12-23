@@ -1,6 +1,7 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, sep } from "node:path";
+import { gunzipSync } from "node:zlib";
 import { Hono } from "hono";
 import { type ApiBindings } from "@api/context";
 import { dashboardBuilt, dashboardRoot, resolveAsset, serveDashboard } from "@api/static";
@@ -140,6 +141,36 @@ describe("serveDashboard", () => {
 		expect(response.status).toBe(200);
 		expect(response.headers.get("content-type")).toBe("image/png");
 		expect(response.headers.get("cache-control")).toBe("public, max-age=86400");
+	});
+
+	/** The app's scripts are over a megabyte as they are built, and nothing in front of the bot may be shrinking them. */
+	it("gzips a script and a page for a caller that takes it, sends them plain to one that does not, and leaves a picture be", async () => {
+		const app = appFor();
+		const taking = { headers: { "Accept-Encoding": "gzip, br" } };
+		const read = async (path: string, init?: RequestInit) => {
+			const response = await app.request(path, init);
+			const body = Buffer.from(await response.arrayBuffer());
+			const encoding = response.headers.get("content-encoding");
+			return {
+				encoding,
+				vary: response.headers.get("vary"),
+				text: (encoding === "gzip" ? gunzipSync(body) : body).toString(),
+			};
+		};
+
+		const script = { vary: "Accept-Encoding", text: "console.log(1)" };
+		expect(await read("/assets/index-abc123.js", taking)).toEqual({ ...script, encoding: "gzip" });
+		expect(await read("/assets/index-abc123.js")).toEqual({ ...script, encoding: null });
+		expect(await read("/guilds", taking)).toMatchObject({ encoding: "gzip", text: expect.stringContaining("id=root") });
+		expect(await read("/apple-touch-icon.png", taking)).toEqual({ encoding: null, vary: null, text: "png" });
+	});
+
+	/** The file on disk has no name or preview filled in, and would be kept for a day past the release it belongs to. */
+	it("sends the built page's own file name to the home page", async () => {
+		const response = await appFor().request("/index.html");
+
+		expect(response.status).toBe(301);
+		expect(response.headers.get("location")).toBe("/");
 	});
 
 	it("serves the manifest as a manifest", async () => {

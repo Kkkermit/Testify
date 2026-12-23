@@ -355,7 +355,6 @@
 		"details": "Technische Details"
 	},
 	"notFound": {
-		"backToDashboard": "Zurück zum Dashboard",
 		"title": "Seite nicht gefunden",
 		"subtitle": "Diese Adresse gehört zu keiner Seite dieses Dashboards.",
 		"emptyTitle": "Hier ist nichts",
