@@ -73,7 +73,8 @@ never run the app, so they used to see an empty `<div id="root">`. Four things a
   after `vite build`. It loads `features/docs/prerender.ts` through Vite, so the page list, `sourcesOf`, the heading ids
   and `destinationOf` are the ones the website uses; it writes `dist/prerender/pages.json`, `llms.txt`, `llms-full.txt`
   and `docs/<page>.md`. A raw HTML tag in a file is dropped, as the website drops it, and `verify:bundle` fails a build
-  without these files. `/terms` and `/privacy` are written from `legal.content.ts` and the English strings
+  without these files. A page's Markdown links to the other pages' Markdown and, for any other file, to GitHub
+  (`withMarkdownLinks`), since a path relative to the repository leads nowhere from `/docs/<page>.md`. `/terms` and `/privacy` are written from `legal.content.ts` and the English strings
   (`features/legal/prerender.ts`), without the operator's card, which only the running bot knows, and the home pages
   from the landing page's own strings (`features/site/prerender.ts`, below). A link to a heading inside a section a docs
   page shows lands on that page (`pagesByHeading`), not in the source browser; the in-browser docs, which load one
