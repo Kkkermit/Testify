@@ -132,12 +132,12 @@ export function BlacklistTab(): React.JSX.Element {
 									<Avatar name={row.tag ?? row.userId} url={row.avatarUrl} size={32} seed={row.userId} />
 									<div className="min-w-0">
 										{/* An account Discord no longer knows has no name, and the id is what identifies it anyway. */}
-										<p className="truncate text-sm font-medium">{row.tag ?? t("common.unknownAccount")}</p>
+										<p className="text-sm font-medium wrap-anywhere">{row.tag ?? t("common.unknownAccount")}</p>
 										<p className="text-muted-foreground font-mono text-xs">{row.userId}</p>
 									</div>
 								</div>
 
-								<p className="text-muted-foreground order-3 w-full text-sm sm:order-2 sm:w-auto sm:flex-1 sm:truncate sm:text-right">
+								<p className="text-muted-foreground order-3 w-full text-sm sm:order-2 sm:w-auto sm:max-w-none sm:flex-1 sm:text-right">
 									{row.reason}
 								</p>
 

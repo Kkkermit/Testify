@@ -31,10 +31,10 @@ export function ChannelList({
 						className="hover:bg-muted/60 group flex items-center gap-3 px-4 py-3 transition-colors duration-150"
 					>
 						<span className="min-w-0 flex-1">
-							<span className="block truncate font-medium">
+							<span className="block wrap-anywhere font-medium">
 								{channel.kind === "voice" ? channel.name : `#${channel.name}`}
 							</span>
-							<span className="text-muted-foreground block truncate text-sm">
+							<span className="text-muted-foreground block wrap-anywhere text-sm">
 								{here.map((feature) => featureLabel(feature.key, feature.label, t)).join(" · ")}
 							</span>
 						</span>

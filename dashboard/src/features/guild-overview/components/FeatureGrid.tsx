@@ -32,8 +32,8 @@ export function FeatureGrid({
 							<Icon size={18} />
 						</span>
 						<span className="min-w-0 flex-1">
-							<span className="block truncate font-medium">{featureLabel(feature.key, feature.label, t)}</span>
-							<span className="text-muted-foreground block truncate text-xs">
+							<span className="block wrap-anywhere font-medium">{featureLabel(feature.key, feature.label, t)}</span>
+							<span className="text-muted-foreground block wrap-anywhere text-xs">
 								{feature.detail === null ? t("overview.notSetUp") : describeDetail(feature.detail, t, channelName)}
 							</span>
 						</span>

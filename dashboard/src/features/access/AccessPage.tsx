@@ -134,7 +134,7 @@ export function AccessPage(): React.JSX.Element {
 									<Avatar name={person.username} url={person.avatarUrl} seed={person.userId} size={36} />
 									<span className="min-w-0 flex-1">
 										<span className="flex flex-wrap items-center gap-2 font-medium">
-											<span className="truncate">{person.username}</span>
+											<span className="min-w-0 wrap-anywhere">{person.username}</span>
 											{!person.inServer && <Badge>{t("access.left")}</Badge>}
 										</span>
 										<span className="text-muted-foreground block text-sm">

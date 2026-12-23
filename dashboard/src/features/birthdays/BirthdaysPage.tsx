@@ -119,7 +119,7 @@ export function BirthdaysPage(): React.JSX.Element {
 						<ul className="divide-border divide-y">
 							{birthdays.upcoming.map((entry) => (
 								<li key={entry.userId} className="flex items-center justify-between gap-3 px-6 py-3 text-sm">
-									<span className="min-w-0 truncate font-medium">{entry.name}</span>
+									<span className="min-w-0 font-medium wrap-anywhere">{entry.name}</span>
 									<span className="text-muted-foreground shrink-0 tabular-nums">
 										{t("birthdays.on", {
 											day: entry.day,

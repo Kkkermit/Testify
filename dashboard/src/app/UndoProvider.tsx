@@ -142,7 +142,7 @@ export function UndoProvider({ children }: { children: ReactNode }): React.JSX.E
 							}}
 							className="bg-popover border-border rounded-card motion-fade pointer-events-auto flex max-w-md items-center gap-4 border py-2 pr-2 pl-4 text-sm shadow-lg"
 						>
-							<p className="min-w-0 flex-1">{t("undo.deleted", { what: waiting.label })}</p>
+							<p className="min-w-0 flex-1 wrap-anywhere">{t("undo.deleted", { what: waiting.label })}</p>
 							<Button ref={undoButton} variant="secondary" onClick={undo}>
 								{t("undo.undo")}
 							</Button>
@@ -155,7 +155,7 @@ export function UndoProvider({ children }: { children: ReactNode }): React.JSX.E
 						role="alert"
 						className="bg-popover border-destructive/50 rounded-card motion-fade pointer-events-auto flex max-w-md items-center gap-4 border py-2 pr-2 pl-4 text-sm shadow-lg"
 					>
-						<p className="min-w-0 flex-1">
+						<p className="min-w-0 flex-1 wrap-anywhere">
 							{t("undo.failed", { what: failure.label })} {failure.message}
 						</p>
 						<Button
