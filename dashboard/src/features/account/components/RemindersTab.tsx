@@ -17,6 +17,7 @@ import {
 import { fromLocalInput, toLocalInput } from "@/features/scheduled-messages/scheduledMessages.utils";
 import { cn } from "@/lib/cn";
 import { ahead, dateAndTime } from "@/lib/datetime";
+import { markupWarning } from "@/lib/sanitise";
 
 const keyOf = (id: string): string => `reminder:${id}`;
 
@@ -161,6 +162,7 @@ function ReminderEditor({ reminder, onDone }: { reminder: AccountReminder; onDon
 	const [text, setText] = useState(reminder.text);
 	const [localTime, setLocalTime] = useState(toLocalInput(reminder.dueAt));
 	const when = fromLocalInput(localTime);
+	const markup = markupWarning(text);
 	const textId = `reminder-text-${reminder.id}`;
 	const timeId = `reminder-time-${reminder.id}`;
 
@@ -200,9 +202,10 @@ function ReminderEditor({ reminder, onDone }: { reminder: AccountReminder; onDon
 					className={FIELD}
 				/>
 			</Field>
+			{markup !== null && <Warning>{markup}</Warning>}
 			{edit.error !== null && <Warning>{t(reminderRefusal(edit.error))}</Warning>}
 			<RowActions>
-				<Button type="submit" disabled={text.trim() === "" || when === null || edit.isPending}>
+				<Button type="submit" disabled={text.trim() === "" || when === null || markup !== null || edit.isPending}>
 					{t("account.reminderSave")}
 				</Button>
 				<Button variant="ghost" onClick={onDone}>

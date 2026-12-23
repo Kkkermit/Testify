@@ -6,7 +6,7 @@
 		"youNeedPermission": "Dafür brauchst du in diesem Server die Berechtigung „{{permission}}“.",
 		"preview": "Vorschau",
 		"previewEmpty": "Hier erscheint deine Nachricht.",
-		"markupRemoved": "HTML ist hier nicht erlaubt. Es wird beim Speichern entfernt.",
+		"markupRefused": "HTML ist hier nicht erlaubt. Entferne die Tags vor dem Speichern.",
 		"saved": "Gespeichert",
 		"retry": "Erneut versuchen",
 		"couldNotSave": "Das konnte nicht gespeichert werden.",
