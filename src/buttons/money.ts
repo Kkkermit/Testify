@@ -14,7 +14,7 @@ import {
 	movedPanel,
 	parseMoneyAction,
 } from "@lib/economy";
-import { formatNumber } from "@lib/format";
+import { formatNumber, resolveAmount } from "@lib/format";
 
 async function move(
 	action: MoneyAction,
@@ -50,24 +50,17 @@ export default defineButton({
 				modalForm({
 					id: MONEY_PANEL_ID,
 					action: `${moneyAction(action, origin)}-save`,
+					args: [userId],
 					title: `${moneyTitle(action)} an amount`,
-					fields: [{ id: "amount", label: "How much?", placeholder: "e.g. 250" }],
+					fields: [{ id: "amount", label: "How much?", placeholder: "e.g. 250, half or all" }],
 				}),
 			);
 			return;
 		}
 
-		const raw = interaction.isModalSubmit()
-			? interaction.fields
-					.getTextInputValue("amount")
-					.trim()
-					.replace(/[,_\s]/g, "")
-			: (context.args[0] ?? "");
-
-		const amount = Number(raw);
-		if (!Number.isInteger(amount) || amount <= 0) {
-			throw new UserFacingError("Enter a positive whole number.");
-		}
+		const typed = interaction.isModalSubmit() ? interaction.fields.getTextInputValue("amount") : context.args[0];
+		const held = await requireAccount(guildId, userId);
+		const amount = resolveAmount(typed ?? "", action === "dep" ? held.wallet : held.bank);
 
 		const updated = await move(action, guildId, userId, amount);
 
