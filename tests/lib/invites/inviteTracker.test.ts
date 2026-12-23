@@ -71,6 +71,26 @@ describe("trackJoin", () => {
 		);
 	});
 
+	/** Everybody who joins together already shows in the first look at the invites. */
+	it.each([
+		["credits one invite with its whole crowd", [{ abc: 6, def: 1 }], ["abc", "abc", "abc"]],
+		[
+			"guesses nobody in a crowd on two invites",
+			[
+				{ abc: 4, def: 2 },
+				{ abc: 5, def: 2 },
+			],
+			[null, null, null],
+		],
+	])("%s", async (_name, looks, codes) => {
+		const { guild, member, client } = world([{ abc: 3, def: 1 }, ...looks]);
+		await primeInvites(guild);
+
+		await Promise.all([trackJoin(client, member), trackJoin(client, member), trackJoin(client, member)]);
+
+		expect(jest.mocked(recordJoin).mock.calls.map(([join]) => join.code)).toEqual(codes);
+	});
+
 	/** After a restart nothing has been seen to compare with, so the join is recorded as unknown rather than guessed. */
 	it("records an unknown invite when there was nothing to compare against", async () => {
 		const { member, client } = world([{ abc: 4, def: 1 }]);

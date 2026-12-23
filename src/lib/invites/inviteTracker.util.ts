@@ -1,10 +1,11 @@
 import { type Guild, type GuildMember, type Invite, PermissionFlagsBits } from "discord.js";
+import { SECOND_MS } from "@config/constants";
 import { type TestifyClient } from "@core/client";
 import { toError } from "@core/errors";
 import { getInviteSettings, markLeft, recordJoin, standingOf } from "@database/repositories/inviteRepository";
 import { escapeMarkdown, formatNumber } from "@lib/format/format.util";
 import { inOrder } from "@lib/infra/inOrder.util";
-import { type InviteSnapshot, usedInvite } from "@testify/shared";
+import { type InviteSnapshot, newUses } from "@testify/shared";
 
 /** Which invite brought each member, told apart by comparing every invite's use count before and after a join. */
 
@@ -15,6 +16,11 @@ interface ServerInvites {
 
 /** The last count seen per server; it lives only in memory, so a restart reads it afresh. */
 const seen = new Map<string, ServerInvites>();
+
+/** People who join together show up in one look, so the uses left over belong to the joins handled next. */
+const crowds = new Map<string, { codes: ReadonlySet<string>; left: number; at: number }>();
+
+const CROWD_GAP_MS = 10 * SECOND_MS;
 
 export function canReadInvites(guild: Guild): boolean {
 	return guild.members.me?.permissions.has(PermissionFlagsBits.ManageGuild) === true;
@@ -44,6 +50,7 @@ async function readInvites(guild: Guild): Promise<ServerInvites | null> {
 /** Reads a server's invites so the next join has something to compare against. */
 export async function primeInvites(guild: Guild): Promise<void> {
 	const current = await readInvites(guild);
+	crowds.delete(guild.id);
 	if (current === null) seen.delete(guild.id);
 	else seen.set(guild.id, current);
 }
@@ -58,10 +65,28 @@ export function forgetInvite(invite: Invite): void {
 	seen.get(invite.guild.id)?.invites.delete(invite.code);
 }
 
-function vanityGrew(before: ServerInvites | null, after: ServerInvites | null): boolean {
-	const was = before?.vanityUses ?? null;
-	const now = after?.vanityUses ?? null;
-	return was !== null && now !== null && now > was;
+function usesBetween(guild: Guild, before: ServerInvites, after: ServerInvites): Map<string, number> {
+	const uses = newUses(before.invites, after.invites);
+	if (guild.vanityURLCode !== null && before.vanityUses !== null && after.vanityUses !== null) {
+		const more = after.vanityUses - before.vanityUses;
+		if (more > 0) uses.set(guild.vanityURLCode, more);
+	}
+	return uses;
+}
+
+/** The only code this join can have used, or null when it may have been another; a guess is never made. */
+function codeForJoin(guildId: string, uses: ReadonlyMap<string, number>): string | null {
+	const now = Date.now();
+	const last = crowds.get(guildId);
+	const crowd = last !== undefined && now - last.at <= CROWD_GAP_MS ? last : undefined;
+
+	const codes = new Set([...(crowd?.codes ?? []), ...uses.keys()]);
+	const left = [...uses.values()].reduce((sum, more) => sum + more, crowd?.left ?? 0) - 1;
+	if (left > 0) crowds.set(guildId, { codes, left, at: now });
+	else crowds.delete(guildId);
+
+	const [code] = codes;
+	return codes.size === 1 ? (code ?? null) : null;
 }
 
 /** Records how a member joined, and posts it to the server's log channel when it has one; never fails the join. */
@@ -75,8 +100,8 @@ export async function trackJoin(client: TestifyClient, member: GuildMember): Pro
 		const after = await readInvites(guild);
 		if (after !== null) seen.set(guild.id, after);
 
-		const code = before === null || after === null ? null : usedInvite(before.invites, after.invites);
-		const vanity = code === null && vanityGrew(before, after);
+		const code = before === null || after === null ? null : codeForJoin(guild.id, usesBetween(guild, before, after));
+		const vanity = code !== null && code === guild.vanityURLCode;
 		const invite = code === null ? null : (after?.invites.get(code) ?? before?.invites.get(code) ?? null);
 
 		await recordJoin({
@@ -85,7 +110,7 @@ export async function trackJoin(client: TestifyClient, member: GuildMember): Pro
 			memberName: member.user.username,
 			inviterId: invite?.inviterId ?? null,
 			inviterName: invite?.inviterName ?? null,
-			code: vanity ? guild.vanityURLCode : code,
+			code,
 			vanity,
 			joinedAt: new Date(),
 		});
@@ -130,4 +155,5 @@ export async function trackLeave(member: { guild: Guild; id: string }): Promise<
 
 export function clearInviteSnapshots(): void {
 	seen.clear();
+	crowds.clear();
 }
