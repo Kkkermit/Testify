@@ -41,8 +41,10 @@ describe("the board's words", () => {
 	});
 
 	it("describes the picture for anybody who cannot see it", () => {
-		expect(boardDescription(board(), "Testify HQ", 27, 140)).toContain("You are 27th of 140.");
-		expect(boardDescription(board(), "Testify HQ", null, 140)).toContain("You are not on it yet.");
+		const rows = [{ rank: 1, displayName: "Mel", avatarUrl: "", primary: "5,000", secondary: "200 banked" }];
+
+		expect(boardDescription(board(), "Testify HQ", rows, 27, 140)).toContain("You are 27th of 140. 1st: Mel, 5,000");
+		expect(boardDescription(board(), "Testify HQ", [], null, 140)).toContain("You are not on it yet.");
 	});
 });
 
