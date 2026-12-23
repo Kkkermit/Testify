@@ -86,7 +86,7 @@ export function AppearancePage(): React.JSX.Element {
 			<AppearanceCard id="accent" title={t("appearance.accent")} describes={t("appearance.accentDescribes")}>
 				<ul className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-2 sm:grid-cols-3 lg:grid-cols-4">
 					{ACCENTS.map((name) => (
-						<li key={name}>
+						<li key={name} className="min-w-0 wrap-anywhere">
 							<AccentSwatch
 								accent={name}
 								label={t(ACCENT_LABELS[name])}

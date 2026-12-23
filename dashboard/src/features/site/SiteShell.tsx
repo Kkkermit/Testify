@@ -43,7 +43,10 @@ export function SiteShell({ column = false }: { column?: boolean }): React.JSX.E
 
 				{/* Under the name and the sign-in until there is room, so neither is pushed off the screen. */}
 				<div className="order-last flex w-full items-center gap-2 md:order-none md:w-auto md:gap-6">
-					<nav aria-label={t("site.nav")} className="mr-auto -ml-1.5 flex gap-1 sm:-ml-2 sm:gap-2 md:ml-0">
+					<nav
+						aria-label={t("site.nav")}
+						className="mr-auto -ml-1.5 flex min-w-0 flex-wrap gap-1 sm:-ml-2 sm:gap-2 md:ml-0"
+					>
 						<SiteLink to="/docs">{t("site.docs")}</SiteLink>
 						<SiteLink to="/source-code">{t("site.source")}</SiteLink>
 					</nav>

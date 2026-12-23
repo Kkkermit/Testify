@@ -25,7 +25,7 @@ export function LanguageSelect({
 				onChange={(event) => {
 					if (isLocale(event.target.value)) pick(event.target.value);
 				}}
-				className={cn(SELECT, "h-10 min-h-0 w-auto py-0 pl-9")}
+				className={cn(SELECT, "min-h-10 w-auto py-0 pl-9")}
 			>
 				{LOCALES.map((locale) => (
 					<option key={locale} value={locale} lang={locale}>
