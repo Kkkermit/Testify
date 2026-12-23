@@ -19,9 +19,9 @@ jest.mock("@database/repositories/economyRepository", () => ({
 	fillSlot: jest.fn(() => Promise.resolve(false)),
 	emptySlot: jest.fn(() => Promise.resolve(false)),
 	addBusiness: jest.fn(() => Promise.resolve(false)),
-	addInventoryItem: jest.fn(),
-	addOnlyItem: jest.fn(() => Promise.resolve(false)),
-	fitBankUpgrade: jest.fn(() => Promise.resolve(false)),
+	addInventoryItem: jest.fn(() => Promise.resolve(null)),
+	buyBankUpgrade: jest.fn(() => Promise.resolve(false)),
+	buyTool: jest.fn(() => Promise.resolve(false)),
 	setAccountFields: jest.fn(),
 	setCooldown: jest.fn(() => Promise.resolve()),
 	incrementCounters: jest.fn(() => Promise.resolve()),
@@ -91,8 +91,7 @@ describe("the shop", () => {
 			["houses", "small_apartment"],
 			["businesses", "coffee_shop"],
 			["pets", "hamster"],
-			["items", "fishing_rod"],
-			["items", "bank_upgrade"],
+			["items", "padlock"],
 		];
 
 		const kept: string[] = [];

@@ -5,12 +5,12 @@ import { type EconomyAccount } from "@database/models/economy.schema";
 import {
 	addBusiness,
 	addInventoryItem,
-	addOnlyItem,
+	buyBankUpgrade,
+	buyTool,
 	adjustWallet,
 	debitWallet,
 	emptySlot,
 	fillSlot,
-	fitBankUpgrade,
 	requireAccount,
 	setAccountFields,
 } from "@database/repositories/economyRepository";
@@ -145,23 +145,24 @@ async function purchase(state: ShopState, guild: Guild, userId: string, account:
 			const item = findShopItem(id);
 			if (!item) throw new UserFacingError("That item is no longer for sale.");
 
-			if (!(await debitWallet(guildId, userId, item.price))) {
-				throw new UserFacingError("You cannot afford that any more.");
-			}
-
 			const upgrade = item.id === BANK_UPGRADE_ID;
 			const bought = { itemId: item.id, name: item.name, emoji: item.emoji };
-			const delivered = upgrade
-				? await fitBankUpgrade(guildId, userId)
-				: item.category === "tools"
-					? await addOnlyItem(guildId, userId, bought)
-					: (await addInventoryItem(guildId, userId, { ...bought, quantity: 1 })) !== null;
-			if (!delivered) {
-				await adjustWallet(guildId, userId, item.price);
-				throw new UserFacingError(`You cannot have another ${item.name}, so your money has gone back.`);
+			if (upgrade || item.category === "tools") {
+				const sold = upgrade
+					? await buyBankUpgrade(guildId, userId, item.price)
+					: await buyTool(guildId, userId, bought, item.price);
+				if (!sold) throw new UserFacingError(`You cannot afford another ${item.name}, or already have all you can.`);
+				if (upgrade) return BANK_UPGRADE_FITTED;
+			} else {
+				if (!(await debitWallet(guildId, userId, item.price))) {
+					throw new UserFacingError("You cannot afford that any more.");
+				}
+				if ((await addInventoryItem(guildId, userId, { ...bought, quantity: 1 })) === null) {
+					await adjustWallet(guildId, userId, item.price);
+					throw new UserFacingError(`I could not give you the ${item.name}, so your money has gone back.`);
+				}
 			}
 
-			if (upgrade) return BANK_UPGRADE_FITTED;
 			return `Bought ${item.emoji} **${item.name}** for **${formatNumber(item.price)}**.`;
 		}
 

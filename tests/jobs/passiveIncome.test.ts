@@ -32,6 +32,16 @@ describe("passive income", () => {
 		]);
 	});
 
+	it("pays everybody after an account that cannot be paid", async () => {
+		const earners = ["a", "b", "c"].map((userId) => ({ guildId: GUILD_ID, userId, house }));
+		jest
+			.mocked(creditBank)
+			.mockResolvedValueOnce(undefined)
+			.mockRejectedValueOnce(new Error("refused"));
+
+		expect((await paidAt(0, earners)).map(([, userId]) => userId)).toEqual(["a", "b", "c"]);
+	});
+
 	/** 1,200 earns half a coin an hour, which rounding down would never have paid. */
 	it("pays part of a coin as a whole one that often", async () => {
 		const saver = [{ guildId: GUILD_ID, userId: "a", bank: 1_200, bankUpgrades: 1 }];

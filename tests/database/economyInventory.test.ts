@@ -1,8 +1,8 @@
 import {
 	addInventoryItem,
-	addOnlyItem,
+	buyBankUpgrade,
+	buyTool,
 	findAccount,
-	fitBankUpgrade,
 	getOrCreateAccount,
 	incomeEarners,
 	removeInventoryItem,
@@ -40,13 +40,27 @@ describeWithMongo("economyRepository's inventory", () => {
 		expect(await rows()).toEqual([]);
 	});
 
-	it("sells one tool to somebody who buys it twice at once", async () => {
+	it("sells and charges for one tool when it is bought twice at once, even over a used-up row of it", async () => {
 		await getOrCreateAccount(GUILD, ALICE);
+		await setAccountFields(GUILD, ALICE, {
+			wallet: 1_000,
+			inventory: [{ ...ROD, quantity: 0, purchasedAt: new Date() }],
+		});
 
-		const sold = await Promise.all([addOnlyItem(GUILD, ALICE, ROD), addOnlyItem(GUILD, ALICE, ROD)]);
+		const sold = await Promise.all([buyTool(GUILD, ALICE, ROD, 400), buyTool(GUILD, ALICE, ROD, 400)]);
 
 		expect(sold.filter(Boolean)).toHaveLength(1);
-		expect(await rows()).toEqual([["fishing-rod", 1]]);
+		expect((await findAccount(GUILD, ALICE))?.wallet).toBe(600);
+		expect(await rows()).toContainEqual(["fishing-rod", 1]);
+	});
+
+	it("fits no bank upgrade that is not paid for", async () => {
+		await getOrCreateAccount(GUILD, ALICE);
+		await setAccountFields(GUILD, ALICE, { wallet: 1_000 });
+
+		await Promise.all([1, 2, 3].map(() => buyBankUpgrade(GUILD, ALICE, 400)));
+
+		expect(await findAccount(GUILD, ALICE)).toMatchObject({ wallet: 200, bankUpgrades: 2 });
 	});
 });
 
@@ -55,7 +69,7 @@ describeWithMongo("incomeEarners", () => {
 		const [pets, savings, idle] = ["1", "2", "3"];
 		for (const id of [pets, savings, idle]) await getOrCreateAccount(GUILD, id);
 		await setAccountFields(GUILD, pets, { pet: { petId: "cat", happiness: 100, hunger: 100 } as never });
-		await fitBankUpgrade(GUILD, savings);
+		await buyBankUpgrade(GUILD, savings, 0);
 
 		const found: string[] = [];
 		for await (const { userId } of incomeEarners()) found.push(userId);

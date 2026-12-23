@@ -2,7 +2,7 @@ import { ECONOMY, ECONOMY_COOLDOWNS } from "@config/constants";
 import {
 	addInventoryItem,
 	findAccount,
-	fitBankUpgrade,
+	buyBankUpgrade,
 	getOrCreateAccount,
 } from "@database/repositories/economyRepository";
 import { claimDaily, useItem } from "@lib/economy/economyActions.util";
@@ -111,7 +111,7 @@ describeWithMongo("useItem", () => {
 	/** An upgrade refused or raced for must stay in the inventory, since it cost 10,000. */
 	it("fits held bank upgrades up to the limit and keeps the rest", async () => {
 		await holding("bank_upgrade", 4);
-		for (let fitted = 0; fitted < ECONOMY.bankUpgradeMax - 2; fitted += 1) await fitBankUpgrade(GUILD, ALICE);
+		for (let fitted = 0; fitted < ECONOMY.bankUpgradeMax - 2; fitted += 1) await buyBankUpgrade(GUILD, ALICE, 0);
 
 		const results = await Promise.all(Array.from({ length: 4 }, () => useItem(GUILD, ALICE, "bank_upgrade", roll)));
 

@@ -405,29 +405,42 @@ async function clearUsedUp(guildId: string, userId: string): Promise<void> {
 	await Economy.updateOne({ guildId, userId }, { $pull: { inventory: { quantity: { $lte: 0 } } } }).exec();
 }
 
-/** Adds an item only one of is any use; false when it is already owned, so the price can go back. */
-export async function addOnlyItem(
+/** Sells a tool, of which one is any use, taking its price in the same update; false when owned or not affordable. */
+export async function buyTool(
 	guildId: string,
 	userId: string,
 	item: Omit<InventoryItem, "purchasedAt" | "quantity">,
+	price: number,
 ): Promise<boolean> {
+	refuseNegative(price);
+	const owned = { $elemMatch: { itemId: item.itemId, quantity: { $gt: 0 } } };
 	const result = await Economy.updateOne(
-		{ guildId, userId, "inventory.itemId": { $ne: item.itemId } },
-		{ $push: { inventory: { ...item, quantity: 1, purchasedAt: new Date() } } },
+		{ guildId, userId, wallet: { $gte: price }, inventory: { $not: owned } },
+		{ $inc: { wallet: -price }, $push: { inventory: { ...item, quantity: 1, purchasedAt: new Date() } } },
 	).exec();
 	return result.modifiedCount === 1;
 }
 
-/** Fits a new upgrade, or the one held as `heldItemId` in the same update; false once the bank has them all. */
-export async function fitBankUpgrade(guildId: string, userId: string, heldItemId?: string): Promise<boolean> {
-	const room = { guildId, userId, bankUpgrades: { $not: { $gte: ECONOMY.bankUpgradeMax } } };
+const roomForUpgrade = (guildId: string, userId: string) => ({
+	guildId,
+	userId,
+	bankUpgrades: { $not: { $gte: ECONOMY.bankUpgradeMax } },
+});
 
-	if (heldItemId === undefined) {
-		return (await Economy.updateOne(room, { $inc: { bankUpgrades: 1 } }).exec()).modifiedCount === 1;
-	}
-
+/** Sells and fits an upgrade in one update; false once the bank has them all, or when it is not affordable. */
+export async function buyBankUpgrade(guildId: string, userId: string, price: number): Promise<boolean> {
+	refuseNegative(price);
 	const result = await Economy.updateOne(
-		{ ...room, inventory: { $elemMatch: { itemId: heldItemId, quantity: { $gte: 1 } } } },
+		{ ...roomForUpgrade(guildId, userId), wallet: { $gte: price } },
+		{ $inc: { bankUpgrades: 1, wallet: -price } },
+	).exec();
+	return result.modifiedCount === 1;
+}
+
+/** Fits an upgrade held in the inventory; false once the bank has them all. */
+export async function fitBankUpgrade(guildId: string, userId: string, heldItemId: string): Promise<boolean> {
+	const result = await Economy.updateOne(
+		{ ...roomForUpgrade(guildId, userId), inventory: { $elemMatch: { itemId: heldItemId, quantity: { $gte: 1 } } } },
 		{ $inc: { bankUpgrades: 1, "inventory.$.quantity": -1 } },
 	).exec();
 	if (result.modifiedCount === 0) return false;

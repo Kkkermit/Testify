@@ -17,7 +17,7 @@ related: jobs, pets, economy
 - **Roles**: roles this server sells. A role you buy is yours to keep.
 
 ### Using what you own
-`/inventory` lists your items with a **Use** button beside each one that can be used. You can carry up to {fact:economy.inventoryMax} items.
+`/inventory` lists your items with a **Use** button beside each one that can be used.
 
 ### Selling roles
 Staff with **Manage Roles** put a role on sale with `/economy shop-role`, giving the role and its price; a price of 0 takes it off. On the dashboard it is **Roles for sale** on the Economy settings page. A server can sell up to {fact:economy.shopRolesMax} roles. A role that carries moderation or admin permissions, or one {bot} cannot give, cannot be sold. The money is taken first, and given back if the role cannot be handed over.

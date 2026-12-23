@@ -28,7 +28,6 @@ export const ECONOMY_COOLDOWN_FIELDS = {
 export const ECONOMY = {
 	startingWallet: 500,
 	startingBank: 0,
-	maxInventorySize: 50,
 	dailyBase: 250,
 	dailyStreakBonus: 50,
 	dailyStreakCap: 30,

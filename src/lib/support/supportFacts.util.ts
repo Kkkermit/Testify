@@ -65,7 +65,6 @@ const FACTS: Readonly<Record<string, string>> = {
 	"economy.heistMin": formatNumber(ECONOMY.heistMinPlayers),
 	"economy.heistMax": formatNumber(ECONOMY.heistMaxPlayers),
 	"economy.heistJoin": formatDurationLong(ECONOMY.heistJoinWindowMs),
-	"economy.inventoryMax": formatNumber(ECONOMY.maxInventorySize),
 	"economy.shopRolesMax": formatNumber(SHOP_ROLE_LIMITS.max),
 
 	"cooldown.daily": formatDurationLong(ECONOMY_COOLDOWNS.daily),

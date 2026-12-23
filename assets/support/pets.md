@@ -14,10 +14,10 @@ Adopt a pet from the **Pets** section of `/shop`, or browse them with `/pet shop
 - `/pet feed` feeds it. Every pet has its own feeding cost.
 - `/pet walk` takes it out and cheers it up.
 
-A pet gets hungrier and more bored every hour, so feed and walk it about every two days.
+A pet gets hungrier and more bored every hour, so feed and walk it every day or two. One that has been left for days may need several walks.
 
 ### What it earns
-Most pets pay into your bank every hour while they are fed and happy, and the shop shows how much. A hungry or bored pet earns nothing until you feed or walk it. A few common pets are just for company.
+Most pets pay into your bank every hour while they are fed and happy, and the shop shows how much. A pet earns while its fullness and its happiness are both above half; `/pet view` says when it has stopped and what it needs. A few common pets are just for company.
 
 ### Other commands
 - `/pet rename` gives it a name of your own.

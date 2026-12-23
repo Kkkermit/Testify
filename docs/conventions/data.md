@@ -12,7 +12,7 @@ Rules:
    through the same conditional debits, so a balance spent since it was read is refused rather than overdrawn.
    **A cooldown or a one-of slot is claimed in the update that checks it**: `claimCooldown` for `/beg`, `/work`,
    `/rob`, the fishing rod and the rifle, `fillSlot` and `emptySlot` for a house or a pet, `addBusiness`,
-   `addOnlyItem` for a tool, `fitBankUpgrade` for its limit, `updatePet` (which writes only while it is
+   `buyTool` and `buyBankUpgrade`, which also take the price in that update, `updatePet` (which writes only while it is
    the same pet), a `$ne` guard on the push behind `addInventoryItem` and the lottery's `addEntry`, and a unique index
    on the one idea that holds its author's pause (`createIdea`), so two presses at once can neither pay twice, charge
    twice nor post twice. A new account gets the starting wallet and no cooldowns, so
