@@ -63,7 +63,7 @@ function fakeMessage(parts: FakeMessageParts = {}): Message {
 describe("parseMessage", () => {
 	/** A phone capitalises the first letter, so `T?help` was ignored while `t?help` worked. */
 	it("accepts the prefix in any case", () => {
-		expect(parseMessage("T?ban bob", "t?", BOT)).toEqual({ name: "ban", args: ["bob"], prefix: "T?" });
+		expect(parseMessage("T?ban bob", "t?", BOT)).toMatchObject({ name: "ban", args: [{ value: "bob" }], prefix: "T?" });
 		expect(parseMessage("tb!ping", "TB!", BOT)).toEqual({ name: "ping", args: [], prefix: "tb!" });
 		expect(parseMessage("TB!ping", "tb!", BOT)).toEqual({ name: "ping", args: [], prefix: "TB!" });
 		expect(parseMessage("r?ping", "t?", BOT)).toBeNull();
@@ -76,15 +76,10 @@ describe("parseMessage", () => {
 
 	/** A poll's question or a role's name has spaces in it, and would otherwise arrive as its first word. */
 	it("keeps a quoted phrase in one piece, in any kind of quotes", () => {
-		expect(parseMessage(`t?poll "Lunch today?" 'Pizza or pasta' maybe`, "t?", BOT)?.args).toEqual([
-			"Lunch today?",
-			"Pizza or pasta",
-			"maybe",
-		]);
-		expect(parseMessage("t?poll “It’s lunch” „Pizza oder Pasta“", "t?", BOT)?.args).toEqual([
-			"It’s lunch",
-			"Pizza oder Pasta",
-		]);
+		const words = (typed: string) => parseMessage(typed, "t?", BOT)?.args.map((word) => word.value);
+
+		expect(words(`t?poll "Lunch today?" 'Pizza or pasta' maybe`)).toEqual(["Lunch today?", "Pizza or pasta", "maybe"]);
+		expect(words("t?poll “It’s lunch” „Pizza oder Pasta“")).toEqual(["It’s lunch", "Pizza oder Pasta"]);
 	});
 
 	it("ignores the prefix on its own", () => {
@@ -128,6 +123,18 @@ describe("options from a message", () => {
 		expect(
 			new PrefixInteraction(fakeMessage(), ban, [BOB, "spamming", "in", "general"]).options.getString("reason"),
 		).toBe("spamming in general");
+	});
+
+	it("leaves free text as it was written, and takes the quotes off one quoted phrase", () => {
+		const reasonFor = (typed: string) =>
+			new PrefixInteraction(
+				fakeMessage(),
+				ban,
+				parseMessage(`t?ban ${BOB} ${typed}`, "t?", BOT)!.args,
+			).options.getString("reason");
+
+		expect(reasonFor('said "go  away"\nthen left')).toBe('said "go  away"\nthen left');
+		expect(reasonFor('"being rude"')).toBe("being rude");
 	});
 
 	it("resolves a mentioned user", () => {
@@ -282,7 +289,6 @@ describe("options from a message", () => {
 		]);
 	});
 
-	/** Read as left out, `t?clear 5 nobody` deleted everybody's messages and `t?case log #typo` turned the log off. */
 	it("finds a role by mention, by ID or by name, and refuses a name no role has", () => {
 		const command = defineCommand({
 			name: "give",

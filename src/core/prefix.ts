@@ -35,16 +35,28 @@ const CHANNEL_MENTION = /^<#(\d+)>$/;
 const ROLE_MENTION = /^<@&(\d+)>$/;
 const SNOWFLAKE = /^\d{17,20}$/;
 
+interface Word {
+	value: string;
+	/** With its quotes and the space in front of it. */
+	written: string;
+}
+
 /** Splits on spaces, but keeps "quoted phrases" in one piece, in the curly quotes a phone types as well. */
-function splitArgs(input: string): string[] {
-	const args: string[] = [];
-	const pattern = /"([^"]*)"|[“”„]([^“”„]*)[“”]|'([^']*)'|(\S+)/g;
+function splitArgs(input: string): Word[] {
+	const pattern = /\s*(?:"([^"]*)"|[“”„]([^“”„]*)[“”]|'([^']*)'|(\S+))/g;
 
-	for (const match of input.matchAll(pattern)) {
-		args.push(match[1] ?? match[2] ?? match[3] ?? match[4] ?? "");
-	}
+	return [...input.matchAll(pattern)].map((match) => ({
+		value: match[1] ?? match[2] ?? match[3] ?? match[4] ?? "",
+		written: match[0],
+	}));
+}
 
-	return args;
+function freeText(words: Word[]): string {
+	if (words.length === 1) return words[0]!.value;
+	return words
+		.map((word) => word.written)
+		.join("")
+		.trim();
 }
 
 /** Whether a word can only be meant for an option of this type, so free text before it never claims it. */
@@ -69,7 +81,7 @@ function plainlyFor(option: CommandOption, word: string): boolean {
 }
 
 /** Words to options in order; free text takes the rest, less the words plainly meant for the options after it. */
-function positionalValues(declared: CommandOption[], words: string[]): Map<string, string> {
+function positionalValues(declared: CommandOption[], words: Word[]): Map<string, string> {
 	const values = new Map<string, string>();
 	const set = (name: string, value: string | undefined): void => {
 		if (value !== undefined && value !== "") values.set(name, value);
@@ -80,7 +92,7 @@ function positionalValues(declared: CommandOption[], words: string[]): Map<strin
 	for (const [index, option] of options.entries()) {
 		const later = options.slice(index + 1);
 		if (option.type !== "string" || later.some((next) => next.type === "string")) {
-			set(option.name, words[index]);
+			set(option.name, words[index]?.value);
 			continue;
 		}
 
@@ -88,13 +100,13 @@ function positionalValues(declared: CommandOption[], words: string[]): Map<strin
 		let claimed = Math.max(0, Math.min(later.length, rest.length - 1));
 		while (
 			claimed > 0 &&
-			!later.slice(0, claimed).every((next, at) => plainlyFor(next, rest[rest.length - claimed + at]!))
+			!later.slice(0, claimed).every((next, at) => plainlyFor(next, rest[rest.length - claimed + at]!.value))
 		) {
 			claimed -= 1;
 		}
 
-		set(option.name, rest.slice(0, rest.length - claimed).join(" "));
-		later.slice(0, claimed).forEach((next, at) => set(next.name, rest[rest.length - claimed + at]));
+		set(option.name, freeText(rest.slice(0, rest.length - claimed)));
+		later.slice(0, claimed).forEach((next, at) => set(next.name, rest[rest.length - claimed + at]?.value));
 		break;
 	}
 
@@ -103,7 +115,7 @@ function positionalValues(declared: CommandOption[], words: string[]): Map<strin
 
 interface ParsedMessage {
 	name: string;
-	args: string[];
+	args: Word[];
 	/** The prefix as it was typed, or null when the bot was mentioned instead. */
 	prefix: string | null;
 }
@@ -117,22 +129,22 @@ export function parseMessage(content: string, prefix: string, botId: string): Pa
 	if (used === null) return null;
 
 	const [name, ...args] = splitArgs(content.slice(used.length).trim());
-	if (name === undefined || name === "") return null;
+	if (name === undefined || name.value === "") return null;
 
-	return { name: name.toLowerCase(), args, prefix: mentioned === null ? used : null };
+	return { name: name.value.toLowerCase(), args, prefix: mentioned === null ? used : null };
 }
 
 class PrefixOptions extends OptionReader implements CommandInputOptions {
 	private readonly message: Message;
 	private readonly command: Command;
-	private readonly args: string[];
+	private readonly args: Word[];
 	private parsed: { values: Map<string, string>; subcommand: string | null; declared: CommandOption[] } | null = null;
 
-	constructor(message: Message, command: Command, args: string[]) {
+	constructor(message: Message, command: Command, args: readonly (string | Word)[]) {
 		super();
 		this.message = message;
 		this.command = command;
-		this.args = args;
+		this.args = args.map((arg) => (typeof arg === "string" ? { value: arg, written: ` ${arg}` } : arg));
 	}
 
 	/** Parsed on first use; a missing or unknown subcommand throws, which `checkCommand` answers as a refusal. */
@@ -149,7 +161,7 @@ class PrefixOptions extends OptionReader implements CommandInputOptions {
 		const bare = remaining.length === 0 && this.command.run !== undefined;
 
 		if (subcommands.length > 0 && !bare) {
-			const wanted = remaining[0]?.toLowerCase() ?? "";
+			const wanted = remaining[0]?.value.toLowerCase() ?? "";
 			const chosen = subcommands.find((candidate) => candidate.name === wanted);
 
 			if (!chosen) {
@@ -315,7 +327,7 @@ export class PrefixInteraction implements CommandInput {
 	constructor(
 		private readonly message: Message,
 		command: Command,
-		args: string[],
+		args: readonly (string | Word)[],
 	) {
 		this.id = message.id;
 		this.options = new PrefixOptions(message, command, args);
@@ -336,7 +348,7 @@ export class PrefixInteraction implements CommandInput {
 	/** A message has no thinking state, so the channel shows typing instead. */
 	async deferReply(): Promise<void> {
 		this.deferred = true;
-		// Only a courtesy, so Discord refusing it is no reason for the command to fail.
+		// Only a courtesy, so a refusal is ignored.
 		if (this.channel !== null && "sendTyping" in this.channel) await this.channel.sendTyping().catch(() => undefined);
 	}
 

@@ -61,7 +61,7 @@ export default defineMessageHandler({
 
 		// `commandIsOff` matches only a name a feature declares, so what is counted is never free text.
 		const lowered = name.toLowerCase();
-		if (commandIsOff(client.featuresOff, lowered, args[0]?.toLowerCase())) {
+		if (commandIsOff(client.featuresOff, lowered, (subcommand ?? parsed.args[0]?.value)?.toLowerCase())) {
 			recordRefusal(client, lowered, "feature_off", "prefix", message.guildId);
 			const refusal = say(readerLanguage({ guild: message.guild }), "featureOff", { bot: botName() });
 			await replyTemporarily(client, message, refusalEmbed(refusal));
