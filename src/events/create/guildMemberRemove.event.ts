@@ -4,6 +4,7 @@ import { toError } from "@core/errors";
 import { defineEvent } from "@core/event";
 import { removeAccess } from "@database/repositories/dashboardAccessRepository";
 import { forgetLeaver } from "@lib/birthdays";
+import { escapeMarkdown } from "@lib/format";
 import { countMove } from "@lib/info";
 import { trackLeave } from "@lib/invites";
 import { writeAuditLog } from "@lib/moderation";
@@ -23,7 +24,7 @@ export default defineEvent({
 					title: "Member left",
 					tone: "left",
 					fields: [
-						{ name: "Member", value: `${member.user.username} (\`${member.id}\`)`, inline: true },
+						{ name: "Member", value: `${escapeMarkdown(member.user.username)} (\`${member.id}\`)`, inline: true },
 						{ name: "Member count", value: String(member.guild.memberCount), inline: true },
 					],
 					thumbnail: member.user.displayAvatarURL(),

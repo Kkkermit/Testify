@@ -2,7 +2,7 @@ import { defineCommand, inGuild } from "@core/command";
 import { getGuildTotals, requireAccount } from "@database/repositories/economyRepository";
 import { embed, reply } from "@lib/discord";
 import { decayValue, petStatus } from "@lib/economy";
-import { discordTime, formatNumber, mentionOf } from "@lib/format";
+import { discordTime, escapeMarkdown, formatNumber, mentionOf } from "@lib/format";
 
 export default defineCommand({
 	name: "economy-info",
@@ -35,7 +35,7 @@ export default defineCommand({
 					embeds: [
 						embed({
 							category: "economy",
-							title: `👛 ${target.username}'s account`,
+							title: `👛 ${escapeMarkdown(target.username)}'s account`,
 							fields: [
 								{ name: "Wallet", value: `**${formatNumber(account.wallet)}**`, inline: true },
 								{ name: "Bank", value: `**${formatNumber(account.bank)}**`, inline: true },
@@ -94,7 +94,7 @@ export default defineCommand({
 					embeds: [
 						embed({
 							category: "economy",
-							title: `🏦 ${guild.name}'s economy`,
+							title: `🏦 ${escapeMarkdown(guild.name)}'s economy`,
 							fields: [
 								{ name: "Accounts", value: formatNumber(totals.accounts), inline: true },
 								{ name: "In wallets", value: formatNumber(totals.wallet), inline: true },

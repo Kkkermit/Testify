@@ -3,6 +3,7 @@ import { strings } from "@config/strings";
 import { defineCommand, inGuild } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import { reply, successEmbed } from "@lib/discord";
+import { escapeMarkdown } from "@lib/format";
 import { assertModeratable, containsProfanity } from "@lib/moderation";
 
 export default defineCommand({
@@ -41,7 +42,9 @@ export default defineCommand({
 		await reply(interaction, {
 			embeds: [
 				successEmbed(
-					nickname === null ? `Cleared ${target}'s nickname.` : `${target}'s nickname is now **${nickname}**.`,
+					nickname === null
+						? `Cleared ${target}'s nickname.`
+						: `${target}'s nickname is now **${escapeMarkdown(nickname)}**.`,
 				),
 			],
 		});

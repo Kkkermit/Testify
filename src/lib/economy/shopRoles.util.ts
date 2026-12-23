@@ -9,7 +9,7 @@ import {
 	saveShopRole,
 } from "@database/repositories/shopRoleRepository";
 import { type RoleForSale } from "@lib/economy/economy.types";
-import { formatNumber } from "@lib/format/format.util";
+import { escapeMarkdown, formatNumber } from "@lib/format/format.util";
 import { offerProblem, pickProblem } from "@lib/roles/roleReach.util";
 import { SHOP_ROLE_LIMITS, type ShopRole } from "@testify/shared";
 
@@ -119,5 +119,5 @@ async function chargeForRole(guild: Guild, member: GuildMember, roleId: string):
 		throw new UserFacingError("Discord refused the role, so your money has been given back.");
 	}
 
-	return `You bought the **${role.name}** role for **${formatNumber(entry.price)}**.`;
+	return `You bought the **${escapeMarkdown(role.name)}** role for **${formatNumber(entry.price)}**.`;
 }

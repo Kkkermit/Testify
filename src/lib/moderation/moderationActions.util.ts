@@ -4,7 +4,7 @@ import { theme } from "@config/theme";
 import { asMember, type CommandInput } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import { embed } from "@lib/discord/embeds.util";
-import { formatDurationLong, truncate } from "@lib/format/format.util";
+import { escapeMarkdown, formatDurationLong, truncate } from "@lib/format/format.util";
 import { type MemberBlock } from "@testify/shared";
 
 /** Discord refuses the whole action when its audit log reason passes 512 characters. */
@@ -132,8 +132,8 @@ export function dmEmbed(
 		category: "moderation",
 		title: `${options.emoji} ${"headline" in options ? options.headline : `You were ${options.action}`}`,
 		fields: [
-			{ name: "Server", value: options.guild.name, inline: true },
-			{ name: "Moderator", value: options.moderator.username, inline: true },
+			{ name: "Server", value: escapeMarkdown(options.guild.name), inline: true },
+			{ name: "Moderator", value: escapeMarkdown(options.moderator.username), inline: true },
 			{ name: "Reason", value: options.reason },
 			...(options.extra ?? []),
 		],

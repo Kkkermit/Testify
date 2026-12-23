@@ -3,7 +3,7 @@ import { theme } from "@config/theme";
 import { defineMessageHandler } from "@core/message";
 import { advanceCount, getCounting, resetCount } from "@database/repositories/countingRepository";
 import { canPostNow, embed, errorEmbed, replyTemporarily } from "@lib/discord";
-import { formatNumber } from "@lib/format";
+import { escapeMarkdown, formatNumber } from "@lib/format";
 
 /** How often a number is judged again because another one moved the count between the read and the write. */
 const JUDGE_ATTEMPTS = 3;
@@ -30,7 +30,7 @@ export default defineMessageHandler({
 						client,
 						message,
 						errorEmbed(
-							`**${message.author.username}** broke the chain at **${formatNumber(settings.count)}**. The next number is **1**.`,
+							`**${escapeMarkdown(message.author.username)}** broke the chain at **${formatNumber(settings.count)}**. The next number is **1**.`,
 						),
 					);
 					return true;
@@ -67,7 +67,7 @@ async function celebrate(message: Message, maxCount: number, guildId: string): P
 			embed({
 				category: "settings",
 				title: "Goal reached",
-				description: `**${message.author.username}** counted all the way to **${formatNumber(maxCount)}**. The counter has been reset.`,
+				description: `**${escapeMarkdown(message.author.username)}** counted all the way to **${formatNumber(maxCount)}**. The counter has been reset.`,
 			}),
 		],
 	});
