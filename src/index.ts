@@ -75,7 +75,9 @@ async function main(): Promise<void> {
 			`${process.version} is older than the ${MINIMUM_NODE} this is tested on — update Node`,
 		);
 	}
-	report.note("done", "Settings", `read from ${envFile().name}${instance.exists ? ` and ${instance.name}` : ""}`);
+	const file = envFile();
+	const settings = file.exists ? file.name : "the environment";
+	report.note("done", "Settings", `read from ${settings}${instance.exists ? ` and ${instance.name}` : ""}`);
 
 	const { pulled } = switchedOff(env.DISABLED_FEATURES);
 	if (client.featuresOff.size > 0) {
