@@ -130,7 +130,6 @@ it("leaves a running lottery's pot alone when it is set up again, and starts a n
 	update.mockRestore();
 });
 
-/** A heist nobody can see would hold the server's one place until a restart. */
 it("keeps no heist whose message could not be posted", async () => {
 	const interaction = createMockInteraction({ options: {} });
 	jest.mocked(interaction.reply).mockRejectedValue(new Error("Unknown interaction"));

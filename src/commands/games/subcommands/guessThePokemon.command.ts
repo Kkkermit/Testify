@@ -14,7 +14,6 @@ const pokemonSchema = z.object({
 	}),
 });
 
-/** Letters and digits only, so "Mr. Mime", "mr mime" and "mr-mime" are one answer. */
 function plainName(name: string): string {
 	return name
 		.normalize("NFD")

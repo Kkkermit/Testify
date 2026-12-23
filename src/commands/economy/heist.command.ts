@@ -56,7 +56,6 @@ export default defineCommand({
 		try {
 			await reply(interaction, { ...heistForming(state), allowedMentions: { parse: [] } });
 		} catch (error) {
-			// Nobody can join a heist that was never shown, and it would hold the server's only place.
 			heists.delete(guild.id);
 			throw error;
 		}

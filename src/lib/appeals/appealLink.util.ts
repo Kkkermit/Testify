@@ -7,7 +7,6 @@ export function takesAppeals(client: TestifyClient): boolean {
 	return client.env.DASHBOARD_ENABLED && !client.featuresOff.has("appeals");
 }
 
-/** Where a member banned from this server can appeal, or null when it takes none. */
 async function appealLink(client: TestifyClient, guildId: string): Promise<string | null> {
 	const base = client.env.DASHBOARD_BASE_URL;
 	if (!takesAppeals(client) || base === undefined) return null;

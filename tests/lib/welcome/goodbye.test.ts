@@ -48,7 +48,6 @@ describe("farewellFor", () => {
 		});
 	});
 
-	/** `_sam_` is a username Discord allows, and without its underscores it is somebody else's. */
 	it("shows a name with Markdown in it as it is written, in code as well", () => {
 		const named = { ...(member as object), user: { ...(member as { user: object }).user, username: "_sam_" } } as never;
 

@@ -40,7 +40,6 @@ describe("button", () => {
 });
 
 describe("row", () => {
-	/** A sixth shop tab took the whole shop down: Discord refuses the message, and nothing before it noticed. */
 	it("refuses what Discord would refuse", () => {
 		const buttons = (count: number) => Array.from({ length: count }, (_, at) => button({ id: `a:${String(at)}` }));
 		const menu = channelSelect({ id: "a:menu" });

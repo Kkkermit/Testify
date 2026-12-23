@@ -149,7 +149,6 @@ describe("the spin and the result", () => {
 		expect(text).toContain("> ✅ **Odd** (1 to 1) · 100 → **200**");
 	});
 
-	/** Discord counts a message's text together, so winners and losers each inside the limit still had it refused. */
 	it("keeps a crowded table inside Discord's limit for one message, before and after the spin", () => {
 		const crowd = record({
 			players: Object.fromEntries(

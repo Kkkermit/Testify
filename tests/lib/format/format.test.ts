@@ -62,7 +62,6 @@ describe("text", () => {
 		expect(truncate("abc", 10)).toBe("abc");
 	});
 
-	/** Half an emoji in an audit reason threw, so locking a channel with a long reason failed. */
 	it("never cuts an emoji in half", () => {
 		expect(truncate("😀😀😀", 4)).toBe("😀…");
 		expect(truncate("😀😀😀", 5)).toBe("😀😀…");

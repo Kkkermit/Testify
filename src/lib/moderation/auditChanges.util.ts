@@ -15,8 +15,6 @@ import { SECOND_MS } from "@config/constants";
 import { discordTime, escapeMarkdown, formatDurationLong, humanisePermission, truncate } from "@lib/format/format.util";
 import { type AuditEntry } from "@lib/moderation/auditLog.util";
 
-/** What the audit log says about a change, or null when nothing it reports has changed. */
-
 type Shown = string | number | boolean | null | undefined;
 
 const MOST_LISTED = 15;

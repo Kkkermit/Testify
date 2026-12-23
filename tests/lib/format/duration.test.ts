@@ -18,13 +18,9 @@ describe("parseDuration", () => {
 	});
 
 	it("returns null for something it cannot read", () => {
-		for (const input of ["", "soon", "m10", "10x", "1h30", "-5m", "10m general"]) {
+		for (const input of ["", "soon", "m10", "10x", "1h30", "-5m", "10m general", "99999999999999d", "9".repeat(30)]) {
 			expect(parseDuration(input)).toBeNull();
 		}
-	});
-
-	it("refuses a length past any date", () => {
-		for (const input of ["99999999999999d", "9".repeat(30)]) expect(parseDuration(input)).toBeNull();
 	});
 
 	/** Reading time grows with the square of the length, so a pasted wall of digits took eleven seconds. */

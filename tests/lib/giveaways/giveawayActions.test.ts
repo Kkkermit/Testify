@@ -71,7 +71,6 @@ describe("startGiveaway", () => {
 		expect(manager.start).not.toHaveBeenCalled();
 	});
 
-	/** `discord-giveaways` leaves its promise unsettled when Discord refuses a call part-way. */
 	it("answers whoever asked when the library never does", async () => {
 		jest.useFakeTimers();
 		manager.start.mockReturnValueOnce(new Promise(() => undefined));

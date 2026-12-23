@@ -164,7 +164,6 @@ describe("the heist", () => {
 		expect(repository.findAccount).not.toHaveBeenCalled();
 	});
 
-	/** Stopping the timer first left a heist nobody could start, and no other could be organised until a restart. */
 	it("keeps its timer when the press to start it early cannot be answered", async () => {
 		formingHeist();
 		const client = createMockClient();

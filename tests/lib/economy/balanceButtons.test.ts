@@ -87,7 +87,6 @@ describe("the balance panel's buttons", () => {
 });
 
 describe("moving money", () => {
-	/** A form is held to the owner check like a button, so one that named nobody was refused to everybody. */
 	it("names the owner on the form for an amount of their own", async () => {
 		const showModal = jest.fn((_modal: ModalBuilder) => Promise.resolve());
 		await money.run({ ...pressed(), showModal } as never, { client, action: "dep-custom", args: [OWNER] });

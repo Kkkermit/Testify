@@ -120,7 +120,6 @@ describe("the detail screen", () => {
 		expect(textOf(poor)).toContain("cannot afford");
 	});
 
-	/** A role's price can change while the shop is open, and the press must not charge what nobody was shown. */
 	it("says what the price was when it has changed since the button was drawn", () => {
 		const role = { roleId: "1", name: "VIP", price: 900, held: false, problem: null };
 		const moved = shopScreen(
@@ -181,7 +180,6 @@ describe("a shop opened from the balance panel", () => {
 		for (const id of idsOf(detail)) expect(decodeShopState(parseCustomId(id).args).from).toBe("balance");
 	});
 
-	/** Six tabs once went in one row, and Discord refused every shop message; the pets tab is the fullest screen. */
 	it("fits Discord's limits on every section, just after a purchase", () => {
 		for (const section of SHOP_SECTIONS) {
 			const screen = shopScreen({ section, from: "balance" }, RICH, OWNER, "You adopted a **Dog**.");

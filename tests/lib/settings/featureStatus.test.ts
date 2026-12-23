@@ -144,8 +144,6 @@ describe("featuresOf", () => {
 		expect(features.get("casino")?.detail).toEqual({ kind: "casino", open: 5, total: 6 });
 	});
 
-	/** A frozen lottery takes no tickets, so the overview must not call it running. */
-	/** Recording everything is stored as one word, and the overview called it one event. */
 	it("counts every event when the audit log records them all", async () => {
 		jest.mocked(getAuditLogConfig).mockResolvedValueOnce({ channelId: "1", enabledLogs: ["all"] } as never);
 
@@ -154,6 +152,7 @@ describe("featuresOf", () => {
 		expect(audit?.detail).toEqual({ kind: "count", what: "events", count: AUDIT_EVENTS.length });
 	});
 
+	/** A frozen lottery takes no tickets, so the overview must not call it running. */
 	it("calls a frozen lottery off while still counting its tickets", async () => {
 		jest.mocked(readLottery).mockResolvedValue({ enabled: true, frozen: true, ticketsSold: 3 } as never);
 

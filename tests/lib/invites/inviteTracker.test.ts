@@ -71,7 +71,6 @@ describe("trackJoin", () => {
 		);
 	});
 
-	/** Everybody who joins together already shows in the first look at the invites. */
 	it.each([
 		["credits one invite with its whole crowd", [{ abc: 6, def: 1 }], ["abc", "abc", "abc"]],
 		[

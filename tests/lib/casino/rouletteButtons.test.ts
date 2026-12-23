@@ -93,7 +93,6 @@ describe("the roulette table's buttons", () => {
 		expect(crowd.filter(({ editReply }) => editReply.mock.calls.length > 0).length).toBeLessThanOrEqual(2);
 	});
 
-	/** The stake is gone by the time the table is drawn, so a press that expired meanwhile looked refused and was not. */
 	it("answers the press before the chip goes down", async () => {
 		const interaction = pressed();
 		placeBets.mockImplementation(() => {
