@@ -16,7 +16,7 @@ export function WarnMemberCard({ guildId }: { guildId: string }): React.JSX.Elem
 	const [chosen, setChosen] = useState<MemberMatch | null>(null);
 	const [reason, setReason] = useState("");
 	const [result, setResult] = useState<string | null>(null);
-	const box = useFocusAcross(chosen);
+	const box = useFocusAcross(chosen, { onTouch: false });
 
 	const add = useAddWarning(guildId);
 	const problem = problemText(warningProblem(reason), t);

@@ -49,3 +49,20 @@ it("carries focus into a question, never onto the answer that deletes, and back 
 	await user.keyboard("{Enter}");
 	expect(screen.getByRole("button", { name: "Delete" })).toHaveFocus();
 });
+
+it("leaves focus alone when the view changes behind somebody who was not using the box", async () => {
+	const Watched = ({ dirty }: { dirty: boolean }): React.JSX.Element => (
+		<div ref={useFocusAcross(dirty)}>
+			<input aria-label="Prefix" />
+		</div>
+	);
+	const { rerender } = render(<Watched dirty />);
+
+	rerender(<Watched dirty={false} />);
+	expect(document.body).toHaveFocus();
+
+	await userEvent.click(screen.getByLabelText("Prefix"));
+	await userEvent.click(document.body);
+	rerender(<Watched dirty />);
+	expect(document.body).toHaveFocus();
+});

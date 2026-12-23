@@ -1,6 +1,7 @@
 import { type RoleSummary, type TicketSettings, ticketMissing } from "@testify/shared";
 import { type TFunction } from "i18next";
 import { problemText } from "@/lib/problemText";
+import { textChanged } from "@/lib/sanitise";
 
 export interface Draft {
 	panelChannelId: string | null;
@@ -25,7 +26,9 @@ export function draftOf(settings: TicketSettings): Draft {
 export function isDirty(draft: Draft, settings: TicketSettings): boolean {
 	const saved = draftOf(settings);
 
-	return (Object.keys(saved) as (keyof Draft)[]).some((field) => draft[field] !== saved[field]);
+	return (Object.keys(saved) as (keyof Draft)[]).some((field) =>
+		textChanged(String(draft[field]), String(saved[field])),
+	);
 }
 
 export function draftProblems(draft: Draft, t: TFunction): string[] {

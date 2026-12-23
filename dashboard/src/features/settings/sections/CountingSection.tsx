@@ -16,6 +16,7 @@ import { Button } from "@/components/primitives";
 import { Section } from "@/features/settings/components/Section";
 import { countCapProblem, countProgress } from "@/features/settings/settings.utils";
 import { useSaveSection } from "@/features/settings/useSettings";
+import { useFocusAcross } from "@/hooks/useFocusAcross";
 import { cn } from "@/lib/cn";
 import { formatNumber } from "@/lib/intl";
 
@@ -38,6 +39,7 @@ export function CountingSection({
 
 	const problem = countCapProblem(cap, t);
 	const dirty = cap !== String(value.maxCount);
+	const box = useFocusAcross(dirty, { onTouch: false });
 
 	function commit(): void {
 		if (!dirty || problem !== null) return;
@@ -71,7 +73,7 @@ export function CountingSection({
 			/>
 
 			<Field label={t("settings.countingUpTo")} htmlFor="counting-cap">
-				<div className="flex flex-wrap items-center gap-2" {...savesOnLeave(commit)}>
+				<div ref={box} className="flex flex-wrap items-center gap-2" {...savesOnLeave(commit)}>
 					<input
 						id="counting-cap"
 						{...fieldProblem("counting-cap", dirty && problem !== null)}

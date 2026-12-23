@@ -6,6 +6,7 @@ import { Button } from "@/components/primitives";
 import { Section } from "@/features/settings/components/Section";
 import { prefixProblem } from "@/features/settings/settings.utils";
 import { useSaveSection } from "@/features/settings/useSettings";
+import { useFocusAcross } from "@/hooks/useFocusAcross";
 import { cn } from "@/lib/cn";
 import { sanitiseInput } from "@/lib/sanitise";
 
@@ -20,6 +21,7 @@ export function PrefixSection({ guildId, value }: { guildId: string; value: Pref
 
 	const problem = prefixProblem(draft, t);
 	const dirty = draft.trim() !== value.prefix;
+	const box = useFocusAcross(dirty, { onTouch: false });
 
 	function commit(): void {
 		if (!dirty || problem !== null) return;
@@ -43,7 +45,7 @@ export function PrefixSection({ guildId, value }: { guildId: string; value: Pref
 			/>
 
 			<Field label={t("settings.prefix")} htmlFor="prefix">
-				<div className="flex flex-wrap items-center gap-2" {...savesOnLeave(commit)}>
+				<div ref={box} className="flex flex-wrap items-center gap-2" {...savesOnLeave(commit)}>
 					<input
 						id="prefix"
 						{...fieldProblem("prefix", dirty && problem !== null)}

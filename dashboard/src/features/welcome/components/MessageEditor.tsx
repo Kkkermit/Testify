@@ -5,8 +5,9 @@ import { Counter, Field, FIELD, fieldProblem, savesOnLeave, Warning } from "@/co
 import { Button } from "@/components/primitives";
 import { PlaceholderHelp } from "@/features/welcome/components/PlaceholderHelp";
 import { insertToken } from "@/features/welcome/welcome.utils";
+import { useFocusAcross } from "@/hooks/useFocusAcross";
 import { cn } from "@/lib/cn";
-import { markupWarning, sanitiseInput } from "@/lib/sanitise";
+import { markupWarning, sanitiseInput, textChanged } from "@/lib/sanitise";
 
 export function MessageEditor({
 	id,
@@ -36,7 +37,8 @@ export function MessageEditor({
 }): React.JSX.Element {
 	const { t } = useTranslation();
 	const textarea = useRef<HTMLTextAreaElement>(null);
-	const dirty = draft !== saved;
+	const dirty = textChanged(draft, saved);
+	const box = useFocusAcross(dirty, { onTouch: false });
 	const tooLong = draft.length > max;
 	const warning = markupWarning(draft);
 
@@ -51,7 +53,7 @@ export function MessageEditor({
 	return (
 		<Field label={label} htmlFor={id}>
 			{/* The tokens, Save, Discard and Send me a test are part of the field, so moving to one of them is not leaving it. */}
-			<div className="contents" {...savesOnLeave(save)}>
+			<div ref={box} className="contents" {...savesOnLeave(save)}>
 				<textarea
 					id={id}
 					ref={textarea}
