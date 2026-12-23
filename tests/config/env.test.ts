@@ -70,7 +70,6 @@ describe("loadEnv", () => {
 		expect(problems()).toEqual(["DISCORD_OWNER_IDS should be a Discord ID (17-20 digits)"]);
 	});
 
-	/** A password manager's curly quotes reached Discord as a broken header, and the start-up called it a bug. */
 	it("refuses a token or a connection string with something pasted around it", () => {
 		for (const token of ["\u201ca-token\u201d", "'a-token'", "Bot a-token", "a-token\n"]) {
 			setEnv({ ...VALID, DISCORD_TOKEN: token });
@@ -82,7 +81,6 @@ describe("loadEnv", () => {
 		}
 	});
 
-	/** Zod's "expected one of" and "Too small" went to the person setting the bot up, and a bad address ended in a stack. */
 	it("says in plain words what each kind of value should be", () => {
 		setEnv({
 			...VALID,

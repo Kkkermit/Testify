@@ -34,7 +34,6 @@ describe("box", () => {
 		}
 	});
 
-	/** A list of every feature name, or a driver's message, once ran far past an 80-column terminal's edge. */
 	it("breaks a long line between words, never inside a coloured phrase", () => {
 		const phrase = painter(true).bold("npm run setup -- --dev");
 		const lines = box("", [`  • ${"word ".repeat(13)}${phrase} and ${"more ".repeat(20)}`], "error", painter(true));

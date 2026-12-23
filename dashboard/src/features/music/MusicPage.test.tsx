@@ -32,7 +32,6 @@ describe("the music page", () => {
 		expect(await screen.findByText(/cannot manage that server/i)).toBeInTheDocument();
 	});
 
-	/** Every later change was refused, so one deleted role left the list stuck for good. */
 	it("drops a deleted role from the next change", async () => {
 		const user = userEvent.setup();
 		const sent: unknown[] = [];

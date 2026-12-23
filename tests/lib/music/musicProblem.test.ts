@@ -32,7 +32,6 @@ describe("classifyProblem", () => {
 		).toEqual([]);
 	});
 
-	/** It opens with the bot check's own words, so the host was told to update yt-dlp over somebody's film trailer. */
 	it("does not read an age-restricted video as YouTube refusing the host", () => {
 		const problem = classifyProblem(
 			"ERROR: [youtube] abc: Sign in to confirm your age. This video may be inappropriate for some users.",

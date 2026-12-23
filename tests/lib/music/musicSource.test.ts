@@ -82,7 +82,6 @@ describe("trackFromInfo", () => {
 		expect(entries.filter((info) => trackFromInfo(info, USER, "youtube") !== null)).toEqual([]);
 	});
 
-	/** A title of 5,000 characters stopped the whole bot while it was drawn, and a bad picture lost the player. */
 	it("keeps what a page says about itself to one short line, and only a picture Discord can read", () => {
 		const track = trackFromInfo(
 			{ webpage_url: "u", title: `# a\n\u0000${"b".repeat(5_000)}`, uploader: " \n ", thumbnail: "not a link" },
@@ -97,7 +96,6 @@ describe("trackFromInfo", () => {
 });
 
 describe("withDetails", () => {
-	/** Every song of a SoundCloud playlist was queued as "Unknown track", live. */
 	it("fills in what the playlist's listing left out", () => {
 		const url = "https://soundcloud.com/artist/a-song";
 		const listed = trackFromInfo({ url }, USER, "soundcloud");
@@ -453,7 +451,6 @@ describe("describeTrack's memory", () => {
 		expect(runs() - before).toBe(1);
 	});
 
-	/** Every /play asked YouTube for the same record twice before it could start. */
 	it("does not ask again for a track it has just resolved", async () => {
 		const binaries = { ytDlp: binary, ffmpeg: null };
 		const before = runs();
@@ -529,7 +526,6 @@ describe("resolveTracks on a SoundCloud search", () => {
 		expect(stream[stream.indexOf("--use-extractors") + 1]).toBe("default,-generic");
 	});
 
-	/** yt-dlp prints a document per entry, so only its own limit ever stopped a playlist: 5,000 songs were queued. */
 	it("limits every link in yt-dlp itself", async () => {
 		const record = join(directory, "limit-args.txt");
 		const binary = fakeYtDlp("limit", recordArgs(record));

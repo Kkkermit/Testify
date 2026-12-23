@@ -136,7 +136,6 @@ describe("statusLines", () => {
 		expect(text).toContain("npm run music:setup");
 	});
 
-	/** Anybody may run it, and a path named the account the bot runs under. */
 	it("shows only the bot's owners where the programs are", () => {
 		expect(statusLines(FOUND, false, NOW).join("\n")).not.toContain("/bin/");
 		expect(statusLines(FOUND, true, NOW).join("\n")).toContain("/bin/ffmpeg");

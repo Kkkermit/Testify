@@ -233,7 +233,6 @@ describe("serialising what a command replied with", () => {
 	});
 });
 
-/** A browser knows no ids, so without these every mention in a reply read as somebody unknown. */
 it("names who, what role and what channel a reply mentions, leaving out what the bot does not know", () => {
 	const [person, role, channel, stranger] = ["1", "2", "3", "4"].map((digit) => digit.repeat(18)) as [
 		string,

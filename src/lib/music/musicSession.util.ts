@@ -46,7 +46,6 @@ const READY_TIMEOUT_MS = 20_000;
 /** Long enough to survive a region change, short enough that a real disconnect is not held open. */
 const RECONNECT_GRACE_MS = 5_000;
 
-/** How long the bot keeps a channel with nothing to play, or with nobody left in it, before it leaves on its own. */
 const LEAVE_AFTER_IDLE_MS = 120_000;
 
 /** A track that ran out this close to its stated length was finished, since some services state one that is too long. */
@@ -182,7 +181,6 @@ export class MusicSession {
 		return this.#player.state.status === AudioPlayerStatus.Playing;
 	}
 
-	/** Not while it is being opened again, when the player still reports the pause it is coming out of. */
 	get paused(): boolean {
 		return !this.#reopening && this.#player.state.status === AudioPlayerStatus.Paused;
 	}
@@ -192,7 +190,6 @@ export class MusicSession {
 		return this.#reopening || this.#player.state.status !== AudioPlayerStatus.Idle;
 	}
 
-	/** Connecting to a channel, during which a request from another one must not take it away. */
 	get joining(): boolean {
 		return this.#joining;
 	}
@@ -247,7 +244,6 @@ export class MusicSession {
 		}
 	}
 
-	/** Ends the session when its connection is gone for good, however it went, or the server could not play music again. */
 	#endWith(connection: VoiceConnection): void {
 		const gone = (): void => {
 			if (this.#connection === connection) this.destroy();
@@ -281,7 +277,6 @@ export class MusicSession {
 		if (connection !== null && connection.state.status !== VoiceConnectionStatus.Destroyed) connection.destroy();
 	}
 
-	/** Told whether anybody is in the channel; the bot leaves an empty one, once a dropped call has had time to return. */
 	setListened(listened: boolean): void {
 		if (listened) {
 			this.#clearAloneTimer();
@@ -375,7 +370,6 @@ export class MusicSession {
 		void this.refreshPanel();
 	}
 
-	/** Puts what the full record added into the queue, wherever the current track has moved to while it was read. */
 	#describeCurrent(track: Track): Track {
 		this.queue = {
 			...this.queue,

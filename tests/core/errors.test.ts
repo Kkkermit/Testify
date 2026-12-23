@@ -247,7 +247,6 @@ describe("toError", () => {
 		]);
 	});
 
-	/** `/eval` runs in a context of its own, whose errors all read as "{}". */
 	it("keeps an error thrown in another context", () => {
 		expect(toError(runInNewContext("new TypeError('not a function')")).message).toBe("not a function");
 	});

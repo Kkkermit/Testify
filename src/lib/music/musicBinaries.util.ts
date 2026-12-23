@@ -155,10 +155,7 @@ export function findBinaries(
 	};
 }
 
-/**
- * What `/music status` says: which binaries there are, how old the extractor is, and what to do about it. Where they are
- * is for the bot's owners, since a path can carry the name of whoever runs it.
- */
+/** Where the programs are is for the bot's owners, since a path can carry the name of whoever runs it. */
 export function statusLines(found: MusicBinaries, forOwner: boolean, now = Date.now()): string[] {
 	const lines: string[] = [];
 	const where = (path: string): string => (forOwner ? ` — \`${path}\`` : "");

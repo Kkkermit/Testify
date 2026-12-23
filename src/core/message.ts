@@ -9,7 +9,6 @@ export interface MessageHandler {
 	name: string;
 	order?: number;
 	allowBots?: boolean;
-	/** Still run while the database is away. */
 	withoutDatabase?: boolean;
 	/** Return true to stop the handlers after this one from running. */
 	run(message: Message, client: TestifyClient): Promise<boolean | void>;

@@ -374,7 +374,6 @@ export class PrefixInteraction implements CommandInput {
 	/** A message has no thinking state, so the channel shows typing instead. */
 	async deferReply(): Promise<void> {
 		this.deferred = true;
-		// Only a courtesy, so a refusal is ignored.
 		if (this.channel !== null && "sendTyping" in this.channel) await this.channel.sendTyping().catch(() => undefined);
 	}
 
@@ -402,7 +401,7 @@ export class PrefixInteraction implements CommandInput {
 	}
 
 	fetchReply(): Promise<Message> {
-		if (this.sent === null) throw new UserFacingError("Nothing has been sent yet.");
+		if (this.sent === null) throw new Error("Nothing has been sent yet.");
 		return Promise.resolve(this.sent);
 	}
 
