@@ -1,8 +1,10 @@
 import { Outlet, ScrollRestoration, useLocation } from "react-router";
+import { useCanonical } from "@/hooks/useCanonical";
 import { remembersScroll } from "@/lib/trail";
 
 export function ScrollMemory(): React.JSX.Element {
 	const { pathname } = useLocation();
+	useCanonical();
 
 	return (
 		<>
