@@ -3,7 +3,7 @@ import { type ComponentInteraction, defineButton } from "@core/button";
 import { checkCasinoPlay, refusalText } from "@core/checks";
 import { type TestifyClient } from "@core/client";
 import { UserFacingError } from "@core/errors";
-import { type RoundRecord } from "@database/repositories/rouletteRepository";
+import { findRound } from "@database/repositories/rouletteRepository";
 import {
 	changeChip,
 	chipChosenLine,
@@ -20,6 +20,7 @@ import {
 	spotFromKey,
 } from "@lib/casino";
 import { modalForm } from "@lib/discord";
+import { inOrder } from "@lib/infra";
 
 function seatOf(interaction: ComponentInteraction): Seat | null {
 	if (interaction.guildId === null) return null;
@@ -37,9 +38,19 @@ async function admit(client: TestifyClient, seat: Seat): Promise<void> {
 	if (refused !== null) throw new UserFacingError(refusalText(refused));
 }
 
+/** Tables with a drawing still to start, which will show every press made before it does. */
+const toDraw = new Set<string>();
+
 /** Each press is acknowledged before this, since a busy table takes longer to draw than Discord waits for an answer. */
-async function redraw(interaction: Pick<ButtonInteraction, "editReply">, round: RoundRecord): Promise<void> {
-	await interaction.editReply(roundBettingMessage(await tableView(round)));
+async function redraw(interaction: Pick<ButtonInteraction, "editReply">, roundId: string): Promise<void> {
+	if (toDraw.has(roundId)) return;
+	toDraw.add(roundId);
+
+	await inOrder(`roulette:${roundId}`, async () => {
+		toDraw.delete(roundId);
+		const round = await findRound(roundId);
+		if (round?.status === "betting") await interaction.editReply(roundBettingMessage(await tableView(round)));
+	});
 }
 
 export default defineButton({
@@ -58,7 +69,8 @@ export default defineButton({
 
 				await interaction.deferUpdate();
 				await admit(context.client, seat);
-				await redraw(interaction, await placeBets(context.client, seat, roundId, [bet]));
+				await placeBets(context.client, seat, roundId, [bet]);
+				await redraw(interaction, roundId);
 				return;
 			}
 
@@ -89,13 +101,13 @@ export default defineButton({
 
 				await interaction.deferUpdate();
 				await admit(context.client, seat);
-				const round = await placeBets(
+				await placeBets(
 					context.client,
 					seat,
 					roundId,
 					numbers.map((number) => ({ kind: "number", number })),
 				);
-				await redraw(interaction, round);
+				await redraw(interaction, roundId);
 				return;
 			}
 
@@ -137,8 +149,8 @@ export default defineButton({
 			case "clear": {
 				if (!interaction.isButton()) return;
 				await interaction.deferUpdate();
-				const { round, refunded } = await clearMyBets(seat, roundId);
-				await redraw(interaction, round);
+				const { refunded } = await clearMyBets(seat, roundId);
+				await redraw(interaction, roundId);
 				await interaction.followUp({ content: refundLine(refunded), flags: MessageFlags.Ephemeral });
 				return;
 			}
@@ -161,7 +173,7 @@ export default defineButton({
 					chip,
 				);
 				if (round === null) throw new UserFacingError("A new round is already starting here.");
-				await redraw(interaction, round);
+				await redraw(interaction, String(round._id));
 				return;
 			}
 

@@ -1,6 +1,7 @@
 import { Types } from "mongoose";
 import roulette from "@buttons/roulette";
 import { checkCasinoPlay } from "@core/checks";
+import { findRound } from "@database/repositories/rouletteRepository";
 import type * as Casino from "@lib/casino";
 
 jest.mock("@lib/casino", () => ({
@@ -14,6 +15,7 @@ jest.mock("@lib/casino", () => ({
 		Promise.resolve(jest.requireActual<typeof Casino>("@lib/casino").roundView(round, [17])),
 	),
 }));
+jest.mock("@database/repositories/rouletteRepository", () => ({ findRound: jest.fn() }));
 jest.mock("@core/checks", () => ({
 	...jest.requireActual<object>("@core/checks"),
 	checkCasinoPlay: jest.fn(() => Promise.resolve(null)),
@@ -68,6 +70,7 @@ beforeEach(() => {
 	jest.clearAllMocks();
 	placeBets.mockResolvedValue(round);
 	openRound.mockResolvedValue(round);
+	jest.mocked(findRound).mockResolvedValue(round as never);
 });
 
 describe("the roulette table's buttons", () => {
@@ -81,6 +84,13 @@ describe("the roulette table's buttons", () => {
 
 		await expect(run(pressed(), "bet", [ROUND, "odd"])).rejects.toThrow(/closed/);
 		expect(placeBets).not.toHaveBeenCalled();
+	});
+
+	it("draws a crowd's presses together and in order, not once for each", async () => {
+		const crowd = Array.from({ length: 44 }, () => pressed());
+		await Promise.all(crowd.map((interaction) => run(interaction, "bet", [ROUND, "odd"])));
+
+		expect(crowd.filter(({ editReply }) => editReply.mock.calls.length > 0).length).toBeLessThanOrEqual(2);
 	});
 
 	/** The stake is gone by the time the table is drawn, so a press that expired meanwhile looked refused and was not. */
