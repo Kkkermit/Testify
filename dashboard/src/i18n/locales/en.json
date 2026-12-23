@@ -3670,7 +3670,6 @@
 		"shopPrice": "Price",
 		"putOnSale": "Put on sale",
 		"priceOf": "Price of {{name}}",
-		"priceRange": "Choose a whole number from {{min}} to {{max}}.",
 		"takeOffSale": "Take {{name}} off sale",
 		"deletedRole": "A deleted role",
 		"shopRolesNeedManageRoles": "Putting roles on sale, changing their prices and taking them off need the Manage Roles permission in this server."

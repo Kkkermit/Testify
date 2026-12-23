@@ -3670,7 +3670,6 @@
 		"shopPrice": "Preis",
 		"putOnSale": "Zum Kauf anbieten",
 		"priceOf": "Preis von {{name}}",
-		"priceRange": "Wähle eine ganze Zahl von {{min}} bis {{max}}.",
 		"takeOffSale": "{{name}} aus dem Verkauf nehmen",
 		"deletedRole": "Eine gelöschte Rolle",
 		"shopRolesNeedManageRoles": "Rollen zum Verkauf anbieten, ihre Preise ändern und sie wieder herausnehmen erfordert die Berechtigung „Rollen verwalten“ auf diesem Server."

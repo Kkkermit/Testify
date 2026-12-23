@@ -122,7 +122,7 @@ export function ShopRolesSection({ guildId }: { guildId: string }): React.JSX.El
 							}}
 							className={cn(FIELD, "max-w-40 font-mono tabular-nums")}
 						/>
-						{price !== "" && amount === null && <PriceWarning id="shop-price-problem" />}
+						{price !== "" && amount === null && <PriceRange id="shop-price-problem" />}
 					</Field>
 					<Button type="submit" disabled={sell.isPending || roleId === "" || amount === null}>
 						{t("economy.putOnSale")}
@@ -131,6 +131,19 @@ export function ShopRolesSection({ guildId }: { guildId: string }): React.JSX.El
 			)}
 			<Refusal error={sell.error ?? remove.error} />
 		</section>
+	);
+}
+
+function PriceRange({ id }: { id: string }): React.JSX.Element {
+	const { t } = useTranslation();
+
+	return (
+		<Warning id={id}>
+			{t("raid.outOfRange", {
+				min: formatNumber(SHOP_ROLE_LIMITS.minPrice),
+				max: formatNumber(SHOP_ROLE_LIMITS.maxPrice),
+			})}
+		</Warning>
 	);
 }
 
@@ -181,7 +194,6 @@ function ShopRoleRow({
 						}}
 						className={cn(FIELD, "max-w-32 font-mono tabular-nums")}
 					/>
-					{amount === null && <PriceWarning id={`${id}-problem`} />}
 					<Button
 						variant="secondary"
 						disabled={busy}
@@ -192,18 +204,7 @@ function ShopRoleRow({
 					</Button>
 				</>
 			)}
+			{amount === null && <PriceRange id={`${id}-problem`} />}
 		</li>
-	);
-}
-
-function PriceWarning({ id }: { id: string }): React.JSX.Element {
-	const { t } = useTranslation();
-	return (
-		<Warning id={id}>
-			{t("economy.priceRange", {
-				min: formatNumber(SHOP_ROLE_LIMITS.minPrice),
-				max: formatNumber(SHOP_ROLE_LIMITS.maxPrice),
-			})}
-		</Warning>
 	);
 }

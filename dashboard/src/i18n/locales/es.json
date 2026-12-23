@@ -3767,7 +3767,6 @@
 		"shopPrice": "Precio",
 		"putOnSale": "Poner a la venta",
 		"priceOf": "Precio de {{name}}",
-		"priceRange": "Elige un número entero de {{min}} a {{max}}.",
 		"takeOffSale": "Retirar {{name}} de la venta",
 		"deletedRole": "Un rol eliminado",
 		"shopRolesNeedManageRoles": "Poner roles a la venta, cambiar sus precios y retirarlos requiere el permiso Gestionar roles en este servidor."
