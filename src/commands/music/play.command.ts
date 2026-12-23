@@ -20,6 +20,7 @@ export default defineCommand({
 			required: true,
 			autocomplete: true,
 			maxLength: 500,
+			takesLinks: true,
 		},
 		{ name: "next", description: "Put it straight after the current track.", type: "boolean" },
 	],

@@ -40,7 +40,7 @@ Rules:
    on a slash command and `permissionsIn` on a prefix one, because a role's permission alone let the bot act where the
    channel had taken it away. A channel's override is enough only for what `HELD_PER_CHANNEL` in `checks.ts` lists;
    anything else has to be held across the server too, since Manage Permissions in one channel is the same flag as
-   Manage Roles and let `/role` hand out roles. A command that changes the channel it is given passes the permission to
+   Manage Roles. A command that changes the channel it is given passes the permission to
    `channelOption`, and refuses with `requireBotCan` where the bot could not: whoever made a temporary voice channel
    manages it, and `/lock` typed there locked any channel in the server.
 7. **Use `inGuild(interaction)` / `asMember(interaction)` / `inTextChannel(interaction)`** from `@core/command`
@@ -72,6 +72,10 @@ front of a 500-character reason is already past it.
 instead, and a choice typed in any case reads as the declared value. Nothing held the prefix to `min: 1` once, so
 `t?lottery enter -1000` cost minus a thousand fees and paid the buyer. `prefix.test.ts` walks every bounded option
 in the registry, just past its bound and on it, so a new command is covered with no edit.
+
+**A link a member may not post is refused in what they type into a command too**, by `checkCommand`, since the bot would
+post it for them. An option meant for a link, such as `/play`'s, says `takesLinks: true`; a command that needs a
+permission is staff's and is not checked.
 
 **`private: true` is how a command answers only the person who ran it**, set on the command or on one
 subcommand and applied by `dispatch` — never a hand-written `MessageFlags.Ephemeral`. On a slash command every

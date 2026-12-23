@@ -5,6 +5,7 @@ import { type BotLanguage } from "@config/languages";
 const en = {
 	guildOnly: "This command only works inside a server.",
 	nsfwOnly: "This command only works in age-restricted channels.",
+	noLinks: "Links are not allowed in this server. Take the link out and try again.",
 	youNeed: "You need these permissions: {permissions}",
 	iNeed: "I need these permissions: {permissions}",
 	iNeedIn: "I need these permissions in {channel}: {permissions}",
@@ -49,6 +50,7 @@ export const REPLIES: Record<BotLanguage, Record<ReplyKey, string>> = {
 	de: {
 		guildOnly: "Dieser Befehl funktioniert nur auf einem Server.",
 		nsfwOnly: "Dieser Befehl funktioniert nur in altersbeschränkten Kanälen.",
+		noLinks: "Links sind auf diesem Server nicht erlaubt. Entferne den Link und versuche es noch einmal.",
 		youNeed: "Dir fehlen diese Berechtigungen: {permissions}",
 		iNeed: "Mir fehlen diese Berechtigungen: {permissions}",
 		iNeedIn: "In {channel} fehlen mir diese Berechtigungen: {permissions}",
@@ -90,6 +92,7 @@ export const REPLIES: Record<BotLanguage, Record<ReplyKey, string>> = {
 	es: {
 		guildOnly: "Este comando solo funciona dentro de un servidor.",
 		nsfwOnly: "Este comando solo funciona en canales con restricción de edad.",
+		noLinks: "No se permiten enlaces en este servidor. Quita el enlace e inténtalo de nuevo.",
 		youNeed: "Necesitas estos permisos: {permissions}",
 		iNeed: "Necesito estos permisos: {permissions}",
 		iNeedIn: "Necesito estos permisos en {channel}: {permissions}",
@@ -131,6 +134,7 @@ export const REPLIES: Record<BotLanguage, Record<ReplyKey, string>> = {
 	fr: {
 		guildOnly: "Cette commande ne fonctionne que sur un serveur.",
 		nsfwOnly: "Cette commande ne fonctionne que dans les salons soumis à une limite d’âge.",
+		noLinks: "Les liens ne sont pas autorisés sur ce serveur. Retirez le lien et réessayez.",
 		youNeed: "Il vous faut ces permissions : {permissions}",
 		iNeed: "Il me faut ces permissions : {permissions}",
 		iNeedIn: "Il me faut ces permissions dans {channel} : {permissions}",
@@ -171,6 +175,7 @@ export const REPLIES: Record<BotLanguage, Record<ReplyKey, string>> = {
 	it: {
 		guildOnly: "Questo comando funziona solo in un server.",
 		nsfwOnly: "Questo comando funziona solo nei canali con limite di età.",
+		noLinks: "I link non sono consentiti in questo server. Togli il link e riprova.",
 		youNeed: "Ti servono questi permessi: {permissions}",
 		iNeed: "Mi servono questi permessi: {permissions}",
 		iNeedIn: "Mi servono questi permessi in {channel}: {permissions}",
@@ -211,6 +216,7 @@ export const REPLIES: Record<BotLanguage, Record<ReplyKey, string>> = {
 	ru: {
 		guildOnly: "Эта команда работает только на сервере.",
 		nsfwOnly: "Эта команда работает только в каналах с возрастным ограничением.",
+		noLinks: "Ссылки на этом сервере запрещены. Уберите ссылку и попробуйте ещё раз.",
 		youNeed: "Вам нужны эти права: {permissions}",
 		iNeed: "Мне нужны эти права: {permissions}",
 		iNeedIn: "Мне нужны эти права в {channel}: {permissions}",
@@ -248,6 +254,7 @@ export const REPLIES: Record<BotLanguage, Record<ReplyKey, string>> = {
 	nl: {
 		guildOnly: "Deze opdracht werkt alleen in een server.",
 		nsfwOnly: "Deze opdracht werkt alleen in kanalen met een leeftijdsgrens.",
+		noLinks: "Links zijn niet toegestaan in deze server. Haal de link weg en probeer het opnieuw.",
 		youNeed: "Je hebt deze rechten nodig: {permissions}",
 		iNeed: "Ik heb deze rechten nodig: {permissions}",
 		iNeedIn: "Ik heb deze rechten nodig in {channel}: {permissions}",
@@ -287,6 +294,7 @@ export const REPLIES: Record<BotLanguage, Record<ReplyKey, string>> = {
 	ja: {
 		guildOnly: "このコマンドはサーバー内でのみ使えます。",
 		nsfwOnly: "このコマンドは年齢制限のあるチャンネルでのみ使えます。",
+		noLinks: "このサーバーではリンクを投稿できません。リンクを取り除いて、もう一度お試しください。",
 		youNeed: "次の権限が必要です：{permissions}",
 		iNeed: "ボットに次の権限が必要です：{permissions}",
 		iNeedIn: "{channel} でボットに次の権限が必要です：{permissions}",
