@@ -25,6 +25,7 @@ import {
 } from "@/features/owner/noticeTiming.utils";
 import { useChangeNotice, useOwnerNotices, usePostNotice, useRemoveNotice } from "@/features/owner/useControl";
 import { toLocalInput } from "@/features/scheduled-messages/scheduledMessages.utils";
+import { useFocusAcross } from "@/hooks/useFocusAcross";
 import { cn } from "@/lib/cn";
 import { dateAndTime } from "@/lib/datetime";
 import { problemText } from "@/lib/problemText";
@@ -208,12 +209,13 @@ function NoticeRow({ notice }: { notice: OwnerNotice }): React.JSX.Element {
 	const remove = useRemoveNotice();
 	const [editing, setEditing] = useState(false);
 	const [confirming, setConfirming] = useState(false);
+	const box = useFocusAcross(`${String(editing)}:${String(confirming)}`);
 	const busy = change.isPending || remove.isPending;
 	const failure = change.error ?? remove.error;
 	const waiting = isScheduled(notice, new Date());
 
 	return (
-		<li className="flex flex-col gap-3 px-6 py-4">
+		<li ref={box} className="flex flex-col gap-3 px-6 py-4">
 			{editing ? (
 				<NoticeForm
 					notice={notice}

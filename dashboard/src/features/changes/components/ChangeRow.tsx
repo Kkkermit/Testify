@@ -6,6 +6,7 @@ import { useParams } from "react-router";
 import { Badge, Button } from "@/components/primitives";
 import { KIND_LABELS, VERB_LABELS, verbTone, WHERE_LABELS } from "@/features/changes/changes.utils";
 import { RestorePanel } from "@/features/changes/components/RestorePanel";
+import { useFocusAcross } from "@/hooks/useFocusAcross";
 import { dateAndTime, since } from "@/lib/datetime";
 import { personName } from "@/lib/people";
 
@@ -14,11 +15,12 @@ export function ChangeRow({ change }: { change: ServerChange }): React.JSX.Eleme
 	const { guildId = "" } = useParams();
 	const [open, setOpen] = useState(false);
 	const [done, setDone] = useState(false);
+	const box = useFocusAcross(open);
 	const panelId = useId();
 	const summaryId = useId();
 
 	return (
-		<li className="flex flex-col gap-2 px-6 py-3">
+		<li ref={box} className="flex flex-col gap-2 px-6 py-3">
 			<div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
 				<div className="flex min-w-0 grow basis-64 flex-col gap-1">
 					<div className="flex flex-wrap items-center gap-2 text-sm">

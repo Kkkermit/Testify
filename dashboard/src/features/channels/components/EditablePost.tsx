@@ -6,6 +6,7 @@ import { Button } from "@/components/primitives";
 import { SendTest } from "@/features/test-post/SendTest";
 import { GreetingPreview } from "@/features/welcome/components/GreetingPreview";
 import { MessageEditor } from "@/features/welcome/components/MessageEditor";
+import { useFocusAcross } from "@/hooks/useFocusAcross";
 
 export function EditablePost({
 	id,
@@ -37,6 +38,7 @@ export function EditablePost({
 	const { t } = useTranslation();
 	const [editing, setEditing] = useState(false);
 	const [draft, setDraft] = useState(message);
+	const box = useFocusAcross(editing);
 	const preview = (
 		<GreetingPreview
 			message={editing ? draft : message}
@@ -49,7 +51,7 @@ export function EditablePost({
 
 	if (!editing) {
 		return (
-			<div className="flex flex-col gap-3">
+			<div ref={box} className="flex flex-col gap-3">
 				{/* The button below is the control; clicking the preview itself is a shortcut to the same thing. */}
 				<div
 					className="hover:border-input cursor-text rounded-card"
@@ -77,7 +79,7 @@ export function EditablePost({
 	}
 
 	return (
-		<div className="flex flex-col gap-3">
+		<div ref={box} className="flex flex-col gap-3">
 			{preview}
 			<MessageEditor
 				id={id}

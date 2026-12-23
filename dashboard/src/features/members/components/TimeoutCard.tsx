@@ -6,6 +6,7 @@ import { ConfirmField, FIELD, Field, RowActions, SELECT, SettingRows, Warning } 
 import { Button } from "@/components/primitives";
 import { durationText } from "@/features/cases/cases.utils";
 import { clearConfirmed } from "@/features/members/memberDetail.utils";
+import { useFocusAcross } from "@/hooks/useFocusAcross";
 import { cn } from "@/lib/cn";
 import { dateAndTime } from "@/lib/datetime";
 import { problemText } from "@/lib/problemText";
@@ -29,6 +30,7 @@ export function TimeoutCard({
 	const [minutes, setMinutes] = useState<Minutes>(60);
 	const [reason, setReason] = useState("");
 	const [typed, setTyped] = useState("");
+	const box = useFocusAcross(open);
 
 	const problem = problemText(warningProblem(reason), t);
 	const ready = problem === null && clearConfirmed(typed, detail) && !busy;
@@ -42,6 +44,7 @@ export function TimeoutCard({
 
 	return (
 		<SettingRows
+			ref={box}
 			title={t("members.timeoutTitle")}
 			description={
 				detail.timedOutUntil === null ? (

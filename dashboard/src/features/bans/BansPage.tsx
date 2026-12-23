@@ -23,6 +23,7 @@ import { NeedsPermission } from "@/features/guild-overview/components/NeedsPermi
 import { useGuildOverview } from "@/features/guild-overview/useGuildOverview";
 import { useHolds, useLacks } from "@/features/guild-overview/useLacks";
 import { useDebounced } from "@/hooks/useDebounced";
+import { useFocusAcross } from "@/hooks/useFocusAcross";
 import { usePageTitle } from "@/hooks/usePageTitle";
 import { dateAndTime } from "@/lib/datetime";
 import { pageCount } from "@/lib/paging";
@@ -125,11 +126,12 @@ function BanRow({ guildId, entry }: { guildId: string; entry: BanEntry }): React
 	const { t } = useTranslation();
 	const unban = useUnban(guildId);
 	const [confirming, setConfirming] = useState(false);
+	const box = useFocusAcross(confirming);
 	const [reason, setReason] = useState("");
 	const reasonId = `unban-reason-${entry.userId}`;
 
 	return (
-		<li className="flex flex-col gap-3 px-4 py-3">
+		<li ref={box} className="flex flex-col gap-3 px-4 py-3">
 			<div className="flex items-start gap-3">
 				<Avatar name={entry.username} url={entry.avatarUrl} size={32} seed={entry.userId} />
 				<div className="flex min-w-0 flex-1 flex-col gap-1">

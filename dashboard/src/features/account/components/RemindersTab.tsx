@@ -15,6 +15,7 @@ import {
 	useReminderRoute,
 } from "@/features/account/useAccount";
 import { fromLocalInput, toLocalInput } from "@/features/scheduled-messages/scheduledMessages.utils";
+import { useFocusAcross } from "@/hooks/useFocusAcross";
 import { cn } from "@/lib/cn";
 import { ahead, dateAndTime } from "@/lib/datetime";
 
@@ -85,6 +86,7 @@ function ReminderRow({
 }): React.JSX.Element {
 	const { t } = useTranslation();
 	const [editing, setEditing] = useState(false);
+	const box = useFocusAcross(editing);
 	const where =
 		reminder.guildId === null
 			? t("account.reminderSetInDm")
@@ -92,7 +94,7 @@ function ReminderRow({
 
 	if (editing) {
 		return (
-			<li className="px-6 py-4">
+			<li ref={box} className="px-6 py-4">
 				<ReminderEditor
 					reminder={reminder}
 					onDone={() => {
@@ -104,7 +106,7 @@ function ReminderRow({
 	}
 
 	return (
-		<li className="flex flex-col gap-3 px-6 py-4">
+		<li ref={box} className="flex flex-col gap-3 px-6 py-4">
 			<div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
 				<div className="flex min-w-0 grow basis-64 flex-col gap-1">
 					<p className="text-sm font-medium break-words whitespace-pre-line">{reminder.text}</p>
@@ -149,7 +151,7 @@ function ReminderRow({
 					}}
 				/>
 			)}
-			{routeFailed && <Warning>{t("account.reminderRouteFailed")}</Warning>}
+			{routeFailed && <Warning urgent>{t("account.reminderRouteFailed")}</Warning>}
 		</li>
 	);
 }
@@ -199,7 +201,7 @@ function ReminderEditor({ reminder, onDone }: { reminder: AccountReminder; onDon
 					className={FIELD}
 				/>
 			</Field>
-			{edit.error !== null && <Warning>{t(reminderRefusal(edit.error))}</Warning>}
+			{edit.error !== null && <Warning urgent>{t(reminderRefusal(edit.error))}</Warning>}
 			<RowActions>
 				<Button type="submit" disabled={text.trim() === "" || when === null || edit.isPending}>
 					{t("account.reminderSave")}

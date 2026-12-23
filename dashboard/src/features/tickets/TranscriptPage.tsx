@@ -10,6 +10,7 @@ import { useGuildOverview } from "@/features/guild-overview/useGuildOverview";
 import { hasLinkedFiles, TranscriptMessages } from "@/features/tickets/components/TranscriptMessages";
 import { PicturesProvider } from "@/features/tickets/components/TranscriptPictures";
 import { useDeleteTranscript, useTranscript } from "@/features/tickets/useTickets";
+import { useFocusAcross } from "@/hooks/useFocusAcross";
 import { usePageTitle } from "@/hooks/usePageTitle";
 import { ApiError } from "@/lib/api";
 import { dateAndTime } from "@/lib/datetime";
@@ -129,23 +130,26 @@ function DeleteTranscript({ guildId, view }: { guildId: string; view: Transcript
 	const navigate = useNavigate();
 	const remove = useDeleteTranscript(guildId);
 	const [confirming, setConfirming] = useState(false);
+	const box = useFocusAcross(confirming);
 	const channel = view.summary.channelName ?? t("tickets.unknownChannel");
 
 	if (!confirming) {
 		return (
-			<Button
-				variant="secondary"
-				onClick={() => {
-					setConfirming(true);
-				}}
-			>
-				{t("tickets.deleteTranscript")}
-			</Button>
+			<div ref={box}>
+				<Button
+					variant="secondary"
+					onClick={() => {
+						setConfirming(true);
+					}}
+				>
+					{t("tickets.deleteTranscript")}
+				</Button>
+			</div>
 		);
 	}
 
 	return (
-		<div className="border-destructive/40 rounded-field flex w-full flex-col gap-3 border p-3">
+		<div ref={box} className="border-destructive/40 rounded-field flex w-full flex-col gap-3 border p-3">
 			<p className="text-sm">{t("tickets.deleteTranscriptWarning", { channel })}</p>
 			<div className="flex flex-wrap gap-3">
 				<Button

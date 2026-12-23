@@ -8,6 +8,7 @@ import { Avatar, Button, DividedList } from "@/components/primitives";
 import { useAddWarning, useMemberSearch } from "@/features/warnings/useWarnings";
 import { outcomeText } from "@/features/warnings/warnings.utils";
 import { useDebounced } from "@/hooks/useDebounced";
+import { useFocusAcross } from "@/hooks/useFocusAcross";
 import { problemText } from "@/lib/problemText";
 import { sanitiseInput } from "@/lib/sanitise";
 
@@ -17,6 +18,7 @@ export function WarnMemberCard({ guildId }: { guildId: string }): React.JSX.Elem
 	const [chosen, setChosen] = useState<MemberMatch | null>(null);
 	const [reason, setReason] = useState("");
 	const [result, setResult] = useState<string | null>(null);
+	const box = useFocusAcross(chosen);
 
 	const searched = useDebounced(query);
 	const search = useMemberSearch(guildId, chosen === null ? searched : "");
@@ -24,7 +26,7 @@ export function WarnMemberCard({ guildId }: { guildId: string }): React.JSX.Elem
 	const problem = problemText(warningProblem(reason), t);
 
 	return (
-		<SettingRows title={t("warnings.warnTitle")} description={t("warnings.warnBody")}>
+		<SettingRows ref={box} title={t("warnings.warnTitle")} description={t("warnings.warnBody")}>
 			{chosen === null ? (
 				<Field label={t("warnings.findMember")} hint={t("warnings.findHint")} htmlFor="warn-find">
 					<input

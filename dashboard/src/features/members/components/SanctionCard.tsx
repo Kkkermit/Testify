@@ -6,6 +6,7 @@ import { ConfirmField, FIELD, Field, RowActions, SELECT, SettingRows, Warning } 
 import { Button } from "@/components/primitives";
 import { NeedsPermission } from "@/features/guild-overview/components/NeedsPermission";
 import { clearConfirmed } from "@/features/members/memberDetail.utils";
+import { useFocusAcross } from "@/hooks/useFocusAcross";
 import { cn } from "@/lib/cn";
 import { problemText } from "@/lib/problemText";
 import { sanitiseInput } from "@/lib/sanitise";
@@ -33,6 +34,7 @@ export function SanctionCard({
 	const [reason, setReason] = useState("");
 	const [typed, setTyped] = useState("");
 	const [deleteDays, setDeleteDays] = useState(0);
+	const box = useFocusAcross(chosen);
 
 	const canKick = detail.moderationProblem === null;
 	const mayKick = canKick && !missing.includes("KickMembers");
@@ -49,6 +51,7 @@ export function SanctionCard({
 
 	return (
 		<SettingRows
+			ref={box}
 			title={t("members.sanctionTitle")}
 			description={canKick ? t("members.sanctionBody") : t("members.sanctionBanOnly")}
 		>

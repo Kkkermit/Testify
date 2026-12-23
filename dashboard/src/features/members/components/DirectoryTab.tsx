@@ -44,6 +44,7 @@ import {
 } from "@/features/members/directory.utils";
 import { useDirectory } from "@/features/members/useDirectory";
 import { useDebounced } from "@/hooks/useDebounced";
+import { useFocusAcross } from "@/hooks/useFocusAcross";
 import { cn } from "@/lib/cn";
 import { dateAndTime, shortDate } from "@/lib/datetime";
 import { cursorAt, type CursorTrail, FIRST_CURSOR_PAGE, trailPages, turnTo } from "@/lib/paging";
@@ -352,6 +353,7 @@ function MemberRow({
 	const actions = rowActions(row, page, useMayOpen(guildId)("warnings"));
 	const shown = row.roleIds.slice(0, 3).flatMap((id) => page.roles.filter((role) => role.id === id));
 	const panel = `member-actions-${row.userId}`;
+	const box = useFocusAcross(acting);
 
 	return (
 		<li className="flex flex-col gap-3 px-4 py-3">
@@ -409,7 +411,7 @@ function MemberRow({
 			</div>
 
 			{open && (
-				<div id={panel} className="flex flex-col gap-3 sm:pl-12">
+				<div id={panel} ref={box} className="flex flex-col gap-3 sm:pl-12">
 					<div className="flex flex-wrap items-center gap-2">
 						{actions.map((action) => (
 							<Button
