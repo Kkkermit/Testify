@@ -52,11 +52,11 @@ function pressed(options: { modal?: Record<string, string> } = {}) {
 		isModalSubmit: () => options.modal !== undefined,
 		isFromMessage: () => true,
 		fields: { getTextInputValue: (id: string) => options.modal?.[id] ?? "" },
-		update: jest.fn(() => Promise.resolve()),
 		reply: jest.fn(() => Promise.resolve()),
 		followUp: jest.fn(() => Promise.resolve()),
 		showModal: jest.fn(() => Promise.resolve()),
 		deferUpdate: jest.fn(() => Promise.resolve()),
+		editReply: jest.fn(() => Promise.resolve()),
 	};
 }
 
@@ -83,6 +83,18 @@ describe("the roulette table's buttons", () => {
 		expect(placeBets).not.toHaveBeenCalled();
 	});
 
+	/** The stake is gone by the time the table is drawn, so a press that expired meanwhile looked refused and was not. */
+	it("answers the press before the chip goes down", async () => {
+		const interaction = pressed();
+		placeBets.mockImplementation(() => {
+			expect(interaction.deferUpdate).toHaveBeenCalled();
+			return Promise.resolve(round);
+		});
+
+		await run(interaction, "bet", [ROUND, "odd"]);
+		expect(interaction.editReply).toHaveBeenCalled();
+	});
+
 	/** A new round goes on the same message, so the channel keeps one table rather than a stack of them. */
 	it("starts a new round on the same message from Play again", async () => {
 		const interaction = pressed();
@@ -93,7 +105,7 @@ describe("the roulette table's buttons", () => {
 			{ userId: PLAYER, name: "Alice", private: false },
 			250,
 		);
-		expect(interaction.update).toHaveBeenCalled();
+		expect(interaction.editReply).toHaveBeenCalled();
 	});
 
 	/** A private table's New round must not hand the table to whoever presses it. */
