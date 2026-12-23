@@ -28,7 +28,10 @@ const LEFT_BLANK = /<(?:db_)?(?:username|password)>/i;
 
 export const envFields = z.object({
 	// Required.
-	DISCORD_TOKEN: z.string().regex(/^[^\s"'“”‘’]+$/, "should be the token alone, with no spaces or quotes"),
+	DISCORD_TOKEN: z
+		.string()
+		.trim()
+		.regex(/^[^\s"'“”‘’]+$/, "should be the token alone, with no spaces or quotes"),
 	DISCORD_CLIENT_ID: id,
 	DISCORD_OWNER_IDS: z
 		.string()
@@ -41,6 +44,7 @@ export const envFields = z.object({
 		.pipe(z.array(id).min(1, "needs at least one Discord user ID")),
 	MONGODB_URI: z
 		.string()
+		.trim()
 		.regex(/^mongodb(?:\+srv)?:\/\//, "should start with mongodb:// or mongodb+srv://")
 		.refine((value) => !LEFT_BLANK.test(value), "still has <password> in it, where your database's own login goes"),
 
