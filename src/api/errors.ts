@@ -55,6 +55,11 @@ export class UpstreamProblem extends ApiProblem {
 		this.service = service;
 		this.advice = advice;
 	}
+
+	/** No answer, a limit or a 5xx is the service's to put right; any other answer is about what was asked. */
+	get theirs(): boolean {
+		return this.upstreamStatus === 0 || this.upstreamStatus === 429 || this.upstreamStatus >= 500;
+	}
 }
 
 export function problemBody(problem: ApiProblem): ApiErrorBody {
