@@ -2,6 +2,7 @@ import { Palette } from "lucide-react";
 import { type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, NavLink, Outlet, useLocation } from "react-router";
+import { SkipLink } from "@/app/layout/SkipLink";
 import { BotMark } from "@/components/brand/BotMark";
 import { LanguageSelect } from "@/components/form/LanguageSelect";
 import { Skeleton, Tooltip } from "@/components/primitives";
@@ -31,6 +32,7 @@ export function SiteShell({ column = false }: { column?: boolean }): React.JSX.E
 
 	return (
 		<div className="flex min-h-dvh flex-col">
+			<SkipLink to="main" />
 			<header className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-4 sm:px-6">
 				<Link
 					to={homePath(isLocale(i18n.resolvedLanguage) ? i18n.resolvedLanguage : "en")}
@@ -59,7 +61,11 @@ export function SiteShell({ column = false }: { column?: boolean }): React.JSX.E
 
 			<main
 				id="main"
-				className={cn("flex-1", column && "mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 pt-6 sm:px-6")}
+				tabIndex={-1}
+				className={cn(
+					"flex-1 outline-none",
+					column && "mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 pt-6 sm:px-6",
+				)}
 			>
 				<Outlet />
 			</main>
@@ -115,7 +121,7 @@ function AccountLink(): React.JSX.Element {
 		<Link
 			to={signedIn ? "/guilds" : "/sign-in"}
 			className={cn(
-				"bg-primary text-primary-foreground hover:bg-primary/90 rounded-card inline-flex min-h-10 items-center px-4 text-sm font-medium",
+				"bg-primary text-primary-foreground hover:bg-primary-hover rounded-card inline-flex min-h-10 items-center px-4 text-sm font-medium",
 				"focus-visible:outline-ring transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2",
 			)}
 		>
