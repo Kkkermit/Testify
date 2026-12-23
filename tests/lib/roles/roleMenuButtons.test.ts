@@ -111,6 +111,18 @@ describe("the posted menu's button", () => {
 	});
 });
 
+describe("picking from a menu", () => {
+	it("leaves alone a role the open picker never showed", async () => {
+		const { guild, presser } = setting();
+		const picker = { ...interaction(guild, "string", ["blue"]), component: { options: [{ value: "blue" }] } };
+
+		await roleMenu.run(picker as never, context("pick", MENU.id));
+
+		expect(presser.add).toHaveBeenCalledWith(["blue"], expect.any(String));
+		expect(presser.remove).not.toHaveBeenCalled();
+	});
+});
+
 describe("the manager's panel", () => {
 	/** The rule the dashboard enforces: nothing above the manager's own role, and nothing that moderates. */
 	it("keeps the roles it may offer and names the ones it refused", async () => {
