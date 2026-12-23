@@ -176,7 +176,6 @@ describe("shutdown", () => {
 		}
 	});
 
-	/** With the database away several steps each waited their full limit, and Docker killed the bot before it closed. */
 	it("finishes inside Docker's ten seconds however many steps hang", async () => {
 		const { shutdown } = loadShutdown();
 		jest.useFakeTimers();

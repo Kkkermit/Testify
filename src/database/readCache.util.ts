@@ -17,7 +17,7 @@ export class ReadCache<T> {
 
 	async read(key: string, load: () => Promise<T>): Promise<T> {
 		const cached = this.entries.get(key);
-		// While the database is away an old answer is worth more than waiting for none.
+		// An old answer beats none while the database is away.
 		if (cached !== undefined && (cached.expiresAt > Date.now() || databaseLost())) return cached.value;
 
 		const writesBefore = this.writes;

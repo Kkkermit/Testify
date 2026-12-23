@@ -151,14 +151,13 @@ export function databaseConnected(): boolean {
 	return mongoose.connection.readyState === mongoose.ConnectionStates.connected;
 }
 
-/** Whether a connection the bot had is gone, and shutting down did not close it. */
 export function databaseLost(): boolean {
 	return everConnected && !closing && !databaseConnected();
 }
 
 const RECONNECT_POLL_MS = 100;
 
-/** Gives a lost connection a moment to come back, as it does while a cluster picks a new primary; false when it did not. */
+/** Gives a lost connection a moment to come back, as it does while a cluster picks a new primary. */
 export async function databaseBack(withinMs = 1_500): Promise<boolean> {
 	const giveUpAt = Date.now() + withinMs;
 	while (databaseLost()) {

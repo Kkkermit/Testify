@@ -44,7 +44,6 @@ export class ErrorThrottle {
 		return { suppressed };
 	}
 
-	/** What to add to a line about this failure, or null when it was logged too recently to log again. */
 	repeats(signature: string): { repeatedSince?: number } | null {
 		const verdict = this.consider(signature);
 		if (verdict === null) return null;

@@ -2,7 +2,6 @@ import { MINUTE_MS } from "@config/constants";
 import { type Logger } from "@core/logger";
 import { reportStorageFull } from "@core/storageFull";
 
-/** An outage breaks every command, message, request and job at once, so one line in this long stands for them all. */
 export const DATABASE_DOWN_EVERY_MS = 10 * MINUTE_MS;
 
 const UNREACHABLE = new Set([
@@ -17,7 +16,6 @@ const UNREACHABLE = new Set([
 
 const CAUSE_DEPTH = 5;
 
-/** Whether the database could not be reached at all, rather than answering with a refusal. */
 export function databaseDown(reason: unknown): boolean {
 	let error = reason;
 
@@ -37,7 +35,6 @@ export class DatabaseDownNotice {
 	private lastAt: number | null = null;
 	private failed = 0;
 
-	/** False when `reason` is anything else, so the caller reports it as it would any failure. */
 	report(logger: ErrorLog, scope: string, reason: unknown, now = Date.now()): boolean {
 		if (!databaseDown(reason)) return false;
 
@@ -63,7 +60,7 @@ export function reportDatabaseDown(logger: ErrorLog, scope: string, reason: unkn
 	return notice.report(logger, scope, reason);
 }
 
-/** Says once that the database is full or away, however many places fail with it; false for any other failure. */
+/** False when the failure is neither, so the caller reports it itself. */
 export function reportDatabaseTrouble(logger: Pick<Logger, "warn" | "error">, scope: string, reason: unknown): boolean {
 	return reportStorageFull(logger, scope, reason) || reportDatabaseDown(logger, scope, reason);
 }

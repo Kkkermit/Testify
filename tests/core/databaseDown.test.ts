@@ -20,7 +20,6 @@ describe("databaseDown", () => {
 	});
 });
 
-/** Every message, job and request failed on its own, so a short outage was hundreds of the same stack. */
 it("logs an outage once, then how much failed since", () => {
 	const logger = { error: jest.fn() };
 	const notice = new DatabaseDownNotice();

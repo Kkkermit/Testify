@@ -9,7 +9,7 @@ export interface MessageHandler {
 	name: string;
 	order?: number;
 	allowBots?: boolean;
-	/** Still run while the database is away; a handler that reads it would only wait and then fail. */
+	/** Still run while the database is away. */
 	withoutDatabase?: boolean;
 	/** Return true to stop the handlers after this one from running. */
 	run(message: Message, client: TestifyClient): Promise<boolean | void>;
@@ -29,7 +29,6 @@ const REFUSED = new Set<number | string>([
 	RESTJSONErrorCodes.ThreadLocked,
 ]);
 
-/** A handler that fails fails for every message, so its line repeats once a minute rather than once a message. */
 const throttle = new ErrorThrottle();
 
 export async function runMessageHandlers(message: Message, client: TestifyClient): Promise<void> {
@@ -48,7 +47,6 @@ export async function runMessageHandlers(message: Message, client: TestifyClient
 
 			const err = toError(error);
 			const refused = error instanceof DiscordAPIError && REFUSED.has(error.code);
-			// A refusal belongs to one channel, and each is worth naming; a fault is the same one wherever it shows.
 			const repeats = throttle.repeats(
 				`${handler.name}:${refused ? message.channelId : ""}:${err.name}:${err.message}`,
 			);

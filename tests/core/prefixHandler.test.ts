@@ -187,7 +187,6 @@ describe("the prefix handler", () => {
 		);
 	});
 
-	/** `t?warn` where the bot could not write recorded the warning and told the moderator nothing. */
 	it("runs nothing where it cannot answer, and says so in a direct message", async () => {
 		const client = fakeClient();
 		const message = fakeMessage("t?ping");
