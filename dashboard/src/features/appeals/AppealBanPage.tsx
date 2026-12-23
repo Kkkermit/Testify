@@ -3,7 +3,7 @@ import { Scale, Send } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ErrorState } from "@/app/ErrorState";
-import { Field, FIELD, Refusal, Warning } from "@/components/form";
+import { Counter, Field, FIELD, fieldProblem, Refusal, Warning } from "@/components/form";
 import {
 	Avatar,
 	Badge,
@@ -145,13 +145,12 @@ function ServerAppeal({ server }: { server: AppealableServer }): React.JSX.Eleme
 							onChange={(event) => {
 								setText(event.target.value);
 							}}
+							{...fieldProblem(id, markup !== null)}
 							className={cn(FIELD, "resize-y")}
 						/>
-						<span className="text-muted-foreground text-xs tabular-nums" aria-live="polite">
-							{t("common.partOf", { part: text.length, whole: APPEAL_LIMITS.maxText })}
-						</span>
+						{markup !== null && <Warning id={`${id}-problem`}>{markup}</Warning>}
+						<Counter used={text.length} max={APPEAL_LIMITS.maxText} />
 					</Field>
-					{markup !== null && <Warning>{markup}</Warning>}
 					<Refusal error={send.error} />
 					<Button type="submit" className="self-start" disabled={send.isPending || tooShort || markup !== null}>
 						<Send size={15} aria-hidden="true" />

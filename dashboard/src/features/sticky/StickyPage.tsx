@@ -7,6 +7,7 @@ import { ErrorState } from "@/app/ErrorState";
 import { useUndo } from "@/app/undo";
 import {
 	ChannelPicker,
+	Counter,
 	Field,
 	FIELD,
 	Refusal,
@@ -146,9 +147,7 @@ export function StickyPage(): React.JSX.Element {
 						}}
 						className={cn(FIELD, "resize-y")}
 					/>
-					<span className="text-muted-foreground text-xs tabular-nums" aria-live="polite">
-						{t("common.partOf", { part: message.length, whole: STICKY_LIMITS.maxMessage })}
-					</span>
+					<Counter used={message.length} max={STICKY_LIMITS.maxMessage} />
 					<PostPreview text={message} empty={t("common.previewEmpty")} />
 					<SendTest test={{ kind: "plain", message }} />
 				</Field>

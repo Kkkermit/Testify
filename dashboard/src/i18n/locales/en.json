@@ -21,6 +21,8 @@
 		"discordRefused": "Discord refused that.",
 		"unknownAccount": "Unknown account",
 		"deletedAccount": "Deleted account",
+		"matches_one": "{{count, number}} match",
+		"matches_other": "{{count, number}} matches",
 		"chosen": "{{count}} of {{max}} chosen",
 		"whereTalking": "Where they were talking",
 		"savingEllipsis": "Saving…",
@@ -893,7 +895,6 @@
 		"titleHint": "Optional. “Announcement” when left empty.",
 		"colour": "Colour",
 		"message": "Message",
-		"counter": "{{count, number}} of {{max, number}}",
 		"ping": "Ping",
 		"pingNone": "Nobody",
 		"pingNoneHint": "Mentions in the text are shown, never pinged.",
@@ -1605,6 +1606,7 @@
 		"unknownUser": "unknown-user",
 		"unknownRole": "deleted-role",
 		"unknownChannel": "unknown-channel",
+		"undescribedPicture": "Picture without a description",
 		"spoiler": "Spoiler, press to show"
 	},
 	"lottery": {
@@ -3239,7 +3241,9 @@
 			"reminder": "Stand-up with the mods",
 			"reason": "Posting invite links",
 			"twin": "Or type it without the slash:",
-			"example": "An example of a command typed in Discord: {{command}}"
+			"example": "An example of a command typed in Discord: {{command}}",
+			"pause": "Pause the example",
+			"play": "Play the example"
 		}
 	},
 	"docs": {
@@ -3665,6 +3669,7 @@
 		"shopPrice": "Price",
 		"putOnSale": "Put on sale",
 		"priceOf": "Price of {{name}}",
+		"priceRange": "Choose a whole number from {{min}} to {{max}}.",
 		"takeOffSale": "Take {{name}} off sale",
 		"deletedRole": "A deleted role",
 		"shopRolesNeedManageRoles": "Putting roles on sale, changing their prices and taking them off need the Manage Roles permission in this server."

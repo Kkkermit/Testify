@@ -5,6 +5,7 @@ import {
 	ChannelPicker,
 	Field,
 	FIELD,
+	fieldProblem,
 	holdsFocus,
 	RowActions,
 	savingStateOf,
@@ -38,6 +39,7 @@ export function VerificationSection({
 
 	const value = config.data;
 	const blocked = value === undefined ? null : verificationBlocked(value);
+	const markup = markupWarning(draft);
 	const dirty = value !== undefined && draft.trim() !== value.message;
 	const unsaved = dirty && draft.trim() !== "" ? { message: sanitiseInput(draft) } : {};
 
@@ -107,11 +109,11 @@ export function VerificationSection({
 							onBlur={() => {
 								if ("message" in unsaved) save.mutate(unsaved);
 							}}
+							{...fieldProblem("verify-message", markup !== null)}
 							className={cn(FIELD, "resize-y")}
 						/>
+						{markup !== null && <Warning id="verify-message-problem">{markup}</Warning>}
 					</Field>
-
-					{markupWarning(draft) !== null && <Warning>{markupWarning(draft)}</Warning>}
 
 					{value.roleTooHigh && <Warning>{t("settings.roleTooHigh")}</Warning>}
 

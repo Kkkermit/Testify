@@ -6,9 +6,11 @@ import { useParams } from "react-router";
 import { ErrorState } from "@/app/ErrorState";
 import {
 	ChannelPicker,
-	Field,
+	Counter,
 	FIELD,
+	Field,
 	FieldGroup,
+	fieldProblem,
 	postableChannels,
 	RadioCard,
 	Refusal,
@@ -61,6 +63,7 @@ export function AnnouncementsPage(): React.JSX.Element {
 		post.reset();
 	};
 	const problem = draftProblem(draft);
+	const tooLong = draft.message.length > ANNOUNCEMENT_LIMITS.maxMessage;
 	const postable = postableChannels(channels.data);
 	const markup = markupWarning(draft.message);
 
@@ -133,20 +136,16 @@ export function AnnouncementsPage(): React.JSX.Element {
 					<textarea
 						id="announcement-message"
 						rows={6}
-						className={cn(
-							FIELD,
-							"resize-y",
-							draft.message.length > ANNOUNCEMENT_LIMITS.maxMessage && "border-destructive",
-						)}
+						{...fieldProblem("announcement-message", tooLong)}
+						className={cn(FIELD, "resize-y")}
 						value={draft.message}
 						onChange={(event) => {
 							change({ message: event.target.value });
 						}}
 					/>
-					<span className="text-muted-foreground text-xs tabular-nums" aria-live="polite">
-						{t("announcements.counter", { count: draft.message.length, max: ANNOUNCEMENT_LIMITS.maxMessage })}
-					</span>
+					<Counter used={draft.message.length} max={ANNOUNCEMENT_LIMITS.maxMessage} />
 					{markup !== null && <Warning>{markup}</Warning>}
+					{tooLong && <Warning id="announcement-message-problem">{t("announcements.tooLong")}</Warning>}
 				</Field>
 
 				<FieldGroup label={t("announcements.ping")}>
@@ -185,7 +184,7 @@ export function AnnouncementsPage(): React.JSX.Element {
 					>
 						{t("announcements.post")}
 					</Button>
-					{problem !== null && <span className="text-muted-foreground text-sm">{t(problem)}</span>}
+					{problem !== null && !tooLong && <span className="text-muted-foreground text-sm">{t(problem)}</span>}
 					{post.isSuccess && (
 						<p className="text-success flex flex-wrap items-center gap-2 text-sm" role="status">
 							{t("announcements.posted")}

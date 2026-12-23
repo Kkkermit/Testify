@@ -62,7 +62,7 @@ export function ResponderRow({
 			</div>
 
 			{dirty && blocked !== null && <Warning>{blocked}</Warning>}
-			{failure !== null && <Warning>{failure}</Warning>}
+			{failure !== null && <Warning urgent>{failure}</Warning>}
 		</li>
 	);
 }

@@ -23,6 +23,10 @@
 		"discordRefused": "Discord отклонил запрос.",
 		"unknownAccount": "Неизвестный аккаунт",
 		"deletedAccount": "Удалённый аккаунт",
+		"matches_one": "{{count, number}} совпадение",
+		"matches_few": "{{count, number}} совпадения",
+		"matches_many": "{{count, number}} совпадений",
+		"matches_other": "{{count, number}} совпадения",
 		"chosen": "Выбрано {{count}} из {{max}}",
 		"whereTalking": "Где они писали",
 		"savingEllipsis": "Сохранение…",
@@ -947,7 +951,6 @@
 		"titleHint": "Необязательно. Если пусто — «Announcement».",
 		"colour": "Цвет",
 		"message": "Сообщение",
-		"counter": "{{count, number}} из {{max, number}}",
 		"ping": "Упоминание",
 		"pingNone": "Никого",
 		"pingNoneHint": "Упоминания в тексте видны, но не уведомляют.",
@@ -1713,6 +1716,7 @@
 		"unknownUser": "неизвестный-пользователь",
 		"unknownRole": "удалённая-роль",
 		"unknownChannel": "неизвестный-канал",
+		"undescribedPicture": "Изображение без описания",
 		"spoiler": "Спойлер, нажмите, чтобы показать"
 	},
 	"lottery": {
@@ -3411,7 +3415,9 @@
 			"reminder": "Созвон с модераторами",
 			"reason": "Публикует ссылки-приглашения",
 			"twin": "Или введите без косой черты:",
-			"example": "Пример команды, введённой в Discord: {{command}}"
+			"example": "Пример команды, введённой в Discord: {{command}}",
+			"pause": "Приостановить пример",
+			"play": "Воспроизвести пример"
 		}
 	},
 	"docs": {
@@ -3857,6 +3863,7 @@
 		"shopPrice": "Цена",
 		"putOnSale": "Выставить",
 		"priceOf": "Цена роли {{name}}",
+		"priceRange": "Выберите целое число от {{min}} до {{max}}.",
 		"takeOffSale": "Снять {{name}} с продажи",
 		"deletedRole": "Удалённая роль",
 		"shopRolesNeedManageRoles": "Чтобы выставлять роли на продажу, менять их цены и снимать их с продажи, нужно право «Управлять ролями» на этом сервере."

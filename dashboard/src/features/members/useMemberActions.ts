@@ -38,6 +38,7 @@ interface MemberActions {
 	liftTimeout: UseMutationResult<MemberDetail, Error, void>;
 	rename: UseMutationResult<MemberDetail, Error, NicknameBody>;
 	busy: boolean;
+	saved: boolean;
 	failure: Error | null;
 }
 
@@ -73,6 +74,7 @@ export function useMemberActions(guildId: string, userId: string): MemberActions
 		liftTimeout,
 		rename,
 		busy: writes.some((write) => write.isPending),
+		saved: writes.some((write) => write.isSuccess),
 		failure: writes.map((write) => write.error).find((error) => error !== null) ?? null,
 	};
 }

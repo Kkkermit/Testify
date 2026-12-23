@@ -97,7 +97,7 @@ export function TreasurePage(): React.JSX.Element {
 					id="treasure-max-messages"
 					label={t("treasure.most")}
 					value={draft.maxMessages}
-					min={TREASURE_LIMITS.minMessages}
+					min={Math.max(TREASURE_LIMITS.minMessages, draft.minMessages)}
 					max={TREASURE_LIMITS.maxMessages}
 					onChange={(value) => {
 						set("maxMessages", value);
@@ -117,7 +117,7 @@ export function TreasurePage(): React.JSX.Element {
 					id="treasure-max-amount"
 					label={t("treasure.largest")}
 					value={draft.maxAmount}
-					min={TREASURE_LIMITS.minAmount}
+					min={Math.max(TREASURE_LIMITS.minAmount, draft.minAmount)}
 					max={TREASURE_LIMITS.maxAmount}
 					onChange={(value) => {
 						set("maxAmount", value);
@@ -135,7 +135,7 @@ export function TreasurePage(): React.JSX.Element {
 					}}
 				/>
 
-				{problem !== null && <Warning>{problem}</Warning>}
+				{problem !== null && <Warning id="treasure-problem">{problem}</Warning>}
 				<Refusal error={save.error} />
 
 				<RowActions>

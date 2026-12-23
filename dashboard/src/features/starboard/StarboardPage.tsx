@@ -7,6 +7,7 @@ import {
 	ChannelPicker,
 	FIELD,
 	Field,
+	fieldProblem,
 	postableChannels,
 	Refusal,
 	SavingIndicator,
@@ -121,16 +122,18 @@ function ThresholdField({
 				id="starboard-threshold"
 				inputMode="numeric"
 				value={text}
-				aria-invalid={threshold === null}
+				{...fieldProblem("starboard-threshold", threshold === null)}
 				onChange={(event) => {
 					setText(event.target.value);
 				}}
 				onBlur={() => {
 					if (threshold !== null && threshold !== stored) onSave({ threshold });
 				}}
-				className={cn(FIELD, "max-w-40 font-mono tabular-nums", threshold === null && "border-destructive")}
+				className={cn(FIELD, "max-w-40 font-mono tabular-nums")}
 			/>
-			{threshold === null && <Warning>{t("starboard.thresholdOutOfRange", range)}</Warning>}
+			{threshold === null && (
+				<Warning id="starboard-threshold-problem">{t("starboard.thresholdOutOfRange", range)}</Warning>
+			)}
 		</Field>
 	);
 }

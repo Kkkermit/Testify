@@ -15,6 +15,7 @@ import { useUndo } from "@/app/undo";
 import {
 	Field,
 	FIELD,
+	fieldProblem,
 	Refusal,
 	RowActions,
 	SavingIndicator,
@@ -60,6 +61,7 @@ export function AutomodPage(): React.JSX.Element {
 	const keyOf = (ruleId: string): string => `automod:${guildId}:${ruleId}`;
 	const list = all.filter((rule) => !undo.isHidden(keyOf(rule.id)));
 	const blocked = problemText(automodBlocked({ preset, word, limit }), t);
+	const wordProblem = word === "" ? null : (markupWarning(word) ?? blocked);
 	const busy = add.isPending || toggle.isPending || remove.isPending;
 
 	function ruleToAdd(): AutomodCreate {
@@ -148,8 +150,10 @@ export function AutomodPage(): React.JSX.Element {
 								onChange={(event) => {
 									setWord(event.target.value);
 								}}
+								{...fieldProblem("automod-word", wordProblem !== null)}
 								className={cn(FIELD, "max-w-80")}
 							/>
+							{wordProblem !== null && <Warning id="automod-word-problem">{wordProblem}</Warning>}
 						</Field>
 					)}
 
@@ -165,13 +169,13 @@ export function AutomodPage(): React.JSX.Element {
 								onChange={(event) => {
 									setLimit(Number(event.target.value));
 								}}
+								{...fieldProblem("automod-limit", blocked !== null)}
 								className={cn(FIELD, "w-24")}
 							/>
+							{blocked !== null && <Warning id="automod-limit-problem">{blocked}</Warning>}
 						</Field>
 					)}
 
-					{preset === "keyword" && markupWarning(word) !== null && <Warning>{markupWarning(word)}</Warning>}
-					{blocked !== null && word !== "" && <Warning>{blocked}</Warning>}
 					<Refusal error={add.error} fallback="automod.refusedRule" />
 
 					<RowActions>

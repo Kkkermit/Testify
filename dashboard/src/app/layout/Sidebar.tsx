@@ -194,7 +194,7 @@ export function Sidebar({
 					</button>
 				</Tooltip>
 				{signOut.failed && (
-					<Warning>
+					<Warning urgent>
 						<span className={label()}>{t("nav.signOutFailed")}</span>
 					</Warning>
 				)}

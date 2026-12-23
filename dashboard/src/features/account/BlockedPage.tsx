@@ -31,7 +31,7 @@ export function BlockedPage({ user, notice }: { user: DashboardUser; notice: Bla
 				}
 			/>
 
-			{signOut.failed && <Warning>{t("nav.signOutFailed")}</Warning>}
+			{signOut.failed && <Warning urgent>{t("nav.signOutFailed")}</Warning>}
 			<Warning>{t("blocked.body")}</Warning>
 
 			<Card padding="none">

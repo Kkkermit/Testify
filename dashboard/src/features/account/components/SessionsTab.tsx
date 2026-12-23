@@ -23,7 +23,7 @@ export function SessionsTab(): React.JSX.Element {
 	return (
 		<>
 			<Summary>{t("account.sessionsSummary", { count: listed.length })}</Summary>
-			{(end.error !== null || endOthers.error !== null) && <Warning>{t("account.sessionEndFailed")}</Warning>}
+			{(end.error !== null || endOthers.error !== null) && <Warning urgent>{t("account.sessionEndFailed")}</Warning>}
 			{endOthers.isSuccess && (
 				<p role="status" className="text-success text-sm">
 					{t("account.sessionsEnded", { count: endOthers.data.ended })}

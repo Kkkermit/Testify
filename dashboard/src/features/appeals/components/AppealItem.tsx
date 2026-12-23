@@ -2,7 +2,7 @@ import { APPEAL_LIMITS, type AppealDecision, type AppealRow } from "@testify/sha
 import { Check, ExternalLink, X } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Field, FIELD, Refusal, Warning } from "@/components/form";
+import { Field, FIELD, fieldProblem, Refusal, Warning } from "@/components/form";
 import { Badge, type BadgeTone, Button, cardClass } from "@/components/primitives";
 import { type TranslationKey } from "@/i18n";
 import { dateAndTime, since } from "@/lib/datetime";
@@ -72,11 +72,12 @@ export function AppealItem({
 						onChange={(event) => {
 							setReason(event.target.value);
 						}}
+						{...fieldProblem(`appeal-reason-${appeal.id}`, markup !== null)}
 						className={FIELD}
 					/>
+					{markup !== null && <Warning id={`appeal-reason-${appeal.id}-problem`}>{markup}</Warning>}
 				</Field>
 			)}
-			{markup !== null && <Warning>{markup}</Warning>}
 			<Refusal error={error} />
 
 			<div className="flex flex-wrap gap-2">

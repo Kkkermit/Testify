@@ -1,7 +1,7 @@
 import { WELCOME_LIMITS, WELCOME_PLACEHOLDERS, type WelcomePlaceholder } from "@testify/shared";
 import { type ReactNode, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { Field, FIELD, savesOnLeave, Warning } from "@/components/form";
+import { Counter, Field, FIELD, fieldProblem, savesOnLeave, Warning } from "@/components/form";
 import { Button } from "@/components/primitives";
 import { PlaceholderHelp } from "@/features/welcome/components/PlaceholderHelp";
 import { insertToken } from "@/features/welcome/welcome.utils";
@@ -58,15 +58,14 @@ export function MessageEditor({
 					rows={3}
 					value={draft}
 					disabled={disabled}
+					{...fieldProblem(id, tooLong)}
 					onChange={(event) => {
 						onDraft(event.target.value);
 					}}
-					className={cn(FIELD, "resize-y font-mono", tooLong && "border-destructive")}
+					className={cn(FIELD, "resize-y font-mono")}
 				/>
 				{/* The counter is a status, not part of the field's name, so it sits after the control. */}
-				<span className="text-muted-foreground text-xs tabular-nums" aria-live="polite">
-					{t("common.partOf", { part: draft.length, whole: max })}
-				</span>
+				<Counter used={draft.length} max={max} />
 
 				<PlaceholderHelp
 					disabled={disabled}
@@ -78,7 +77,7 @@ export function MessageEditor({
 				/>
 
 				{warning !== null && <Warning>{warning}</Warning>}
-				{tooLong && <Warning>{t("welcome.tooLong")}</Warning>}
+				{tooLong && <Warning id={`${id}-problem`}>{t("welcome.tooLong")}</Warning>}
 				{dirty && !tooLong && (
 					<div className="flex items-center gap-3">
 						<Button onClick={save} disabled={draft.trim() === ""}>

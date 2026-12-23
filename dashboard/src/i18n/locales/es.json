@@ -22,6 +22,9 @@
 		"discordRefused": "Discord lo ha rechazado.",
 		"unknownAccount": "Cuenta desconocida",
 		"deletedAccount": "Cuenta eliminada",
+		"matches_one": "{{count, number}} resultado",
+		"matches_many": "{{count, number}} resultados",
+		"matches_other": "{{count, number}} resultados",
 		"chosen": "{{count}} de {{max}} elegidos",
 		"whereTalking": "Dónde estaban hablando",
 		"savingEllipsis": "Guardando…",
@@ -920,7 +923,6 @@
 		"titleHint": "Opcional. «Announcement» si se deja vacío.",
 		"colour": "Color",
 		"message": "Mensaje",
-		"counter": "{{count, number}} de {{max, number}}",
 		"ping": "Mención",
 		"pingNone": "Nadie",
 		"pingNoneHint": "Las menciones del texto se muestran, pero no avisan.",
@@ -1659,6 +1661,7 @@
 		"unknownUser": "usuario-desconocido",
 		"unknownRole": "rol-eliminado",
 		"unknownChannel": "canal-desconocido",
+		"undescribedPicture": "Imagen sin descripción",
 		"spoiler": "Spoiler, pulsa para verlo"
 	},
 	"lottery": {
@@ -3325,7 +3328,9 @@
 			"reminder": "Reunión con los mods",
 			"reason": "Publica enlaces de invitación",
 			"twin": "O escríbelo sin la barra:",
-			"example": "Un ejemplo de un comando escrito en Discord: {{command}}"
+			"example": "Un ejemplo de un comando escrito en Discord: {{command}}",
+			"pause": "Pausar el ejemplo",
+			"play": "Reproducir el ejemplo"
 		}
 	},
 	"docs": {
@@ -3761,6 +3766,7 @@
 		"shopPrice": "Precio",
 		"putOnSale": "Poner a la venta",
 		"priceOf": "Precio de {{name}}",
+		"priceRange": "Elige un número entero de {{min}} a {{max}}.",
 		"takeOffSale": "Retirar {{name}} de la venta",
 		"deletedRole": "Un rol eliminado",
 		"shopRolesNeedManageRoles": "Poner roles a la venta, cambiar sus precios y retirarlos requiere el permiso Gestionar roles en este servidor."

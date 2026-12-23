@@ -2,7 +2,7 @@ import { STICKY_LIMITS, type ChannelSummary, type StickyEntry, type StickyPut } 
 import { Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Field, FIELD, Refusal, Warning } from "@/components/form";
+import { Field, FIELD, fieldProblem, Refusal, Warning } from "@/components/form";
 import { Button, cardClass } from "@/components/primitives";
 import { channelLabel } from "@/lib/channels";
 import { cn } from "@/lib/cn";
@@ -56,8 +56,10 @@ export function StickyRow({
 					onChange={(event) => {
 						setMessage(event.target.value);
 					}}
+					{...fieldProblem(`sticky-${entry.channelId}`, blocked !== null)}
 					className={cn(FIELD, "resize-y")}
 				/>
+				{blocked !== null && <Warning id={`sticky-${entry.channelId}-problem`}>{blocked}</Warning>}
 			</Field>
 
 			<div className="flex flex-wrap items-end gap-3">
@@ -97,7 +99,6 @@ export function StickyRow({
 				</Button>
 			</div>
 
-			{blocked !== null && <Warning>{blocked}</Warning>}
 			{!entry.canSend && <Warning>{t("sticky.cannotPost", { channel: name })}</Warning>}
 			<Refusal error={failure} />
 		</li>

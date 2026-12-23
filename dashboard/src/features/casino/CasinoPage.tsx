@@ -7,6 +7,7 @@ import { LeaveGuard } from "@/app/LeaveGuard";
 import {
 	Field,
 	FIELD,
+	fieldProblem,
 	Refusal,
 	RowActions,
 	SavingIndicator,
@@ -115,6 +116,7 @@ export function CasinoPage(): React.JSX.Element {
 						onChange={(event) => {
 							setDraft({ ...draft, min: event.target.value });
 						}}
+						{...fieldProblem("casino-bet", problem !== null)}
 						className={cn(FIELD, "max-w-48 tabular-nums")}
 					/>
 				</Field>
@@ -126,6 +128,7 @@ export function CasinoPage(): React.JSX.Element {
 						min={1}
 						value={draft.max}
 						placeholder={t("casino.noLimit")}
+						{...fieldProblem("casino-bet", problem !== null)}
 						onChange={(event) => {
 							setDraft({ ...draft, max: event.target.value });
 						}}
@@ -133,7 +136,7 @@ export function CasinoPage(): React.JSX.Element {
 					/>
 				</Field>
 
-				{problem !== null && <Warning>{problem}</Warning>}
+				{problem !== null && <Warning id="casino-bet-problem">{problem}</Warning>}
 				{refusal("limits")}
 
 				<RowActions>

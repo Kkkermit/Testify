@@ -20,6 +20,7 @@
 		"discordRefused": "Discord に拒否されました。",
 		"unknownAccount": "不明なアカウント",
 		"deletedAccount": "削除されたアカウント",
+		"matches_other": "{{count, number}} 件が見つかりました",
 		"chosen": "{{max}} 件中 {{count}} 件を選択",
 		"whereTalking": "会話していた場所",
 		"savingEllipsis": "保存中…",
@@ -866,7 +867,6 @@
 		"titleHint": "任意。空欄の場合は「お知らせ」になります。",
 		"colour": "色",
 		"message": "メッセージ",
-		"counter": "{{count, number}} / {{max, number}}",
 		"ping": "通知",
 		"pingNone": "なし",
 		"pingNoneHint": "本文中のメンションは表示されますが、通知はされません。",
@@ -1551,6 +1551,7 @@
 		"unknownUser": "不明なユーザー",
 		"unknownRole": "削除されたロール",
 		"unknownChannel": "不明なチャンネル",
+		"undescribedPicture": "説明のない画像",
 		"spoiler": "ネタバレ。押すと表示されます"
 	},
 	"lottery": {
@@ -3153,7 +3154,9 @@
 			"reminder": "モデレーター定例会",
 			"reason": "招待リンクの投稿",
 			"twin": "スラッシュなしでも入力できます:",
-			"example": "Discord で入力したコマンドの例: {{command}}"
+			"example": "Discord で入力したコマンドの例: {{command}}",
+			"pause": "例を一時停止",
+			"play": "例を再生"
 		}
 	},
 	"docs": {
@@ -3569,6 +3572,7 @@
 		"shopPrice": "価格",
 		"putOnSale": "販売する",
 		"priceOf": "{{name}} の価格",
+		"priceRange": "{{min}} から {{max}} までの整数を選んでください。",
 		"takeOffSale": "{{name}} の販売をやめる",
 		"deletedRole": "削除されたロール",
 		"shopRolesNeedManageRoles": "ロールの出品、価格の変更、出品の取り下げには、このサーバーでの「ロールの管理」権限が必要です。"

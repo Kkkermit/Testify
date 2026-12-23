@@ -1,9 +1,22 @@
 import { AlertTriangle } from "lucide-react";
 import { type ReactNode } from "react";
 
-export function Warning({ children }: { children: ReactNode }): React.JSX.Element {
+/** `urgent` is for something that just failed: a screen reader reads an alert as it appears, and may miss a status. */
+export function Warning({
+	id,
+	urgent = false,
+	children,
+}: {
+	id?: string;
+	urgent?: boolean;
+	children: ReactNode;
+}): React.JSX.Element {
 	return (
-		<span className="text-warning motion-fade mt-2 flex items-start gap-2 text-xs" role="status">
+		<span
+			id={id}
+			className="text-warning motion-fade mt-2 flex items-start gap-2 text-xs"
+			role={urgent ? "alert" : "status"}
+		>
 			<AlertTriangle size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
 			<span className="min-w-0">{children}</span>
 		</span>

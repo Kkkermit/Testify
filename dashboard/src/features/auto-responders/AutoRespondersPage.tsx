@@ -132,7 +132,7 @@ export function AutoRespondersPage(): React.JSX.Element {
 
 				{full && <Warning>{t("autoResponders.full")}</Warning>}
 				{blocked !== null && (draft.trigger !== "" || draft.reply !== "") && <Warning>{blocked}</Warning>}
-				{add.error !== null && <Warning>{said(add.error)}</Warning>}
+				{add.error !== null && <Warning urgent>{said(add.error)}</Warning>}
 
 				<RowActions>
 					<Button disabled={blocked !== null || full || saving} onClick={submit}>

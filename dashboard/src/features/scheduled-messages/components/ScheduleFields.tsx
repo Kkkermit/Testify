@@ -1,7 +1,7 @@
 import { type ChannelSummary, SCHEDULE_LIMITS, SCHEDULE_REPEATS, type ScheduleRepeat } from "@testify/shared";
 import { type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { ChannelPicker, Field, FIELD, SELECT } from "@/components/form";
+import { ChannelPicker, Counter, Field, FIELD, SELECT } from "@/components/form";
 import { useRowLayout } from "@/components/form/rowLayout";
 import { REPEAT_LABELS, toLocalInput } from "@/features/scheduled-messages/scheduledMessages.utils";
 import { SendTest } from "@/features/test-post/SendTest";
@@ -85,9 +85,7 @@ export function ScheduleFields({
 					}}
 					className={cn(FIELD, "resize-y")}
 				/>
-				<span className="text-muted-foreground text-xs tabular-nums" aria-live="polite">
-					{t("common.partOf", { part: value.message.length, whole: SCHEDULE_LIMITS.maxMessage })}
-				</span>
+				<Counter used={value.message.length} max={SCHEDULE_LIMITS.maxMessage} />
 				{row && (
 					<>
 						<PostPreview text={value.message} empty={t("common.previewEmpty")} />

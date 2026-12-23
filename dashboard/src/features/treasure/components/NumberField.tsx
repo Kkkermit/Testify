@@ -1,4 +1,5 @@
-import { Field, FIELD } from "@/components/form";
+import { Field, FIELD, fieldProblem } from "@/components/form";
+import { outOfRange } from "@/features/treasure/treasure.utils";
 import { cn } from "@/lib/cn";
 
 export function NumberField({
@@ -30,6 +31,7 @@ export function NumberField({
 				onChange={(event) => {
 					onChange(Number(event.target.value));
 				}}
+				{...fieldProblem("treasure", outOfRange(value, min, max))}
 				className={cn(FIELD, "max-w-40 tabular-nums")}
 			/>
 		</Field>

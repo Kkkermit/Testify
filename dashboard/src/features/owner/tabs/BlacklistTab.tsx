@@ -3,7 +3,7 @@ import { Ban, ShieldOff, UserX } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router";
-import { FIELD, Field, Refusal, Warning } from "@/components/form";
+import { FIELD, Field, fieldProblem, Refusal, Warning } from "@/components/form";
 import { Avatar, Button, Card, CARD_HEADING, EmptyState, Skeleton } from "@/components/primitives";
 import { isSnowflake, snowflakeFrom } from "@/features/owner/owner.utils";
 import { useBlacklist, useBlockUser, useUnblockUser } from "@/features/owner/useBlacklist";
@@ -22,6 +22,7 @@ export function BlacklistTab(): React.JSX.Element {
 
 	const failure = block.error ?? unblock.error;
 	const busy = block.isPending || unblock.isPending;
+	const misshapen = userId !== "" && !isSnowflake(userId);
 
 	function submit(): void {
 		block.mutate(
@@ -62,8 +63,10 @@ export function BlacklistTab(): React.JSX.Element {
 							onChange={(event) => {
 								setUserId(event.target.value.trim());
 							}}
+							{...fieldProblem("blacklist-user", misshapen)}
 							className={cn(FIELD, "font-mono")}
 						/>
+						{misshapen && <Warning id="blacklist-user-problem">{t("owner.idShape")}</Warning>}
 					</Field>
 
 					<Field htmlFor="blacklist-reason" label={t("owner.reasonOptional")}>
@@ -82,14 +85,11 @@ export function BlacklistTab(): React.JSX.Element {
 					</Field>
 				</div>
 
-				<div className="flex items-center gap-3">
+				<div>
 					<Button variant="destructive" disabled={!isSnowflake(userId) || busy} onClick={submit}>
 						<Ban size={15} aria-hidden="true" />
 						{t("owner.blockThem")}
 					</Button>
-					{userId !== "" && !isSnowflake(userId) && (
-						<p className="text-muted-foreground text-sm">{t("owner.idShape")}</p>
-					)}
 				</div>
 
 				<Refusal error={failure} />

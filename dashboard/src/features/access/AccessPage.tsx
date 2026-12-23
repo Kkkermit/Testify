@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router";
 import { ErrorState } from "@/app/ErrorState";
 import { useUndo } from "@/app/undo";
-import { Field, FIELD, Refusal, RowActions, SettingRows, Warning } from "@/components/form";
+import { Field, FIELD, fieldProblem, Refusal, RowActions, SettingRows, Warning } from "@/components/form";
 import {
 	Avatar,
 	Badge,
@@ -75,6 +75,7 @@ export function AccessPage(): React.JSX.Element {
 				<Field label={t("access.userId")} hint={t("access.userIdHint")} htmlFor="access-user">
 					<input
 						id="access-user"
+						{...fieldProblem("access-user", typed.trim() !== "" && userId === null)}
 						inputMode="numeric"
 						autoComplete="off"
 						value={typed}
@@ -85,13 +86,13 @@ export function AccessPage(): React.JSX.Element {
 						className={FIELD}
 					/>
 				</Field>
-				{typed.trim() !== "" && userId === null && <Warning>{t("access.notAnId")}</Warning>}
+				{typed.trim() !== "" && userId === null && <Warning id="access-user-problem">{t("access.notAnId")}</Warning>}
 				<AreaPicker value={areas} disabled={grant.isPending || full} onChange={setAreas} />
 				{full && <Warning>{t("access.refusedTooMany", { max: ACCESS_LIMITS.maxPeople })}</Warning>}
 				{known === null ? (
 					<Refusal error={grant.error} />
 				) : (
-					<Warning>{t(known, { max: ACCESS_LIMITS.maxPeople })}</Warning>
+					<Warning urgent>{t(known, { max: ACCESS_LIMITS.maxPeople })}</Warning>
 				)}
 				<RowActions>
 					<Button

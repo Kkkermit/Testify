@@ -58,7 +58,7 @@ export function RuleRow({
 			</Button>
 			{failure !== null && (
 				<div className="basis-full">
-					<Warning>{failure}</Warning>
+					<Warning urgent>{failure}</Warning>
 				</div>
 			)}
 		</li>

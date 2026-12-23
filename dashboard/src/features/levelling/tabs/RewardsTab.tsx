@@ -2,7 +2,7 @@ import { LEVEL_LIMITS, type LevelRewardInput } from "@testify/shared";
 import { Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Field, FIELD, RowLayout, savingStateOf, SELECT, Warning, Refusal } from "@/components/form";
+import { Field, FIELD, fieldProblem, RowLayout, savingStateOf, SELECT, Warning, Refusal } from "@/components/form";
 import { Button, DividedList } from "@/components/primitives";
 import { NeedsPermission } from "@/features/guild-overview/components/NeedsPermission";
 import { useLacks } from "@/features/guild-overview/useLacks";
@@ -78,6 +78,7 @@ export function RewardsTab({
 								onChange={(event) => {
 									setLevel(Number(event.target.value));
 								}}
+								{...fieldProblem("reward-level", taken)}
 								className={FIELD}
 							/>
 						</Field>
@@ -111,7 +112,7 @@ export function RewardsTab({
 			)}
 
 			{!blocked && full && <Warning>{t("levelling.rewardsFull")}</Warning>}
-			{taken && <Warning>{t("levelling.levelTaken", { level })}</Warning>}
+			{taken && <Warning id="reward-level-problem">{t("levelling.levelTaken", { level })}</Warning>}
 			{assignable.length < roles.length && <Warning>{t("levelling.hierarchyNote")}</Warning>}
 			<Refusal error={update.error} />
 		</TabPanel>

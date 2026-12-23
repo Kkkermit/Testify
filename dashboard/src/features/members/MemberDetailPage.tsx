@@ -31,7 +31,7 @@ export function MemberDetailPage(): React.JSX.Element {
 	const mayOpen = useMayOpen(guildId);
 	const featuresOff = useFeaturesOff();
 	const actions = useMemberActions(guildId, userId);
-	const { member, warn, edit, remove, clear, money, level, lift, kick, ban, busy, failure } = actions;
+	const { member, warn, edit, remove, clear, money, level, lift, kick, ban, busy, saved, failure } = actions;
 	const [result, setResult] = useState<string | null>(null);
 
 	usePageTitle(member.data?.displayName ?? t("members.member"), overview.data?.name);
@@ -49,7 +49,7 @@ export function MemberDetailPage(): React.JSX.Element {
 				title={detail.displayName}
 				subtitle={`@${detail.username}`}
 				back={{ to: `/guilds/${guildId}/members`, label: t("members.backToMembers") }}
-				action={<SavingIndicator state={savingStateOf(busy, warn.isSuccess || edit.isSuccess)} />}
+				action={<SavingIndicator state={savingStateOf(busy, saved && failure === null)} />}
 			/>
 
 			<Summary>

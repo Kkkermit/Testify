@@ -136,7 +136,7 @@ export function ScheduledMessagesPage(): React.JSX.Element {
 
 				{full && <Warning>{t("scheduled.full")}</Warning>}
 				{blocked !== null && touched && <Warning>{blocked}</Warning>}
-				{add.error !== null && <Warning>{said(add.error)}</Warning>}
+				{add.error !== null && <Warning urgent>{said(add.error)}</Warning>}
 
 				<RowActions>
 					<Button disabled={blocked !== null || full || saving} onClick={submit}>

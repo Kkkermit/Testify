@@ -6,6 +6,7 @@ import {
 	Field,
 	FIELD,
 	FieldGroup,
+	fieldProblem,
 	savesOnLeave,
 	savingStateOf,
 	Toggle,
@@ -73,13 +74,14 @@ export function CountingSection({
 				<div className="flex flex-wrap items-center gap-2" {...savesOnLeave(commit)}>
 					<input
 						id="counting-cap"
+						{...fieldProblem("counting-cap", dirty && problem !== null)}
 						inputMode="numeric"
 						value={cap}
 						disabled={!value.enabled}
 						onChange={(event) => {
 							setCap(event.target.value);
 						}}
-						className={cn(FIELD, "max-w-40 tabular-nums", problem !== null && dirty && "border-destructive")}
+						className={cn(FIELD, "max-w-40 tabular-nums")}
 					/>
 					{dirty && problem === null && <Button onClick={commit}>{t("settings.countingSave")}</Button>}
 				</div>
@@ -113,7 +115,7 @@ export function CountingSection({
 				</FieldGroup>
 			)}
 
-			{dirty && problem !== null && <Warning>{problem}</Warning>}
+			{dirty && problem !== null && <Warning id="counting-cap-problem">{problem}</Warning>}
 		</Section>
 	);
 }

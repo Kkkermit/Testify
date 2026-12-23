@@ -11,6 +11,7 @@ import {
 	Field,
 	FIELD,
 	FieldGroup,
+	fieldProblem,
 	postableChannels,
 	Refusal,
 	RowActions,
@@ -71,6 +72,7 @@ export function TicketsPage(): React.JSX.Element {
 		return <Skeleton className="h-96 w-full" />;
 
 	const problems = draftProblems(draft, t);
+	const markup = markupWarning(draft.description);
 	const blocked = problems.length > 0;
 	const dirty = isDirty(draft, settings);
 	const busy = save.isPending || disable.isPending;
@@ -179,8 +181,10 @@ export function TicketsPage(): React.JSX.Element {
 						onChange={(event) => {
 							set("description", event.target.value);
 						}}
+						{...fieldProblem("ticket-description", markup !== null)}
 						className={cn(FIELD, "resize-y")}
 					/>
+					{markup !== null && <Warning id="ticket-description-problem">{markup}</Warning>}
 				</Field>
 
 				<Field label={t("tickets.buttonLabel")} htmlFor="ticket-button">
@@ -203,7 +207,6 @@ export function TicketsPage(): React.JSX.Element {
 					</PostPreview>
 				</FieldGroup>
 
-				{markupWarning(draft.description) !== null && <Warning>{markupWarning(draft.description)}</Warning>}
 				{blocked && <Warning>{problems.join(t("common.sentenceSeparator"))}</Warning>}
 				<Refusal error={save.error} />
 

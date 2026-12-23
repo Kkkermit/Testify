@@ -99,7 +99,7 @@ export function OwnColour({
 						spellCheck={false}
 						autoComplete="off"
 						placeholder={CUSTOM_STARTING_POINT}
-						aria-describedby={`${id}-formats`}
+						aria-describedby={unreadable ? `${id}-problem ${id}-formats` : `${id}-formats`}
 						aria-invalid={unreadable}
 						onChange={(event) => {
 							setText(sanitiseColourText(event.target.value));
@@ -108,14 +108,14 @@ export function OwnColour({
 						onBlur={() => {
 							setUnreadable(text.trim() !== "" && typed === null);
 						}}
-						className={cn(FIELD, "min-w-40 flex-1 font-mono", unreadable && "border-destructive")}
+						className={cn(FIELD, "min-w-40 flex-1 font-mono")}
 					/>
 					<Button type="submit">{t("appearance.ownUse")}</Button>
 				</div>
 				<p id={`${id}-formats`} className="text-muted-foreground text-xs">
 					{t("appearance.ownFormats")}
 				</p>
-				{unreadable && <Warning>{t("appearance.ownUnreadable")}</Warning>}
+				{unreadable && <Warning id={`${id}-problem`}>{t("appearance.ownUnreadable")}</Warning>}
 			</div>
 
 			{chosen !== null && (

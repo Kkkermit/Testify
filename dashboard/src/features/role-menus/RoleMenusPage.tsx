@@ -138,7 +138,7 @@ export function RoleMenusPage(): React.JSX.Element {
 					</ul>
 				)}
 
-				{actionError !== null && <Warning>{actionError}</Warning>}
+				{actionError !== null && <Warning urgent>{actionError}</Warning>}
 			</section>
 
 			{blocked ? (

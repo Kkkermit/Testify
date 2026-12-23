@@ -7,6 +7,7 @@ import {
 	ChannelPicker,
 	FIELD,
 	Field,
+	fieldProblem,
 	postableChannels,
 	Refusal,
 	SavingIndicator,
@@ -189,16 +190,16 @@ function NumberField({
 				id={id}
 				inputMode="numeric"
 				value={text}
-				aria-invalid={value === null}
+				{...fieldProblem(id, value === null)}
 				onChange={(event) => {
 					setText(event.target.value);
 				}}
 				onBlur={() => {
 					if (value !== null && value !== stored) onSave(value);
 				}}
-				className={cn(FIELD, "max-w-40 font-mono tabular-nums", value === null && "border-destructive")}
+				className={cn(FIELD, "max-w-40 font-mono tabular-nums")}
 			/>
-			{value === null && <Warning>{t("raid.outOfRange", { min, max })}</Warning>}
+			{value === null && <Warning id={`${id}-problem`}>{t("raid.outOfRange", { min, max })}</Warning>}
 		</Field>
 	);
 }

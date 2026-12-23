@@ -1,7 +1,7 @@
 import { type PrefixPatch, type PrefixSetting } from "@testify/shared";
 import { useEffect, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
-import { Field, FIELD, savesOnLeave, savingStateOf, Toggle, Warning } from "@/components/form";
+import { Field, FIELD, fieldProblem, savesOnLeave, savingStateOf, Toggle, Warning } from "@/components/form";
 import { Button } from "@/components/primitives";
 import { Section } from "@/features/settings/components/Section";
 import { prefixProblem } from "@/features/settings/settings.utils";
@@ -46,12 +46,13 @@ export function PrefixSection({ guildId, value }: { guildId: string; value: Pref
 				<div className="flex flex-wrap items-center gap-2" {...savesOnLeave(commit)}>
 					<input
 						id="prefix"
+						{...fieldProblem("prefix", dirty && problem !== null)}
 						value={draft}
 						disabled={!value.enabled}
 						onChange={(event) => {
 							setDraft(event.target.value);
 						}}
-						className={cn(FIELD, "max-w-40 font-mono", problem !== null && dirty && "border-destructive")}
+						className={cn(FIELD, "max-w-40 font-mono")}
 					/>
 					<p className="text-muted-foreground text-sm">
 						<Trans
@@ -64,7 +65,7 @@ export function PrefixSection({ guildId, value }: { guildId: string; value: Pref
 				</div>
 			</Field>
 
-			{dirty && problem !== null && <Warning>{problem}</Warning>}
+			{dirty && problem !== null && <Warning id="prefix-problem">{problem}</Warning>}
 		</Section>
 	);
 }

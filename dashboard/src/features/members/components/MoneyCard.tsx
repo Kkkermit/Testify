@@ -1,7 +1,7 @@
 import { MEMBER_LIMITS, type MemberDetail, MONEY_PURSES, type MoneyPurse, moneyProblem } from "@testify/shared";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { FIELD, Field, FieldGroup, RowActions, SettingRows, Warning } from "@/components/form";
+import { FIELD, Field, FieldGroup, fieldProblem, RowActions, SettingRows, Warning } from "@/components/form";
 import { Button, SegmentedControl } from "@/components/primitives";
 import { type TranslationKey } from "@/i18n";
 import { cn } from "@/lib/cn";
@@ -51,6 +51,7 @@ export function MoneyCard({
 			<Field label={t("members.amount")} htmlFor="money-amount">
 				<input
 					id="money-amount"
+					{...fieldProblem("money-amount", addProblem !== null)}
 					className={cn(FIELD, "max-w-48 tabular-nums")}
 					type="number"
 					inputMode="numeric"
@@ -63,7 +64,7 @@ export function MoneyCard({
 				/>
 			</Field>
 
-			{valid && takeProblem !== null && <Warning>{takeProblem}</Warning>}
+			{takeProblem !== null && <Warning id="money-amount-problem">{takeProblem}</Warning>}
 
 			<RowActions>
 				<Button

@@ -21,6 +21,8 @@
 		"discordRefused": "Discord heeft dat geweigerd.",
 		"unknownAccount": "Onbekend account",
 		"deletedAccount": "Verwijderd account",
+		"matches_one": "{{count, number}} resultaat",
+		"matches_other": "{{count, number}} resultaten",
 		"chosen": "{{count}} van {{max}} gekozen",
 		"whereTalking": "Waar ze aan het praten waren",
 		"savingEllipsis": "Opslaan…",
@@ -893,7 +895,6 @@
 		"titleHint": "Optioneel. “Aankondiging” als je het leeg laat.",
 		"colour": "Kleur",
 		"message": "Bericht",
-		"counter": "{{count, number}} van {{max, number}}",
 		"ping": "Ping",
 		"pingNone": "Niemand",
 		"pingNoneHint": "Mentions in de tekst worden getoond, nooit gepingd.",
@@ -1605,6 +1606,7 @@
 		"unknownUser": "onbekende-gebruiker",
 		"unknownRole": "verwijderde-rol",
 		"unknownChannel": "onbekend-kanaal",
+		"undescribedPicture": "Afbeelding zonder beschrijving",
 		"spoiler": "Spoiler, druk om te tonen"
 	},
 	"lottery": {
@@ -3239,7 +3241,9 @@
 			"reminder": "Overleg met de mods",
 			"reason": "Uitnodigingslinks plaatsen",
 			"twin": "Of typ het zonder de slash:",
-			"example": "Een voorbeeld van een commando getypt in Discord: {{command}}"
+			"example": "Een voorbeeld van een commando getypt in Discord: {{command}}",
+			"pause": "Voorbeeld pauzeren",
+			"play": "Voorbeeld afspelen"
 		}
 	},
 	"docs": {
@@ -3665,6 +3669,7 @@
 		"shopPrice": "Prijs",
 		"putOnSale": "Te koop zetten",
 		"priceOf": "Prijs van {{name}}",
+		"priceRange": "Kies een geheel getal van {{min}} tot {{max}}.",
 		"takeOffSale": "{{name}} uit de verkoop halen",
 		"deletedRole": "Een verwijderde rol",
 		"shopRolesNeedManageRoles": "Rollen te koop zetten, hun prijs wijzigen en ze weer weghalen vraagt de toestemming Rollen beheren in deze server."

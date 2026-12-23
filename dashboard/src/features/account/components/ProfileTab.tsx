@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import { ErrorState } from "@/app/ErrorState";
 import { LeaveGuard } from "@/app/LeaveGuard";
 import { useUndo } from "@/app/undo";
-import { Field, RowActions, SettingRows, Warning } from "@/components/form";
+import { Counter, Field, RowActions, SettingRows, Warning } from "@/components/form";
 import { FIELD } from "@/components/form/fieldStyles";
 import { Button, Skeleton, Summary } from "@/components/primitives";
 import {
@@ -99,9 +99,7 @@ function ProfileForm({
 						onChange={set("about")}
 						className={cn(FIELD, "resize-y")}
 					/>
-					<span className="text-muted-foreground text-xs tabular-nums" aria-live="polite">
-						{t("common.partOf", { part: draft.about.length, whole: PROFILE_LIMITS.about })}
-					</span>
+					<Counter used={draft.about.length} max={PROFILE_LIMITS.about} />
 				</Field>
 				<Field label={t("account.profileSong")} htmlFor="profile-song">
 					<input
@@ -145,7 +143,7 @@ function ProfileForm({
 						className={FIELD}
 					/>
 				</Field>
-				{save.error !== null && <Warning>{t(profileRefusal(save.error))}</Warning>}
+				{save.error !== null && <Warning urgent>{t(profileRefusal(save.error))}</Warning>}
 				{save.isSuccess && !dirty && (
 					<p role="status" className="text-success text-sm">
 						{t("account.profileSaved")}

@@ -98,7 +98,7 @@ export function ScheduleRow({
 
 			{dirty && blocked !== null && <Warning>{blocked}</Warning>}
 			{!entry.canSend && <Warning>{t("scheduled.cannotPost", { channel })}</Warning>}
-			{failure !== null && <Warning>{failure}</Warning>}
+			{failure !== null && <Warning urgent>{failure}</Warning>}
 		</li>
 	);
 }

@@ -21,6 +21,8 @@
 		"discordRefused": "Discord hat das abgelehnt.",
 		"unknownAccount": "Unbekanntes Konto",
 		"deletedAccount": "Gelöschtes Konto",
+		"matches_one": "{{count, number}} Treffer",
+		"matches_other": "{{count, number}} Treffer",
 		"chosen": "{{count}} von {{max}} gewählt",
 		"whereTalking": "Wo sie geschrieben haben",
 		"savingEllipsis": "Wird gespeichert…",
@@ -893,7 +895,6 @@
 		"titleHint": "Optional. „Announcement“, wenn leer.",
 		"colour": "Farbe",
 		"message": "Nachricht",
-		"counter": "{{count, number}} von {{max, number}}",
 		"ping": "Erwähnen",
 		"pingNone": "Niemanden",
 		"pingNoneHint": "Erwähnungen im Text werden gezeigt, aber nie angepingt.",
@@ -1605,6 +1606,7 @@
 		"unknownUser": "unbekannter-nutzer",
 		"unknownRole": "gelöschte-rolle",
 		"unknownChannel": "unbekannter-kanal",
+		"undescribedPicture": "Bild ohne Beschreibung",
 		"spoiler": "Spoiler, zum Anzeigen drücken"
 	},
 	"lottery": {
@@ -3239,7 +3241,9 @@
 			"reminder": "Stand-up mit den Mods",
 			"reason": "Postet Einladungslinks",
 			"twin": "Oder ohne Schrägstrich tippen:",
-			"example": "Ein Beispiel für einen in Discord getippten Befehl: {{command}}"
+			"example": "Ein Beispiel für einen in Discord getippten Befehl: {{command}}",
+			"pause": "Beispiel anhalten",
+			"play": "Beispiel abspielen"
 		}
 	},
 	"docs": {
@@ -3665,6 +3669,7 @@
 		"shopPrice": "Preis",
 		"putOnSale": "Zum Kauf anbieten",
 		"priceOf": "Preis von {{name}}",
+		"priceRange": "Wähle eine ganze Zahl von {{min}} bis {{max}}.",
 		"takeOffSale": "{{name}} aus dem Verkauf nehmen",
 		"deletedRole": "Eine gelöschte Rolle",
 		"shopRolesNeedManageRoles": "Rollen zum Verkauf anbieten, ihre Preise ändern und sie wieder herausnehmen erfordert die Berechtigung „Rollen verwalten“ auf diesem Server."
