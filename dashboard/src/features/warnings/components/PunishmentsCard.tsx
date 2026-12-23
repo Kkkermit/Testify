@@ -22,7 +22,7 @@ export function PunishmentsCard({ guildId }: { guildId: string }): React.JSX.Ele
 
 	return (
 		<SettingRows title={t("warnings.punishmentsTitle")} description={t("warnings.punishmentsBody")}>
-			{punishments.isError ? (
+			{punishments.isLoadingError ? (
 				<ErrorState as="h2" error={punishments.error} onRetry={() => void punishments.refetch()} />
 			) : punishments.isPending ? (
 				<Skeleton className="h-40 w-full" />

@@ -41,7 +41,7 @@ export function RaidPage(): React.JSX.Element {
 
 	usePageTitle(t("raid.title"), overview.data?.name);
 
-	if (raid.isError) return <ErrorState error={raid.error} onRetry={() => void raid.refetch()} />;
+	if (raid.isLoadingError) return <ErrorState error={raid.error} onRetry={() => void raid.refetch()} />;
 	if (channels.isLoadingError) return <ErrorState error={channels.error} onRetry={() => void channels.refetch()} />;
 	if (roles.isLoadingError) return <ErrorState error={roles.error} onRetry={() => void roles.refetch()} />;
 	if (raid.isPending || channels.isPending || roles.isPending) return <Skeleton className="h-96 w-full" />;

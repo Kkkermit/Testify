@@ -51,7 +51,8 @@ export function NicknameSection({ guildId }: { guildId: string }): React.JSX.Ele
 			saving={savingStateOf(save.isPending, save.isSuccess && !dirty)}
 			failure={save.error}
 		>
-			{current.isError && <ErrorState as="h2" error={current.error} onRetry={() => void current.refetch()} />}
+			<LeaveGuard when={dirty && allowed && !save.isPending} />
+			{current.isLoadingError && <ErrorState as="h2" error={current.error} onRetry={() => void current.refetch()} />}
 			<Field label={t("settings.nickLabel")} htmlFor="nickname">
 				<div className="flex flex-wrap items-center gap-2">
 					<input

@@ -42,7 +42,7 @@ export function TreasurePage(): React.JSX.Element {
 		setDraft(saved);
 	}
 
-	if (treasure.isError) return <ErrorState error={treasure.error} onRetry={() => void treasure.refetch()} />;
+	if (treasure.isLoadingError) return <ErrorState error={treasure.error} onRetry={() => void treasure.refetch()} />;
 	if (settings === undefined || draft === null) return <Skeleton className="h-96 w-full" />;
 
 	const problem = draftProblem(draft, t);

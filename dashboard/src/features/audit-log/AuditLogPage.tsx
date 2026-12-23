@@ -43,7 +43,7 @@ export function AuditLogPage(): React.JSX.Element {
 
 	const [draft, setDraft] = useDraft<AuditLogPut>(config.data === undefined ? undefined : draftFrom(config.data));
 
-	if (config.isError) return <ErrorState error={config.error} onRetry={() => void config.refetch()} />;
+	if (config.isLoadingError) return <ErrorState error={config.error} onRetry={() => void config.refetch()} />;
 	if (channels.isLoadingError) return <ErrorState error={channels.error} onRetry={() => void channels.refetch()} />;
 	if (config.isPending || draft === undefined || channels.isPending) return <Skeleton className="h-96 w-full" />;
 

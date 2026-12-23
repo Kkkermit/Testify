@@ -64,7 +64,7 @@ export function TicketsPage(): React.JSX.Element {
 		setDraft(saved);
 	}
 
-	if (tickets.isError) return <ErrorState error={tickets.error} onRetry={() => void tickets.refetch()} />;
+	if (tickets.isLoadingError) return <ErrorState error={tickets.error} onRetry={() => void tickets.refetch()} />;
 	if (channels.isLoadingError) return <ErrorState error={channels.error} onRetry={() => void channels.refetch()} />;
 	if (roles.isLoadingError) return <ErrorState error={roles.error} onRetry={() => void roles.refetch()} />;
 	if (settings === undefined || draft === null || channels.isPending || roles.isPending)

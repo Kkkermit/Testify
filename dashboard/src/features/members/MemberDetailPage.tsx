@@ -36,7 +36,7 @@ export function MemberDetailPage(): React.JSX.Element {
 
 	usePageTitle(member.data?.displayName ?? t("members.member"), overview.data?.name);
 
-	if (member.isError) return <ErrorState error={member.error} onRetry={() => void member.refetch()} />;
+	if (member.isLoadingError) return <ErrorState error={member.error} onRetry={() => void member.refetch()} />;
 	if (member.data === undefined) return <Skeleton className="h-96 w-full" />;
 
 	const detail = member.data;

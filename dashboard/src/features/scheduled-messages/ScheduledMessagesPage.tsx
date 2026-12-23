@@ -43,7 +43,7 @@ export function ScheduledMessagesPage(): React.JSX.Element {
 	const [draft, setDraft] = useState<ScheduleDraft>(EMPTY);
 
 	if (list.isPending || channels.isPending) return <Skeleton className="h-96 w-full" />;
-	if (list.isError) return <ErrorState error={list.error} onRetry={() => void list.refetch()} />;
+	if (list.isLoadingError) return <ErrorState error={list.error} onRetry={() => void list.refetch()} />;
 	if (channels.isLoadingError) return <ErrorState error={channels.error} onRetry={() => void channels.refetch()} />;
 
 	const all = list.data.messages;

@@ -68,7 +68,7 @@ export function GiveawaysPage(): React.JSX.Element {
 	const [unit, setUnit] = useState<DurationUnit>("hours");
 
 	if (list.isPending || channels.isPending) return <Skeleton className="h-96 w-full" />;
-	if (list.isError) return <ErrorState error={list.error} onRetry={() => void list.refetch()} />;
+	if (list.isLoadingError) return <ErrorState error={list.error} onRetry={() => void list.refetch()} />;
 	if (channels.isLoadingError) return <ErrorState error={channels.error} onRetry={() => void channels.refetch()} />;
 
 	const keyOf = (messageId: string): string => `giveaway:${guildId}:${messageId}`;

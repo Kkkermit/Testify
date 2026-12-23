@@ -49,7 +49,7 @@ export function StickyPage(): React.JSX.Element {
 	const [cap, setCap] = useState(STICKY_LIMITS.minCap * 5);
 
 	if (list.isPending || channels.isPending) return <Skeleton className="h-96 w-full" />;
-	if (list.isError) return <ErrorState error={list.error} onRetry={() => void list.refetch()} />;
+	if (list.isLoadingError) return <ErrorState error={list.error} onRetry={() => void list.refetch()} />;
 	if (channels.isLoadingError) return <ErrorState error={channels.error} onRetry={() => void channels.refetch()} />;
 
 	const taken = list.data.entries.map((entry) => entry.channelId);

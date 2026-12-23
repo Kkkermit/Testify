@@ -1,4 +1,5 @@
-import { screen, waitFor } from "@testing-library/react";
+import { act, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { delay, http, HttpResponse } from "msw";
 import { AnnouncementsPage } from "@/features/announcements/AnnouncementsPage";
 import { AuditLogPage } from "@/features/audit-log/AuditLogPage";
@@ -7,6 +8,7 @@ import { LevellingPage } from "@/features/levelling/LevellingPage";
 import { LotteryPage } from "@/features/lottery/LotteryPage";
 import { MembersPage } from "@/features/members/MembersPage";
 import { SettingsPage } from "@/features/settings/SettingsPage";
+import { StickyPage } from "@/features/sticky/StickyPage";
 import { TicketsPage } from "@/features/tickets/TicketsPage";
 import { TreasurePage } from "@/features/treasure/TreasurePage";
 import { WelcomePage } from "@/features/welcome/WelcomePage";
@@ -65,4 +67,20 @@ it("waits for the channel list rather than calling a channel deleted", async () 
 	await waitFor(() => expect(page.client.isFetching()).toBe(1));
 	expect(document.querySelector(".skeleton-sheen")).toBeInTheDocument();
 	expect(screen.queryByText(/deleted channel/i)).toBeNull();
+});
+
+it("keeps a half-typed form when the screen cannot be read again", async () => {
+	const user = userEvent.setup();
+	const page = renderWithProviders(<StickyPage />, {
+		path: "/guilds/:guildId/sticky",
+		route: `/guilds/${GUILD}/sticky`,
+	});
+	const message = (await screen.findAllByRole("textbox", { name: "Message" })).at(-1)!;
+	await user.type(message, "Read the rules first");
+
+	server.use(http.get("/api/guilds/:guildId/sticky", () => HttpResponse.error()));
+	await act(() => page.client.refetchQueries());
+
+	expect(message).toHaveValue("Read the rules first");
+	expect(message).toBeInTheDocument();
 });

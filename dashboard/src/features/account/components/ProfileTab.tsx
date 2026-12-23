@@ -32,7 +32,8 @@ export function ProfileTab(): React.JSX.Element {
 	const remove = useDeleteProfile();
 	const undo = useUndo();
 
-	if (profile.isError) return <ErrorState as="h2" error={profile.error} onRetry={() => void profile.refetch()} />;
+	if (profile.isLoadingError)
+		return <ErrorState as="h2" error={profile.error} onRetry={() => void profile.refetch()} />;
 	if (profile.isPending) return <Skeleton className="h-96 w-full" />;
 
 	const current = undo.isHidden(PROFILE_KEY) ? null : profile.data.profile;

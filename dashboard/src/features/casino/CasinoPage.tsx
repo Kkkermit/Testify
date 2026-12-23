@@ -46,7 +46,7 @@ export function CasinoPage(): React.JSX.Element {
 	const [draft, setDraft] = useDraft<LimitsDraft>(settings === undefined ? undefined : draftOf(settings));
 	const [source, setSource] = useState<"state" | "games" | "limits">("state");
 
-	if (casino.isError) return <ErrorState error={casino.error} onRetry={() => void casino.refetch()} />;
+	if (casino.isLoadingError) return <ErrorState error={casino.error} onRetry={() => void casino.refetch()} />;
 	if (settings === undefined || draft === undefined) return <Skeleton className="h-96 w-full" />;
 
 	const problem = limitsProblem(draft, t);

@@ -54,7 +54,7 @@ export function AutomodPage(): React.JSX.Element {
 	const [limit, setLimit] = useState(5);
 
 	if (rules.isPending) return <Skeleton className="h-96 w-full" />;
-	if (rules.isError) return <ErrorState error={rules.error} onRetry={() => void rules.refetch()} />;
+	if (rules.isLoadingError) return <ErrorState error={rules.error} onRetry={() => void rules.refetch()} />;
 
 	const { rules: all, canManage } = rules.data;
 	const keyOf = (ruleId: string): string => `automod:${guildId}:${ruleId}`;

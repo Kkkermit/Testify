@@ -48,7 +48,7 @@ export function VerificationSection({
 			saving={savingStateOf(save.isPending, save.isSuccess && !dirty)}
 			failure={save.error}
 		>
-			{config.isError ? (
+			{config.isLoadingError ? (
 				<ErrorState as="h2" error={config.error} onRetry={() => void config.refetch()} />
 			) : value === undefined ? (
 				<p className="text-muted-foreground text-sm">{t("settings.verifyReading")}</p>

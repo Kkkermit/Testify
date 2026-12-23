@@ -27,7 +27,8 @@ export function RemindersTab(): React.JSX.Element {
 	const cancel = useCancelReminder();
 	const undo = useUndo();
 
-	if (reminders.isError) return <ErrorState as="h2" error={reminders.error} onRetry={() => void reminders.refetch()} />;
+	if (reminders.isLoadingError)
+		return <ErrorState as="h2" error={reminders.error} onRetry={() => void reminders.refetch()} />;
 	if (reminders.isPending) return <Skeleton className="h-48 w-full" />;
 
 	const shown = reminders.data.filter((reminder) => !undo.isHidden(keyOf(reminder.id)));

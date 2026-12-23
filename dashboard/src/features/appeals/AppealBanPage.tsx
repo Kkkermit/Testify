@@ -46,7 +46,8 @@ export function AppealBanPage(): React.JSX.Element {
 function OwnAppeals(): React.JSX.Element {
 	const appeals = useOwnAppeals();
 
-	if (appeals.isError) return <ErrorState as="h2" error={appeals.error} onRetry={() => void appeals.refetch()} />;
+	if (appeals.isLoadingError)
+		return <ErrorState as="h2" error={appeals.error} onRetry={() => void appeals.refetch()} />;
 	if (appeals.isPending) return <Skeleton className="h-64 w-full" />;
 	return <AppealLists appeals={appeals.data} />;
 }
