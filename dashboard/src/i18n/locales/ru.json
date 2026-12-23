@@ -1281,6 +1281,7 @@
 		"permissionBanMembers": "Банить участников",
 		"permissionChangeNickname": "Изменять никнейм",
 		"permissionConnect": "Подключаться",
+		"permissionCreateGuildExpressions": "Создавать выражения",
 		"permissionEmbedLinks": "Встраивать ссылки",
 		"permissionKickMembers": "Выгонять участников",
 		"permissionManageChannels": "Управлять каналами",

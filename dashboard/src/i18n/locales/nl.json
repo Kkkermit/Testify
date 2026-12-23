@@ -1211,6 +1211,7 @@
 		"permissionBanMembers": "Leden verbannen",
 		"permissionChangeNickname": "Bijnaam wijzigen",
 		"permissionConnect": "Verbinden",
+		"permissionCreateGuildExpressions": "Expressies maken",
 		"permissionEmbedLinks": "Links insluiten",
 		"permissionKickMembers": "Leden verwijderen",
 		"permissionManageChannels": "Kanalen beheren",
