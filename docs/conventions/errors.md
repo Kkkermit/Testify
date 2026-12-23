@@ -41,7 +41,8 @@ not run at all, except one that sets `withoutDatabase`, and `ReadCache` goes on 
 
 **An outage is one line, whatever fails with it.** Every place that catches a failure asks `reportDatabaseTrouble`
 (`src/core/databaseDown.ts`) first: it logs `[DATABASE_ERROR]` once every ten minutes with how much has failed since, and
-does the same for a database that is full.
+does the same for a database that is full. A full one still reads, so nothing that only reads may fail with it: the
+dashboard stays open and a write answers 503, `database_full`.
 
 ## The process stays up
 

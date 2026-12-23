@@ -7,6 +7,7 @@ import { databaseAway, forbidden, notFound, notInGuild, unauthorised } from "@ap
 import { memberOrNull } from "@api/guildCache";
 import { accessOpens } from "@api/middleware/access";
 import { requireOauth } from "@api/oauth";
+import { reportStorageFull } from "@core/storageFull";
 import { databaseLost } from "@database/connection";
 import { findAccess } from "@database/repositories/dashboardAccessRepository";
 import { findSession, touchSession } from "@database/repositories/dashboardSessionRepository";
@@ -23,7 +24,10 @@ export const loadSession = createMiddleware<ApiBindings>(async (context, next) =
 		if (session !== null) {
 			context.set("session", session);
 			// Rolling, so someone working through a long edit is never signed out mid-task.
-			await touchSession(session._id, requireOauth(context).sessionTtlDays);
+			await touchSession(session._id, requireOauth(context).sessionTtlDays).catch((error: unknown) => {
+				// A full database still reads, so the page still opens.
+				if (!reportStorageFull(context.get("client").logger, "API", error)) throw error;
+			});
 		}
 	}
 
