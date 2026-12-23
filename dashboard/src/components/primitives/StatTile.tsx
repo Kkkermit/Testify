@@ -4,6 +4,9 @@ import { Tooltip } from "@/components/primitives/Tooltip";
 import { cn } from "@/lib/cn";
 import { formatNumber } from "@/lib/intl";
 
+/** Two tiles a row on a phone, or one each where a long word or enlarged text needs the width. */
+export const TILE_ROW = "flex flex-wrap gap-4 *:min-w-min *:flex-1 *:basis-[calc(50%-0.5rem)] lg:grid lg:grid-cols-4";
+
 export function StatTile({
 	label,
 	value,
@@ -24,7 +27,7 @@ export function StatTile({
 				{label}
 			</p>
 			{/* Two of these share a 320px row, WCAG 1.4.10's reflow width, where the full size does not fit. */}
-			<p className="text-base leading-tight font-semibold wrap-normal tabular-nums min-[22rem]:text-[1.25rem] sm:text-[1.625rem]">
+			<p className="text-[1.25rem] leading-tight font-semibold tabular-nums sm:text-[1.625rem]">
 				{typeof value === "number" ? formatNumber(value) : value}
 			</p>
 		</Card>

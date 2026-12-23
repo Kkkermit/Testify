@@ -14,6 +14,7 @@ import {
 	SELECTED,
 	Skeleton,
 	StatTile,
+	TILE_ROW,
 	Summary,
 	UNSELECTED,
 } from "@/components/primitives";
@@ -88,7 +89,7 @@ export function CommandsPage({ scope }: { scope?: "global" } = {}): React.JSX.El
 			)}
 			{state !== undefined && <Summary>{switchedOff(state, global, t)}</Summary>}
 
-			<section aria-label={t("commands.surface")} className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+			<section aria-label={t("commands.surface")} className={TILE_ROW}>
 				<StatTile label={t("commands.commands")} value={total} />
 				<StatTile label={t("commands.subcommands")} value={countSubcommands(commands)} />
 				<StatTile label={t("commands.categories")} value={catalogue.data.categories.length} />
