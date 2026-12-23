@@ -1,8 +1,10 @@
-import { ButtonStyle, type Guild } from "discord.js";
+import { ButtonStyle, type Guild, PermissionFlagsBits } from "discord.js";
 import { customId } from "@core/button";
 import { UserFacingError } from "@core/errors";
 import { type TicketSetupRecord } from "@database/models/tickets.schema";
 import { countOpenTickets, getTicketSetup, saveTicketSetup } from "@database/repositories/ticketRepository";
+import { requireSendable } from "@lib/discord/channelPick.util";
+import { requirePostable } from "@lib/discord/channels.util";
 import { button, row } from "@lib/discord/components.util";
 import { embed } from "@lib/discord/embeds.util";
 import { problemText } from "@lib/format/problemText.util";
@@ -47,10 +49,8 @@ export async function publishTicketPanel(
 ): Promise<string> {
 	if (settings.panelChannelId === null) throw new UserFacingError("Choose a channel first.");
 
-	const channel = await guild.channels.fetch(settings.panelChannelId).catch(() => null);
-	if (channel?.isSendable() !== true) {
-		throw new UserFacingError("I cannot post in that channel any more. Pick another one.");
-	}
+	const channel = await requireSendable(guild, settings.panelChannelId);
+	requirePostable(channel, "en", [PermissionFlagsBits.EmbedLinks]);
 
 	const payload = {
 		embeds: [embed({ category: "tickets", title: "Need a hand?", description: settings.description })],

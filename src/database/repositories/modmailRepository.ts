@@ -1,5 +1,5 @@
-import { isValidObjectId, type Types } from "mongoose";
-import { DAY_MS } from "@config/constants";
+import { isValidObjectId, type QueryFilter, type Types } from "mongoose";
+import { DAY_MS, MINUTE_MS } from "@config/constants";
 import { isDuplicateKey } from "@database/duplicateKey.util";
 import {
 	ModmailSettingsConfig,
@@ -69,10 +69,17 @@ export async function modmailGuildIds(): Promise<string[]> {
 	return rows.map((row) => row.guildId);
 }
 
+/** Claimed by a bot that stopped before it made the thread. */
+function abandoned(): QueryFilter<ModmailThreadRecord> {
+	return { status: "open", threadId: null, createdAt: { $lt: new Date(Date.now() - MINUTE_MS) } };
+}
+
 /** Null when this person already has a conversation open anywhere, which the unique index decides. */
 export async function claimConversation(
 	fields: Pick<ModmailThreadRecord, "guildId" | "userId" | "username">,
 ): Promise<StoredConversation | null> {
+	await ModmailThread.deleteMany({ ...abandoned(), userId: fields.userId }).exec();
+
 	try {
 		const doc = await ModmailThread.create({ ...fields, status: "open", waiting: true, lastMessageAt: new Date() });
 		return toConversation(doc.toObject<Lean>());
@@ -94,7 +101,9 @@ export async function dropConversation(guildId: string, conversationId: string):
 }
 
 export async function openConversationOf(userId: string): Promise<StoredConversation | null> {
-	const row = await ModmailThread.findOne({ userId, status: "open" }).lean<Lean>().exec();
+	const row = await ModmailThread.findOne({ userId, status: "open", $nor: [abandoned()] })
+		.lean<Lean>()
+		.exec();
 	return row === null ? null : toConversation(row);
 }
 

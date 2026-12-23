@@ -15,6 +15,7 @@ import { greetingFor, normaliseWelcome } from "@lib/welcome";
 export default defineEvent({
 	name: Events.GuildMemberAdd,
 	async run(client: TestifyClient, member: GuildMember) {
+		const { memberCount } = member.guild;
 		countMove(client, member, "join");
 		// First, so the invites are read before another join can move their counts on.
 		if (!client.featuresOff.has("invites")) await trackJoin(client, member);
@@ -26,7 +27,7 @@ export default defineEvent({
 			tone: "created",
 			fields: [
 				{ name: "Member", value: `${member} (\`${member.id}\`)`, inline: true },
-				{ name: "Member count", value: String(member.guild.memberCount), inline: true },
+				{ name: "Member count", value: String(memberCount), inline: true },
 			],
 			thumbnail: member.user.displayAvatarURL(),
 		});
@@ -62,7 +63,7 @@ export default defineEvent({
 			const channel = await client.channels.fetch(welcome.channelId).catch(() => null);
 
 			if (channel?.isTextBased() === true && channel.isSendable()) {
-				const greeting = await greetingFor(member, welcome, settings).catch((error: unknown) => {
+				const greeting = await greetingFor(member, welcome, settings, memberCount).catch((error: unknown) => {
 					client.logger.warn(
 						{ err: toError(error), guildId: member.guild.id },
 						"[WELCOME] Could not build the greeting",
@@ -70,7 +71,14 @@ export default defineEvent({
 					return null;
 				});
 
-				if (greeting !== null) await channel.send(greeting);
+				if (greeting !== null) {
+					await channel.send(greeting).catch((error: unknown) => {
+						client.logger.warn(
+							{ err: toError(error), guildId: member.guild.id },
+							"[WELCOME] Could not post the greeting. Check the bot can still send messages in that channel.",
+						);
+					});
+				}
 			}
 		}
 

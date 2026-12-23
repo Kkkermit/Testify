@@ -3,6 +3,7 @@ import { strings } from "@config/strings";
 import { customId, defineButton } from "@core/button";
 import { checkOpenControl, refusalText } from "@core/checks";
 import { UserFacingError } from "@core/errors";
+import { readerLanguage } from "@core/language";
 import { getTicketByChannel, getTicketSetup } from "@database/repositories/ticketRepository";
 import { embed, row, successEmbed, userSelect } from "@lib/discord";
 import {
@@ -12,6 +13,7 @@ import {
 	lockTicket,
 	canJoinTicket,
 	openTicket,
+	requireTranscriptPostable,
 	TICKET_COMMAND,
 	TICKET_ID,
 	toggleTicketMember,
@@ -39,11 +41,9 @@ export default defineButton({
 			);
 			if (refused !== null) throw new UserFacingError(refusalText(refused));
 
+			await interaction.deferReply({ flags: MessageFlags.Ephemeral });
 			const channel = await openTicket(guild, setup, interaction.user);
-			await interaction.reply({
-				embeds: [successEmbed(`${strings.ticket.created} ${channel.toString()}`)],
-				flags: MessageFlags.Ephemeral,
-			});
+			await interaction.editReply({ embeds: [successEmbed(`${strings.ticket.created} ${channel.toString()}`)] });
 			return;
 		}
 
@@ -124,6 +124,7 @@ export default defineButton({
 
 			case "close":
 				if (ticketClosing(channel.id)) throw new UserFacingError(strings.ticket.alreadyClosing);
+				await requireTranscriptPostable(context.client, setup, readerLanguage(interaction));
 				await interaction.reply({
 					embeds: [
 						embed({

@@ -5,6 +5,7 @@ import { disableWelcome, getWelcome, saveWelcome } from "@database/repositories/
 import { modalForm, pickedChannelId, redrawPanel } from "@lib/discord";
 import { readWelcomeConfig, recordsSettings } from "@lib/settings";
 import {
+	canGreet,
 	greetingFor,
 	isWelcomeStyle,
 	normaliseWelcome,
@@ -38,7 +39,14 @@ export default recordsSettings(
 			const show = async (next: WelcomeConfig | null, note?: string): Promise<void> => {
 				await redrawPanel(
 					interaction,
-					welcomePanel({ config: next, ...(note !== undefined ? { note } : {}) }, ownerId),
+					welcomePanel(
+						{
+							config: next,
+							canSend: canGreet(guild, next),
+							...(note !== undefined ? { note } : {}),
+						},
+						ownerId,
+					),
 				);
 			};
 

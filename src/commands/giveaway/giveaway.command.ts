@@ -4,7 +4,7 @@ import { type CommandInput, type CommandOption, defineCommand, inGuild, textChan
 import { UserFacingError } from "@core/errors";
 import { readerLanguage } from "@core/language";
 import { reply, requirePostable, successEmbed } from "@lib/discord";
-import { discordTime, escapeMarkdown, formatDurationLong, parseDuration, truncate } from "@lib/format";
+import { discordTime, escapeMarkdown, formatDurationLong, parseDuration, problemText, truncate } from "@lib/format";
 import {
 	deleteGiveaway,
 	endGiveaway,
@@ -14,7 +14,7 @@ import {
 	rerollGiveaway,
 	startGiveaway,
 } from "@lib/giveaways";
-import { type GiveawayRow } from "@testify/shared";
+import { giveawayProblem, type GiveawayRow } from "@testify/shared";
 
 const MESSAGE_ID: CommandOption = {
 	name: "message-id",
@@ -78,10 +78,14 @@ export default defineCommand({
 				requirePostable(channel, readerLanguage(interaction), GIVEAWAY_PERMISSIONS);
 
 				const prize = interaction.options.getString("prize", true);
+				const winnerCount = interaction.options.getInteger("winners") ?? 1;
+				const problem = giveawayProblem({ channelId: channel.id, prize, winnerCount, durationMs });
+				if (problem !== null) throw new UserFacingError(problemText(problem));
+
 				await startGiveaway(client, guild, {
 					channelId: channel.id,
 					prize,
-					winnerCount: interaction.options.getInteger("winners") ?? 1,
+					winnerCount,
 					durationMs,
 					hostedBy: interaction.user,
 				});

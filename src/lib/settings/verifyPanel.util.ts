@@ -4,15 +4,15 @@ import { type VerifySettings } from "@database/models/verification.schema";
 import { button, channelSelect, roleSelect, row } from "@lib/discord/components.util";
 import { container, containerMessage, divider, text } from "@lib/discord/containers.util";
 import { type ContainerMessage, type ContainerPart } from "@lib/discord/discord.types";
-import { formatNumber } from "@lib/format/format.util";
+import { formatNumber, truncate } from "@lib/format/format.util";
 import { VERIFY_PANEL_ID } from "@lib/settings/settings.constants";
 import { type VerifyConfig } from "@lib/settings/settings.types";
+import { VERIFY_LIMITS } from "@testify/shared";
 
 /** Setting up verification, as one screen rather than a command with three required options. */
 
 export const DEFAULT_VERIFY_MESSAGE = "Press the button below to verify yourself and unlock the rest of the server.";
 
-/** A record made by the first pick on the panel holds only that pick. */
 type NotAlwaysStored = "message" | "channelId" | "roleId" | "messageId";
 export type StoredVerifySettings = Omit<VerifySettings, NotAlwaysStored> &
 	Partial<Pick<VerifySettings, NotAlwaysStored>>;
@@ -92,7 +92,7 @@ export function verifyPanel(state: VerifyPanelState, ownerId: string): Container
 
 	parts.push(
 		divider(),
-		text(`**The panel says**\n>>> ${config.message}`),
+		text(`**The panel says**\n>>> ${truncate(config.message, VERIFY_LIMITS.maxMessage)}`),
 		divider(),
 		// Captioned, because two stacked menus look identical once something is chosen.
 		text("**Panel channel**\n-# Where members find the Verify button."),

@@ -34,13 +34,21 @@ function message(overrides: object = {}) {
 		content: "Everyone @everyone look at this",
 		createdTimestamp: 1_700_000_000_000,
 		attachments: new Collection(),
+		messageSnapshots: new Collection(),
 		author: { id: AUTHOR, username: "mallory" },
 		...overrides,
 	};
 }
 
 function world(options: { visible?: boolean; deleted?: boolean } = {}) {
-	const staff = { id: STAFF, isSendable: () => true, send: jest.fn(() => Promise.resolve()) };
+	const staff = {
+		id: STAFF,
+		isSendable: () => true,
+		isTextBased: () => true,
+		isThread: () => false,
+		permissionsFor: () => new PermissionsBitField(PermissionsBitField.All),
+		send: jest.fn(() => Promise.resolve()),
+	};
 	const source = {
 		id: SOURCE,
 		isTextBased: () => true,
@@ -53,6 +61,7 @@ function world(options: { visible?: boolean; deleted?: boolean } = {}) {
 	};
 	const guild = {
 		id: GUILD,
+		members: { me: {} },
 		channels: {
 			fetch: jest.fn((id: string) => Promise.resolve(id === SOURCE ? source : null)),
 			cache: new Collection([[STAFF, staff]]),

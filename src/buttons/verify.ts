@@ -34,7 +34,9 @@ export default defineButton({
 		if (context.action === "start") {
 			if (!interaction.isButton()) return;
 
-			if (await isVerified(guild.id, interaction.user.id)) {
+			const member = await guild.members.fetch(interaction.user.id).catch(() => null);
+			const holdsRole = member?.roles.cache.has(config.roleId) === true;
+			if (holdsRole && (await isVerified(guild.id, interaction.user.id))) {
 				throw new UserFacingError(strings.verification.alreadyVerified);
 			}
 

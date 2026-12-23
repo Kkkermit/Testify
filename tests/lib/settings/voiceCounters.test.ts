@@ -22,7 +22,7 @@ function guildWith(channels: Record<string, FakeChannel>, memberCount: number, b
 	return createMockGuild({
 		memberCount,
 		channels: { cache: mockCollection(Object.entries(channels)) },
-		members: { cache: mockCollection(members) },
+		members: { cache: mockCollection(members), fetch: jest.fn(() => Promise.resolve()) },
 	} as never);
 }
 
@@ -49,6 +49,41 @@ describe("syncVoiceCounters", () => {
 
 		await expect(syncVoiceCounters(client, guildWith({ m: members }, 5, 0))).resolves.toBeUndefined();
 		expect(client.logger.debug).toHaveBeenCalled();
+	});
+
+	it("reads the whole member list before counting when only part of it is cached", async () => {
+		const members = channel("old");
+		getVoiceCounter.mockResolvedValue({ memberChannelId: "m", botChannelId: null });
+		const guild = guildWith({ m: members }, 10, 0);
+		jest.mocked(guild.members.fetch as jest.Mock).mockImplementation(() => {
+			for (let index = 0; index < 4; index += 1) {
+				guild.members.cache.set(`bot${index}`, { user: { bot: true } } as never);
+			}
+			return Promise.resolve();
+		});
+
+		await syncVoiceCounters(createMockClient(), guild);
+
+		expect(members.setName).toHaveBeenCalledWith("Members: 6", expect.any(String));
+	});
+
+	it("renames a counter twice, not once a member, when a crowd joins", async () => {
+		const members = channel("Members: 0");
+		const guild = guildWith({ m: members }, 0, 0);
+		members.setName.mockImplementation((name: string) => {
+			members.name = name;
+			return Promise.resolve();
+		});
+		getVoiceCounter.mockResolvedValue({ memberChannelId: "m", botChannelId: null });
+
+		const joins = Array.from({ length: 50 }, () => {
+			guild.memberCount += 1;
+			return syncVoiceCounters(createMockClient(), guild);
+		});
+		await Promise.all(joins);
+
+		expect(members.name).toBe("Members: 50");
+		expect(members.setName.mock.calls.length).toBeLessThanOrEqual(2);
 	});
 
 	it("never reports a negative member count", async () => {

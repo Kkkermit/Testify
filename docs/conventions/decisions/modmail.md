@@ -22,4 +22,4 @@ server from `offerPanel`; each gets a public thread in that channel. Five things
 - **The dashboard lists and closes conversations only for a reader who can see the channel** (`readerSees`), as
   Discord would hide its threads; otherwise the list answers `visible: false` and the page says why. Offering the servers in a
   direct message reads the member cache first and fetches at most `maxServersOffered` more, once per
-  `offerEveryMinutes`, because each fetch is a request to Discord.
+  `offerEveryMinutes` until a conversation closes, because each fetch is a request to Discord.

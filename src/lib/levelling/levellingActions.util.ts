@@ -1,10 +1,15 @@
-import { type GuildMember, PermissionFlagsBits, type Role } from "discord.js";
+import { type Guild, type GuildMember, PermissionFlagsBits, type Role } from "discord.js";
 import { toError } from "@core/errors";
 import { type Logger } from "@core/logger";
+import { canPostIn } from "@lib/discord/channels.util";
 import { type RewardOutcome, type LevelConfig } from "@lib/levelling/levelling.types";
 import { rewardChangeFor } from "@lib/levelling/levelling.util";
 
 /** Handing out level reward roles, for the message handler and the commands that set a level. */
+
+export function canAnnounce(guild: Guild, config: LevelConfig): boolean {
+	return config.levelUpChannelId === null || canPostIn(guild, config.levelUpChannelId);
+}
 
 const noChange = (): RewardOutcome => ({ added: [], removed: [], skipped: [] });
 

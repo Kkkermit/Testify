@@ -3,10 +3,18 @@ import { type TestifyClient } from "@core/client";
 import { toError } from "@core/errors";
 import { getVoiceCounter } from "@database/repositories/voiceCounterRepository";
 import { formatNumber } from "@lib/format/format.util";
+import { inOrder } from "@lib/infra/inOrder.util";
 
+/** One at a time, since Discord allows a channel only two renames in ten minutes. */
 export async function syncVoiceCounters(client: TestifyClient, guild: Guild): Promise<void> {
+	await inOrder(`voice-counters:${guild.id}`, () => renameCounters(client, guild));
+}
+
+async function renameCounters(client: TestifyClient, guild: Guild): Promise<void> {
 	const settings = await getVoiceCounter(guild.id);
-	if (!settings) return;
+	if (!settings || (settings.memberChannelId === null && settings.botChannelId === null)) return;
+
+	if (guild.members.cache.size < guild.memberCount) await guild.members.fetch().catch(() => null);
 
 	const bots = guild.members.cache.filter((member) => member.user.bot).size;
 	const humans = Math.max(0, guild.memberCount - bots);

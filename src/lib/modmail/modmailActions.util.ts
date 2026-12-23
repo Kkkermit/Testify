@@ -30,6 +30,7 @@ import {
 	type StoredConversation,
 	type StoredModmailSettings,
 } from "@database/repositories/modmailRepository";
+import { shownIn } from "@lib/discord/forwards.util";
 import { escapeMarkdown } from "@lib/format/format.util";
 import { MODMAIL_COMMAND } from "@lib/modmail/modmail.constants";
 import { offerPanel, openedNotice, openingPost, staffSignature, threadName } from "@lib/modmail/modmailPanel.util";
@@ -47,6 +48,9 @@ import {
 
 /** What either side wrote is somebody's own words, which can mention anybody, so nothing relayed may ping. */
 const SILENT = { allowedMentions: { parse: [] } } as const;
+
+/** When each person was last offered the servers, so every direct message does not ask again. */
+const offered = new Map<string, number>();
 
 /** What the bot needs in the channel to make a thread per conversation and lock it when it closes. */
 const NEEDED = [
@@ -208,10 +212,11 @@ function splitBySize(attachments: readonly Attachment[]): { sent: Attachment[]; 
 async function relay(
 	target: { send(options: MessageCreateOptions): Promise<unknown> },
 	header: string,
-	message: Pick<Message, "content" | "attachments">,
+	message: Message,
 ): Promise<void> {
-	const { sent: attachments, linked } = splitBySize([...message.attachments.values()].slice(0, 10));
-	const text = message.content === "" ? header : `${header}\n${message.content}`;
+	const shown = shownIn(message);
+	const { sent: attachments, linked } = splitBySize([...shown.attachments.values()].slice(0, 10));
+	const text = shown.content === "" ? header : `${header}\n${shown.content}`;
 	const chunks = messageChunks(linked.length === 0 ? text : `${text}\n${linked.map((file) => file.url).join("\n")}`);
 	const last = chunks.pop() ?? header;
 
@@ -274,6 +279,7 @@ export async function relayFromMember(
 
 	if (thread?.isThread() !== true || thread.locked === true) {
 		await closeConversation(conversation.guildId, conversation.id, null);
+		offered.delete(conversation.userId);
 		await message.reply({
 			content: "📬 That conversation was closed by the server's staff. Write to me again to start a new one.",
 			...SILENT,
@@ -337,6 +343,7 @@ export async function closeModmail(
 ): Promise<StoredConversation> {
 	const closed = await closeConversation(guildId, conversationId, by.id);
 	if (closed === null) throw new UserFacingError("That conversation is already closed.");
+	offered.delete(closed.userId);
 
 	const guild = client.guilds.cache.get(guildId);
 	const thread =
@@ -363,9 +370,6 @@ export async function closeModmail(
 
 	return closed;
 }
-
-/** When each person was last offered the servers, so every direct message does not ask again. */
-const offered = new Map<string, number>();
 
 /** The servers this person is in that take mod mail; members the cache does not hold are fetched, up to a limit. */
 async function sharedServers(client: TestifyClient, userId: string): Promise<{ id: string; name: string }[]> {
