@@ -81,6 +81,8 @@ export function QuickSearch({
 	}
 
 	function onKeyDown(event: React.KeyboardEvent<HTMLInputElement>): void {
+		// Japanese and other input methods use Enter, the arrows and Escape to pick what is being typed.
+		if (event.nativeEvent.isComposing) return;
 		if (event.key === "ArrowDown" || event.key === "ArrowUp") {
 			event.preventDefault();
 			if (results.length === 0) return;
