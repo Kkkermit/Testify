@@ -39,6 +39,14 @@ export const OWNER_ONLY_REFUSAL = say("en", "ownerOnly");
 
 const cooldowns = new Map<string, number>();
 
+/** What a channel's own overrides can give for that channel. Manage Roles there is only Manage Permissions. */
+const HELD_PER_CHANNEL = [
+	PermissionFlagsBits.ManageChannels,
+	PermissionFlagsBits.ManageMessages,
+	PermissionFlagsBits.ManageWebhooks,
+	PermissionFlagsBits.SendPolls,
+];
+
 /** Deleting your own data is not something the blacklist takes away; the blacklist entry itself is never deleted. */
 const OPEN_TO_THE_BLACKLISTED: ReadonlySet<string> = new Set(["delete-my-data"]);
 
@@ -97,8 +105,7 @@ export async function checkCommand(
 	const needed = [...(command.permissions ?? []), ...(subcommand?.permissions ?? [])];
 
 	if (needed.length > 0 && member !== null) {
-		// The channel's overrides count, as they do in Discord, so a role's permission is not enough where it is taken away.
-		const missing = (interaction.memberPermissions ?? permissionsOf(member)).missing(new PermissionsBitField(needed));
+		const missing = missingFor(needed, interaction.memberPermissions ?? permissionsOf(member), permissionsOf(member));
 		if (missing.length > 0) {
 			return refused("you_lack", lacking(language, "youNeed", missing));
 		}
@@ -258,6 +265,19 @@ function subcommandRun(interaction: CommandInput, command: Command): Subcommand 
 	}
 
 	return command.subcommands.find((subcommand) => subcommand.name === chosen) ?? null;
+}
+
+/**
+ * The channel's overrides count, as they do in Discord, so a role's permission is not enough where it is taken away. Nor
+ * is an override enough for what reaches the whole server: Manage Permissions in one channel is not Manage Roles.
+ */
+function missingFor(
+	needed: PermissionResolvable[],
+	here: Readonly<PermissionsBitField>,
+	everywhere: Readonly<PermissionsBitField>,
+): string[] {
+	const serverWide = new PermissionsBitField(needed).remove(HELD_PER_CHANNEL);
+	return [...new Set([...here.missing(new PermissionsBitField(needed)), ...everywhere.missing(serverWide)])];
 }
 
 /** Both shapes a member arrives in carry permissions, and only one of them is already a bitfield. */

@@ -27,10 +27,13 @@ export function missingToPost(
 	channel: GuildBasedChannel,
 	also: readonly PermissionResolvable[] = [],
 ): PermissionsString[] {
-	const needs = postingNeeds(channel, also);
+	return botMissing(channel, postingNeeds(channel, also));
+}
+
+function botMissing(channel: GuildBasedChannel, needs: readonly PermissionResolvable[]): PermissionsString[] {
 	const me = channel.guild.members.me;
 
-	return me === null ? new PermissionsBitField(needs).toArray() : channel.permissionsFor(me).missing(needs);
+	return me === null ? new PermissionsBitField(needs).toArray() : channel.permissionsFor(me).missing([...needs]);
 }
 
 /** What a person lacks to post in a channel themselves, by the rule the bot is held to. */
@@ -78,7 +81,16 @@ export function requirePostable(
 	language: BotLanguage,
 	also: readonly PermissionResolvable[] = [],
 ): void {
-	const missing = missingToPost(channel, also);
+	requireBotCan(channel, language, postingNeeds(channel, also));
+}
+
+/** Refuses a change to a channel the bot cannot make there, whatever `botPermissions` found across the server. */
+export function requireBotCan(
+	channel: GuildBasedChannel,
+	language: BotLanguage,
+	needs: readonly PermissionResolvable[],
+): void {
+	const missing = botMissing(channel, [PermissionFlagsBits.ViewChannel, ...needs]);
 	if (missing.length > 0) {
 		throw new UserFacingError(
 			say(language, "iNeedIn", { channel: channel.toString(), permissions: permissionList(language, missing) }),

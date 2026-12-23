@@ -576,12 +576,25 @@ export function textChannelOption(
 	return channel;
 }
 
-export function channelOption(interaction: CommandInput, name: string): GuildBasedChannel | null {
+/** `needs` is what the person must hold in the channel itself, since the gate asks it only of the one they typed in. */
+export function channelOption(
+	interaction: CommandInput,
+	name: string,
+	needs?: PermissionResolvable,
+): GuildBasedChannel | null {
 	const picked = interaction.options.getChannel(name);
 	if (!picked) return null;
 
 	const channel = interaction.guild?.channels.cache.get(picked.id);
-	if (!channel) throw new UserFacingError("I could not find that channel in this server.");
+	const member = interaction.member;
+	// Null only for the owner's runner on the website, which reaches every server the bot is in anyway.
+	const held = member !== null && "guild" in member ? channel?.permissionsFor(member) : undefined;
+	if (!channel || (needs !== undefined && held?.has(PermissionFlagsBits.ViewChannel) === false)) {
+		throw new UserFacingError("I could not find that channel in this server.");
+	}
+	if (needs !== undefined && held?.has(needs) === false) {
+		throw new UserFacingError(`You cannot manage ${channel.toString()} yourself, so I will not change it for you.`);
+	}
 
 	return channel;
 }

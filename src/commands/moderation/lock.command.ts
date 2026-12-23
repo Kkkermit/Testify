@@ -1,6 +1,7 @@
 import { PermissionFlagsBits } from "discord.js";
 import { channelOption, defineCommand, inGuild, inTextChannel } from "@core/command";
-import { embed, reply } from "@lib/discord";
+import { readerLanguage } from "@core/language";
+import { embed, reply, requireBotCan } from "@lib/discord";
 import { DEFAULT_REASON, setLocked } from "@lib/moderation";
 
 export default defineCommand({
@@ -21,12 +22,12 @@ export default defineCommand({
 
 	async run(interaction) {
 		const guild = inGuild(interaction);
-		const channel = channelOption(interaction, "channel") ?? inTextChannel(interaction);
+		const channel =
+			channelOption(interaction, "channel", PermissionFlagsBits.ManageChannels) ?? inTextChannel(interaction);
 		const reason = interaction.options.getString("reason") ?? DEFAULT_REASON;
+		requireBotCan(channel, readerLanguage(interaction), [PermissionFlagsBits.ManageRoles]);
 
-		await setLocked(channel, guild, true, `${interaction.user.username}: ${reason}`);
-
-		await reply(interaction, {
+		const answer = {
 			embeds: [
 				embed({
 					category: "moderation",
@@ -35,6 +36,16 @@ export default defineCommand({
 					fields: [{ name: "Reason", value: reason }],
 				}),
 			],
-		});
+		};
+		const lock = (): Promise<void> => setLocked(channel, guild, true, `${interaction.user.username}: ${reason}`);
+
+		// A lock stops the bot writing there too, so a prefix run in the channel being locked is answered first.
+		if (interaction.replyBriefly !== undefined && channel.id === interaction.channel?.id) {
+			await reply(interaction, answer);
+			await lock();
+			return;
+		}
+		await lock();
+		await reply(interaction, answer);
 	},
 });
