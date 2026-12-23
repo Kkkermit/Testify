@@ -6,7 +6,7 @@ import { cn } from "@/lib/cn";
 
 const LINK = "text-accent hover:text-foreground underline underline-offset-2";
 
-type HeadingTag = "h3" | "h4";
+type HeadingTag = "h2" | "h4";
 
 export function ArticleBody({ body, heading = "h4" }: { body: string; heading?: HeadingTag }): React.JSX.Element {
 	const blocks = useMemo(() => articleBlocks(body), [body]);

@@ -3342,6 +3342,7 @@
 	},
 	"docs": {
 		"title": "Docs",
+		"titleContext": "Docs du bot Discord",
 		"subtitle": "Tout ce qu’il vous faut pour héberger {{bot}} vous-même, l’utiliser sur un serveur et le modifier. Chaque page est lue depuis le dépôt et décrit donc le code que vous exécutez.",
 		"nav": "Docs",
 		"contents": "Toutes les pages",
@@ -3352,6 +3353,8 @@
 			"learn": "Comment ça marche"
 		},
 		"pages": {
+			"workingCode": "Du code de bot Discord qui fonctionne à l’approche de 2027",
+			"workingCodeSummary": "Un petit bot discord.js à copier, pourquoi le code plus ancien ne fonctionne plus, et un bot complet pour démarrer. Vérifié en décembre 2026.",
 			"oneCommand": "Une commande, deux surfaces",
 			"oneCommandSummary": "Comment chaque commande fonctionne en /ban et en t?ban à partir d’un seul fichier.",
 			"negativeNumber": "Le nombre négatif qui créait de l’argent",

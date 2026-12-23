@@ -636,7 +636,7 @@ describe("the help articles as pages", () => {
 		expect(response.status).toBe(200);
 		expect(response.headers.get("cache-control")).toBe("no-cache");
 		expect(response.headers.get("x-robots-tag")).toBeNull();
-		expect(page).toContain("<title>Adding Helper to your server · Guides · Helper</title>");
+		expect(page).toContain("<title>Adding Helper to your server · Discord bot docs · Helper</title>");
 		expect(page).toContain(
 			'<meta name="description" content="You need Manage Server in a server to add a bot to it. Ask an admin." />',
 		);
@@ -714,7 +714,9 @@ describe("the help articles as pages", () => {
 		const markup = page.replace(/<script type="application\/ld\+json">[^<]*<\/script>/, "");
 
 		expect(markup).not.toMatch(/<script|<img|<b>|javascript:|evil\.example/);
-		expect(page).toContain("<title>&lt;/title&gt;&lt;script&gt;alert(1)&lt;/script&gt; · Guides · Helper</title>");
+		expect(page).toContain(
+			"<title>&lt;/title&gt;&lt;script&gt;alert(1)&lt;/script&gt; · Discord bot docs · Helper</title>",
+		);
 		expect(page).toContain("<p>&lt;img src=x onerror=alert(1)&gt; &quot;quoted&quot; run away</p>");
 		expect(page).toContain("&lt;b&gt;bold&lt;/b&gt;");
 	});
