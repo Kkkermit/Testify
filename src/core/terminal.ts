@@ -53,10 +53,10 @@ export function painter(enabled: boolean = colourEnabled()): Paint {
 // eslint-disable-next-line no-control-regex -- the escape character is exactly what this strips.
 const ANSI = /\u001b\[[0-9;]*m/g;
 
-const WIDE = /\p{Emoji_Presentation}/u;
+const WIDE = /[\p{Emoji_Presentation}\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u;
 const ZERO_WIDTH = /^(?:\p{M}|\u200d)$/u;
 
-/** Columns a string takes once its colour codes are gone: emoji are two wide, arrows and ticks one. */
+/** Columns a string takes once its colour codes are gone: emoji and CJK are two wide, arrows and ticks one. */
 export function visibleWidth(text: string): number {
 	let width = 0;
 	for (const character of text.replace(ANSI, "")) {
@@ -66,14 +66,40 @@ export function visibleWidth(text: string): number {
 	return width;
 }
 
+// A coloured phrase counts as one word, so a break never leaves its colour running into the box's edge.
+// eslint-disable-next-line no-control-regex -- the escape character is exactly what this looks for.
+const WORDS = /(\s*)((?:\u001b\[[0-9;]*m[^\u001b]*\u001b\[[0-9;]*m|\S)+)/g;
+
+/** Breaks a line too wide between words, and indents what follows a bullet a little deeper than it. */
+function wrap(line: string, width: number): string[] {
+	if (visibleWidth(line) <= width) return [line];
+
+	const indent = line.startsWith(" ") ? `${/^ */.exec(line)?.[0] ?? ""}  ` : "";
+	const lines: string[] = [];
+	let current = "";
+	for (const [, gap = "", word = ""] of line.matchAll(WORDS)) {
+		if (current !== "" && visibleWidth(current + gap + word) > width) {
+			lines.push(current);
+			current = indent + word;
+		} else {
+			current += gap + word;
+		}
+	}
+	return [...lines, current];
+}
+
 export type Tone = "info" | "success" | "warning" | "error";
 
 const TONE_STYLE: Record<Tone, StyleName> = { info: "cyan", success: "green", warning: "yellow", error: "red" };
 const TONE_BADGE: Record<Tone, StyleName> = { info: "onBlue", success: "onGreen", warning: "onYellow", error: "onRed" };
 
+/** The longest line a box holds, which leaves room for its edges and an indent in an 80-column terminal. */
+const LINE_WIDTH = 74;
+
 export function box(title: string, body: string[], tone: Tone, paint: Paint = painter()): string[] {
 	const border = paint[TONE_STYLE[tone]];
-	const width = Math.max(visibleWidth(title) + 4, ...body.map(visibleWidth)) + 2;
+	const wrapped = body.flatMap((line) => wrap(line, LINE_WIDTH));
+	const width = Math.max(visibleWidth(title) + 4, ...wrapped.map(visibleWidth)) + 2;
 	const rest = "─".repeat(Math.max(0, width - visibleWidth(title) - 3));
 	const top =
 		title === ""
@@ -83,7 +109,7 @@ export function box(title: string, body: string[], tone: Tone, paint: Paint = pa
 	return [
 		top,
 		border(`│${" ".repeat(width)}│`),
-		...body.map((line) => `${border("│")} ${line}${" ".repeat(width - visibleWidth(line) - 1)}${border("│")}`),
+		...wrapped.map((line) => `${border("│")} ${line}${" ".repeat(width - visibleWidth(line) - 1)}${border("│")}`),
 		border(`│${" ".repeat(width)}│`),
 		border(`╰${"─".repeat(width)}╯`),
 	];

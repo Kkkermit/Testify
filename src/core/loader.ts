@@ -35,7 +35,7 @@ function importFile(file: string): unknown {
 }
 
 function fail(file: string, problem: string): never {
-	throw new Error(`${file}\n  ${problem}`);
+	throw new SetupError(`${file}\n  ${problem}`);
 }
 
 function isObject(value: unknown): value is Record<string, unknown> {
