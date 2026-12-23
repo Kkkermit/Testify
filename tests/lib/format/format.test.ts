@@ -6,6 +6,7 @@ import {
 	formatDuration,
 	formatDurationLong,
 	humanisePermission,
+	inlineCode,
 	ordinal,
 	progressBar,
 	truncate,
@@ -134,5 +135,17 @@ describe("humanisePermission", () => {
 		] as const;
 
 		expect(wrong(rows, humanisePermission)).toEqual([]);
+	});
+});
+
+describe("inlineCode", () => {
+	it("shows a backtick inside the code", () => {
+		const rows = [
+			["t?help", "`t?help`"],
+			["`help", "`` `help ``"],
+			["``help", "` ``help `"],
+		] as const;
+
+		expect(wrong(rows, inlineCode)).toEqual([]);
 	});
 });

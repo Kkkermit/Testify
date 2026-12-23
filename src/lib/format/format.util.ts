@@ -122,6 +122,13 @@ export function escapeMarkdown(text: string): string {
 	return djsEscapeMarkdown(text, { heading: true, bulletedList: true, numberedList: true }).replaceAll("[", "\\[");
 }
 
+/** Fenced so that a backtick in the text does not end the code early. */
+export function inlineCode(text: string): string {
+	if (!text.includes("`")) return `\`${text}\``;
+	const fence = /(?<!`)`(?!`)/.test(text) ? "``" : "`";
+	return `${fence} ${text} ${fence}`;
+}
+
 export function capitalise(text: string): string {
 	return text.charAt(0).toUpperCase() + text.slice(1);
 }

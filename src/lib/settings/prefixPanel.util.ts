@@ -1,5 +1,6 @@
 import { instanceConfig } from "@config/instance";
 import { type ContainerMessage } from "@lib/discord/discord.types";
+import { inlineCode } from "@lib/format/format.util";
 import { PREFIX_LIMITS, PREFIX_PANEL_ID } from "@lib/settings/settings.constants";
 import { type PrefixPanelState } from "@lib/settings/settings.types";
 import { settingsScreen, statusDot, switchAction } from "@lib/settings/settingsScreen.util";
@@ -26,11 +27,11 @@ export function prefixPanel(state: PrefixPanelState, ownerId: string): Container
 		category: "settings",
 		title: "⌨️ Text command prefix",
 		status: state.isEnabled
-			? `Members can run commands with \`${state.prefix}help\` as well as \`/help\`.`
+			? `Members can run commands with ${inlineCode(`${state.prefix}help`)} as well as \`/help\`.`
 			: "Text commands are off here. Slash commands still work.",
 		...(state.note !== undefined ? { note: state.note } : {}),
 		rows: [
-			{ label: "Prefix", value: `\`${state.prefix}\``, action: { action: "edit", label: "Change" } },
+			{ label: "Prefix", value: inlineCode(state.prefix), action: { action: "edit", label: "Change" } },
 			{ label: "Text commands", value: statusDot(state.isEnabled) },
 		],
 		actions: [
