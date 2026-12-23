@@ -45,6 +45,8 @@ describe("the blacklist tab", () => {
 		await waitFor(() => {
 			expect(sent).toEqual({ userId: "100000000000000123", reason: "Abusing the economy" });
 		});
+		expect(await screen.findByText("Saved")).toHaveAttribute("role", "status");
+		expect(screen.getByLabelText("User ID")).toHaveFocus();
 	});
 
 	/** The form refuses anything that is not 17–20 digits before the API has to. */

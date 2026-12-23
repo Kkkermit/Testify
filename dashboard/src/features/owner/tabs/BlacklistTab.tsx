@@ -4,10 +4,11 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router";
 import { useUndo } from "@/app/undo";
-import { FIELD, Field, fieldProblem, Refusal, Warning } from "@/components/form";
+import { FIELD, Field, fieldProblem, Refusal, SavingIndicator, savingStateOf, Warning } from "@/components/form";
 import { Avatar, Button, Card, CARD_HEADING, EmptyState, Skeleton } from "@/components/primitives";
 import { isSnowflake, snowflakeFrom } from "@/features/owner/owner.utils";
 import { useBlacklist, useBlockUser, useUnblockUser } from "@/features/owner/useBlacklist";
+import { useFocusAcross } from "@/hooks/useFocusAcross";
 import { cn } from "@/lib/cn";
 
 const keyOf = (userId: string): string => `blacklist:${userId}`;
@@ -23,6 +24,8 @@ export function BlacklistTab(): React.JSX.Element {
 
 	const [userId, setUserId] = useState(prefilled ?? "");
 	const [reason, setReason] = useState("");
+	const [lastBlocked, setLastBlocked] = useState<string | null>(null);
+	const form = useFocusAcross(lastBlocked, { onTouch: false });
 
 	const misshapen = userId !== "" && !isSnowflake(userId);
 	const blocked = rows.data?.filter((row) => !undo.isHidden(keyOf(row.userId)));
@@ -32,6 +35,7 @@ export function BlacklistTab(): React.JSX.Element {
 			{ userId, reason },
 			{
 				onSuccess: () => {
+					setLastBlocked(userId);
 					setUserId("");
 					setReason("");
 					setParams(
@@ -49,7 +53,7 @@ export function BlacklistTab(): React.JSX.Element {
 
 	return (
 		<div className="flex flex-col gap-4">
-			<Card className="flex flex-col gap-4">
+			<Card ref={form} className="flex flex-col gap-4">
 				<div>
 					<h2 className={CARD_HEADING}>{t("owner.blockSomeone")}</h2>
 					<p className="text-muted-foreground text-sm">{t("owner.blacklistBody")}</p>
@@ -97,6 +101,7 @@ export function BlacklistTab(): React.JSX.Element {
 						<Ban size={15} aria-hidden="true" />
 						{t("owner.blockThem")}
 					</Button>
+					<SavingIndicator state={savingStateOf(block.isPending, block.isSuccess && userId === "")} />
 				</div>
 
 				<Refusal error={block.error} />
