@@ -15,7 +15,7 @@ import {
 } from "@lib/economy/economy.types";
 import { ALL_PETS, PETS_BY_RARITY } from "@lib/economy/pets.util";
 import { BUSINESSES, findShopItem, HOUSES, JOBS, SHOP_ITEMS } from "@lib/economy/shop.util";
-import { capitalise, formatNumber } from "@lib/format/format.util";
+import { capitalise, escapeMarkdown, formatNumber } from "@lib/format/format.util";
 
 /** The shop, as a drill-down rather than a list of IDs to copy. */
 
@@ -174,7 +174,7 @@ export function entriesFor(state: ShopState, balances: Balances): Entry[] {
 		case "roles":
 			return balances.rolesForSale.map((role) => ({
 				id: role.roleId,
-				name: role.name,
+				name: escapeMarkdown(role.name),
 				emoji: "🎭",
 				price: role.price,
 				description: "A role in this server, yours to keep.",

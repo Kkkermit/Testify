@@ -4,6 +4,7 @@ import { strings } from "@config/strings";
 import { UserFacingError } from "@core/errors";
 import { Economy, type EconomyAccount, type InventoryItem, type Pet } from "@database/models/economy.schema";
 import { getTuning } from "@database/repositories/tuningRepository";
+import { escapeMarkdown } from "@lib/format/format.util";
 
 const LEAN = { lean: true as const, returnDocument: "after" as const };
 
@@ -37,7 +38,9 @@ export async function requireAccountOf(
 	const account = await findAccount(guildId, target.id);
 	if (account) return account;
 	throw new UserFacingError(
-		target.id === askerId ? strings.economy.noAccount : strings.economy.targetNoAccount(target.username),
+		target.id === askerId
+			? strings.economy.noAccount
+			: strings.economy.targetNoAccount(escapeMarkdown(target.username)),
 	);
 }
 
