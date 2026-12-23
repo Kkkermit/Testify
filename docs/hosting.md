@@ -28,7 +28,7 @@ The bot and a MongoDB, brought up together with one command — the same on Linu
 ## Quick start
 
 ```bash
-cp .env.example .env     # then fill it in, or run `npm run setup`
+cp .env.example .env     # then fill in DISCORD_TOKEN, DISCORD_CLIENT_ID and DISCORD_OWNER_IDS
 docker compose up -d
 docker compose logs -f bot
 ```
@@ -68,7 +68,7 @@ and `.env` beside each other:
 docker compose -f docker-compose.yml -f docker-compose.image.yml up -d
 ```
 
-Put `testify.config.json` in the same folder if you want one. It follows the newest release. `TESTIFY_TAG=2.4.0` in `.env` pins one, and updating is the same command after a
+Put `testify.config.json` in the same folder if you want one. The image follows the newest release. `TESTIFY_TAG=2.4.0` in `.env` pins one, and updating is the same command after a
 `pull`:
 
 ```bash
@@ -82,8 +82,8 @@ Data lives in the `mongo-data` volume and survives `docker compose down`, the an
 ## The website and the dashboard
 
 The website — the landing page, the docs and the source browser — is on by default, here as elsewhere, and needs
-nothing set. It is what answers on the published port until the dashboard is turned on; `SITE_ENABLED=false` turns
-it off, and then nothing listens at all unless the dashboard is on.
+nothing set. `SITE_ENABLED=false` turns it off, and then nothing listens at all. It changes nothing while the dashboard
+is on, because the dashboard is a part of the website and serves all of it.
 
 The dashboard is off by default here exactly as it is elsewhere. Turning it on takes four variables:
 
@@ -121,16 +121,16 @@ since sign-in then breaks for everybody else.
 
 ## What is in the image
 
-Two stages. The first installs everything and builds the shared package, the bot and the SPA; the second keeps
-only what runs.
+Three stages. The first installs everything and builds the shared package, the bot and the SPA; the second fetches
+yt-dlp; the last keeps only what runs.
 
 - **The dashboard's React tree is not installed at runtime.** It is a build-time dependency: the API serves the
   compiled assets as static files. The runtime install is
   `npm ci --omit=dev --workspace @testify/shared --include-workspace-root`.
-- **`fonts-dejavu-core` is installed, and it is not optional.** `@napi-rs/canvas` statically links Skia but
-  resolves font _families_ through the operating system, and a slim base image ships none. Without it the rank
-  card, both leaderboards and the welcome card render their layout correctly and their text not at all — which
-  looks like a code bug and is not one.
+- **Three font packages are installed for what the cards' own fonts lack.** The bot brings the fonts its rank,
+  leaderboard, welcome and casino cards are set in. `fonts-dejavu-core`, `fonts-noto-color-emoji` and
+  `fonts-wqy-zenhei` add symbols, emoji and Chinese, Japanese and Korean, and the bot's own copies of those stay out
+  of the image.
 - **Install scripts are skipped.** `prepare` runs husky, which needs a `.git` the build context does not carry;
   `build:shared` is invoked explicitly instead.
 - **FFmpeg and yt-dlp are installed by the image, not by npm.** They have to be: the skipped install scripts
@@ -141,7 +141,7 @@ only what runs.
   that same release publishes: a binary that does not match fails the build. The build then runs `yt-dlp --version`,
   so one that cannot start fails the image rather than the first `/play`. This adds roughly 100 MB.
 - **The first stage runs on the builder's own platform.** Everything it hands on is JavaScript and CSS, so an
-  `arm64` image only emulates the second stage, which installs and builds nothing.
+  `arm64` image only emulates the last stage, which builds nothing.
 - **It runs as the `node` user**, not root.
 - **Music writes only to the system's temporary folder, and only a little.** No song is ever saved as a file:
   yt-dlp streams it into memory, up to 16 MB for each server that is playing. A SoundCloud stream arrives in
@@ -261,9 +261,9 @@ to reap orphaned processes.
 | What you see                                         | What it is                                                                    |
 | ---------------------------------------------------- | ----------------------------------------------------------------------------- |
 | `required variable DISCORD_TOKEN is missing a value` | No `.env`, or the variable is blank in it                                     |
-| Cards render with no text on them                    | The font package is missing — you are not using this repo's Dockerfile        |
+| Boxes for emoji or Chinese names on cards            | An image of your own left out the font packages in this repo's `Dockerfile`   |
 | Dashboard refuses the connection                     | `DASHBOARD_BIND` is `127.0.0.1`; in a container it must be `0.0.0.0`          |
-| `Your .env file needs attention`                     | The bot's own validation. It names every problem at once — read them all      |
+| `The bot is not configured yet`                      | The bot's own validation. It names every problem at once — read them all      |
 | Signing in bounces back to the sign-in screen        | The OAuth2 redirect URI does not match `DASHBOARD_BASE_URL`                   |
 | Commands do not appear in Discord                    | The client is showing a cached list — reload it with Ctrl+R (Cmd+R on macOS)  |
 | `open //./pipe/dockerDesktopLinuxEngine`             | Docker Desktop is not running. Start it and wait for "Engine running"         |

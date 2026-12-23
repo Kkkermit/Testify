@@ -7,7 +7,7 @@ switch off what you don't want. The code is MIT licensed. The one condition is t
 - **A Discord application** with a bot. Create one on the
   [Developer Portal](https://discord.com/developers/applications), and copy its **token** and **client ID**.
 - **Both privileged intents switched on** for the bot: **Message Content** and **Server Members**. The bot won't
-  start without them, and says which one is missing.
+  start without them, and says so.
 - **Your own Discord user ID**, so the bot knows you're its owner.
 - **A MongoDB database**, version 7.0 or newer. [MongoDB Atlas](https://www.mongodb.com/cloud/atlas/register)'s free
   tier is plenty, or use the one in `docker-compose.yml`.
@@ -36,7 +36,7 @@ This also starts a MongoDB beside the bot. It follows the newest release; set `T
 ```bash
 git clone https://github.com/Kkkermit/Testify.git
 cd Testify
-cp .env.example .env      # fill it in, or run `npm run setup`
+cp .env.example .env      # fill in the token and IDs; leave MONGODB_URI blank
 docker compose up -d
 docker compose logs -f bot
 ```

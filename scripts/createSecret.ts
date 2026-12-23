@@ -42,12 +42,19 @@ function main(): void {
 		return;
 	}
 
-	const filename = process.argv.includes("--dev") ? ".env.development" : ".env";
+	const dev = process.argv.includes("--dev");
+	const filename = dev ? ".env.development" : ".env";
 	const target = resolve(process.cwd(), filename);
 
 	if (!existsSync(target)) {
 		console.error(
-			stepLine("failed", "Secret", `there is no ${filename} yet — run npm run setup first`, undefined, paint),
+			stepLine(
+				"failed",
+				"Secret",
+				`there is no ${filename} yet — run npm run setup${dev ? " -- --dev" : ""} first`,
+				undefined,
+				paint,
+			),
 		);
 		process.exitCode = 1;
 		return;

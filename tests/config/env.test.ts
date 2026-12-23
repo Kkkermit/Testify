@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { type Env, envFile, loadEnv, resetEnv, secretValues } from "@config/env";
+import { type Env, EnvError, envFile, loadEnv, resetEnv, secretValues } from "@config/env";
 
 const VALID = {
 	DISCORD_TOKEN: "a-token",
@@ -18,6 +18,16 @@ function setEnv(values: Record<string, string | undefined>): void {
 		if (value !== undefined) process.env[key] = value;
 	}
 	resetEnv();
+}
+
+/** What the start-up box lists, or nothing when the settings are good. */
+function problems(): string[] {
+	try {
+		loadEnv();
+		return [];
+	} catch (error) {
+		return error instanceof EnvError ? error.problems.map((problem) => `${problem.key} ${problem.message}`) : [];
+	}
 }
 
 describe("loadEnv", () => {
@@ -56,8 +66,40 @@ describe("loadEnv", () => {
 
 	/** A wrong entry in the list was reported as an unset variable, which sent the host looking for a line already there. */
 	it("says what is wrong with one owner ID rather than that the variable is not set", () => {
-		setEnv({ ...VALID, DISCORD_OWNER_IDS: "111111111111111111, not-an-id" });
-		expect(() => loadEnv()).toThrow(/DISCORD_OWNER_IDS\S* should be a Discord ID/);
+		setEnv({ ...VALID, DISCORD_OWNER_IDS: "111111111111111111, not-an-id, nor-this" });
+		expect(problems()).toEqual(["DISCORD_OWNER_IDS should be a Discord ID (17-20 digits)"]);
+	});
+
+	/** A password manager's curly quotes reached Discord as a broken header, and the start-up called it a bug. */
+	it("refuses a token or a connection string with something pasted around it", () => {
+		for (const token of ["\u201ca-token\u201d", "'a-token'", "Bot a-token", "a-token\n"]) {
+			setEnv({ ...VALID, DISCORD_TOKEN: token });
+			expect(problems()).toEqual(["DISCORD_TOKEN should be the token alone, with no spaces or quotes"]);
+		}
+		for (const uri of ["localhost:27017/x", "mongodb+srv://me:<db_password>@c.example.net/"]) {
+			setEnv({ ...VALID, MONGODB_URI: uri });
+			expect(problems()).toEqual([expect.stringMatching(/^MONGODB_URI (should start with|still has)/)]);
+		}
+	});
+
+	/** Zod's "expected one of" and "Too small" went to the person setting the bot up, and a bad address ended in a stack. */
+	it("says in plain words what each kind of value should be", () => {
+		setEnv({
+			...VALID,
+			LOG_LEVEL: "loud",
+			DASHBOARD_ENABLED: "yes",
+			DASHBOARD_PORT: "0",
+			DASHBOARD_SESSION_TTL_DAYS: "1.5",
+			DASHBOARD_BASE_URL: "nope",
+		});
+
+		expect(problems()).toEqual([
+			"LOG_LEVEL should be trace, debug, info, warn, error or fatal",
+			"DASHBOARD_ENABLED should be true or false",
+			"DASHBOARD_BASE_URL should be a web address, starting with http:// or https://",
+			"DASHBOARD_PORT should be 1 or more",
+			"DASHBOARD_SESSION_TTL_DAYS should be a whole number",
+		]);
 	});
 
 	it("names every missing setting at once", () => {

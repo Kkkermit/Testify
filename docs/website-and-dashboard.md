@@ -15,11 +15,11 @@ After `npm run build`, `npm start` serves the website at `http://localhost:3000`
 serves it at `http://localhost:5174`. It listens on `DASHBOARD_PORT` and `DASHBOARD_BIND`, which by default keep it on
 your own computer until you put a web server in front of it (see [Putting it on the internet](#putting-it-on-the-internet)).
 
-| Setting             | What it does                                                                                             |
-| ------------------- | -------------------------------------------------------------------------------------------------------- |
-| `SITE_ENABLED`      | `false` switches the website off. With the dashboard off too, the bot opens no port at all               |
-| `SITE_GITHUB_TOKEN` | Optional. A GitHub token raises GitHub's limit of 60 requests an hour and shows the repository's traffic |
-| `INDEXNOW_KEY`      | Optional. Tells Bing and other search engines about the site's pages each time the bot starts            |
+| Setting             | What it does                                                                                                                                  |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SITE_ENABLED`      | `false` switches the website off, so the bot opens no port at all. It changes nothing while the dashboard is on, which serves the website too |
+| `SITE_GITHUB_TOKEN` | Optional. A GitHub token raises GitHub's limit of 60 requests an hour and shows the repository's traffic                                      |
+| `INDEXNOW_KEY`      | Optional. Tells Bing and other search engines about the site's pages each time the bot starts                                                 |
 
 The docs on the website are this repository's own Markdown files, built into the page, so they always match the version
 you run. The source code browser and the repository's numbers come from GitHub when somebody opens that page, and are
@@ -97,18 +97,19 @@ they have changed in each server, and **Delete my data**.
 
 ### Turning it on
 
-The dashboard needs four settings. `npm run setup` sets all four: it asks for the client secret and the address, turns
-the dashboard on, makes the session secret and prints the redirect URL to paste into Discord.
+The dashboard needs four settings. `npm run setup` sets all four in `.env`, and `npm run setup -- --dev` in
+`.env.development`: it asks for the client secret and the address, turns the dashboard on, makes the session secret and
+prints the redirect URL to paste into Discord.
 
-| Setting                    | What it is                                                                |
-| -------------------------- | ------------------------------------------------------------------------- |
-| `DASHBOARD_ENABLED`        | `true` to serve the dashboard                                             |
-| `DISCORD_CLIENT_SECRET`    | Developer Portal, your application, **OAuth2** tab                        |
-| `DASHBOARD_BASE_URL`       | The address people open, for example `http://localhost:5174`              |
-| `DASHBOARD_SESSION_SECRET` | A long random string. `npm run secret -- --write` puts one in your `.env` |
+| Setting                    | What it is                                                                                                               |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `DASHBOARD_ENABLED`        | `true` to serve the dashboard                                                                                            |
+| `DISCORD_CLIENT_SECRET`    | Developer Portal, your application, **OAuth2** tab                                                                       |
+| `DASHBOARD_BASE_URL`       | The address people open: `http://localhost:3000` on your own computer, or `http://localhost:5174` with `npm run dev:all` |
+| `DASHBOARD_SESSION_SECRET` | A long random string. `npm run secret -- --write` puts one in `.env`, and `-- --write --dev` in `.env.development`       |
 
 Discord also needs to know where to send people after they sign in. On the same **OAuth2** tab, add a redirect: your
-base URL with `/api/auth/callback` on the end, such as `http://localhost:5174/api/auth/callback`. `npm run setup` prints
+base URL with `/api/auth/callback` on the end, such as `http://localhost:3000/api/auth/callback`. `npm run setup` prints
 the exact address, and so does the sign-in page if it is wrong.
 
 To run the bot and the dashboard while you work on them:
@@ -117,8 +118,8 @@ To run the bot and the dashboard while you work on them:
 npm run dev:all
 ```
 
-Open `http://localhost:5174`. In production, `npm run build` then `npm start` serves the dashboard from the bot's own
-port.
+Open `http://localhost:5174`. This reads `.env.development`. In production, `npm run build` then `npm start` reads `.env`
+and serves the dashboard from the bot's own port.
 
 If the dashboard is switched on but one of the other three settings is missing, the bot stops at start-up and names
 every missing one. If the port is already taken, the bot keeps running without the dashboard and the log says which

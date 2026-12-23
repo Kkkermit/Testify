@@ -11,6 +11,7 @@ import { commandEntries, fillPlaceholders, linkEntries, loadArticles } from "@li
 import { findLeak } from "@lib/support/supportGuard.util";
 import { createClaudePicker } from "@lib/support/supportModel.util";
 import {
+	BOT_FEATURES,
 	isConfident,
 	isRelated,
 	partIsOff,
@@ -226,8 +227,20 @@ export class SupportDesk {
 /** Every entry the desk may answer with, minus any that could leak before a single question is asked. */
 function buildEntries(client: TestifyClient, secrets: readonly string[]): SupportEntry[] {
 	const off = client.featuresOff;
+	// A command shared by several features goes only when each of its subcommands is off, so it has no single owner.
+	const commandOff = (name: string): boolean =>
+		!client.commands.has(name) &&
+		[...off].some((feature) => BOT_FEATURES[feature].commands.some((part) => part.split(" ")[0] === name));
+	const articlesOff = new Set<string>();
 	const articles = loadArticles().flatMap((result) => {
-		if (result.ok) return partIsOff(off, "articles", result.article.entry.id) ? [] : [result.article];
+		if (result.ok) {
+			const { entry, commands } = result.article;
+			if (!partIsOff(off, "articles", entry.id) && !(commands.length > 0 && commands.every(commandOff))) {
+				return [result.article];
+			}
+			articlesOff.add(entry.id);
+			return [];
+		}
 
 		client.logger.warn(
 			{ file: result.file, reason: result.reason },
@@ -239,9 +252,7 @@ function buildEntries(client: TestifyClient, secrets: readonly string[]): Suppor
 	const { entries, problems } = linkEntries(articles, commandEntries(client.commands.values()));
 	// A link to a switched-off feature's article or command is left out without a warning, because it is meant.
 	const switchedOff = (target: string): boolean =>
-		target.startsWith("command-")
-			? partIsOff(off, "commands", target.slice("command-".length))
-			: partIsOff(off, "articles", target);
+		target.startsWith("command-") ? commandOff(target.slice("command-".length)) : articlesOff.has(target);
 	for (const problem of problems.filter((candidate) => !switchedOff(candidate.missing))) {
 		client.logger.warn(
 			problem,
