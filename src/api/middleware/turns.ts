@@ -1,5 +1,10 @@
+import { setTimeout as sleep } from "node:timers/promises";
 import { createMiddleware } from "hono/factory";
 import { type ApiBindings } from "@api/context";
+import { SECOND_MS } from "@config/constants";
+
+/** Longer than any ordinary write takes, so one Discord is holding up does not hold up everybody behind it. */
+const MAX_WAIT_MS = 20 * SECOND_MS;
 
 /** The last write queued for each address, gone once nothing waits behind it. */
 const lastWrite = new Map<string, Promise<void>>();
@@ -20,7 +25,7 @@ export const inTurn = createMiddleware<ApiBindings>(async (context, next) => {
 	lastWrite.set(address, finished);
 
 	try {
-		await before;
+		if (before !== undefined) await Promise.race([before, sleep(MAX_WAIT_MS, undefined, { ref: false })]);
 		await next();
 	} finally {
 		if (lastWrite.get(address) === finished) lastWrite.delete(address);

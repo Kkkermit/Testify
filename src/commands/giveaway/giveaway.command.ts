@@ -9,6 +9,7 @@ import {
 	deleteGiveaway,
 	endGiveaway,
 	findGiveaway,
+	GIVEAWAY_PERMISSIONS,
 	listGiveaways,
 	rerollGiveaway,
 	startGiveaway,
@@ -74,7 +75,7 @@ export default defineCommand({
 				if (!channel?.isTextBased() || !("guild" in channel)) {
 					throw new UserFacingError("Pick a text channel in this server.");
 				}
-				requirePostable(channel, readerLanguage(interaction), [PermissionFlagsBits.EmbedLinks]);
+				requirePostable(channel, readerLanguage(interaction), GIVEAWAY_PERMISSIONS);
 
 				const prize = interaction.options.getString("prize", true);
 				await startGiveaway(client, guild, {
