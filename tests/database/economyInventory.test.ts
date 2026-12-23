@@ -1,8 +1,12 @@
 import {
 	addInventoryItem,
+	addOnlyItem,
 	findAccount,
+	fitBankUpgrade,
 	getOrCreateAccount,
+	incomeEarners,
 	removeInventoryItem,
+	setAccountFields,
 } from "@database/repositories/economyRepository";
 import { describeWithMongo } from "@tests/helpers/mongo";
 
@@ -34,5 +38,28 @@ describeWithMongo("economyRepository's inventory", () => {
 
 		expect(used.filter((account) => account !== null)).toHaveLength(3);
 		expect(await rows()).toEqual([]);
+	});
+
+	it("sells one tool to somebody who buys it twice at once", async () => {
+		await getOrCreateAccount(GUILD, ALICE);
+
+		const sold = await Promise.all([addOnlyItem(GUILD, ALICE, ROD), addOnlyItem(GUILD, ALICE, ROD)]);
+
+		expect(sold.filter(Boolean)).toHaveLength(1);
+		expect(await rows()).toEqual([["fishing-rod", 1]]);
+	});
+});
+
+describeWithMongo("incomeEarners", () => {
+	it("finds an account that earns only from a pet or a bank upgrade, and not one that earns nothing", async () => {
+		const [pets, savings, idle] = ["1", "2", "3"];
+		for (const id of [pets, savings, idle]) await getOrCreateAccount(GUILD, id);
+		await setAccountFields(GUILD, pets, { pet: { petId: "cat", happiness: 100, hunger: 100 } as never });
+		await fitBankUpgrade(GUILD, savings);
+
+		const found: string[] = [];
+		for await (const { userId } of incomeEarners()) found.push(userId);
+
+		expect(found.sort()).toEqual([pets, savings]);
 	});
 });

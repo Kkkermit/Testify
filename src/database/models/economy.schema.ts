@@ -54,7 +54,11 @@ export interface EconomyAccount {
 	moderated: number;
 	inventory: InventoryItem[];
 	job: string;
-	jobLevel: number;
+	/** Shifts worked in this job, which its level is counted from. Missing, like the three below, on older records. */
+	jobShifts?: number;
+	bankUpgrades?: number;
+	lastFished?: Date | null;
+	lastHunted?: Date | null;
 	house: House | null;
 	businesses: Business[];
 	robberySuccess: number;
@@ -137,7 +141,10 @@ const economySchema = new Schema<EconomyAccount>(
 		moderated: { type: Number, required: true, default: 0 },
 		inventory: { type: [inventoryItemSchema], required: true, default: [] },
 		job: { type: String, required: true, default: "Unemployed" },
-		jobLevel: { type: Number, required: true, default: 0 },
+		jobShifts: { type: Number, required: true, default: 0 },
+		bankUpgrades: { type: Number, required: true, default: 0 },
+		lastFished: { type: Date, default: null },
+		lastHunted: { type: Date, default: null },
 		house: { type: houseSchema, default: null },
 		businesses: { type: [businessSchema], required: true, default: [] },
 		robberySuccess: { type: Number, required: true, default: 0 },

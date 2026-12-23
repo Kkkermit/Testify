@@ -1,16 +1,14 @@
 import { type TestifyClient } from "@core/client";
 import { creditBank, incomeEarners } from "@database/repositories/economyRepository";
-import { findBusiness, findHouse } from "@lib/economy";
+import { hourlyIncome } from "@lib/economy";
 
-/** Pays each house and business its hourly income into the owner's bank. */
-export async function payPassiveIncome(client: TestifyClient): Promise<void> {
+/** Pays each account's hour into its bank, a fraction of a coin as a whole one that often, so small savings earn too. */
+export async function payPassiveIncome(client: TestifyClient, roll: () => number = Math.random): Promise<void> {
 	let paid = 0;
 	let total = 0;
 
 	for await (const account of incomeEarners()) {
-		const houseId = account.house?.houseId;
-		let income = houseId === undefined ? 0 : (findHouse(houseId)?.income ?? 0);
-		for (const business of account.businesses ?? []) income += findBusiness(business.businessId)?.income ?? 0;
+		const income = Math.floor(hourlyIncome(account) + roll());
 		if (income <= 0) continue;
 
 		await creditBank(account.guildId, account.userId, income);

@@ -22,6 +22,8 @@ const RICH: Balances = {
 	ownedBusinessIds: [],
 	ownedItemIds: SHOP_ITEMS.map((item) => item.id),
 	job: "Unemployed",
+	jobLevel: 0,
+	bankUpgrades: 0,
 	hasPet: false,
 	rolesForSale: [],
 };

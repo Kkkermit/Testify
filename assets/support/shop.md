@@ -10,10 +10,10 @@ related: jobs, pets, economy
 `/shop` opens the shop. Each section has a **Buy** button beside every entry, and the money comes out of your wallet.
 
 ### Sections
-- **Items**: tools such as a fishing rod or hunting rifle, which you use for money, a laptop that some jobs need, and a padlock that protects your wallet from one robbery.
+- **Items**: a fishing rod and a hunting rifle, which you keep and use again and again for money, a laptop that some jobs need, a padlock that protects your wallet from one robbery, and Bank Upgrades that earn interest.
 - **Houses** and **Businesses**: pay passive income into your bank every hour.
 - **Jobs**: pick the job that `/work` pays you for.
-- **Pets**: adopt a pet to look after.
+- **Pets**: adopt a pet to look after. Most earn money while they are happy.
 - **Roles**: roles this server sells. A role you buy is yours to keep.
 
 ### Using what you own

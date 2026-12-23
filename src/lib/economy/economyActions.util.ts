@@ -1,13 +1,15 @@
-import { ECONOMY, ECONOMY_COOLDOWNS } from "@config/constants";
-import { type EconomyAccount } from "@database/models/economy.schema";
+import { ECONOMY, ECONOMY_COOLDOWN_FIELDS, ECONOMY_COOLDOWNS } from "@config/constants";
 import {
 	adjustWallet,
+	claimCooldown,
 	claimDailySlot,
+	findAccount,
+	fitBankUpgrade,
 	getOrCreateAccount,
-	removeInventoryItem,
 } from "@database/repositories/economyRepository";
 import { getTuning } from "@database/repositories/tuningRepository";
-import { findShopItem } from "@lib/economy/shop.util";
+import { readyAt } from "@lib/economy/cooldowns.util";
+import { BANK_UPGRADE_FITTED, findShopItem } from "@lib/economy/shop.util";
 import { formatDuration, formatNumber } from "@lib/format/format.util";
 import { atRate } from "@testify/shared";
 
@@ -57,69 +59,49 @@ export function dailyReady(lastDaily: Date | null, now = Date.now()): boolean {
 	return lastDaily === null || now >= lastDaily.getTime() + ECONOMY_COOLDOWNS.daily;
 }
 
-type Closable = Pick<
-	EconomyAccount,
-	"createdAt" | "lastDaily" | "lastWorked" | "lastBegged" | "lastHeist" | "lastRobbed"
->;
-
-/** A missing or unreadable date counts as long past, as an account from before the field was kept is. */
-function after(date: Date | null | undefined, waitMs: number): number {
-	const time = date === null || date === undefined ? Number.NaN : new Date(date).getTime();
-	return Number.isFinite(time) ? time + waitMs : 0;
-}
-
-/**
- * When an account may be closed: a day after it opened, and once every cooldown has run, since a new account gets
- * the starting wallet and forgets every cooldown, so opening and closing could otherwise print money without end.
- */
-export function closableAt(account: Closable): number {
-	return Math.max(
-		after(account.createdAt, ECONOMY_COOLDOWNS.daily),
-		after(account.lastDaily, ECONOMY_COOLDOWNS.daily),
-		after(account.lastWorked, ECONOMY_COOLDOWNS.work),
-		after(account.lastBegged, ECONOMY_COOLDOWNS.beg),
-		after(account.lastHeist, ECONOMY_COOLDOWNS.heist),
-		after(account.lastRobbed, ECONOMY_COOLDOWNS.rob),
-	);
-}
-
-export const USE_OUTCOMES: Record<string, { verb: string; min: number; max: number }> = {
-	fishing_rod: { verb: "You cast a line and reeled in a decent haul", min: 100, max: 900 },
-	hunting_rifle: { verb: "You went hunting and came back with something worth selling", min: 250, max: 1_800 },
-	bank_upgrade: { verb: "You upgraded your bank and found some forgotten change inside", min: 0, max: 0 },
-};
-
 interface UseResult {
 	used: boolean;
 	message: string;
 	reward?: number;
 }
 
-/** Consumes one of an item and pays out, for the Use button on each inventory row. */
+/** Goes on a tool's trip, or fits a bank upgrade, for the Use button on each inventory row. */
 export async function useItem(
 	guildId: string,
 	userId: string,
 	itemId: string,
 	roll: (min: number, max: number) => number,
+	now = Date.now(),
 ): Promise<UseResult> {
 	const definition = findShopItem(itemId);
 	if (!definition) return { used: false, message: `There is no item with the id \`${itemId}\`.` };
 	if (!definition.usable) return { used: false, message: `${definition.name} is not something you can use.` };
 
-	// Removing first means a failed decrement cannot still pay out.
-	const consumed = await removeInventoryItem(guildId, userId, itemId, 1);
-	if (!consumed) return { used: false, message: `You do not own a ${definition.name}.` };
+	const { name, emoji, trip } = definition;
+	const account = await findAccount(guildId, userId);
+	if (!account?.inventory.some((item) => item.itemId === itemId && item.quantity > 0)) {
+		return { used: false, message: `You do not own a ${name}.` };
+	}
 
-	const outcome = USE_OUTCOMES[itemId];
-	const reward = outcome && outcome.max > 0 ? roll(outcome.min, outcome.max) : 0;
-	if (reward > 0) await adjustWallet(guildId, userId, reward);
+	if (trip === undefined) {
+		return (await fitBankUpgrade(guildId, userId, itemId))
+			? { used: true, message: `${emoji} ${BANK_UPGRADE_FITTED}` }
+			: { used: false, message: `Your bank already has all ${String(ECONOMY.bankUpgradeMax)} upgrades.` };
+	}
 
-	return {
-		used: true,
-		reward,
-		message:
-			outcome && reward > 0
-				? `${definition.emoji} ${outcome.verb} — **${formatNumber(reward)}**.`
-				: `${definition.emoji} ${definition.useDescription ?? "Nothing much happened."}`,
-	};
+	const ready = readyAt(account, trip.cooldown);
+	if (now < ready) {
+		return { used: false, message: `You can use your ${name} again in **${formatDuration(ready - now)}**.` };
+	}
+
+	// The cooldown is claimed before the money moves, so two presses at once cannot both be paid.
+	const last = account[ECONOMY_COOLDOWN_FIELDS[trip.cooldown]] ?? null;
+	if (!(await claimCooldown(guildId, userId, trip.cooldown, last, new Date(now)))) {
+		return { used: false, message: `You have only just used your ${name}.` };
+	}
+
+	const reward = roll(trip.min, trip.max);
+	await adjustWallet(guildId, userId, reward);
+
+	return { used: true, reward, message: `${emoji} ${trip.verb} — **${formatNumber(reward)}**.` };
 }

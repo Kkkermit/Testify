@@ -8,9 +8,22 @@ export const ECONOMY_COOLDOWNS = {
 	rob: HOUR_MS,
 	heist: 3 * HOUR_MS,
 	beg: 5 * MINUTE_MS,
+	fish: 4 * HOUR_MS,
+	hunt: 6 * HOUR_MS,
 } as const;
 
 export type EconomyCooldownKey = keyof typeof ECONOMY_COOLDOWNS;
+
+/** The account field each cooldown is counted from. */
+export const ECONOMY_COOLDOWN_FIELDS = {
+	daily: "lastDaily",
+	work: "lastWorked",
+	rob: "lastRobbed",
+	heist: "lastHeist",
+	beg: "lastBegged",
+	fish: "lastFished",
+	hunt: "lastHunted",
+} as const satisfies Record<EconomyCooldownKey, string>;
 
 export const ECONOMY = {
 	startingWallet: 500,
@@ -21,6 +34,12 @@ export const ECONOMY = {
 	dailyStreakCap: 30,
 	workMinPay: 150,
 	workMaxPay: 600,
+	shiftsPerLevel: 10,
+	jobMaxLevel: 10,
+	jobLevelBonus: 0.1,
+	bankUpgradeMax: 10,
+	bankUpgradeCovers: 50_000,
+	bankInterestPerDay: 0.01,
 	begMin: 0,
 	begMax: 120,
 	robMinTargetWallet: 100,

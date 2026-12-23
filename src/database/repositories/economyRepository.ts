@@ -1,5 +1,5 @@
 import { type PipelineStage } from "mongoose";
-import { ECONOMY, type EconomyCooldownKey } from "@config/constants";
+import { ECONOMY, ECONOMY_COOLDOWN_FIELDS, type EconomyCooldownKey } from "@config/constants";
 import { strings } from "@config/strings";
 import { UserFacingError } from "@core/errors";
 import { Economy, type EconomyAccount, type InventoryItem, type Pet } from "@database/models/economy.schema";
@@ -145,21 +145,21 @@ export async function transfer(guildId: string, fromId: string, toId: string, am
 	}
 }
 
-const COOLDOWN_FIELDS = {
-	daily: "lastDaily",
-	work: "lastWorked",
-	rob: "lastRobbed",
-	heist: "lastHeist",
-	beg: "lastBegged",
-} as const satisfies Record<EconomyCooldownKey, keyof EconomyAccount>;
+/** Every field but the ids can be missing on a stored record, since Mongoose adds defaults only when it writes one. */
+type IncomeEarner = Pick<EconomyAccount, "guildId" | "userId"> &
+	Partial<Pick<EconomyAccount, "house" | "businesses" | "pet" | "bank" | "bankUpgrades">>;
 
-/** Either field can be missing on a stored record, since Mongoose adds defaults only when it writes one. */
-type IncomeEarner = Pick<EconomyAccount, "guildId" | "userId"> & Partial<Pick<EconomyAccount, "house" | "businesses">>;
-
-/** Every account that owns a house or a business, in every server, read a batch at a time for the hourly income. */
+/** Every account that may earn by itself, in every server, read a batch at a time for the hourly income. */
 export function incomeEarners(): AsyncIterable<IncomeEarner> {
-	return Economy.find({ $or: [{ house: { $ne: null } }, { "businesses.0": { $exists: true } }] })
-		.select({ guildId: 1, userId: 1, house: 1, businesses: 1 })
+	return Economy.find({
+		$or: [
+			{ house: { $ne: null } },
+			{ "businesses.0": { $exists: true } },
+			{ "pet.petId": { $ne: null } },
+			{ bankUpgrades: { $gt: 0 } },
+		],
+	})
+		.select({ guildId: 1, userId: 1, house: 1, businesses: 1, pet: 1, bank: 1, bankUpgrades: 1 })
 		.lean<IncomeEarner[]>()
 		.cursor();
 }
@@ -175,7 +175,7 @@ export async function setCooldown(
 	key: EconomyCooldownKey,
 	at: Date = new Date(),
 ): Promise<void> {
-	await Economy.updateOne({ guildId, userId }, { $set: { [COOLDOWN_FIELDS[key]]: at } }).exec();
+	await Economy.updateOne({ guildId, userId }, { $set: { [ECONOMY_COOLDOWN_FIELDS[key]]: at } }).exec();
 }
 
 /** Moves a cooldown on only from the value it was read at, so two runs racing cannot both be paid. */
@@ -186,7 +186,7 @@ export async function claimCooldown(
 	readAt: Date | null,
 	at: Date,
 ): Promise<boolean> {
-	const field = COOLDOWN_FIELDS[key];
+	const field = ECONOMY_COOLDOWN_FIELDS[key];
 	const result = await Economy.updateOne({ guildId, userId, [field]: readAt }, { $set: { [field]: at } }).exec();
 	return result.modifiedCount === 1;
 }
@@ -397,8 +397,43 @@ export async function removeInventoryItem(
 
 	if (!updated) return null;
 
-	await Economy.updateOne({ guildId, userId }, { $pull: { inventory: { quantity: { $lte: 0 } } } }).exec();
+	await clearUsedUp(guildId, userId);
 	return findAccount(guildId, userId);
+}
+
+async function clearUsedUp(guildId: string, userId: string): Promise<void> {
+	await Economy.updateOne({ guildId, userId }, { $pull: { inventory: { quantity: { $lte: 0 } } } }).exec();
+}
+
+/** Adds an item only one of is any use; false when it is already owned, so the price can go back. */
+export async function addOnlyItem(
+	guildId: string,
+	userId: string,
+	item: Omit<InventoryItem, "purchasedAt" | "quantity">,
+): Promise<boolean> {
+	const result = await Economy.updateOne(
+		{ guildId, userId, "inventory.itemId": { $ne: item.itemId } },
+		{ $push: { inventory: { ...item, quantity: 1, purchasedAt: new Date() } } },
+	).exec();
+	return result.modifiedCount === 1;
+}
+
+/** Fits a new upgrade, or the one held as `heldItemId` in the same update; false once the bank has them all. */
+export async function fitBankUpgrade(guildId: string, userId: string, heldItemId?: string): Promise<boolean> {
+	const room = { guildId, userId, bankUpgrades: { $not: { $gte: ECONOMY.bankUpgradeMax } } };
+
+	if (heldItemId === undefined) {
+		return (await Economy.updateOne(room, { $inc: { bankUpgrades: 1 } }).exec()).modifiedCount === 1;
+	}
+
+	const result = await Economy.updateOne(
+		{ ...room, inventory: { $elemMatch: { itemId: heldItemId, quantity: { $gte: 1 } } } },
+		{ $inc: { bankUpgrades: 1, "inventory.$.quantity": -1 } },
+	).exec();
+	if (result.modifiedCount === 0) return false;
+
+	await clearUsedUp(guildId, userId);
+	return true;
 }
 
 export async function setAccountFields(

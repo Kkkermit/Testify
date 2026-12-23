@@ -1,37 +1,42 @@
 import { creditBank, incomeEarners } from "@database/repositories/economyRepository";
 import { payPassiveIncome } from "@jobs/passiveIncome.util";
-import { findBusiness, findHouse } from "@lib/economy";
 import { createMockClient, GUILD_ID } from "@tests/helpers/mocks";
 
 jest.mock("@database/repositories/economyRepository", () => ({
 	creditBank: jest.fn(() => Promise.resolve()),
 	incomeEarners: jest.fn(),
 }));
-jest.mock("@lib/economy", () => ({
-	findHouse: jest.fn(() => ({ income: 100 })),
-	findBusiness: jest.fn(() => ({ income: 25 })),
-}));
+
+const house = { houseId: "small_apartment" };
+
+async function paidAt(roll: number, accounts: object[]): Promise<unknown[][]> {
+	jest.mocked(creditBank).mockClear();
+	// `for await` reads a plain array as well as a cursor.
+	jest.mocked(incomeEarners).mockReturnValue(accounts as never);
+	await payPassiveIncome(createMockClient(), () => roll);
+	return jest.mocked(creditBank).mock.calls;
+}
 
 describe("passive income", () => {
-	/** A stored record can lack either field, and reading through one that was missing threw out of the whole job. */
-	it("pays each owner their house and businesses, whichever of them the record holds", async () => {
-		// `for await` reads a plain array as well as a cursor.
-		const accounts = [
-			{ guildId: GUILD_ID, userId: "a", house: { houseId: "hut" }, businesses: [{ businessId: "stall" }] },
-			{ guildId: GUILD_ID, userId: "b", businesses: [{ businessId: "stall" }, { businessId: "stall" }] },
-			{ guildId: GUILD_ID, userId: "c", house: { houseId: "hut" } },
-			{ guildId: GUILD_ID, userId: "d", house: null, businesses: [] },
-		];
-		jest.mocked(incomeEarners).mockReturnValue(accounts as never);
-
-		await payPassiveIncome(createMockClient());
-
-		expect(jest.mocked(creditBank).mock.calls).toEqual([
-			[GUILD_ID, "a", 125],
-			[GUILD_ID, "b", 50],
-			[GUILD_ID, "c", 100],
+	/** A stored record can lack any field, and reading through one that was missing threw out of the whole job. */
+	it("pays each account what it earned, whichever fields the record holds", async () => {
+		const paid = await paidAt(0, [
+			{ guildId: GUILD_ID, userId: "a", house, businesses: [{ businessId: "coffee_shop" }] },
+			{ guildId: GUILD_ID, userId: "b", house },
+			{ guildId: GUILD_ID, userId: "c", house: null, businesses: [] },
 		]);
-		expect(findHouse).toHaveBeenCalledWith("hut");
-		expect(findBusiness).toHaveBeenCalledWith("stall");
+
+		expect(paid).toEqual([
+			[GUILD_ID, "a", 300],
+			[GUILD_ID, "b", 100],
+		]);
+	});
+
+	/** 1,200 earns half a coin an hour, which rounding down would never have paid. */
+	it("pays part of a coin as a whole one that often", async () => {
+		const saver = [{ guildId: GUILD_ID, userId: "a", bank: 1_200, bankUpgrades: 1 }];
+
+		expect(await paidAt(0.4, saver)).toEqual([]);
+		expect(await paidAt(0.6, saver)).toEqual([[GUILD_ID, "a", 1]]);
 	});
 });
