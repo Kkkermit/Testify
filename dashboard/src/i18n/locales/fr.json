@@ -22,6 +22,7 @@
 		"discordRefused": "Discord a refusé.",
 		"unknownAccount": "Compte inconnu",
 		"deletedAccount": "Compte supprimé",
+		"loading": "Chargement…",
 		"matches_one": "{{count, number}} résultat",
 		"matches_many": "{{count, number}} résultats",
 		"matches_other": "{{count, number}} résultats",

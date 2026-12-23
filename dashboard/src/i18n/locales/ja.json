@@ -20,6 +20,7 @@
 		"discordRefused": "Discord に拒否されました。",
 		"unknownAccount": "不明なアカウント",
 		"deletedAccount": "削除されたアカウント",
+		"loading": "読み込み中…",
 		"matches_other": "{{count, number}} 件が見つかりました",
 		"chosen": "{{max}} 件中 {{count}} 件を選択",
 		"whereTalking": "会話していた場所",

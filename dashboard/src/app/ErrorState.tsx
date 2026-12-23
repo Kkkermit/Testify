@@ -18,7 +18,7 @@ export function ErrorState({
 	const { title, body, retryable } = describe(error, t);
 
 	return (
-		<Card className="flex flex-col items-start gap-3">
+		<Card role="alert" className="flex flex-col items-start gap-3">
 			<Heading className="text-lg font-semibold">{title}</Heading>
 			<p className="text-muted-foreground text-sm">{body}</p>
 			<div className="flex gap-2">

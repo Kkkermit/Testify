@@ -21,6 +21,7 @@
 		"discordRefused": "Discord refused that.",
 		"unknownAccount": "Unknown account",
 		"deletedAccount": "Deleted account",
+		"loading": "Loading…",
 		"matches_one": "{{count, number}} match",
 		"matches_other": "{{count, number}} matches",
 		"chosen": "{{count}} of {{max}} chosen",

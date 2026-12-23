@@ -23,6 +23,7 @@
 		"discordRefused": "Discord отклонил запрос.",
 		"unknownAccount": "Неизвестный аккаунт",
 		"deletedAccount": "Удалённый аккаунт",
+		"loading": "Загрузка…",
 		"matches_one": "{{count, number}} совпадение",
 		"matches_few": "{{count, number}} совпадения",
 		"matches_many": "{{count, number}} совпадений",

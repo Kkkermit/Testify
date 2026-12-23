@@ -21,6 +21,7 @@
 		"discordRefused": "Discord heeft dat geweigerd.",
 		"unknownAccount": "Onbekend account",
 		"deletedAccount": "Verwijderd account",
+		"loading": "Laden…",
 		"matches_one": "{{count, number}} resultaat",
 		"matches_other": "{{count, number}} resultaten",
 		"chosen": "{{count}} van {{max}} gekozen",

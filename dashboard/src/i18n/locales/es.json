@@ -22,6 +22,7 @@
 		"discordRefused": "Discord lo ha rechazado.",
 		"unknownAccount": "Cuenta desconocida",
 		"deletedAccount": "Cuenta eliminada",
+		"loading": "Cargando…",
 		"matches_one": "{{count, number}} resultado",
 		"matches_many": "{{count, number}} resultados",
 		"matches_other": "{{count, number}} resultados",

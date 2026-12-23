@@ -1,9 +1,12 @@
 import { Outlet, ScrollRestoration, useLocation } from "react-router";
+import { LoadingAnnouncer } from "@/app/LoadingAnnouncer";
 import { RouteAnnouncer } from "@/app/RouteAnnouncer";
+import { useFocusReturn } from "@/app/useFocusReturn";
 import { remembersScroll } from "@/lib/trail";
 
 export function ScrollMemory(): React.JSX.Element {
 	const { pathname } = useLocation();
+	useFocusReturn();
 
 	return (
 		<>
@@ -11,6 +14,7 @@ export function ScrollMemory(): React.JSX.Element {
 			{remembersScroll(pathname) && <ScrollRestoration />}
 			{/* Above every shell, because moving between two of them would mount one of its own afresh and say nothing. */}
 			<RouteAnnouncer />
+			<LoadingAnnouncer />
 			<Outlet />
 		</>
 	);
