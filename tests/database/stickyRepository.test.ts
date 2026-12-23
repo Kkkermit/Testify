@@ -40,7 +40,7 @@ describeWithMongo("stickyRepository", () => {
 		expect(await listSticky(GUILD)).toEqual([
 			expect.objectContaining({ message: "Read the new rules", cap: 5, count: 1 }),
 		]);
-		expect(await removeSticky(GUILD, CHANNEL)).toBe(true);
-		expect(await removeSticky(GUILD, CHANNEL)).toBe(false);
+		expect(await removeSticky(GUILD, CHANNEL)).toMatchObject({ message: "Read the new rules" });
+		expect(await removeSticky(GUILD, CHANNEL)).toBeNull();
 	});
 });

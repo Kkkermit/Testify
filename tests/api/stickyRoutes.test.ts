@@ -10,7 +10,7 @@ import { answerLikeTheApp, withSession } from "@tests/helpers/apiHarness";
 
 jest.mock("@database/repositories/stickyRepository", () => ({
 	listSticky: jest.fn(() => Promise.resolve([])),
-	removeSticky: jest.fn(() => Promise.resolve(true)),
+	removeSticky: jest.fn(),
 	setSticky: jest.fn(() => Promise.resolve({})),
 }));
 jest.mock("@database/repositories/dashboardAuditRepository", () => ({ recordAudit: jest.fn(() => Promise.resolve()) }));
@@ -69,7 +69,7 @@ async function send(method: string, path = "", body?: unknown): Promise<Response
 beforeEach(() => {
 	jest.clearAllMocks();
 	listed.mockResolvedValue([]);
-	removed.mockResolvedValue(true);
+	removed.mockResolvedValue(entry(CHANNEL) as never);
 });
 
 describe("GET /sticky", () => {
@@ -133,7 +133,7 @@ describe("PUT /sticky", () => {
 describe("DELETE /sticky/:channelId", () => {
 	/** Two tabs open, both pressing Remove: the second finds nothing, which is a 404 rather than a 500. */
 	it("answers 404 when there was nothing to remove", async () => {
-		removed.mockResolvedValue(false);
+		removed.mockResolvedValue(null);
 
 		const response = await send("DELETE", `/${CHANNEL}`);
 

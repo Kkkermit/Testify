@@ -5,8 +5,9 @@ import { type ApiBindings, guildOf } from "@api/context";
 import { badRequest, notFound } from "@api/errors";
 import { requireGuild } from "@api/middleware/session";
 import { parseBody, parseParams } from "@api/validate";
-import { listSticky, removeSticky, setSticky } from "@database/repositories/stickyRepository";
+import { listSticky, setSticky } from "@database/repositories/stickyRepository";
 import { canPostIn } from "@lib/discord";
+import { takeDownSticky } from "@lib/settings";
 import { STICKY_LIMITS, type StickyList, stickyChannelParam, stickyPut } from "@testify/shared";
 
 export const sticky = new Hono<ApiBindings>();
@@ -60,7 +61,7 @@ sticky.delete("/:channelId", async (context) => {
 	const guild = guildOf(context);
 	const { channelId } = parseParams(context, stickyChannelParam);
 
-	if (!(await removeSticky(guild.id, channelId))) {
+	if (!(await takeDownSticky(guild, channelId))) {
 		throw notFound("sticky_not_found", "There is no sticky in that channel.");
 	}
 
