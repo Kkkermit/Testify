@@ -1,4 +1,4 @@
-import { awardXp } from "@database/repositories/levelRepository";
+import { awardXp, getLevelSettings } from "@database/repositories/levelRepository";
 import { getTuning } from "@database/repositories/tuningRepository";
 import handler from "@events/message/levelling.event";
 import { DEFAULT_TUNING } from "@testify/shared";
@@ -23,6 +23,25 @@ describe("the levelling message handler", () => {
 		await handler.run(message, createMockClient());
 
 		expect(awardXp).toHaveBeenCalledWith(expect.any(String), expect.any(String), 5, 120_000);
+	});
+});
+
+describe("an ignored channel", () => {
+	it("gives no XP in its threads either", async () => {
+		jest.mocked(getTuning).mockResolvedValue(DEFAULT_TUNING);
+		jest.mocked(getLevelSettings).mockResolvedValueOnce({ ignoredChannelIds: ["spam"] } as never);
+		jest.mocked(awardXp).mockClear();
+		const message = createMockMessage({
+			content: "hello",
+			overrides: {
+				member: { roles: { cache: mockCollection([]) } },
+				channel: { isThread: () => true, parentId: "spam" },
+			} as never,
+		});
+
+		await handler.run(message, createMockClient());
+
+		expect(awardXp).not.toHaveBeenCalled();
 	});
 });
 

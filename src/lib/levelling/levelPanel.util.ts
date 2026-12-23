@@ -47,20 +47,25 @@ function tabRow(state: LevelPanelState, ownerId: string): ContainerPart {
 
 function heading(state: LevelPanelState): string {
 	const status = state.config.enabled ? "🟢 On" : "🔴 Off";
-	return `## 📈 Levelling — ${TAB_LABELS[state.tab]}\n-# ${status} · ${state.config.boosts.length} boost roles · ${state.config.rewards.length} rewards`;
+	const boosts = `${String(state.config.boosts.length)} boost ${state.config.boosts.length === 1 ? "role" : "roles"}`;
+	const rewards = `${String(state.config.rewards.length)} ${state.config.rewards.length === 1 ? "reward" : "rewards"}`;
+	return `## 📈 Levelling — ${TAB_LABELS[state.tab]}\n-# ${status} · ${boosts} · ${rewards}`;
 }
 
 function overview(state: LevelPanelState, ownerId: string): ContainerPart[] {
 	const { config } = state;
-	const where = config.levelUpChannelId === null ? "wherever they were talking" : `<#${config.levelUpChannelId}>`;
+	const where = config.levelUpChannelId === null ? "wherever they were talking" : `in <#${config.levelUpChannelId}>`;
 
 	return [
 		text(
 			config.enabled
-				? `Members earn XP for talking.\nLevel-ups are announced **${config.announce ? `in ${where}` : "nowhere — announcements are off"}**.`
+				? `Members earn XP for talking.\nLevel-ups are announced **${config.announce ? where : "nowhere — announcements are off"}**.`
 				: "Levelling is off. Nobody is earning XP.\n-# Turn it on below; everything else can be set up afterwards.",
 		),
 		divider(),
+		...(state.canSend
+			? []
+			: [text("⚠️ **I cannot post there**\nLet me send messages in that channel, or pick another.")]),
 		text("**Announcement channel**\n-# Leave it unset to reply wherever they were talking."),
 		row(
 			channelSelect({

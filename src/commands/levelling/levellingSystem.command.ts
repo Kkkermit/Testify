@@ -3,14 +3,14 @@ import { type CommandInput, defineCommand, inGuild } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import { deleteLevelSettings, getLevelSettings } from "@database/repositories/levelRepository";
 import { reply, successEmbed } from "@lib/discord";
-import { levelPanel, type LevelTab, normaliseSettings } from "@lib/levelling";
+import { canAnnounce, levelPanel, type LevelTab, normaliseSettings } from "@lib/levelling";
 import { recordsSettings } from "@lib/settings";
 
 async function openPanel(interaction: CommandInput, tab: LevelTab): Promise<void> {
 	const guild = inGuild(interaction);
 	const config = normaliseSettings(await getLevelSettings(guild.id));
 
-	await reply(interaction, levelPanel({ tab, config }, interaction.user.id));
+	await reply(interaction, levelPanel({ tab, config, canSend: canAnnounce(guild, config) }, interaction.user.id));
 }
 
 export default recordsSettings(
