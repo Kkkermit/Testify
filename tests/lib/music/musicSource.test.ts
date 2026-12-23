@@ -28,6 +28,7 @@ import {
 	type TrackInfo,
 	trackFromInfo,
 	tracksFromInfo,
+	withDetails,
 	ytDlpStreamArgs,
 } from "@lib/music/musicSource.util";
 
@@ -79,6 +80,38 @@ describe("trackFromInfo", () => {
 		const entries: TrackInfo[] = [{}, { webpage_url: "" }, { title: "No address" }];
 
 		expect(entries.filter((info) => trackFromInfo(info, USER, "youtube") !== null)).toEqual([]);
+	});
+
+	/** A title of 5,000 characters stopped the whole bot while it was drawn, and a bad picture lost the player. */
+	it("keeps what a page says about itself to one short line, and only a picture Discord can read", () => {
+		const track = trackFromInfo(
+			{ webpage_url: "u", title: `# a\n\u0000${"b".repeat(5_000)}`, uploader: " \n ", thumbnail: "not a link" },
+			USER,
+			"other",
+		);
+
+		expect(track?.title).toMatch(/^# a b+…$/);
+		expect(track?.title.length).toBeLessThanOrEqual(200);
+		expect([track?.author, track?.thumbnail]).toEqual([null, null]);
+	});
+});
+
+describe("withDetails", () => {
+	/** Every song of a SoundCloud playlist was queued as "Unknown track", live. */
+	it("fills in what the playlist's listing left out", () => {
+		const url = "https://soundcloud.com/artist/a-song";
+		const listed = trackFromInfo({ url }, USER, "soundcloud");
+		if (listed === null) throw new Error("a listed track has an address");
+		const info = { webpage_url: `${url}?x`, title: "A song (live)", uploader: "Artist", duration: 90 };
+
+		expect(listed).toMatchObject({ title: "a song", durationMs: null });
+		expect(withDetails(listed, info)).toMatchObject({
+			url,
+			title: "A song (live)",
+			author: "Artist",
+			durationMs: 90_000,
+		});
+		expect(withDetails(listed, {})).toEqual(listed);
 	});
 });
 
@@ -227,6 +260,21 @@ describe("openStream", () => {
 	});
 
 	/** Refused only after yt-dlp had started, which left a downloader running with nothing to read it. */
+	/** With nothing listening, the failure was thrown at the whole process and the folder stayed behind. */
+	it("reports a downloader that will not start, and clears its folder", async () => {
+		const own = `testify-music-${String(process.pid)}-`;
+		const folders = (): number => readdirSync(tmpdir()).filter((name) => name.startsWith(own)).length;
+		const before = folders();
+		const missing = { ytDlp: join(directory, "missing"), ffmpeg: null };
+		const problem = new Promise<string>((resolve) => {
+			openStream("https://youtu.be/abc", plan, missing, { onProblem: resolve });
+		});
+
+		await expect(Promise.race([problem, deadline(5_000)])).resolves.toContain("ENOENT");
+		await waitUntil(() => folders() === before, 5_000);
+		expect(folders()).toBe(before);
+	});
+
 	it("refuses a track needing a transcoder when FFmpeg is missing, before starting the download", () => {
 		const spawned = jest.spyOn(jest.requireMock<typeof ChildProcesses>("node:child_process"), "spawn");
 
@@ -406,6 +454,17 @@ describe("describeTrack's memory", () => {
 
 		expect(runs() - before).toBe(1);
 	});
+
+	/** Every /play asked YouTube for the same record twice before it could start. */
+	it("does not ask again for a track it has just resolved", async () => {
+		const binaries = { ytDlp: binary, ffmpeg: null };
+		const before = runs();
+
+		await resolveTracks({ kind: "url", url: "https://youtu.be/a", source: "youtube" }, USER, binaries);
+		await describeTrack("https://youtu.be/a", binaries);
+
+		expect(runs() - before).toBe(1);
+	});
 });
 
 describe("resolveTracks on a SoundCloud search", () => {
@@ -470,6 +529,20 @@ describe("resolveTracks on a SoundCloud search", () => {
 		expect(args[args.indexOf("--use-extractors") + 1]).toBe("default,-generic");
 		const stream = ytDlpStreamArgs("251", "https://example.com/song");
 		expect(stream[stream.indexOf("--use-extractors") + 1]).toBe("default,-generic");
+	});
+
+	/** yt-dlp prints a document per entry, so only its own limit ever stopped a playlist: 5,000 songs were queued. */
+	it("limits every link in yt-dlp itself", async () => {
+		const record = join(directory, "limit-args.txt");
+		const binary = fakeYtDlp("limit", recordArgs(record));
+		const link = { kind: "url", url: "https://www.youtube.com/@somebody", source: "youtube" } as const;
+
+		for (const flat of [true, false]) {
+			await resolveTracks(link, USER, { ytDlp: binary, ffmpeg: null }, { flat });
+			const args = readFileSync(record, "utf8").split("\n");
+			expect(args).toContain("--flat-playlist");
+			expect(args[args.indexOf("--playlist-end") + 1]).toBe(String(PLAYLIST_LIMIT));
+		}
 	});
 
 	it("turns yt-dlp's DRM refusal of a link into advice rather than a crash", async () => {

@@ -12,7 +12,7 @@ import {
 } from "@lib/discord/containers.util";
 import { type ContainerMessage, type ContainerPart } from "@lib/discord/discord.types";
 import { embed } from "@lib/discord/embeds.util";
-import { discordTime, escapeMarkdown, formatNumber } from "@lib/format/format.util";
+import { discordTime, escapeMarkdown, formatNumber, inlineCode } from "@lib/format/format.util";
 import { NOTICE_ACK_ID, NOTICE_PANEL_ID } from "@lib/notices/notices.constants";
 import { settingsScreen, type ScreenAction, type ScreenRow } from "@lib/settings/settingsScreen.util";
 import {
@@ -229,6 +229,6 @@ export function noticeHint(unread: number, command: string): EmbedBuilder {
 
 	return embed({
 		category: "info",
-		description: `📣 There ${what} from the people who run ${botName()}. Run \`${command}\` to read ${unread === 1 ? "it" : "them"}.`,
+		description: `📣 There ${what} from the people who run ${botName()}. Run ${inlineCode(command)} to read ${unread === 1 ? "it" : "them"}.`,
 	});
 }

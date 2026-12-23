@@ -32,7 +32,7 @@ function fakeMessage(parts: FakeMessageParts = {}): Message {
 			roles: { cache: new Map([["666666666666666666", { id: "666666666666666666", name: "Staff" }]]) },
 		},
 		guildId: "444444444444444444",
-		channel: { sendTyping: jest.fn() },
+		channel: { sendTyping: jest.fn(() => Promise.resolve()) },
 		client: { users: { cache: new Map([[BOB, bob]]) } },
 		mentions: { users: new Map((parts.mentions ?? []).map((user) => [user.id, user])) },
 		attachments: new Map((parts.attachments ?? []).map((file, index) => [String(index), file])),
@@ -63,7 +63,7 @@ function fakeMessage(parts: FakeMessageParts = {}): Message {
 describe("parseMessage", () => {
 	/** A phone capitalises the first letter, so `T?help` was ignored while `t?help` worked. */
 	it("accepts the prefix in any case", () => {
-		expect(parseMessage("T?ban bob", "t?", BOT)).toEqual({ name: "ban", args: ["bob"], prefix: "T?" });
+		expect(parseMessage("T?ban bob", "t?", BOT)).toMatchObject({ name: "ban", args: [{ value: "bob" }], prefix: "T?" });
 		expect(parseMessage("tb!ping", "TB!", BOT)).toEqual({ name: "ping", args: [], prefix: "tb!" });
 		expect(parseMessage("TB!ping", "tb!", BOT)).toEqual({ name: "ping", args: [], prefix: "TB!" });
 		expect(parseMessage("r?ping", "t?", BOT)).toBeNull();
@@ -75,12 +75,11 @@ describe("parseMessage", () => {
 	});
 
 	/** A poll's question or a role's name has spaces in it, and would otherwise arrive as its first word. */
-	it("keeps a quoted phrase in one piece, in either kind of quotes", () => {
-		expect(parseMessage(`t?poll "Lunch today?" 'Pizza or pasta' maybe`, "t?", BOT)?.args).toEqual([
-			"Lunch today?",
-			"Pizza or pasta",
-			"maybe",
-		]);
+	it("keeps a quoted phrase in one piece, in any kind of quotes", () => {
+		const words = (typed: string) => parseMessage(typed, "t?", BOT)?.args.map((word) => word.value);
+
+		expect(words(`t?poll "Lunch today?" 'Pizza or pasta' maybe`)).toEqual(["Lunch today?", "Pizza or pasta", "maybe"]);
+		expect(words("t?poll “It’s lunch” „Pizza oder Pasta“")).toEqual(["It’s lunch", "Pizza oder Pasta"]);
 	});
 
 	it("ignores the prefix on its own", () => {
@@ -124,6 +123,18 @@ describe("options from a message", () => {
 		expect(
 			new PrefixInteraction(fakeMessage(), ban, [BOB, "spamming", "in", "general"]).options.getString("reason"),
 		).toBe("spamming in general");
+	});
+
+	it("leaves free text as it was written, and takes the quotes off one quoted phrase", () => {
+		const reasonFor = (typed: string) =>
+			new PrefixInteraction(
+				fakeMessage(),
+				ban,
+				parseMessage(`t?ban ${BOB} ${typed}`, "t?", BOT)!.args,
+			).options.getString("reason");
+
+		expect(reasonFor('said "go  away"\nthen left')).toBe('said "go  away"\nthen left');
+		expect(reasonFor('"being rude"')).toBe("being rude");
 	});
 
 	it("resolves a mentioned user", () => {
@@ -278,7 +289,7 @@ describe("options from a message", () => {
 		]);
 	});
 
-	it("finds a role by mention, by ID or by name, and says so when there is none", () => {
+	it("finds a role by mention, by ID or by name, and refuses a name no role has", () => {
 		const command = defineCommand({
 			name: "give",
 			description: "Gives a role.",
@@ -396,6 +407,7 @@ describe("replying to a message", () => {
 		const message = {
 			...fakeMessage(),
 			client: { timers: { after } },
+			deletable: true,
 			delete: jest.fn(() => {
 				deleted.push("command");
 				return Promise.resolve();
@@ -533,7 +545,7 @@ describe("a value outside what the command declares", () => {
 it("judges a prefix run's permissions in the channel it was typed in", () => {
 	const inChannel = { has: () => false };
 	const permissionsIn = jest.fn(() => inChannel);
-	const channel = { isDMBased: () => false, sendTyping: jest.fn() };
+	const channel = { isDMBased: () => false, sendTyping: jest.fn(() => Promise.resolve()) };
 	const message = { ...fakeMessage(), member: { id: ALICE, permissionsIn }, channel } as unknown as Message;
 	const command = defineCommand({ name: "clear", description: "Clears.", category: "moderation", run: jest.fn() });
 

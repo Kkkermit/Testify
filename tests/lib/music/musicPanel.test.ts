@@ -54,6 +54,13 @@ describe("musicPanel", () => {
 		expect(labels(done)).toEqual(["Add to queue", "Play the last one again"]);
 	});
 
+	it("names and pages from the last page when asked for one past the end", () => {
+		const panel = musicPanel({ ...longQueue(), page: 9_998 }, OWNER);
+
+		expect(labels(panel)).toContain("Page 3/3");
+		expect(idsOf(panel)).toContain(`${MUSIC_ID}:page:1:${OWNER}`);
+	});
+
 	/** The router compares the last argument, so a missing owner would let anybody drive somebody else's panel. */
 	it("puts the invoking user last in every player control's custom ID", () => {
 		const player = idsOf(musicPanel(state(), OWNER)).filter((id) => parseCustomId(id).id === MUSIC_ID);

@@ -2,13 +2,20 @@ import { type Guild, type GuildMember } from "discord.js";
 import { UserFacingError } from "@core/errors";
 import { type QueueState, type Track } from "@lib/music/music.types";
 import {
+	applyMusicSettings,
+	followListeners,
 	requireSession,
 	requireVolumeControl,
 	sameChannelAs,
 	showPanel,
 	voiceChannelOf,
 } from "@lib/music/musicActions.util";
-import { destroyAllSessions, type MusicSession, sessionFor } from "@lib/music/musicSession.util";
+import { destroyAllSessions, findSession, type MusicSession, sessionFor } from "@lib/music/musicSession.util";
+
+jest.mock("@database/repositories/musicSettingsRepository", () => ({
+	getMusicSettings: jest.fn(() => Promise.resolve(null)),
+	saveMusicSettings: jest.fn(() => Promise.resolve()),
+}));
 
 const LOGGER = { debug: jest.fn(), info: jest.fn(), warn: jest.fn(), error: jest.fn(), trace: jest.fn() };
 const BINARIES = { ytDlp: "/bin/yt-dlp", ffmpeg: null };
@@ -45,6 +52,56 @@ describe("sameChannelAs", () => {
 
 	it("refuses somebody in no channel at all", () => {
 		expect(() => sameChannelAs(sessionIn("chan-1"), member(null))).toThrow(UserFacingError);
+	});
+});
+
+describe("followListeners", () => {
+	const channels = { cache: new Map([["chan-1", {}]]) };
+
+	it("ends the player of a channel that was deleted", () => {
+		const session = sessionFor({ id: "guild-1" } as Guild, BINARIES, LOGGER as never);
+		Object.defineProperty(session, "channelId", { value: "gone", configurable: true });
+
+		followListeners({ id: "guild-1", channels, voiceStates: { cache: [] } } as unknown as Guild);
+
+		expect(findSession("guild-1")).toBeNull();
+	});
+
+	/** The bot counted as company, so it played to an empty channel for as long as the queue looped. */
+	it("counts people in the player's channel, and not bots", () => {
+		const heard = (states: { channelId: string; bot?: boolean }[]): unknown => {
+			const session = sessionFor({ id: "guild-1" } as Guild, BINARIES, LOGGER as never);
+			Object.defineProperty(session, "channelId", { value: "chan-1", configurable: true });
+			const told = jest.spyOn(session, "setListened").mockReturnValue(undefined);
+			const cache = states.map(({ channelId, bot }) => ({
+				channelId,
+				member: bot === undefined ? null : { user: { bot } },
+			}));
+			followListeners({ id: "guild-1", channels, voiceStates: { cache } } as unknown as Guild);
+			return told.mock.calls.at(-1)?.[0];
+		};
+
+		expect(
+			heard([
+				{ channelId: "chan-1", bot: true },
+				{ channelId: "chan-2", bot: false },
+			]),
+		).toBe(false);
+		expect(heard([{ channelId: "chan-1", bot: false }])).toBe(true);
+		expect(heard([{ channelId: "chan-1" }])).toBe(true);
+	});
+});
+
+describe("applyMusicSettings", () => {
+	/** Every control was refused once music was off, so what was playing could not be stopped by anybody. */
+	it("stops what is playing when music is switched off, and only then", async () => {
+		const session = sessionFor({ id: "guild-1" } as Guild, BINARIES, LOGGER as never);
+
+		await applyMusicSettings("guild-1", { djRoleIds: [USER] }, USER);
+		expect(findSession("guild-1")).toBe(session);
+
+		await applyMusicSettings("guild-1", { enabled: false }, USER);
+		expect(findSession("guild-1")).toBeNull();
 	});
 });
 

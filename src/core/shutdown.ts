@@ -17,6 +17,12 @@ let stopping = false;
 /** Docker kills a container ten seconds after asking it to stop, so one step that hangs must not hold back the rest. */
 export const SHUTDOWN_STEP_MS = 3 * SECOND_MS;
 
+/** For all the steps together. */
+export const SHUTDOWN_MS = 7 * SECOND_MS;
+
+/** What a step still gets once that has run out. */
+const LATE_STEP_MS = 250;
+
 /** After giving up on a send, the SDK can take another second writing what is left to its spool, inside the same step. */
 const LENS_FLUSH_MS = SHUTDOWN_STEP_MS / 2;
 
@@ -65,9 +71,10 @@ export async function shutdown(client: TestifyClient, reason: string, code = 0):
 	];
 
 	let failed = false;
+	const deadline = Date.now() + SHUTDOWN_MS;
 	for (const [step, run] of steps) {
 		try {
-			await withinTime(run, SHUTDOWN_STEP_MS);
+			await withinTime(run, Math.max(LATE_STEP_MS, Math.min(SHUTDOWN_STEP_MS, deadline - Date.now())));
 		} catch (error) {
 			failed = true;
 			client.logger.error({ err: toError(error), step }, "[SHUTDOWN_ERROR] Something went wrong while shutting down.");

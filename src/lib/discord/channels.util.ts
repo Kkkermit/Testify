@@ -80,8 +80,14 @@ export function canPostNow(channel: Channel, also: readonly PermissionResolvable
 }
 
 /** A reply also needs Read Message History, or Discord refuses it. */
+const TO_REPLY = [PermissionFlagsBits.EmbedLinks, PermissionFlagsBits.ReadMessageHistory];
+
 export function canReplyWithEmbed(message: Message): boolean {
-	return canPostNow(message.channel, [PermissionFlagsBits.EmbedLinks, PermissionFlagsBits.ReadMessageHistory]);
+	return canPostNow(message.channel, TO_REPLY);
+}
+
+export function missingToReply(channel: GuildBasedChannel): PermissionsString[] {
+	return missingToPost(channel, TO_REPLY);
 }
 
 /** Refuses, naming what is missing, before a send Discord would refuse with "Missing Access". */

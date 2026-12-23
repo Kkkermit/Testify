@@ -4,6 +4,7 @@ import { toError } from "@core/errors";
 import { defineEvent } from "@core/event";
 import { getAutoRoles } from "@database/repositories/autoRoleRepository";
 import { getWelcome } from "@database/repositories/welcomeRepository";
+import { canPostNow } from "@lib/discord";
 import { countMove } from "@lib/info";
 import { trackJoin } from "@lib/invites";
 import { writeAuditLog } from "@lib/moderation";
@@ -62,7 +63,7 @@ export default defineEvent({
 		if (welcome !== null) {
 			const channel = await client.channels.fetch(welcome.channelId).catch(() => null);
 
-			if (channel?.isTextBased() === true && channel.isSendable()) {
+			if (channel?.isTextBased() === true && channel.isSendable() && canPostNow(channel)) {
 				const greeting = await greetingFor(member, welcome, settings, memberCount).catch((error: unknown) => {
 					client.logger.warn(
 						{ err: toError(error), guildId: member.guild.id },
@@ -74,8 +75,8 @@ export default defineEvent({
 				if (greeting !== null) {
 					await channel.send(greeting).catch((error: unknown) => {
 						client.logger.warn(
-							{ err: toError(error), guildId: member.guild.id },
-							"[WELCOME] Could not post the greeting. Check the bot can still send messages in that channel.",
+							{ err: toError(error), guildId: member.guild.id, channelId: channel.id },
+							"[WELCOME] Could not post the welcome message. Check the bot can post and embed links in that channel.",
 						);
 					});
 				}

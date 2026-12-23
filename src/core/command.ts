@@ -123,6 +123,12 @@ export abstract class OptionReader {
 		return value;
 	}
 
+	/** Refuses a value that matches nobody rather than reading it as not given. */
+	protected found<T>(name: string, value: T | null | undefined): T {
+		if (value !== null && value !== undefined) return value;
+		throw new UserFacingError(`I could not find the \`${name}\` you gave. Use a mention or an ID.`);
+	}
+
 	protected require<T>(name: string, value: T | null, required: boolean | undefined): T {
 		if (value === null && required === true) throw new UserFacingError(`You need to give me \`${name}\`.`);
 		return value as T;
@@ -615,11 +621,8 @@ export function channelOption(
 	return channel;
 }
 
-export function roleOption(interaction: CommandInput, name: string, required = false): Role | null {
-	const picked = interaction.options.getRole(name, required);
-	if (!picked) return null;
-
-	const role = interaction.guild?.roles.cache.get(picked.id);
+export function roleOption(interaction: CommandInput, name: string): Role {
+	const role = interaction.guild?.roles.cache.get(interaction.options.getRole(name, true).id);
 	if (!role) throw new UserFacingError("I could not find that role in this server.");
 
 	return role;
