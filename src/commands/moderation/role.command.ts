@@ -40,7 +40,6 @@ async function apply(interaction: CommandInput, mode: "add" | "remove"): Promise
 	const target = interaction.options.getUser("user", true);
 	const role = roleOption(interaction, "role");
 
-	if (!role) throw new UserFacingError("I could not find that role.");
 	if (role.managed) throw new UserFacingError("That role is managed by an integration and cannot be assigned.");
 
 	if (moderator.id !== guild.ownerId && role.position >= moderator.roles.highest.position) {
