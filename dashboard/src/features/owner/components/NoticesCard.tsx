@@ -195,7 +195,7 @@ function AckedBy({ notice }: { notice: OwnerNotice }): React.JSX.Element {
 	return (
 		<p className="text-muted-foreground flex items-start gap-2 text-xs">
 			<ThumbsUp size={14} aria-hidden="true" className="mt-px shrink-0" />
-			<span className="min-w-0 break-words">
+			<span className="max-w-prose min-w-0 break-words">
 				{notice.ackCount === 0 ? t("owner.noticeAckedNone") : t("owner.noticeAcked", { count: notice.ackCount, names })}
 			</span>
 		</p>
