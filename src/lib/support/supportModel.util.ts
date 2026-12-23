@@ -93,7 +93,7 @@ export function createClaudePicker(options: PickerOptions): SupportPicker {
 	const ids = options.entries.map((entry) => entry.id);
 	const known = new Set(ids);
 	const system = systemPrompt(
-		options.entries.map((entry) => ({ ...entry, title: entry.title.replaceAll("{bot}", options.bot) })),
+		options.entries.map((entry) => ({ ...entry, title: entry.title.replaceAll("{bot}", () => options.bot) })),
 		options.bot,
 	);
 	const schema = pickSchema(ids);

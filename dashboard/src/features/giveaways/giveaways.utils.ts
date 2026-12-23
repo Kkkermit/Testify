@@ -50,7 +50,7 @@ export function giveawayPost(draft: { winnerCount: number; durationMs: number },
 		lines: [
 			GIVEAWAY_POST.inviteToParticipate,
 			GIVEAWAY_POST.drawing.replace("{timestamp}", ahead(draft.durationMs)),
-			...(host === null ? [] : [GIVEAWAY_POST.hostedBy.replace("{this.hostedBy}", `@${host}`)]),
+			...(host === null ? [] : [GIVEAWAY_POST.hostedBy.replace("{this.hostedBy}", () => `@${host}`)]),
 		],
 		footer: GIVEAWAY_POST.embedFooter.replace("{this.winnerCount}", String(draft.winnerCount)),
 	};

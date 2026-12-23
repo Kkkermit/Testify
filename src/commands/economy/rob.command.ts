@@ -102,7 +102,7 @@ export default defineCommand({
 
 		const plan = planRobbery({ robber: account.wallet, target: victim.wallet });
 		const line = (amount: number): string =>
-			plan.line.replaceAll("{target}", name).replaceAll("{amount}", formatNumber(amount));
+			plan.line.replaceAll("{amount}", formatNumber(amount)).replaceAll("{target}", () => name);
 
 		if (plan.rule.success) {
 			const taken = await debitWallet(guild.id, target.id, plan.amount);
