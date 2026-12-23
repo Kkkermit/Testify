@@ -1,7 +1,9 @@
 import { randomBytes } from "node:crypto";
 import { chmodSync, writeFileSync } from "node:fs";
 import { type z } from "zod";
+import { envFields } from "@config/env";
 import { instanceFileSchema } from "@config/instance";
+import { settingProblem } from "@config/settingProblem";
 import { BOT_FEATURE_KEYS, isBotFeature } from "@testify/shared";
 
 /** What `npm run setup` asks, how each answer is checked, and what each answer writes. */
@@ -21,6 +23,14 @@ export interface Field {
 	initial?: string;
 	check?: (value: string) => string | null;
 }
+
+/** The same rule the bot reads the file with, so a wizard answer can never write a file the bot refuses. */
+const byRule =
+	(rule: z.ZodType) =>
+	(value: string): string | null => {
+		const result = rule.safeParse(value, { error: settingProblem });
+		return result.success ? null : `It ${result.error.issues[0]?.message ?? "is not valid"}.`;
+	};
 
 const ID = /^\d{17,20}$/;
 
@@ -50,7 +60,7 @@ export function fields(isDev: boolean): Field[] {
 			message: "Bot token",
 			hint: "Developer Portal → your app → Bot → Reset Token",
 			required: true,
-			check: (value) => (/\s/.test(value) ? "A token has no spaces in it." : null),
+			check: byRule(envFields.shape.DISCORD_TOKEN),
 		},
 		{
 			key: "DISCORD_CLIENT_ID",
@@ -72,7 +82,9 @@ export function fields(isDev: boolean): Field[] {
 			hint: "A local database is mongodb://localhost:27017/testify",
 			required: true,
 			initial: isDev ? "mongodb://localhost:27017/testify-dev" : "",
-			check: (value) => (/^mongodb(\+srv)?:\/\//.test(value) ? null : "It starts with mongodb:// or mongodb+srv://"),
+			// A `#` starts a comment in `.env`, so everything after it would be lost.
+			check: (value) =>
+				value.includes("#") ? "Write a # in the password as %23." : byRule(envFields.shape.MONGODB_URI)(value),
 		},
 		{
 			key: "DISCORD_DEV_GUILD_ID",
@@ -93,7 +105,7 @@ export function fields(isDev: boolean): Field[] {
 		{
 			key: "DISABLED_FEATURES",
 			message: "Features to switch off",
-			hint: `Comma-separated, or blank for all of them: ${BOT_FEATURE_KEYS.join(", ")}`,
+			hint: `Comma-separated; blank keeps them all on: ${BOT_FEATURE_KEYS.join(", ")}`,
 			required: false,
 			check: featureList,
 		},
@@ -146,17 +158,18 @@ export function dashboardFields(isDev: boolean): Field[] {
 		{
 			key: "DASHBOARD_BASE_URL",
 			message: "Where the dashboard will be opened",
+			hint: "Your own https:// address, or keep this to open it on this computer only",
 			required: true,
-			initial: isDev ? "http://localhost:5174" : "https://dashboard.example.com",
+			initial: isDev ? "http://localhost:5174" : "http://localhost:3000",
 			check: (value) =>
-				/^https?:\/\/[^/]+$/.test(value) ? null : "A URL like https://example.com, no trailing slash.",
+				value.endsWith("/") ? "Leave out the / at the end." : byRule(envFields.shape.DASHBOARD_BASE_URL)(value),
 		},
 		{
 			key: "DASHBOARD_PORT",
 			message: "Port for the API",
 			required: false,
 			initial: "3000",
-			check: (value) => (/^\d{1,5}$/.test(value) && Number(value) <= 65_535 ? null : "A port is 1 to 65535."),
+			check: byRule(envFields.shape.DASHBOARD_PORT),
 		},
 	];
 }
@@ -207,14 +220,6 @@ export function analyticsLines(
 		return ["", ...collectorFields().map((field) => `${field.key}=${collector[field.key] ?? ""}`)];
 	return ["", "SHARDLENS_MONGODB=true", ...(auditKey === null ? [] : [`SHARDLENS_AUDIT_KEY=${auditKey}`])];
 }
-
-/** The same rule the bot reads the file with, so a wizard answer can never write a file the bot refuses. */
-const byRule =
-	(rule: z.ZodType) =>
-	(value: string): string | null => {
-		const result = rule.safeParse(value);
-		return result.success ? null : `It ${result.error.issues[0]?.message ?? "is not valid"}.`;
-	};
 
 const keys = instanceFileSchema.shape;
 const operator = keys.operator.unwrap().unwrap().shape;
