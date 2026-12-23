@@ -1,6 +1,8 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { basename, dirname, extname, join, posix, relative, resolve, sep } from "node:path";
+import { promisify } from "node:util";
+import { gzip } from "node:zlib";
 import { type Context, type Hono } from "hono";
 import { type ApiBindings } from "@api/context";
 import { NOINDEX } from "@api/middleware/security";
@@ -8,6 +10,7 @@ import { signedInOwner } from "@api/middleware/session";
 import { instanceConfig } from "@config/instance";
 import { botName } from "@core/brand";
 import { botVersion } from "@lib/bot";
+import { TimedCache } from "@lib/infra";
 import {
 	type Crumb,
 	escapeHtml,
@@ -46,6 +49,25 @@ const TYPES: Record<string, string> = {
 	".webmanifest": "application/manifest+json; charset=utf-8",
 	".woff2": "font/woff2",
 };
+
+/** The types gzip shrinks; a picture or a font is compressed already. */
+const SHRINKS = /^(?:text\/|application\/(?!octet-stream)|image\/svg)/;
+
+const gzipped = promisify(gzip);
+
+/** Marks the answer as gzip when the caller takes it, as every browser does, and says so to a cache in between. */
+function asGzip(context: Context<ApiBindings>): boolean {
+	context.header("Vary", "Accept-Encoding");
+	if (context.req.header("Accept-Encoding")?.includes("gzip") !== true) return false;
+	context.header("Content-Encoding", "gzip");
+	return true;
+}
+
+async function sendPage(context: Context<ApiBindings>, html: string, status: 200 | 404 = 200): Promise<Response> {
+	if (!asGzip(context)) return context.html(html, status);
+	context.header("Content-Type", TYPES[".html"]);
+	return context.body(new Uint8Array(await gzipped(html)), status);
+}
 
 /** Two levels above `__dirname` in both `src/api` and `dist/api`, never the working directory. */
 export function dashboardRoot(): string {
@@ -236,6 +258,8 @@ export function serveDashboard(
 	// Each help article is drawn inside the guides page the build wrote, so a build without it serves the app alone.
 	const guideShell = pages.get(GUIDES_PATH);
 	const guided = guides === undefined || guideShell === undefined ? null : { source: guides, shell: guideShell };
+	// Each file is squeezed once, when it is first asked for: the build does not change while the bot runs.
+	const squeezed = new TimedCache<Buffer>(Number.POSITIVE_INFINITY);
 	// What the sitemap and IndexNow both announce, read on each call because which guides exist depends on what is on.
 	const published = (): string[] => [...pages.keys(), ...(guided === null ? [] : guidePaths(guided.source))];
 
@@ -284,9 +308,14 @@ export function serveDashboard(
 				"Cache-Control",
 				context.req.path.startsWith("/assets/") ? "public, max-age=31536000, immutable" : "public, max-age=86400",
 			);
-			context.header("Content-Type", TYPES[extname(asset)] ?? "application/octet-stream");
+			const type = TYPES[extname(asset)] ?? "application/octet-stream";
+			context.header("Content-Type", type);
 
-			return context.body(new Uint8Array(await readFile(asset)));
+			const body =
+				SHRINKS.test(type) && asGzip(context)
+					? await squeezed.get(asset, async () => gzipped(await readFile(asset)))
+					: await readFile(asset);
+			return context.body(new Uint8Array(body));
 		}
 
 		// A missing file is a 404: answering `/favicon.ico` with the page hands a home-screen icon an HTML document. The
@@ -304,9 +333,9 @@ export function serveDashboard(
 		// naming no page, or an article this copy hides or never had.
 		if (guide?.kind === "missing" || (page === undefined && pages.size > 0 && UNKNOWN_DOC.test(path))) {
 			context.header("X-Robots-Tag", NOINDEX);
-			return context.html(html, 404);
+			return sendPage(context, html, 404);
 		}
-		if (page === undefined) return context.html(html);
+		if (page === undefined) return sendPage(context, html);
 
 		const placed =
 			publicUrl === null
@@ -319,7 +348,7 @@ export function serveDashboard(
 			prefix: instanceConfig().defaultPrefix,
 			invite: clientId === null ? null : inviteUrl(clientId),
 		};
-		return context.html(withContent(written, filledIn(page.html, facts)));
+		return sendPage(context, withContent(written, filledIn(page.html, facts)));
 	});
 
 	return published;

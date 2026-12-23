@@ -104,6 +104,11 @@ never run the app, so they used to see an empty `<div id="root">`. Four things a
   website is listening, posts the sitemap's own list, help articles included, to IndexNow once per start; a failure
   is one `[WEBSITE]` warning and nothing else, and the call is not recorded on the status page.
 
+**The bot gzips what it serves of the website itself**, because the first load is over a megabyte unpacked and a proxy in
+front compresses nothing unless told to. A script, stylesheet or text file is packed once and held; a page is packed as
+it is sent. API answers are left as they are, since one can mix a secret with something the caller wrote. `/index.html`
+is sent to `/`: the file itself has no name or preview filled in, and would be cached past its release.
+
 **The home page has an address in each language**, `/` for English and `/de`, `/es`, `/fr`, `/it`, `/ja`, `/nl` and
 `/ru` for the rest (`homePath` in `i18n/languages.ts`), so a search engine can show each reader the version in their
 language. Five things about it are load-bearing:
