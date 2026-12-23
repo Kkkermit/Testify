@@ -1,10 +1,10 @@
 import { writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { type PermissionResolvable, PermissionsBitField } from "discord.js";
+import { type PermissionResolvable, PermissionsBitField, type PermissionsString } from "discord.js";
 import { format, resolveConfig } from "prettier";
 import { loadRegistry } from "./registry";
 import { ALL_CATEGORIES, categoryEmoji, categoryLabel, HIDDEN_CATEGORIES } from "@config/categories";
-import { type Command, subcommandsOf } from "@core/command";
+import { type Command, type Subcommand, subcommandsOf } from "@core/command";
 import { humanisePermission } from "@lib/format/format.util";
 
 /** Writes docs/commands.md from the commands on disk, so the list cannot go stale. */
@@ -24,16 +24,29 @@ const aliasCount = listed.reduce((total, command) => total + aliasesOf(command).
 const badge = (label: string, value: number, colour: string): string =>
 	`![${label}: ${value}](https://img.shields.io/badge/${encodeURIComponent(label)}-${value}-${colour}?style=for-the-badge)`;
 
-function needs(flags: PermissionResolvable[]): string {
-	const names = [...new Set(new PermissionsBitField(flags).toArray())].map((name) => {
-		const words = humanisePermission(name);
-		return words.charAt(0).toUpperCase() + words.slice(1);
-	});
-	return names.length === 0 ? "—" : names.join(", ");
+const permissionsIn = (flags: PermissionResolvable[] = []): PermissionsString[] =>
+	new PermissionsBitField(flags).toArray();
+
+function label(permission: PermissionsString): string {
+	const words = humanisePermission(permission);
+	return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
-function permissionsOf(command: Command): PermissionResolvable[] {
-	return [command.permissions ?? [], ...subcommandsOf(command).map((sub) => sub.permissions ?? [])].flat();
+function needs(permissions: PermissionResolvable[] | undefined, subcommands: readonly Subcommand[] = []): string {
+	const whole = permissionsIn(permissions);
+	const bySubcommand = new Map<PermissionsString, string[]>();
+	for (const sub of subcommands) {
+		for (const permission of permissionsIn(sub.permissions)) {
+			if (whole.includes(permission)) continue;
+			bySubcommand.set(permission, [...(bySubcommand.get(permission) ?? []), `\`${sub.name}\``]);
+		}
+	}
+
+	const names = [
+		...whole.map(label),
+		...[...bySubcommand].map(([permission, subs]) => `${label(permission)} for ${subs.join(", ")}`),
+	];
+	return names.length === 0 ? "—" : names.join("; ");
 }
 
 /** GitHub's heading anchor: symbols go, a variation selector and the space after an emoji stay. */
@@ -94,7 +107,7 @@ for (const category of shown) {
 			.join(", ");
 
 		lines.push(
-			`| \`/${command.name}\` | ${command.description} | ${subcommands || "—"} | ${aliases || "—"} | ${needs(permissionsOf(command))} |`,
+			`| \`/${command.name}\` | ${command.description} | ${subcommands || "—"} | ${aliases || "—"} | ${needs(command.permissions, subcommandsOf(command))} |`,
 		);
 	}
 
@@ -113,7 +126,7 @@ if (menus.length > 0) {
 	);
 	for (const menu of menus) {
 		lines.push(
-			`| **${menu.name}** | ${menu.type === "user" ? "A member" : "A message"} | ${menu.description} | ${needs(menu.permissions ?? [])} |`,
+			`| **${menu.name}** | ${menu.type === "user" ? "A member" : "A message"} | ${menu.description} | ${needs(menu.permissions)} |`,
 		);
 	}
 	lines.push("");
