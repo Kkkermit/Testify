@@ -122,6 +122,12 @@ export abstract class OptionReader {
 		return value;
 	}
 
+	/** Refuses a person, channel or role nothing matched, which read as "not given" would act on everybody or on nothing. */
+	protected found<T>(name: string, value: T | null | undefined): T {
+		if (value !== null && value !== undefined) return value;
+		throw new UserFacingError(`I could not find the \`${name}\` you gave. Use a mention or an ID.`);
+	}
+
 	protected require<T>(name: string, value: T | null, required: boolean | undefined): T {
 		if (value === null && required === true) throw new UserFacingError(`You need to give me \`${name}\`.`);
 		return value as T;

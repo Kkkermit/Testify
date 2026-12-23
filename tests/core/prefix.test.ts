@@ -32,7 +32,7 @@ function fakeMessage(parts: FakeMessageParts = {}): Message {
 			roles: { cache: new Map([["666666666666666666", { id: "666666666666666666", name: "Staff" }]]) },
 		},
 		guildId: "444444444444444444",
-		channel: { sendTyping: jest.fn() },
+		channel: { sendTyping: jest.fn(() => Promise.resolve()) },
 		client: { users: { cache: new Map([[BOB, bob]]) } },
 		mentions: { users: new Map((parts.mentions ?? []).map((user) => [user.id, user])) },
 		attachments: new Map((parts.attachments ?? []).map((file, index) => [String(index), file])),
@@ -75,11 +75,15 @@ describe("parseMessage", () => {
 	});
 
 	/** A poll's question or a role's name has spaces in it, and would otherwise arrive as its first word. */
-	it("keeps a quoted phrase in one piece, in either kind of quotes", () => {
+	it("keeps a quoted phrase in one piece, in any kind of quotes", () => {
 		expect(parseMessage(`t?poll "Lunch today?" 'Pizza or pasta' maybe`, "t?", BOT)?.args).toEqual([
 			"Lunch today?",
 			"Pizza or pasta",
 			"maybe",
+		]);
+		expect(parseMessage("t?poll “It’s lunch” „Pizza oder Pasta“", "t?", BOT)?.args).toEqual([
+			"It’s lunch",
+			"Pizza oder Pasta",
 		]);
 	});
 
@@ -146,7 +150,7 @@ describe("options from a message", () => {
 		});
 		const input = new PrefixInteraction(message, ban, [stranger.id, "raiding"]);
 
-		expect(input.options.getUser("user")).toBeNull();
+		expect(() => input.options.getUser("user")).toThrow(UserFacingError);
 		await input.options.prepare();
 
 		expect(users.fetch).toHaveBeenCalledWith(stranger.id);
@@ -278,7 +282,8 @@ describe("options from a message", () => {
 		]);
 	});
 
-	it("finds a role by mention, by ID or by name, and nothing by a name no role has", () => {
+	/** Read as left out, `t?clear 5 nobody` deleted everybody's messages and `t?case log #typo` turned the log off. */
+	it("finds a role by mention, by ID or by name, and refuses a name no role has", () => {
 		const command = defineCommand({
 			name: "give",
 			description: "Gives a role.",
@@ -289,12 +294,12 @@ describe("options from a message", () => {
 		const role = (word: string): string | null =>
 			new PrefixInteraction(fakeMessage(), command, [word]).options.getRole("role")?.id ?? null;
 
-		expect([role("<@&666666666666666666>"), role("666666666666666666"), role("staff"), role("Admins")]).toEqual([
+		expect([role("<@&666666666666666666>"), role("666666666666666666"), role("staff")]).toEqual([
 			"666666666666666666",
 			"666666666666666666",
 			"666666666666666666",
-			null,
 		]);
+		expect(() => role("Admins")).toThrow(UserFacingError);
 		expect(new PrefixInteraction(fakeMessage(), command, []).options.getRole("role")).toBeNull();
 	});
 
@@ -312,7 +317,9 @@ describe("options from a message", () => {
 		expect(new PrefixInteraction(fakeMessage(), command, ["#general"]).options.getChannel("channel")?.id).toBe(
 			"555555555555555555",
 		);
-		expect(new PrefixInteraction(fakeMessage(), command, ["#random"]).options.getChannel("channel")).toBeNull();
+		expect(() => new PrefixInteraction(fakeMessage(), command, ["#random"]).options.getChannel("channel")).toThrow(
+			UserFacingError,
+		);
 	});
 });
 
@@ -380,6 +387,7 @@ describe("replying to a message", () => {
 		const message = {
 			...fakeMessage(),
 			client: { timers: { after } },
+			deletable: true,
 			delete: jest.fn(() => {
 				deleted.push("command");
 				return Promise.resolve();
@@ -509,7 +517,7 @@ describe("a value outside what the command declares", () => {
 it("judges a prefix run's permissions in the channel it was typed in", () => {
 	const inChannel = { has: () => false };
 	const permissionsIn = jest.fn(() => inChannel);
-	const channel = { isDMBased: () => false, sendTyping: jest.fn() };
+	const channel = { isDMBased: () => false, sendTyping: jest.fn(() => Promise.resolve()) };
 	const message = { ...fakeMessage(), member: { id: ALICE, permissionsIn }, channel } as unknown as Message;
 	const command = defineCommand({ name: "clear", description: "Clears.", category: "moderation", run: jest.fn() });
 

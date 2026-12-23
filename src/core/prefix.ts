@@ -35,13 +35,13 @@ const CHANNEL_MENTION = /^<#(\d+)>$/;
 const ROLE_MENTION = /^<@&(\d+)>$/;
 const SNOWFLAKE = /^\d{17,20}$/;
 
-/** Splits on spaces, but keeps "quoted phrases" in one piece. */
+/** Splits on spaces, but keeps "quoted phrases" in one piece, in the curly quotes a phone types as well. */
 function splitArgs(input: string): string[] {
 	const args: string[] = [];
-	const pattern = /"([^"]*)"|'([^']*)'|(\S+)/g;
+	const pattern = /"([^"]*)"|[“”„]([^“”„]*)[“”]|'([^']*)'|(\S+)/g;
 
 	for (const match of input.matchAll(pattern)) {
-		args.push(match[1] ?? match[2] ?? match[3] ?? "");
+		args.push(match[1] ?? match[2] ?? match[3] ?? match[4] ?? "");
 	}
 
 	return args;
@@ -241,19 +241,19 @@ class PrefixOptions extends OptionReader implements CommandInputOptions {
 		if (raw === undefined) return this.require(name, null, required);
 
 		const mentioned = this.message.mentions.users.find((user) => raw.includes(user.id));
-		if (mentioned) return this.require(name, mentioned, required);
+		if (mentioned) return mentioned;
 
 		const id = MENTION.exec(raw)?.[1] ?? (SNOWFLAKE.test(raw) ? raw : null);
 		if (id !== null) {
 			const cached = this.message.client.users.cache.get(id);
-			if (cached) return this.require(name, cached, required);
+			if (cached) return cached;
 		}
 
 		const byName = this.message.guild?.members.cache.find(
 			(member) => member.user.username.toLowerCase() === raw.toLowerCase(),
 		);
 
-		return this.require(name, byName?.user ?? null, required);
+		return this.found(name, byName?.user);
 	}
 
 	getChannel(name: string, required: true): GuildBasedChannel;
@@ -268,7 +268,7 @@ class PrefixOptions extends OptionReader implements CommandInputOptions {
 				? this.message.guild?.channels.cache.get(id)
 				: this.message.guild?.channels.cache.find((channel) => channel.name === raw.replace(/^#/, ""));
 
-		return this.require(name, found ?? null, required);
+		return this.found(name, found);
 	}
 
 	getRole(name: string, required: true): Role;
@@ -283,7 +283,7 @@ class PrefixOptions extends OptionReader implements CommandInputOptions {
 				? this.message.guild?.roles.cache.get(id)
 				: this.message.guild?.roles.cache.find((role) => role.name.toLowerCase() === raw.toLowerCase());
 
-		return this.require(name, found ?? null, required);
+		return this.found(name, found);
 	}
 
 	getAttachment(name: string, required: true): Attachment;
@@ -336,7 +336,8 @@ export class PrefixInteraction implements CommandInput {
 	/** A message has no thinking state, so the channel shows typing instead. */
 	async deferReply(): Promise<void> {
 		this.deferred = true;
-		if (this.channel !== null && "sendTyping" in this.channel) await this.channel.sendTyping();
+		// Only a courtesy, so Discord refusing it is no reason for the command to fail.
+		if (this.channel !== null && "sendTyping" in this.channel) await this.channel.sendTyping().catch(() => undefined);
 	}
 
 	async reply(options: InteractionReplyOptions | string): Promise<Message> {
@@ -378,7 +379,8 @@ export class PrefixInteraction implements CommandInput {
 
 		if (first) {
 			this.deleteLater(this.sent);
-			this.deleteLater(this.message);
+			// Never somebody's own message in a direct message, nor one without Manage Messages.
+			if (this.message.deletable) this.deleteLater(this.message);
 		}
 
 		return this.sent;
