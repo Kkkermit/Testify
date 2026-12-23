@@ -50,6 +50,7 @@ export function ChangesPage(): React.JSX.Element {
 				</Field>
 				<div className="flex flex-wrap items-end gap-4">
 					<SegmentedControl
+						className="mb-1"
 						label={t("changes.sourceLabel")}
 						segments={CHANGE_SOURCES.map((value) => ({ value, label: t(SOURCE_LABELS[value]) }))}
 						value={source}

@@ -301,7 +301,7 @@ function EntryItem({ entry, onNarrow }: { entry: ActivityEntry; onNarrow: Narrow
 	const reason = entry.reason === null ? null : refusalLabel(entry.reason);
 
 	return (
-		<li className="flex items-start gap-3 px-4 py-3">
+		<li className="flex items-start gap-3 px-4 py-3 max-sm:flex-wrap">
 			<span className="rounded-field bg-muted mt-0.5 flex size-8 shrink-0 items-center justify-center">
 				<Icon size={16} aria-hidden="true" className="text-muted-foreground" />
 			</span>
@@ -353,7 +353,7 @@ function EntryItem({ entry, onNarrow }: { entry: ActivityEntry; onNarrow: Narrow
 				</p>
 				{entry.options.length > 0 && <Sent entry={entry} />}
 			</div>
-			<div className="flex shrink-0 flex-col items-end gap-1">
+			<div className="flex shrink-0 flex-wrap items-center gap-2 max-sm:w-full max-sm:pl-11 sm:flex-col sm:items-end sm:gap-1">
 				<Badge tone={OUTCOME_TONES[entry.outcome]}>{t(OUTCOME_LABELS[entry.outcome])}</Badge>
 				{entry.developer && <Badge tone="warning">{t("owner.audit.ownerOnly")}</Badge>}
 				{entry.developer && entry.outcome === "refused" && (
