@@ -1,3 +1,4 @@
+import { Status } from "discord.js";
 import { ApiProblem, UpstreamProblem } from "@api/errors";
 import { createApi, listenAdvice, startApi, worthRetrying } from "@api/server";
 import { type Env } from "@config/env";
@@ -48,6 +49,18 @@ describe("the health endpoint", () => {
 		connected.mockReturnValue(true);
 
 		const body = (await (await apiFor(readyClient(false)).request("/api/health")).json()) as HealthResponse;
+
+		expect(body).toMatchObject({ ok: false, discord: "connecting" });
+	});
+
+	it("is not ok once a running bot has lost Discord", async () => {
+		connected.mockReturnValue(true);
+		const client = readyClient();
+		client.ws.shards.forEach((shard) => {
+			shard.status = Status.Connecting;
+		});
+
+		const body = (await (await apiFor(client).request("/api/health")).json()) as HealthResponse;
 
 		expect(body).toMatchObject({ ok: false, discord: "connecting" });
 	});

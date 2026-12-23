@@ -4,6 +4,7 @@ import { type TestifyClient } from "@core/client";
 import { toError } from "@core/errors";
 import { pingDatabase } from "@database/connection";
 import { firstStatusSampleAt, type SampleInput, statusSamplesSince } from "@database/repositories/statusRepository";
+import { connectedShards } from "@lib/bot/gateway.util";
 import { commandTimes, type CommandTimes, eventLoopDelay, type LoopDelay } from "@lib/bot/performance.util";
 import { botVersion } from "@lib/bot/runtime.util";
 import { recordOutcome, serviceChecks } from "@lib/infra/serviceHealth.util";
@@ -46,11 +47,14 @@ function byLatency(ms: number | null, slowMs: number): StatusLevel {
 	return ms > slowMs ? "degraded" : "operational";
 }
 
-export function gatewayCheck(ready: boolean, pingMs: number, shards: number): GatewayCheck {
+export function gatewayCheck(connected: number, pingMs: number, shards: number): GatewayCheck {
+	// discord.js keeps the last ping of a connection it has lost.
+	if (connected === 0) return { level: "down", pingMs: null, shards };
+
 	// discord.js reports -1 until the first heartbeat comes back.
 	const ping = pingMs < 0 ? null : Math.round(pingMs);
-
-	return { level: ready ? byLatency(ping, STATUS_LIMITS.gatewaySlowMs) : "down", pingMs: ping, shards };
+	const level = connected < shards ? "degraded" : byLatency(ping, STATUS_LIMITS.gatewaySlowMs);
+	return { level, pingMs: ping, shards };
 }
 
 function databaseCheck(pingMs: number | null): DatabaseCheck {
@@ -216,7 +220,7 @@ export async function liveStatus(client: TestifyClient, sources: StatusSources =
 	const now = sources.now ?? Date.now();
 	const memory = process.memoryUsage();
 
-	const gateway = gatewayCheck(client.isReady(), client.ws.ping, client.ws.shards.size);
+	const gateway = gatewayCheck(connectedShards(client), client.ws.ping, client.ws.shards.size);
 	const database = databaseCheck(await (sources.pingDatabase ?? pingDatabase)());
 	const eventLoop = eventLoopCheck(eventLoopDelay());
 	const heap = memoryCheck(memory.heapUsed, getHeapStatistics().heap_size_limit, memory.rss);

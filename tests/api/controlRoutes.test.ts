@@ -1,4 +1,4 @@
-import { Collection, DiscordAPIError } from "discord.js";
+import { Collection, DiscordAPIError, Status } from "discord.js";
 import { Hono } from "hono";
 import { type ApiBindings } from "@api/context";
 import { control } from "@api/routes/control";
@@ -71,7 +71,7 @@ function clientFor(overrides: Partial<TestifyClient> = {}): TestifyClient {
 		guilds: { cache: new Collection<string, unknown>([[GUILD, guild]]) },
 		isOwner: (id: string) => id === OWNER,
 		isReady: () => true,
-		ws: { ping: 42 },
+		ws: { ping: 42, shards: new Collection([[0, { status: Status.Ready }]]) },
 		user: { setUsername: jest.fn(() => Promise.resolve({})), setAvatar: jest.fn(() => Promise.resolve({})) },
 		paused: false,
 		pausedAt: null,

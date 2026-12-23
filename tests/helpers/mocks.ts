@@ -6,6 +6,7 @@ import {
 	type Message,
 	PermissionsBitField,
 	type Role,
+	Status,
 	type TextChannel,
 	type User,
 } from "discord.js";
@@ -174,7 +175,7 @@ export function createMockClient(overrides: Overrides<TestifyClient> = {}): Test
 			users: { cache: mockCollection() },
 			guilds: { cache: mockCollection() },
 			channels: { cache: mockCollection() },
-			ws: { ping: 42, shards: mockCollection() },
+			ws: { ping: 42, shards: mockCollection([["0", { status: Status.Ready }]]) },
 			uptime: 60_000,
 			startedAt: Date.now() - 60_000,
 			timers: { every: jest.fn(), after: jest.fn(), stop: jest.fn(), stopAll: jest.fn(), names: jest.fn(() => []) },

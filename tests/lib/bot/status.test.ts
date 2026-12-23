@@ -1,4 +1,4 @@
-import { Collection } from "discord.js";
+import { Collection, Status } from "discord.js";
 import { type TestifyClient } from "@core/client";
 import { type SampleInput, statusSamplesSince } from "@database/repositories/statusRepository";
 import { resetCommandTimes } from "@lib/bot/performance.util";
@@ -43,10 +43,12 @@ function heartbeats(from: number, to: number, level: StatusLevel = "operational"
 	return out;
 }
 
+const shardsAt = (...states: Status[]) => new Collection(states.map((status, id) => [id, { status }]));
+
 function client(overrides: Record<string, unknown> = {}): TestifyClient {
 	return {
 		isReady: () => true,
-		ws: { ping: 40, shards: new Collection([[0, {}]]) },
+		ws: { ping: 40, shards: shardsAt(Status.Ready) },
 		startedAt: NOON - 3_600_000,
 		paused: false,
 		logger: { debug: jest.fn() },
@@ -64,14 +66,14 @@ beforeEach(() => {
 describe("the individual checks", () => {
 	/** This bot's gateway sits around 100 ms, which used to be flagged; slow starts past 150 ms. */
 	it("counts a gateway ping up to 150 ms as healthy", () => {
-		expect(gatewayCheck(true, 100, 1).level).toBe("operational");
-		expect(gatewayCheck(true, 150, 1).level).toBe("operational");
-		expect(gatewayCheck(true, 151, 1).level).toBe("degraded");
+		expect(gatewayCheck(1, 100, 1).level).toBe("operational");
+		expect(gatewayCheck(1, 150, 1).level).toBe("operational");
+		expect(gatewayCheck(1, 151, 1).level).toBe("degraded");
 	});
 
 	/** discord.js reports -1 before the first heartbeat; that is not a latency of minus one millisecond. */
 	it("reports no ping rather than -1 before the first heartbeat", () => {
-		expect(gatewayCheck(true, -1, 1)).toEqual({ level: "unknown", pingMs: null, shards: 1 });
+		expect(gatewayCheck(1, -1, 1)).toEqual({ level: "unknown", pingMs: null, shards: 1 });
 	});
 
 	it("grades the event loop by its slowest ticks", () => {
@@ -159,6 +161,15 @@ describe("liveStatus", () => {
 
 		for (let index = 0; index < 3; index += 1) recordOutcome(DISCORD_API, { ok: false, at: NOON, latencyMs: null });
 		expect((await liveStatus(client(), { now: NOON })).level).toBe("down");
+	});
+
+	/** `client.isReady()` stays true once the bot has started, so a day without Discord read as a day online. */
+	it("says the gateway is down when every shard has lost Discord, and degraded when one has", async () => {
+		const gatewayWith = async (...states: Status[]) =>
+			(await liveStatus(client({ ws: { ping: 40, shards: shardsAt(...states) } }), { now: NOON })).gateway;
+
+		expect(await gatewayWith(Status.Connecting)).toEqual({ level: "down", pingMs: null, shards: 1 });
+		expect((await gatewayWith(Status.Ready, Status.Connecting)).level).toBe("degraded");
 	});
 
 	it("uses the ping it is given rather than a real database", async () => {
