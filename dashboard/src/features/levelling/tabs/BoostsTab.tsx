@@ -4,7 +4,7 @@ import { SELECT, RoleChecklist, savingStateOf, Refusal } from "@/components/form
 import { DividedList } from "@/components/primitives";
 import { TabPanel } from "@/features/levelling/components/TabPanel";
 import { type TabProps } from "@/features/levelling/levelling.types";
-import { multiplierChoices, roleNameOf } from "@/features/levelling/levelling.utils";
+import { multiplierChoices, roleNameOf, stillExists } from "@/features/levelling/levelling.utils";
 import { useUpdateBoosts } from "@/features/levelling/useLevelling";
 import { cn } from "@/lib/cn";
 
@@ -13,10 +13,11 @@ const DEFAULT_MULTIPLIER = 2;
 export function BoostsTab({
 	guildId,
 	roles,
-	boosts,
+	boosts: saved,
 }: Pick<TabProps, "guildId" | "roles"> & { boosts: XpBoostInput[] }): React.JSX.Element {
 	const { t } = useTranslation();
 	const update = useUpdateBoosts(guildId);
+	const boosts = saved.filter((boost) => stillExists(boost.roleId, roles));
 
 	return (
 		<TabPanel description={t("levelling.boostsBody")} saving={savingStateOf(update.isPending, update.isSuccess)}>

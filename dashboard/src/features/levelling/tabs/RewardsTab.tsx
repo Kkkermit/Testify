@@ -8,7 +8,7 @@ import { NeedsPermission } from "@/features/guild-overview/components/NeedsPermi
 import { useLacks } from "@/features/guild-overview/useLacks";
 import { TabPanel } from "@/features/levelling/components/TabPanel";
 import { type TabProps } from "@/features/levelling/levelling.types";
-import { roleNameOf } from "@/features/levelling/levelling.utils";
+import { roleNameOf, stillExists } from "@/features/levelling/levelling.utils";
 import { useUpdateRewards } from "@/features/levelling/useLevelling";
 import { numberIn } from "@/features/raid-protection/raid.utils";
 
@@ -25,6 +25,7 @@ export function RewardsTab({
 	const [typed, setTyped] = useState("5");
 	const [roleId, setRoleId] = useState("");
 
+	const kept = rewards.filter((reward) => stillExists(reward.roleId, roles));
 	const assignable = roles.filter((role) => role.assignableByBot);
 	const full = rewards.length >= LEVEL_LIMITS.maxRewards;
 	const level = numberIn(typed, LEVEL_RANGE.min, LEVEL_RANGE.max);
@@ -54,7 +55,7 @@ export function RewardsTab({
 										variant="ghost"
 										aria-label={t("levelling.removeReward", { level: reward.level })}
 										onClick={() => {
-											update.mutate(rewards.filter((candidate) => candidate.level !== reward.level));
+											update.mutate(kept.filter((candidate) => candidate.level !== reward.level));
 										}}
 									>
 										<Trash2 size={16} aria-hidden="true" />
@@ -105,7 +106,7 @@ export function RewardsTab({
 							disabled={roleId === "" || level === null || full || taken}
 							onClick={() => {
 								if (level === null) return;
-								update.mutate([...rewards, { level, roleId }]);
+								update.mutate([...kept, { level, roleId }]);
 								setRoleId("");
 							}}
 						>
