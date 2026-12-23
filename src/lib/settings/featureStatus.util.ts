@@ -41,6 +41,7 @@ import {
 	overviewIsOff,
 	type Place,
 	type PlaceRole,
+	resolveEnabled,
 } from "@testify/shared";
 
 /** What the overview says about each feature and where it works: one read each, through the repositories the panels use. */
@@ -83,7 +84,7 @@ export const FEATURE_SOURCES: readonly FeatureSource[] = [
 			const audit = await getAuditLogConfig(guild.id);
 			return {
 				enabled: audit !== null && audit.enabledLogs.length > 0,
-				detail: audit === null ? null : counted("events", audit.enabledLogs.length),
+				detail: audit === null ? null : counted("events", resolveEnabled(audit.enabledLogs).length),
 				places: at("logs", audit?.channelId),
 			};
 		},
