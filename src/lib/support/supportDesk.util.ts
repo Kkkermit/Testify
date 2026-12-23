@@ -76,6 +76,8 @@ export class SupportDesk {
 	readonly #now: () => number;
 	/** Keyed by the question, holding only which article was chosen and how; nothing here names who asked. */
 	readonly #cache = new Map<string, { at: number; id: string | null; by: ChosenBy }>();
+	/** The last catalogue built, since checking every entry for secrets again held up each guide page and sitemap. */
+	#catalogue: { key: string; entries: readonly SupportCatalogueEntry[] } | null = null;
 
 	constructor(options: DeskOptions) {
 		this.#entries = new Map(options.entries.map((entry) => [entry.id, entry]));
@@ -125,7 +127,13 @@ export class SupportDesk {
 	}
 
 	/** Everything but the bodies, which is what the dashboard's typeahead searches in the browser. */
-	catalogue(context: SupportContext): SupportCatalogueEntry[] {
+	catalogue(context: SupportContext): readonly SupportCatalogueEntry[] {
+		const key = JSON.stringify([context.bot, context.prefix, context.repository]);
+		if (this.#catalogue?.key !== key) this.#catalogue = { key, entries: this.#buildCatalogue(context) };
+		return this.#catalogue.entries;
+	}
+
+	#buildCatalogue(context: SupportContext): SupportCatalogueEntry[] {
 		return [...this.#entries.values()].flatMap((entry) => {
 			const [link] = this.#link(entry, context);
 			if (link === undefined) return [];
