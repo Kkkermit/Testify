@@ -1,8 +1,8 @@
-import { PermissionFlagsBits } from "discord.js";
+import { type Guild, PermissionFlagsBits } from "discord.js";
 import { defineButton } from "@core/button";
 import { UserFacingError } from "@core/errors";
 import { disableCounting, getCounting, resetCount, setCounting } from "@database/repositories/countingRepository";
-import { modalForm, pickedChannelId, redrawPanel } from "@lib/discord";
+import { canPostIn, modalForm, pickedChannelId, redrawPanel } from "@lib/discord";
 import { formatNumber } from "@lib/format";
 import {
 	COUNTING_LIMITS,
@@ -13,13 +13,21 @@ import {
 	recordsSettings,
 } from "@lib/settings";
 
-export async function countingState(guildId: string): Promise<CountingPanelState> {
-	const settings = await getCounting(guildId);
+const COUNTING_NEEDS = [
+	PermissionFlagsBits.AddReactions,
+	PermissionFlagsBits.EmbedLinks,
+	PermissionFlagsBits.ReadMessageHistory,
+];
+
+export async function countingState(guild: Guild): Promise<CountingPanelState> {
+	const settings = await getCounting(guild.id);
+	const channelId = settings?.channelId ?? null;
 
 	return {
-		channelId: settings?.channelId ?? null,
+		channelId,
 		count: settings?.count ?? 0,
 		goal: settings?.maxCount ?? COUNTING_LIMITS.maxGoal,
+		canPost: channelId === null || canPostIn(guild, channelId, COUNTING_NEEDS),
 	};
 }
 
@@ -38,7 +46,7 @@ export default recordsSettings(
 
 			const guild = interaction.guild;
 			const ownerId = interaction.user.id;
-			const state = await countingState(guild.id);
+			const state = await countingState(guild);
 
 			const show = async (next: CountingPanelState, note?: string): Promise<void> => {
 				await redrawPanel(interaction, countingPanel({ ...next, ...(note !== undefined ? { note } : {}) }, ownerId));
@@ -46,11 +54,14 @@ export default recordsSettings(
 
 			switch (context.action) {
 				case "channel": {
-					const channelId = await pickedChannelId(interaction, guild);
+					const channelId = await pickedChannelId(interaction, guild, COUNTING_NEEDS);
 					if (channelId === null) return;
 
 					await setCounting(guild.id, channelId, state.goal);
-					await show({ ...state, channelId }, state.channelId === null ? "Counting starts at **1**." : undefined);
+					await show(
+						{ ...state, channelId, canPost: true },
+						state.channelId === null ? "Counting starts at **1**." : undefined,
+					);
 					return;
 				}
 
@@ -101,7 +112,7 @@ export default recordsSettings(
 
 				case "off": {
 					await disableCounting(guild.id);
-					await show({ channelId: null, count: 0, goal: COUNTING_LIMITS.maxGoal }, "Counting is off.");
+					await show({ channelId: null, count: 0, goal: COUNTING_LIMITS.maxGoal, canPost: true }, "Counting is off.");
 					return;
 				}
 

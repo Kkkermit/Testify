@@ -17,6 +17,6 @@ export default defineCommand({
 	async run(interaction) {
 		const guild = inGuild(interaction);
 
-		await reply(interaction, countingPanel(await countingState(guild.id), interaction.user.id));
+		await reply(interaction, countingPanel(await countingState(guild), interaction.user.id));
 	},
 });

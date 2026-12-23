@@ -26,30 +26,41 @@ describe("the counting message handler", () => {
 	});
 
 	/** "6" read the count before "5" was saved, judged itself wrong and reset a chain that was right all along. */
-	it("judges a number again when another one moved the count after it was read", async () => {
-		const message = typed("6");
-		jest
-			.mocked(getCounting)
-			.mockResolvedValueOnce(countingAt(4) as never)
-			.mockResolvedValueOnce(countingAt(5, "someone-else") as never);
-		jest.mocked(resetCount).mockResolvedValueOnce(false);
-		jest.mocked(advanceCount).mockResolvedValueOnce(countingAt(6, message.author.id) as never);
+	it("counts numbers sent together that arrive out of order", async () => {
+		let count = 0;
+		const later = <T>(value: T, ms = 0) => new Promise<T>((resolve) => setTimeout(() => resolve(value), ms));
+		jest.mocked(getCounting).mockImplementation(() => later(countingAt(count) as never));
+		jest.mocked(advanceCount).mockImplementation(async (_guildId, expected) => {
+			await later(null, 5);
+			count = expected;
+			return countingAt(count) as never;
+		});
 
-		await handler.run(message, createMockClient());
+		const numbers = ["3", "1", "5", "2", "4"];
+		await Promise.all(numbers.map((number) => handler.run(typed(number), createMockClient())));
 
-		expect(resetCount).toHaveBeenCalledWith(message.guild!.id, 4);
-		expect(advanceCount).toHaveBeenCalledWith(message.guild!.id, 6, message.author.id);
-		expect(JSON.stringify(message.sent)).not.toContain("broke the chain");
+		expect(count).toBe(5);
+		expect(resetCount).not.toHaveBeenCalled();
 	});
 
 	it("still breaks the chain on a wrong number nobody raced", async () => {
 		const message = typed("9");
-		jest.mocked(getCounting).mockResolvedValueOnce(countingAt(4) as never);
+		jest.mocked(getCounting).mockResolvedValue(countingAt(4) as never);
 
 		await handler.run(message, createMockClient());
 
 		expect(resetCount).toHaveBeenCalledWith(message.guild!.id, 4);
 		expect(JSON.stringify(message.sent)).toContain("broke the chain");
+	});
+
+	it("starts over from the number reached, not from a goal lowered below it", async () => {
+		const message = typed("51");
+		jest.mocked(getCounting).mockResolvedValue(countingAt(50) as never);
+		jest.mocked(advanceCount).mockResolvedValueOnce({ ...countingAt(51), maxCount: 10 } as never);
+
+		await handler.run(message, createMockClient());
+
+		expect(resetCount).toHaveBeenCalledWith(message.guild!.id, 51);
 	});
 
 	it("refuses the same person counting twice in a row", async () => {
