@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
 import { ErrorState } from "@/app/ErrorState";
+import { LeaveGuard } from "@/app/LeaveGuard";
 import {
 	ChannelPicker,
 	Counter,
@@ -38,6 +39,7 @@ import { useGuildOverview } from "@/features/guild-overview/useGuildOverview";
 import { useLacks } from "@/features/guild-overview/useLacks";
 import { useChannels } from "@/features/levelling/useLevelling";
 import { SendTest } from "@/features/test-post/SendTest";
+import { MarkedText } from "@/features/welcome/components/PostPreview";
 import { usePageTitle } from "@/hooks/usePageTitle";
 import { BUILT_IN_BOT_NAME } from "@/lib/brand";
 import { channelLabel } from "@/lib/channels";
@@ -69,6 +71,7 @@ export function AnnouncementsPage(): React.JSX.Element {
 
 	return (
 		<>
+			<LeaveGuard when={(draft.title !== "" || draft.message !== "") && !post.isPending} />
 			<PageHeader server={overview.data} title={t("announcements.title")} subtitle={t("announcements.subtitle")} />
 
 			<Summary>{announcementSummary(draft, channelLabel(postable, draft.channelId, t), t)}</Summary>
@@ -225,10 +228,14 @@ function Preview({ draft }: { draft: AnnouncementDraft }): React.JSX.Element {
 						<p className="text-sm font-semibold break-words">
 							{draft.title.trim() === "" ? t("announcements.defaultTitle") : draft.title}
 						</p>
-						<p className="text-sm break-words whitespace-pre-wrap">{message}</p>
+						<p className="text-sm break-words whitespace-pre-wrap">
+							<MarkedText text={message} />
+						</p>
 					</div>
 				) : (
-					<p className="text-sm break-words whitespace-pre-wrap">{message}</p>
+					<p className="text-sm break-words whitespace-pre-wrap">
+						<MarkedText text={message} />
+					</p>
 				)}
 			</div>
 		</DiscordPreview>

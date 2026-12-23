@@ -129,7 +129,7 @@ describe("undoable deletes", () => {
 		});
 		const notice = screen.getByText("Deleted row a.").closest("div");
 		if (notice === null) throw new Error("The notice has no box around its text.");
-		fireEvent.mouseEnter(notice);
+		fireEvent.mouseMove(notice);
 		act(() => {
 			jest.advanceTimersByTime(UNDO_WINDOW_MS * 3);
 		});
@@ -144,6 +144,19 @@ describe("undoable deletes", () => {
 			jest.advanceTimersByTime(1);
 			await Promise.resolve();
 		});
+		expect(spy).toHaveBeenCalledTimes(1);
+	});
+
+	it("runs the clock while the pointer has not moved since the notice opened under it", async () => {
+		const { spy, user } = setup();
+
+		await user.click(screen.getByRole("button", { name: "Delete a" }));
+		fireEvent.mouseEnter(screen.getByText("Deleted row a.").parentElement!);
+		await act(async () => {
+			jest.advanceTimersByTime(UNDO_WINDOW_MS);
+			await Promise.resolve();
+		});
+
 		expect(spy).toHaveBeenCalledTimes(1);
 	});
 

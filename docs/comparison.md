@@ -50,7 +50,7 @@ Testify is one bot for what many servers add several bots for:
 
 You can add Testify to a server that already has another bot, and try it before you decide. Testify doesn't read
 another bot's settings, so set up each feature you want with its command in Discord, or on the dashboard. If both bots
-answer the same prefix, change Testify's with `/prefix set`.
+answer the same prefix, change Testify's with `/prefix`.
 
 To run a copy of your own instead, start with [Setting up Testify](setup.md), or the [FAQ](faq.md#where-can-i-host-it)
 for where to host it.

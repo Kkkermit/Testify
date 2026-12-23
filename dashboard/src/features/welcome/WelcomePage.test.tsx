@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { delay, http, HttpResponse } from "msw";
 import { insertToken } from "@/features/welcome/welcome.utils";
@@ -92,6 +92,32 @@ describe("the welcome page", () => {
 
 		expect(box).toHaveValue(welcomeConfig.message);
 		expect(captured.sent).toBe(0);
+	});
+
+	/** Trying a draft left the field, which put the untried words in front of the next person to join. */
+	it("tries a draft without putting it live", async () => {
+		const user = userEvent.setup();
+		const captured = capturePatch();
+		const tried = jest.fn();
+		server.use(
+			http.post("/api/guilds/:guildId/test-post", async ({ request }) => {
+				tried(await request.json());
+				return new HttpResponse(null, { status: 204 });
+			}),
+		);
+
+		renderPage();
+		const box = await screen.findByLabelText("Message");
+		await user.clear(box);
+		await user.type(box, "Hello!");
+		await user.click(screen.getAllByRole("button", { name: /send me a test/i })[0]!);
+		fireEvent.blur(box);
+
+		await waitFor(() => {
+			expect(tried).toHaveBeenCalledWith(expect.objectContaining({ message: "Hello!" }));
+		});
+		expect(captured.sent).toBe(0);
+		expect(screen.getByRole("button", { name: /save message/i })).toBeInTheDocument();
 	});
 
 	it("refuses to save a message longer than Discord accepts", async () => {

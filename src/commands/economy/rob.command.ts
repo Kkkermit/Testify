@@ -70,9 +70,9 @@ export default defineCommand({
 		}
 
 		const victim = await findAccount(guild.id, target.id);
-		if (!victim) throw new UserFacingError(strings.economy.targetNoAccount(target.username));
+		if (!victim) throw new UserFacingError(strings.economy.targetNoAccount(escapeMarkdown(target.username)));
 		if (victim.wallet < ECONOMY.robMinTargetWallet) {
-			throw new UserFacingError(`${target.username} does not have enough on them to be worth robbing.`);
+			throw new UserFacingError(`${escapeMarkdown(target.username)} does not have enough on them to be worth robbing.`);
 		}
 
 		if (!(await claimCooldown(guild.id, interaction.user.id, "rob", account.lastRobbed, new Date(now)))) {
@@ -91,7 +91,7 @@ export default defineCommand({
 		if (padlocked) {
 			await incrementCounters(guild.id, interaction.user.id, { robberyFailed: 1 });
 			await send({
-				title: `🔒 ${target.displayName}'s padlock held`,
+				title: `🔒 ${escapeMarkdown(target.displayName)}'s padlock held`,
 				line: `You went for ${name}'s wallet, but their padlock held. It broke in the process, so next time it will not.`,
 				result: "Nothing taken, nothing lost",
 				colour: theme.colours.warning,
@@ -102,16 +102,17 @@ export default defineCommand({
 
 		const plan = planRobbery({ robber: account.wallet, target: victim.wallet });
 		const line = (amount: number): string =>
-			plan.line.replaceAll("{target}", name).replaceAll("{amount}", formatNumber(amount));
+			plan.line.replaceAll("{amount}", formatNumber(amount)).replaceAll("{target}", () => name);
 
 		if (plan.rule.success) {
 			const taken = await debitWallet(guild.id, target.id, plan.amount);
-			if (!taken) throw new UserFacingError(`${target.username} emptied their wallet before you got there.`);
+			if (!taken)
+				throw new UserFacingError(`${escapeMarkdown(target.username)} emptied their wallet before you got there.`);
 
 			const after = await adjustWallet(guild.id, interaction.user.id, plan.amount);
 			await incrementCounters(guild.id, interaction.user.id, { robberySuccess: 1 });
 			await send({
-				title: `💰 You robbed ${target.displayName}`,
+				title: `💰 You robbed ${escapeMarkdown(target.displayName)}`,
 				line: line(plan.amount),
 				result: `+${formatNumber(plan.amount)}`,
 				colour: theme.colours.success,
@@ -127,14 +128,14 @@ export default defineCommand({
 		await incrementCounters(guild.id, interaction.user.id, { robberyFailed: 1 });
 
 		await send({
-			title: `🚨 Your robbery of ${target.displayName} failed`,
+			title: `🚨 Your robbery of ${escapeMarkdown(target.displayName)} failed`,
 			line:
 				lost > 0 || plan.amount === 0
 					? line(lost)
 					: `${line(0)}\n-# Your wallet was already empty, so it cost you nothing.`,
 			result:
 				lost > 0
-					? `−${formatNumber(lost)}${plan.rule.toTarget === true ? ` to ${target.displayName}` : ""}`
+					? `−${formatNumber(lost)}${plan.rule.toTarget === true ? ` to ${escapeMarkdown(target.displayName)}` : ""}`
 					: "Nothing lost",
 			colour: lost > 0 ? theme.colours.error : theme.colours.warning,
 			wallet: paid?.wallet ?? null,

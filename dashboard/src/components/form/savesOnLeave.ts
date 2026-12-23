@@ -15,6 +15,8 @@ export function holdsFocus(event: MouseEvent<HTMLElement>): void {
 export function savesOnLeave(save: () => void): LeaveHandlers {
 	return {
 		onBlur: (event) => {
+			// Going to another window blurs the field too, but it stays the active element, so nobody has left it.
+			if (document.activeElement === event.target) return;
 			if (!event.currentTarget.contains(event.relatedTarget)) save();
 		},
 		onMouseDown: (event) => {

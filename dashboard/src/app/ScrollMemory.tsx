@@ -2,11 +2,13 @@ import { Outlet, ScrollRestoration, useLocation } from "react-router";
 import { LoadingAnnouncer } from "@/app/LoadingAnnouncer";
 import { RouteAnnouncer } from "@/app/RouteAnnouncer";
 import { useFocusReturn } from "@/app/useFocusReturn";
+import { useCanonical } from "@/hooks/useCanonical";
 import { remembersScroll } from "@/lib/trail";
 
 export function ScrollMemory(): React.JSX.Element {
 	const { pathname } = useLocation();
 	useFocusReturn();
+	useCanonical();
 
 	return (
 		<>

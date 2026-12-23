@@ -63,7 +63,8 @@ function interaction(guild: unknown, kind: "button" | "string" | "role", values:
 		guild,
 		user: { id: MANAGER },
 		channelId: "400000000000000001",
-		memberPermissions: new PermissionsBitField([PermissionFlagsBits.ManageRoles]),
+		member: { permissions: new PermissionsBitField([PermissionFlagsBits.ManageRoles]) },
+		inCachedGuild: () => true,
 		values,
 		isMessageComponent: () => true,
 		isButton: () => kind === "button",
@@ -107,6 +108,18 @@ describe("the posted menu's button", () => {
 		).rejects.toThrow(/blocked/);
 		expect(presser.add).not.toHaveBeenCalled();
 		expect(gate).toHaveBeenCalledWith(expect.anything(), expect.anything(), "role-menu");
+	});
+});
+
+describe("picking from a menu", () => {
+	it("leaves alone a role the open picker never showed", async () => {
+		const { guild, presser } = setting();
+		const picker = { ...interaction(guild, "string", ["blue"]), component: { options: [{ value: "blue" }] } };
+
+		await roleMenu.run(picker as never, context("pick", MENU.id));
+
+		expect(presser.add).toHaveBeenCalledWith(["blue"], expect.any(String));
+		expect(presser.remove).not.toHaveBeenCalled();
 	});
 });
 

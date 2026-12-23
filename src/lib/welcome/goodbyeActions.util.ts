@@ -5,21 +5,24 @@ import { toError, UserFacingError } from "@core/errors";
 import { getGoodbyeSettings, saveGoodbyeSettings } from "@database/repositories/goodbyeRepository";
 import { canPostIn } from "@lib/discord/channels.util";
 import { embed } from "@lib/discord/embeds.util";
-import { truncate } from "@lib/format/format.util";
-import { DEFAULT_GOODBYE_MESSAGE, fillTemplate, type GoodbyePatch, type GoodbyeSettings } from "@testify/shared";
+import { escapeMarkdown, truncate } from "@lib/format/format.util";
+import { fillPost } from "@lib/welcome/welcome.util";
+import { postNeeds } from "@lib/welcome/welcomeActions.util";
+import { DEFAULT_GOODBYE_MESSAGE, type GoodbyePatch, type GoodbyeSettings } from "@testify/shared";
 
 /** Saying goodbye when somebody leaves: the settings, and the one message the event, the preview and the dashboard share. */
 
 export async function readGoodbye(guild: Guild): Promise<GoodbyeSettings> {
 	const stored = await getGoodbyeSettings(guild.id);
 	const channelId = stored?.channelId ?? null;
+	const style = stored?.style ?? "text";
 
 	return {
 		enabled: stored?.enabled ?? false,
 		channelId,
 		message: stored?.message ?? DEFAULT_GOODBYE_MESSAGE,
-		style: stored?.style ?? "text",
-		canSend: channelId !== null && canPostIn(guild, channelId),
+		style,
+		canSend: channelId !== null && canPostIn(guild, channelId, postNeeds(style)),
 	};
 }
 
@@ -57,7 +60,7 @@ export function farewellFor(
 	member: Pick<GuildMember | PartialGuildMember, "id" | "user" | "guild">,
 	settings: Pick<GoodbyeSettings, "message" | "style">,
 ): MessageCreateOptions {
-	const message = fillTemplate(settings.message, {
+	const message = fillPost(settings.message, {
 		mention: `<@${member.id}>`,
 		username: member.user.username,
 		serverName: member.guild.name,
@@ -71,7 +74,7 @@ export function farewellFor(
 		embeds: [
 			embed({
 				category: "community",
-				title: `Goodbye from ${member.guild.name}`,
+				title: `Goodbye from ${escapeMarkdown(member.guild.name)}`,
 				description: message,
 				thumbnail: member.user.displayAvatarURL({ size: 256 }),
 			}),

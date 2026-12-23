@@ -1,7 +1,7 @@
 import { type TestifyClient } from "@core/client";
 import { defineCommand } from "@core/command";
 import { buildPage, embed, reply } from "@lib/discord";
-import { discordTime, formatNumber } from "@lib/format";
+import { discordTime, escapeMarkdown, formatNumber } from "@lib/format";
 
 export const GUILD_PAGE_SIZE = 10;
 
@@ -31,7 +31,7 @@ export function renderGuildPage(items: GuildSummary[]) {
 			items
 				.map(
 					(guild) =>
-						`**${guild.name}** (\`${guild.id}\`)\n> ${formatNumber(guild.memberCount)} members \u00b7 joined ${discordTime(guild.joinedAt, "R")}`,
+						`**${escapeMarkdown(guild.name)}** (\`${guild.id}\`)\n> ${formatNumber(guild.memberCount)} members \u00b7 joined ${discordTime(guild.joinedAt, "R")}`,
 				)
 				.join("\n\n") || "The bot is not in any servers.",
 	});

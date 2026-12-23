@@ -6,13 +6,16 @@ import { useParams } from "react-router";
 import { Badge, Button } from "@/components/primitives";
 import { KIND_LABELS, VERB_LABELS, verbTone, WHERE_LABELS } from "@/features/changes/changes.utils";
 import { RestorePanel } from "@/features/changes/components/RestorePanel";
+import { useChannels } from "@/features/levelling/useLevelling";
 import { useFocusAcross } from "@/hooks/useFocusAcross";
+import { nameChannels } from "@/lib/channels";
 import { dateAndTime, since } from "@/lib/datetime";
 import { personName } from "@/lib/people";
 
 export function ChangeRow({ change }: { change: ServerChange }): React.JSX.Element {
 	const { t } = useTranslation();
 	const { guildId = "" } = useParams();
+	const channels = useChannels(guildId);
 	const [open, setOpen] = useState(false);
 	const [done, setDone] = useState(false);
 	const box = useFocusAcross(open);
@@ -32,7 +35,7 @@ export function ChangeRow({ change }: { change: ServerChange }): React.JSX.Eleme
 							</>
 						) : (
 							<span id={summaryId} className="min-w-0 flex-1">
-								{change.summary}
+								{nameChannels(change.summary, channels.data, t)}
 							</span>
 						)}
 					</div>

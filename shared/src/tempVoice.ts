@@ -38,6 +38,9 @@ export type TempVoicePatch = z.infer<typeof tempVoicePatch>;
 
 /** `{user}` becomes the joiner's name; Discord caps a channel name at 100 characters, and never leaves one empty. */
 export function tempChannelName(template: string, displayName: string): string {
-	const name = template.replaceAll("{user}", displayName).trim().slice(0, 100);
+	const name = template
+		.replaceAll("{user}", () => displayName)
+		.trim()
+		.slice(0, 100);
 	return name === "" ? `${displayName.slice(0, 90)}'s channel` : name;
 }

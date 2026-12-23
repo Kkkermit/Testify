@@ -19,7 +19,7 @@ export function GuildUsageSummary({ report }: { report: GuildUsageReport }): Rea
 				<div className="flex items-center gap-3 px-6 py-4">
 					<Avatar name={guild.name} url={guild.iconUrl} size={40} seed={guild.guildId} />
 					<div className="min-w-0">
-						<h2 className="truncate text-base font-semibold">{guild.name}</h2>
+						<h2 className="text-base font-semibold wrap-anywhere">{guild.name}</h2>
 						<p className="text-muted-foreground font-mono text-xs">{guild.guildId}</p>
 					</div>
 				</div>

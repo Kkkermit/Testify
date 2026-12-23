@@ -89,6 +89,13 @@ describe("the tickets page", () => {
 		expect(screen.queryByRole("button", { name: /turn off/i })).not.toBeInTheDocument();
 	});
 
+	it("still lists the open tickets after tickets are turned off, so they can be closed", async () => {
+		serve({ enabled: false, openTickets: 1 });
+		renderPage();
+
+		expect(await screen.findByRole("heading", { name: "Open tickets" })).toBeInTheDocument();
+	});
+
 	it("shows what the server said when a save is refused", async () => {
 		const user = userEvent.setup();
 		server.use(

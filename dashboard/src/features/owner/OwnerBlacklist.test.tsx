@@ -59,22 +59,26 @@ describe("the blacklist tab", () => {
 		expect(screen.getByText(/17 to 20 digits/)).toBeInTheDocument();
 	});
 
-	it("unblocks somebody", async () => {
+	/** One slip once lifted a bot-wide block at once, and its reason and date were gone with it. */
+	it("unblocks somebody only once the undo window has passed", async () => {
 		const user = userEvent.setup();
-		let lifted: string | null = null;
+		const lifted: unknown[] = [];
 		server.use(
 			http.delete("/api/owner/blacklist/:userId", ({ params }) => {
-				lifted = params.userId as string;
+				lifted.push(params.userId);
 				return HttpResponse.json({ userId: params.userId });
 			}),
 		);
 
 		renderTab();
 		await user.click(await screen.findByRole("button", { name: "Unblock spammer" }));
+		expect(screen.queryByRole("button", { name: "Unblock spammer" })).toBeNull();
+		await user.type(screen.getByLabelText("User ID"), blacklistRows[0]!.userId);
+		expect(screen.getByRole("button", { name: /Block them/ })).toBeDisabled();
 
-		await waitFor(() => {
-			expect(lifted).toBe(blacklistRows[0]!.userId);
-		});
+		await user.click(screen.getByRole("button", { name: "Undo" }));
+		expect(screen.getByRole("button", { name: "Unblock spammer" })).toBeInTheDocument();
+		expect(lifted).toEqual([]);
 	});
 
 	it("says so when the API refuses", async () => {

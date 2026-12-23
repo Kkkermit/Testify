@@ -226,6 +226,7 @@ export function DirectoryTab({ guildId }: { guildId: string }): React.JSX.Elemen
 
 			{page !== undefined && acting !== null && acting.from === null && (
 				<ActionForm
+					key={acting.action}
 					guildId={guildId}
 					action={acting.action}
 					targets={acting.targets}
@@ -245,7 +246,7 @@ export function DirectoryTab({ guildId }: { guildId: string }): React.JSX.Elemen
 				<EmptyState icon={<Users size={28} />} title={t("directory.noneTitle")} body={t("directory.noneBody")} />
 			) : (
 				<Card padding="none">
-					<DividedList aria-label={t("directory.listLabel")}>
+					<DividedList aria-label={t("directory.listLabel")} className="rounded-card border-0">
 						{results.rows.map((row) => (
 							<MemberRow
 								key={row.userId}
@@ -357,7 +358,7 @@ function MemberRow({
 
 	return (
 		<li className="flex flex-col gap-3 px-4 py-3">
-			<div className="flex items-start gap-3">
+			<div className="flex flex-wrap items-start gap-3">
 				{selectable(page) && (
 					<input
 						type="checkbox"
@@ -369,7 +370,7 @@ function MemberRow({
 					/>
 				)}
 				<Avatar name={row.displayName} url={row.avatarUrl} size={36} seed={row.userId} />
-				<div className="flex min-w-0 flex-1 flex-col gap-1">
+				<div className="flex min-w-0 grow basis-32 flex-col gap-1">
 					<div className="flex flex-wrap items-center gap-x-2 gap-y-1">
 						<Link
 							to={`/guilds/${guildId}/members/${row.userId}`}
@@ -401,6 +402,7 @@ function MemberRow({
 				</div>
 				<Button
 					variant="ghost"
+					className="ml-auto"
 					aria-expanded={open}
 					aria-controls={panel}
 					aria-label={t("directory.actionsFor", { name: row.displayName })}
@@ -434,7 +436,7 @@ function MemberRow({
 					</div>
 					{row.block !== null && <p className="text-muted-foreground text-sm">{t(SKIP_LABELS[row.block])}</p>}
 					{acting !== null && (
-						<ActionForm guildId={guildId} action={acting} targets={[row]} page={page} onClose={onClose} />
+						<ActionForm key={acting} guildId={guildId} action={acting} targets={[row]} page={page} onClose={onClose} />
 					)}
 				</div>
 			)}

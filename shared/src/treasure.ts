@@ -46,7 +46,8 @@ export const treasurePatch = z
 			.min(TREASURE_LIMITS.minCooldownMinutes * MINUTE_MS)
 			.max(TREASURE_LIMITS.maxCooldownMinutes * MINUTE_MS),
 	})
-	.partial();
+	.partial()
+	.refine((patch) => Object.keys(patch).length > 0, "must change something");
 
 export type TreasurePatch = z.infer<typeof treasurePatch>;
 

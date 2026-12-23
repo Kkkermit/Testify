@@ -27,7 +27,7 @@ export function SettingsPage(): React.JSX.Element {
 	usePageTitle(t("settings.title"), overview.data?.name);
 
 	if (settings.isPending || channels.isPending || roles.isPending) return <Skeleton className="h-96 w-full" />;
-	if (settings.isError) return <ErrorState error={settings.error} onRetry={() => void settings.refetch()} />;
+	if (settings.isLoadingError) return <ErrorState error={settings.error} onRetry={() => void settings.refetch()} />;
 	if (channels.isLoadingError) return <ErrorState error={channels.error} onRetry={() => void channels.refetch()} />;
 	if (roles.isLoadingError) return <ErrorState error={roles.error} onRetry={() => void roles.refetch()} />;
 

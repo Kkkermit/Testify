@@ -40,7 +40,7 @@ export function BirthdaysPage(): React.JSX.Element {
 	const [draft = "", setDraft] = useDraft(config.data?.message);
 
 	if (config.isPending || channels.isPending) return <Skeleton className="h-96 w-full" />;
-	if (config.isError) return <ErrorState error={config.error} onRetry={() => void config.refetch()} />;
+	if (config.isLoadingError) return <ErrorState error={config.error} onRetry={() => void config.refetch()} />;
 	if (channels.isLoadingError) return <ErrorState error={channels.error} onRetry={() => void channels.refetch()} />;
 
 	const birthdays = config.data;
@@ -119,7 +119,7 @@ export function BirthdaysPage(): React.JSX.Element {
 						<ul className="divide-border divide-y">
 							{birthdays.upcoming.map((entry) => (
 								<li key={entry.userId} className="flex items-center justify-between gap-3 px-6 py-3 text-sm">
-									<span className="min-w-0 truncate font-medium">{entry.name}</span>
+									<span className="min-w-0 font-medium wrap-anywhere">{entry.name}</span>
 									<span className="text-muted-foreground shrink-0 tabular-nums">
 										{t("birthdays.on", {
 											day: entry.day,

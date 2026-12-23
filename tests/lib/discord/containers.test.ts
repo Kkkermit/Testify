@@ -19,6 +19,16 @@ describe("containerMessage", () => {
 	});
 });
 
+describe("the component limit", () => {
+	it("counts a section as three, and refuses a message of more than 40", () => {
+		const sections = (count: number) =>
+			Array.from({ length: count }, (_, at) => sectionWithButton("x", button({ id: `a:${String(at)}`, label: "Buy" })));
+
+		expect(() => containerMessage(container({ parts: sections(13) }))).not.toThrow();
+		expect(() => containerMessage(container({ parts: [...sections(13), text("one more")] }))).toThrow(/has 41/);
+	});
+});
+
 describe("sectionWithButton", () => {
 	/** The point of V2: the control sits beside the thing it acts on. */
 	it("puts the button on the section rather than in a row below", () => {

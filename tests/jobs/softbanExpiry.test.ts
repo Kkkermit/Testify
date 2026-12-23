@@ -1,15 +1,15 @@
 import { DiscordAPIError, RESTJSONErrorCodes } from "discord.js";
-import { claimExpiredSoftban, retrySoftbanAt } from "@database/repositories/moderationRepository";
+import { claimExpiredSoftban, finishSoftban } from "@database/repositories/moderationRepository";
 import { processExpiredSoftbans } from "@jobs/softbanExpiry.util";
 import { createMockClient, GUILD_ID, mockCollection, USER_ID } from "@tests/helpers/mocks";
 
 jest.mock("@database/repositories/moderationRepository", () => ({
 	claimExpiredSoftban: jest.fn(),
-	retrySoftbanAt: jest.fn(() => Promise.resolve()),
+	finishSoftban: jest.fn(() => Promise.resolve()),
 }));
 
 const claimed = jest.mocked(claimExpiredSoftban);
-const retried = jest.mocked(retrySoftbanAt);
+const finished = jest.mocked(finishSoftban);
 
 const softban = {
 	guildId: GUILD_ID,
@@ -17,7 +17,7 @@ const softban = {
 	moderatorId: "100000000000000001",
 	reason: "Spam",
 	expiresAt: new Date("2026-11-20T00:00:00.000Z"),
-	isActive: false,
+	isActive: true,
 	deleteMessageSeconds: 0,
 	createdAt: new Date(),
 	updatedAt: new Date(),
@@ -37,12 +37,11 @@ async function expire(unban: jest.Mock): Promise<void> {
 beforeEach(() => jest.clearAllMocks());
 
 describe("lifting expired softbans", () => {
-	/** The claim was the only record of the softban, so an unban Discord refused left the member banned for good. */
-	it("hands one Discord refused back to be tried again later", async () => {
+	it("leaves one Discord refused active, to be tried again later", async () => {
 		await expire(jest.fn(() => Promise.reject(discordError(RESTJSONErrorCodes.MissingPermissions))));
 
-		expect(retried).toHaveBeenCalledWith(softban, expect.any(Date));
-		expect(retried.mock.calls[0]?.[1].getTime()).toBeGreaterThan(Date.now());
+		expect(claimed.mock.calls[0]?.[0].getTime()).toBeGreaterThan(Date.now());
+		expect(finished).not.toHaveBeenCalled();
 	});
 
 	/** A reason Discord refuses as too long would be refused again every ten minutes, so the member stayed banned. */
@@ -61,6 +60,6 @@ describe("lifting expired softbans", () => {
 		await expire(jest.fn(() => Promise.reject(discordError(RESTJSONErrorCodes.UnknownBan))));
 		await expire(jest.fn(() => Promise.resolve()));
 
-		expect(retried).not.toHaveBeenCalled();
+		expect(finished).toHaveBeenCalledTimes(2);
 	});
 });

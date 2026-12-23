@@ -10,6 +10,7 @@ import { Badge, Card, DividedList, EmptyState, Pager, Skeleton, Summary } from "
 import { changeLink } from "@/features/account/account.utils";
 import { useAccountHistory } from "@/features/account/useAccount";
 import { useMe } from "@/features/auth/useMe";
+import { nameChannels } from "@/lib/channels";
 import { dateAndTime, since } from "@/lib/datetime";
 import { pageCount } from "@/lib/paging";
 import { currentData } from "@/lib/queries";
@@ -87,7 +88,7 @@ function HistoryRow({ change, link }: { change: AccountChange; link: string | nu
 	return (
 		<li className="flex flex-col gap-1 px-6 py-3">
 			<div className="flex flex-wrap items-center gap-2 text-sm">
-				<span className="min-w-0 flex-1 break-words">{change.summary}</span>
+				<span className="min-w-0 flex-1 break-words">{nameChannels(change.summary, undefined, t)}</span>
 				<Badge>{change.source === "command" ? t("account.inDiscord") : t("account.onDashboard")}</Badge>
 			</div>
 			<p className="text-muted-foreground text-xs">

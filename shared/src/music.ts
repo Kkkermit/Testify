@@ -19,7 +19,8 @@ export const musicPatch = z
 		enabled: z.boolean(),
 		djRoleIds: z.array(snowflake).max(MUSIC_LIMITS.maxDjRoles),
 	})
-	.partial();
+	.partial()
+	.refine((patch) => Object.keys(patch).length > 0, "must change something");
 
 export type MusicPatch = z.infer<typeof musicPatch>;
 

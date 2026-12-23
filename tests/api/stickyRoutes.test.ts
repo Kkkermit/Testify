@@ -10,7 +10,7 @@ import { answerLikeTheApp, withSession } from "@tests/helpers/apiHarness";
 
 jest.mock("@database/repositories/stickyRepository", () => ({
 	listSticky: jest.fn(() => Promise.resolve([])),
-	removeSticky: jest.fn(() => Promise.resolve(true)),
+	removeSticky: jest.fn(),
 	setSticky: jest.fn(() => Promise.resolve({})),
 }));
 jest.mock("@database/repositories/dashboardAuditRepository", () => ({ recordAudit: jest.fn(() => Promise.resolve()) }));
@@ -18,6 +18,7 @@ jest.mock("@database/repositories/dashboardAuditRepository", () => ({ recordAudi
 const GUILD = "900000000000000001";
 const OWNER = "100000000000000001";
 const CHANNEL = "400000000000000001";
+const READ_ONLY = "400000000000000002";
 const ELSEWHERE = "400000000000000009";
 
 const listed = jest.mocked(listSticky);
@@ -30,19 +31,27 @@ function entry(channelId: string, overrides: Record<string, unknown> = {}): Reco
 }
 
 function app(): Hono<ApiBindings> {
-	const channel = {
-		id: CHANNEL,
-		type: ChannelType.GuildText,
-		isTextBased: () => true,
-		isThread: () => false,
-		permissionsFor: () => ({ has: () => true }),
-	};
+	const channels = new Collection<string, unknown>();
 	const guild = {
 		id: GUILD,
 		name: "Test Server",
 		members: { me: {} },
-		channels: { cache: new Collection<string, unknown>([[CHANNEL, channel]]) },
+		channels: { cache: channels, fetch: (id: string) => Promise.resolve(channels.get(id) ?? null) },
 	};
+	for (const [id, missing] of [
+		[CHANNEL, []],
+		[READ_ONLY, ["SendMessages"]],
+	] as const) {
+		channels.set(id, {
+			id,
+			guild,
+			type: ChannelType.GuildText,
+			isSendable: () => true,
+			isTextBased: () => true,
+			isThread: () => false,
+			permissionsFor: () => ({ has: () => missing.length === 0, missing: () => missing }),
+		});
+	}
 	const client = {
 		user: { id: "200000000000000002" },
 		guilds: { cache: new Collection<string, unknown>([[GUILD, guild]]) },
@@ -69,7 +78,7 @@ async function send(method: string, path = "", body?: unknown): Promise<Response
 beforeEach(() => {
 	jest.clearAllMocks();
 	listed.mockResolvedValue([]);
-	removed.mockResolvedValue(true);
+	removed.mockResolvedValue(entry(CHANNEL) as never);
 });
 
 describe("GET /sticky", () => {
@@ -93,6 +102,13 @@ describe("PUT /sticky", () => {
 	/** A channel id from another server would otherwise write a row the bot can never post. */
 	it("refuses a channel that is not in this server", async () => {
 		const response = await send("PUT", "", { channelId: ELSEWHERE, message: "hi", cap: 5 });
+
+		expect(response.status).toBe(400);
+		expect(saved).not.toHaveBeenCalled();
+	});
+
+	it("refuses a channel the bot cannot post in, as the command does", async () => {
+		const response = await send("PUT", "", { channelId: READ_ONLY, message: "hi", cap: 5 });
 
 		expect(response.status).toBe(400);
 		expect(saved).not.toHaveBeenCalled();
@@ -133,7 +149,7 @@ describe("PUT /sticky", () => {
 describe("DELETE /sticky/:channelId", () => {
 	/** Two tabs open, both pressing Remove: the second finds nothing, which is a 404 rather than a 500. */
 	it("answers 404 when there was nothing to remove", async () => {
-		removed.mockResolvedValue(false);
+		removed.mockResolvedValue(null);
 
 		const response = await send("DELETE", `/${CHANNEL}`);
 

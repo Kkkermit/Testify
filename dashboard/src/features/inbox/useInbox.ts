@@ -8,6 +8,5 @@ export function useInbox(guildId: string | null): UseQueryResult<GuildInbox> {
 		queryKey: keys.guild(guildId ?? "").inbox(),
 		queryFn: () => api.get<GuildInbox>(`/guilds/${guildId ?? ""}/inbox`),
 		enabled: guildId !== null,
-		staleTime: 30_000,
 	});
 }

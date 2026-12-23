@@ -3,7 +3,7 @@ import { defineCommand, inGuild } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import { clearWarnings, editWarning, getWarnings, removeWarning } from "@database/repositories/moderationRepository";
 import { embed, reply, successEmbed } from "@lib/discord";
-import { discordTime, mentionOf, truncate } from "@lib/format";
+import { discordTime, escapeMarkdown, mentionOf, truncate } from "@lib/format";
 import {
 	assertModeratable,
 	issueWarning,
@@ -100,7 +100,7 @@ export default defineCommand({
 					embeds: [
 						embed({
 							category: "moderation",
-							title: `Warnings for ${target.username} (${counting === record.warnings.length ? total : `${total}, ${String(counting)} still counting`})`,
+							title: `Warnings for ${escapeMarkdown(target.username)} (${counting === record.warnings.length ? total : `${total}, ${String(counting)} still counting`})`,
 							description: record.warnings
 								.slice(-15)
 								.map(
@@ -150,6 +150,7 @@ export default defineCommand({
 									name: `Edits (${warning.edits.length})`,
 									value:
 										warning.edits
+											.toReversed()
 											.map(
 												(edit) =>
 													`${discordTime(edit.editedAt, "R")} by <@${edit.editedById}>\n` +

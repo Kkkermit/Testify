@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, ExternalLink, Languages } from "lucide-react";
+import { ArrowRight, ChevronDown, ExternalLink, Languages } from "lucide-react";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, NavLink, useParams } from "react-router";
@@ -27,6 +27,7 @@ import { SiteError } from "@/features/site/components/SiteError";
 import { TrailBack } from "@/features/site/components/TrailBack";
 import { useFeaturesOff } from "@/features/site/useFeaturesOff";
 import { useSite } from "@/features/site/useSite";
+import { useLateHashTarget } from "@/hooks/useHashTarget";
 import { usePageTitle } from "@/hooks/usePageTitle";
 import { cn } from "@/lib/cn";
 import { keys } from "@/lib/queries";
@@ -100,9 +101,14 @@ function DocsNav({ current }: { current: string | undefined }): React.JSX.Elemen
 			className="lg:sticky lg:top-6 lg:max-h-[calc(100dvh-3rem)] lg:self-start lg:overflow-y-auto"
 		>
 			{/* A phone gets the list folded away, or the page would open on two screens of links. */}
-			<details className="border-border rounded-card border lg:hidden">
-				<summary className="flex min-h-11 cursor-pointer items-center px-4 text-sm font-medium">
+			<details className="group border-border rounded-card border lg:hidden">
+				<summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 px-4 text-sm font-medium marker:content-none">
 					{t("docs.contents")}
+					<ChevronDown
+						size={16}
+						aria-hidden="true"
+						className="text-muted-foreground shrink-0 transition-transform duration-200 ease-out group-open:rotate-180"
+					/>
 				</summary>
 				<div className="flex flex-col gap-4 px-4 pb-4">{groups}</div>
 			</details>
@@ -126,7 +132,7 @@ function DocsIndex(): React.JSX.Element {
 					<h2 id={`docs-${group}`} className={CARD_HEADING}>
 						{t(GROUP_LABELS[group])}
 					</h2>
-					<ul className="grid items-start gap-3 sm:grid-cols-2 [&>li]:min-w-0">
+					<ul className="grid gap-3 sm:grid-cols-2 [&>li]:min-w-0">
 						{DOC_PAGES.filter((page) => page.group === group).map((page) => (
 							<li key={page.slug}>
 								<Link
@@ -137,12 +143,12 @@ function DocsIndex(): React.JSX.Element {
 										"focus-visible:outline-ring focus-visible:outline-2 focus-visible:outline-offset-2",
 									)}
 								>
-									<span className="flex items-center gap-2 font-medium">
+									<span className="font-medium">
 										{t(page.titleKey)}
 										<ArrowRight
 											size={14}
 											aria-hidden="true"
-											className="text-muted-foreground transition-transform duration-150 group-hover:translate-x-0.5"
+											className="text-muted-foreground ml-2 inline transition-transform duration-150 group-hover:translate-x-0.5"
 										/>
 									</span>
 									<span className="text-muted-foreground text-sm">{t(page.summaryKey)}</span>
@@ -200,6 +206,7 @@ function MarkdownDoc({ page }: { page: MarkdownPage }): React.JSX.Element {
 					),
 		[sources.data, featuresOff],
 	);
+	useLateHashTarget(doc !== null);
 
 	if (sources.isError) {
 		return (

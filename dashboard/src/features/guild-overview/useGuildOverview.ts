@@ -8,6 +8,5 @@ export function useGuildOverview(guildId: string | null): UseQueryResult<GuildOv
 		queryKey: keys.guild(guildId ?? "").overview(),
 		queryFn: () => api.get<GuildOverview>(`/guilds/${guildId ?? ""}/overview`),
 		enabled: guildId !== null,
-		staleTime: 30_000,
 	});
 }

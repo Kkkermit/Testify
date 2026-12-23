@@ -1,4 +1,5 @@
-import { Columns3, Scale, Search, ServerOff } from "lucide-react";
+import { inviteUrl } from "@testify/shared";
+import { Columns3, Plus, Scale, Search, ServerOff } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
@@ -6,7 +7,7 @@ import { GUILD_REFUSED_NOTICE } from "@/app/RequireGuild";
 import { OWNER_ONLY_NOTICE } from "@/app/RequireOwner";
 import { FIELD, MatchCount, Warning } from "@/components/form";
 import { EmptyState, SectionHeading, PageHeader, Pager, Skeleton } from "@/components/primitives";
-import { INLINE_TARGET } from "@/components/primitives/targetStyles";
+import { INLINE_TARGET, PRIMARY_LINK } from "@/components/primitives/targetStyles";
 import { useBot } from "@/features/auth/useBot";
 import { useMe } from "@/features/auth/useMe";
 import { permissionLabel } from "@/features/commands/permissions.labels";
@@ -26,7 +27,7 @@ import { pageFrom, pageOf } from "@/lib/paging";
 export function GuildPickerPage(): React.JSX.Element {
 	const { t } = useTranslation();
 	usePageTitle(t("guilds.title"));
-	const me = useMe();
+	const me = useMe({ onReturn: "always" });
 	const bot = useBot();
 	const [search, setSearch] = useState("");
 	const [params, setParams] = useSearchParams();
@@ -110,9 +111,17 @@ export function GuildPickerPage(): React.JSX.Element {
 					body={t(search === "" ? "guilds.emptyBody" : "guilds.noMatchBody")}
 					action={
 						search === "" ? (
-							<Link to="/help" className={cn(INLINE_TARGET, "text-accent hover:text-foreground text-sm")}>
-								{t("help.title")}
-							</Link>
+							<div className="flex flex-col items-center gap-3">
+								{bot.data !== undefined && (
+									<a href={inviteUrl(bot.data.id)} target="_blank" rel="noreferrer" className={PRIMARY_LINK}>
+										<Plus size={16} aria-hidden="true" />
+										{t("landing.invite")}
+									</a>
+								)}
+								<Link to="/help" className={cn(INLINE_TARGET, "text-accent hover:text-foreground text-sm")}>
+									{t("help.title")}
+								</Link>
+							</div>
 						) : undefined
 					}
 				/>

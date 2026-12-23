@@ -12,7 +12,7 @@ jest.mock("@database/repositories/dashboardAuditRepository", () => ({ recordAudi
 const GUILD = "900000000000000001";
 const OWNER = "100000000000000001";
 const CHANNEL = "400000000000000001";
-const ME = { id: "100000000000000009" };
+const ME = { id: "100000000000000009", permissions: new PermissionsBitField(PermissionFlagsBits.Administrator) };
 
 function app(botFlags: bigint[] = [PermissionFlagsBits.ManageRoles, PermissionFlagsBits.ManageChannels]) {
 	const edit = jest.fn(() => Promise.resolve());

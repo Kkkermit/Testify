@@ -7,10 +7,11 @@ import { type TestifyClient } from "@core/client";
 import { buildSlashCommand, type Command, subcommandsOf } from "@core/command";
 import { localiserFor, readCommandTranslations } from "@core/commandLocales";
 import { buildContextMenu, type ContextMenu } from "@core/contextMenu";
+import { reportDatabaseTrouble } from "@core/databaseDown";
 import { SetupError, toError } from "@core/errors";
 import { type AnyEvent } from "@core/event";
 import { MESSAGE_HANDLER, type MessageHandler } from "@core/message";
-import { reportStorageFull } from "@core/storageFull";
+import { ErrorThrottle } from "@core/resilience";
 import { type BotFeature, partIsOff } from "@testify/shared";
 
 /** `__dirname` is `src/core` while developing and `dist/core` after a build, and both trees have the same shape. */
@@ -35,7 +36,7 @@ function importFile(file: string): unknown {
 }
 
 function fail(file: string, problem: string): never {
-	throw new Error(`${file}\n  ${problem}`);
+	throw new SetupError(`${file}\n  ${problem}`);
 }
 
 function isObject(value: unknown): value is Record<string, unknown> {
@@ -170,6 +171,7 @@ function loadMessageHandlers(client: TestifyClient, off: ReadonlySet<BotFeature>
 function loadEvents(client: TestifyClient, off: ReadonlySet<BotFeature>): number {
 	// The trailing separator stops a sibling whose name starts with `message` being excluded too.
 	const messageFolder = resolve(ROOT, "events", "message") + sep;
+	const throttle = new ErrorThrottle();
 	const files = find("events/**/*.event.{js,ts}").filter((file) => !file.startsWith(messageFolder));
 	let count = 0;
 
@@ -189,8 +191,12 @@ function loadEvents(client: TestifyClient, off: ReadonlySet<BotFeature>): number
 			void Promise.resolve(
 				(handler.run as (client: TestifyClient, ...rest: unknown[]) => Promise<void> | void)(client, ...args),
 			).catch((error: unknown) => {
-				if (reportStorageFull(client.logger, "EVENT", error)) return;
-				client.logger.error({ err: toError(error), event: handler.name }, "[EVENT_ERROR] An event handler failed.");
+				if (reportDatabaseTrouble(client.logger, "EVENT", error)) return;
+
+				const err = toError(error);
+				const repeats = throttle.repeats(`${handler.name}:${err.name}:${err.message}`);
+				if (repeats === null) return;
+				client.logger.error({ err, event: handler.name, ...repeats }, "[EVENT_ERROR] An event handler failed.");
 			});
 		};
 

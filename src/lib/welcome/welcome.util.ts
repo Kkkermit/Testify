@@ -1,4 +1,5 @@
 import { type WelcomeSettings } from "@database/models/welcome.schema";
+import { escapeMarkdown } from "@lib/format/format.util";
 import { type WelcomeConfig } from "@lib/welcome/welcome.types";
 import {
 	DEFAULT_WELCOME_MESSAGE,
@@ -21,6 +22,21 @@ export const PLACEHOLDER_HELP: Record<WelcomePlaceholder, string> = {
 	"{server}": "This server's name",
 	"{count}": "How many members there are now",
 };
+
+const CODE = /(```[\s\S]*?```|`[^`\n]+`)/;
+
+/** Fills a template for Discord with names shown as written: escaped in the text, but not in code, where an escape shows. */
+export function fillPost(template: string, context: Parameters<typeof fillTemplate>[1]): string {
+	const escaped = {
+		...context,
+		username: escapeMarkdown(context.username),
+		serverName: escapeMarkdown(context.serverName),
+	};
+	return template
+		.split(CODE)
+		.map((part, index) => fillTemplate(part, index % 2 === 1 ? context : escaped))
+		.join("");
+}
 
 type AddedLater = "style" | "background";
 export type StoredWelcomeSettings = Omit<WelcomeSettings, AddedLater> & Partial<Pick<WelcomeSettings, AddedLater>>;

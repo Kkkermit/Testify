@@ -29,14 +29,20 @@ export default defineCommand({
 		const target = interaction.options.getUser("user", true);
 		const member = interaction.guild ? await interaction.guild.members.fetch(target.id).catch(() => null) : null;
 
+		const name = member?.displayName ?? target.username;
+		if (/discord|clyde/i.test(name)) {
+			throw new UserFacingError(
+				"Discord lets no webhook use a name with `Discord` or `Clyde` in it, and theirs has one.",
+			);
+		}
+
 		const webhook = await channel.createWebhook({
-			name: member?.displayName ?? target.username,
-			avatar: target.displayAvatarURL(),
+			name,
 			reason: `Impersonation requested by ${interaction.user.username}`,
 		});
 
 		try {
-			await webhook.send({ content, allowedMentions: { parse: [] } });
+			await webhook.send({ content, avatarURL: target.displayAvatarURL(), allowedMentions: { parse: [] } });
 		} finally {
 			await webhook.delete(`Impersonation cleanup`).catch(() => null);
 		}

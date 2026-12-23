@@ -101,6 +101,7 @@ describe("the back up and copy page", () => {
 
 		expect(await screen.findByRole("heading", { name: /From Other Place/ })).toBeInTheDocument();
 		expect(screen.getByText(/No role here is called @DJs/)).toBeInTheDocument();
+		expect(screen.getByText("After: 9")).toBeInTheDocument();
 		expect(sent).toEqual([]);
 
 		await userEvent.click(screen.getByRole("button", { name: "Apply 1 section" }));

@@ -13,7 +13,7 @@ featured: true
 2. Run `/play` with a YouTube or SoundCloud link, or just a search.
 3. The bot joins your channel and starts playing. Anything added while a song plays joins the queue, and anything added after the queue has finished plays straight away.
 
-Add `next` to `/play` to put a track straight after the current one. A playlist link adds every track in it.
+Add `next` to `/play` to put a track straight after the current one. A playlist link adds its tracks, up to the first 100.
 
 ### The player
 The bot posts a player panel with the track's artwork, which updates while the track plays and has buttons for the common controls. `/music` has the rest.

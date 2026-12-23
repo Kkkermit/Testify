@@ -69,6 +69,10 @@ describe("endedEarly", () => {
 	it("takes a track with no length at its word", () => {
 		expect([null, 0, -1].filter((expected) => endedEarly(1_000, expected))).toEqual([]);
 	});
+
+	it("judges a track broken when none of it played, whatever its length", () => {
+		expect([null, 1_000, 180_000].filter((expected) => !endedEarly(0, expected))).toEqual([]);
+	});
 });
 
 describe("decideOnIdle", () => {

@@ -87,7 +87,7 @@ function angled(source: string, at: number): { node: MarkdownNode; end: number }
 	return null;
 }
 
-/** `[label](https://…)`, the label itself styled but never linked again. */
+/** `[label](https://…)`, the label styled but never linked again; one that names an address of its own is not a link. */
 function maskedLink(source: string, at: number, depth: number): { node: MarkdownNode; end: number } | null {
 	const labelEnd = source.indexOf("](", at);
 	if (labelEnd === -1 || labelEnd - at > 200 || source.slice(at + 1, labelEnd).includes("[")) return null;
@@ -95,16 +95,16 @@ function maskedLink(source: string, at: number, depth: number): { node: Markdown
 	if (urlEnd === -1 || urlEnd - labelEnd > 2_000) return null;
 	const href = safeHref(source.slice(labelEnd + 2, urlEnd).replace(/^<|>$/g, ""));
 	const label = source.slice(at + 1, labelEnd);
-	if (href === null || label.trim() === "") return null;
+	if (href === null || label.trim() === "" || /https?:\/\//i.test(label)) return null;
 	return { node: { type: "link", href, children: inline(label, depth + 1, false) }, end: urlEnd + 1 };
 }
 
-/** Where a styled run closes: the same marker later on, with something between, and for `_` not inside a word. */
+/** Where a styled run closes: the same marker later on, and for `_` not inside a word; -1 when none is left. */
 function closingOf(source: string, marker: string, from: number): number {
 	let search = from;
 	for (;;) {
 		const found = source.indexOf(marker, search);
-		if (found === -1 || found === from) return -1;
+		if (found === -1 || found === from) return found;
 		const longer = marker.length === 1 && source[found + 1] === marker;
 		const inWord = marker === "_" && isWordCharacter(source[found + 1]);
 		if (!longer && !inWord) return found;
@@ -114,6 +114,10 @@ function closingOf(source: string, marker: string, from: number): number {
 
 function inline(source: string, depth = 0, links = true): MarkdownNode[] {
 	const nodes: MarkdownNode[] = [];
+	// Markers with nothing left to close them, or a line of unclosed ones is searched to its end once for each.
+	const unclosed = new Set<string>();
+	/** The end of a run of text that starts like an address and is not one, so the run is read as one once. */
+	let notLinkUntil = 0;
 	let index = 0;
 
 	while (index < source.length) {
@@ -163,7 +167,7 @@ function inline(source: string, depth = 0, links = true): MarkdownNode[] {
 			}
 		}
 
-		if (links && /^https?:\/\//i.test(rest)) {
+		if (links && index >= notLinkUntil && /^https?:\/\//i.test(rest)) {
 			const raw = /^[^\s<]+/.exec(rest)?.[0] ?? "";
 			const link = trimLink(raw);
 			const href = safeHref(link);
@@ -172,6 +176,7 @@ function inline(source: string, depth = 0, links = true): MarkdownNode[] {
 				index += link.length;
 				continue;
 			}
+			notLinkUntil = index + raw.length;
 		}
 
 		if (depth < MAX_DEPTH - 1 && rest.startsWith("***")) {
@@ -188,13 +193,15 @@ function inline(source: string, depth = 0, links = true): MarkdownNode[] {
 			const delimiter = DELIMITERS.find(
 				({ marker }) =>
 					rest.startsWith(marker) &&
+					!unclosed.has(marker) &&
 					!(marker === "_" && isWordCharacter(source[index - 1])) &&
 					!(marker.length === 1 && source[index + 1] === marker),
 			);
 			if (delimiter !== undefined) {
 				const start = index + delimiter.marker.length;
 				const close = closingOf(source, delimiter.marker, start);
-				if (close !== -1 && source.slice(start, close).trim() !== "") {
+				if (close === -1) unclosed.add(delimiter.marker);
+				if (close > start && source.slice(start, close).trim() !== "") {
 					nodes.push({ type: delimiter.type, children: inline(source.slice(start, close), depth + 1, links) });
 					index = close + delimiter.marker.length;
 					continue;
@@ -220,8 +227,8 @@ function line(text: string): MarkdownNode[] {
 	return inline(text);
 }
 
-/** Lines between code fences, with quotes gathered: `> ` quotes one line, `>>> ` the rest of the message. */
-function lines(text: string): MarkdownNode[] {
+/** Lines between code fences, with quotes gathered: `> ` quotes one line, `>>> ` the rest, and neither inside a quote. */
+function lines(text: string, inQuote = false): MarkdownNode[] {
 	const nodes: MarkdownNode[] = [];
 	const all = text.split("\n");
 	let quoted: MarkdownNode[] | null = null;
@@ -229,14 +236,14 @@ function lines(text: string): MarkdownNode[] {
 	for (let position = 0; position < all.length; position++) {
 		const current = all[position] ?? "";
 
-		const rest = /^>>> ([\s\S]*)$/.exec(current);
+		const rest = inQuote ? null : /^>>> ([\s\S]*)$/.exec(current);
 		if (rest !== null) {
 			if (nodes.length > 0) nodes.push({ type: "break" });
-			nodes.push({ type: "quote", children: lines([rest[1] ?? "", ...all.slice(position + 1)].join("\n")) });
+			nodes.push({ type: "quote", children: lines([rest[1] ?? "", ...all.slice(position + 1)].join("\n"), true) });
 			break;
 		}
 
-		const quote = /^> (.*)$/.exec(current);
+		const quote = inQuote ? null : /^> (.*)$/.exec(current);
 		if (quote !== null) {
 			if (quoted === null) {
 				if (nodes.length > 0) nodes.push({ type: "break" });
@@ -279,7 +286,7 @@ export function parseDiscordMarkdown(source: string): MarkdownNode[] {
 }
 
 /** Who a mention names, for drawing `<@id>` as the person's name. */
-interface MarkdownNames {
+export interface MarkdownNames {
 	people: Record<string, { name: string } | undefined>;
 	roles: Record<string, { name: string } | undefined>;
 	channels: Record<string, string | undefined>;

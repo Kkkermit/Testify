@@ -9,6 +9,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
 import { ErrorState } from "@/app/ErrorState";
+import { LeaveGuard } from "@/app/LeaveGuard";
 import { useUndo } from "@/app/undo";
 import { RowActions, SavingIndicator, savingStateOf, SettingRows, Warning } from "@/components/form";
 import { Button, Card, EmptyState, PageHeader, SectionHeading, Skeleton, Summary } from "@/components/primitives";
@@ -48,7 +49,7 @@ export function AutoRespondersPage(): React.JSX.Element {
 	const [draft, setDraft] = useState<AutoResponderInput>(EMPTY);
 
 	if (list.isPending) return <Skeleton className="h-96 w-full" />;
-	if (list.isError) return <ErrorState error={list.error} onRetry={() => void list.refetch()} />;
+	if (list.isLoadingError) return <ErrorState error={list.error} onRetry={() => void list.refetch()} />;
 
 	// A row waiting to be deleted still counts, so nothing can be added into the gap.
 	const all = list.data.responders;
@@ -71,6 +72,7 @@ export function AutoRespondersPage(): React.JSX.Element {
 
 	return (
 		<>
+			<LeaveGuard when={(draft.trigger !== "" || draft.reply !== "") && !saving} />
 			<PageHeader
 				server={overview.data}
 				title={t("autoResponders.title")}

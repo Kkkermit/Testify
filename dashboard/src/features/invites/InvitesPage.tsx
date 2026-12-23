@@ -45,7 +45,7 @@ export function InvitesPage(): React.JSX.Element {
 
 	usePageTitle(t("invites.title"), overview.data?.name);
 
-	if (invites.isError) return <ErrorState error={invites.error} onRetry={() => void invites.refetch()} />;
+	if (invites.isLoadingError) return <ErrorState error={invites.error} onRetry={() => void invites.refetch()} />;
 	if (channels.isLoadingError) return <ErrorState error={channels.error} onRetry={() => void channels.refetch()} />;
 	if (invites.isPending || channels.isPending) return <Skeleton className="h-96 w-full" />;
 
@@ -103,16 +103,18 @@ export function InvitesPage(): React.JSX.Element {
 					<Card padding="none">
 						<DividedList className="rounded-card border-0">
 							{top.map((standing, index) => (
-								<li key={standing.userId} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-6 py-3">
+								<li key={standing.userId} className="flex items-baseline gap-4 px-6 py-3">
 									<span className="text-muted-foreground w-6 text-sm tabular-nums">{formatNumber(index + 1)}</span>
-									<Link
-										to={memberLink(standing.userId)}
-										className={cn(INLINE_TARGET, "min-w-0 flex-1 text-sm font-medium wrap-anywhere")}
-									>
-										{personName(standing.name, t)}
-									</Link>
-									<span className="text-muted-foreground text-sm tabular-nums">
-										{t("invites.standing", { stayed: standing.joins - standing.left, left: standing.left })}
+									<span className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+										<Link
+											to={memberLink(standing.userId)}
+											className={cn(INLINE_TARGET, "min-w-0 text-sm font-medium wrap-anywhere")}
+										>
+											{personName(standing.name, t)}
+										</Link>
+										<span className="text-muted-foreground text-sm tabular-nums">
+											{t("invites.standing", { stayed: standing.joins - standing.left, left: standing.left })}
+										</span>
 									</span>
 								</li>
 							))}

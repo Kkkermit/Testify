@@ -24,7 +24,7 @@ export default recordsSettings(
 			if (interaction.guild === null) return;
 			if (!interaction.isMessageComponent()) return;
 
-			if (interaction.memberPermissions?.has(PermissionFlagsBits.ManageRoles) !== true) {
+			if (!interaction.inCachedGuild() || !interaction.member.permissions.has(PermissionFlagsBits.ManageRoles)) {
 				throw new UserFacingError("You need the Manage Roles permission to change the auto-roles.");
 			}
 

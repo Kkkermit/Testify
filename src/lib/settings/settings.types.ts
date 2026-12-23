@@ -2,6 +2,7 @@ export interface CountingPanelState {
 	channelId: string | null;
 	count: number;
 	goal: number;
+	canPost: boolean;
 	note?: string;
 }
 

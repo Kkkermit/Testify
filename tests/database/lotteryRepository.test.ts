@@ -1,12 +1,23 @@
-import { addEntry, claimDueDraw, getLottery, recordDraw, saveLottery } from "@database/repositories/lotteryRepository";
+import {
+	addEntry,
+	claimDueDraw,
+	freezeLottery,
+	getLottery,
+	recordDraw,
+	saveLottery,
+} from "@database/repositories/lotteryRepository";
 import { describeWithMongo } from "@tests/helpers/mongo";
 
 const GUILD = "111111111111111111";
 const ALICE = "222222222222222222";
 
-async function openLottery(nextDrawTime: Date): Promise<void> {
+async function openLottery(nextDrawTime: Date, basePrizePool = 0): Promise<void> {
 	await saveLottery(GUILD, {
+		isActive: true,
+		isFrozen: false,
 		entryFee: 10,
+		basePrizePool,
+		maxWinners: 1,
 		frequency: "daily",
 		nextDrawTime,
 		announcementChannelId: "333333333333333333",
@@ -63,17 +74,20 @@ describeWithMongo("lotteryRepository", () => {
 
 	/** Saving the settings again put the pot back to its base, so the fees already paid into it vanished. */
 	it("starts a new lottery at its base and keeps a running one's pot through a change of settings", async () => {
-		await saveLottery(GUILD, {
-			entryFee: 10,
-			basePrizePool: 100,
-			frequency: "daily",
-			nextDrawTime: new Date(Date.now() + 60_000),
-			announcementChannelId: "333333333333333333",
-			lastModifiedBy: ALICE,
-		});
+		const nextDrawTime = new Date(Date.now() + 60_000);
+		await openLottery(nextDrawTime, 100);
 		await addEntry(GUILD, { userId: ALICE, userTag: "alice", tickets: 3 }, 30);
-		await saveLottery(GUILD, { basePrizePool: 500, lastModifiedBy: ALICE });
+		await openLottery(nextDrawTime, 500);
 
 		expect((await getLottery(GUILD))?.prizePool).toBe(130);
+	});
+
+	it("freezes the lottery that is there, and creates none where it has been deleted", async () => {
+		expect(await freezeLottery(GUILD, true, ALICE)).toBe(false);
+		expect(await getLottery(GUILD)).toBeNull();
+
+		await openLottery(new Date(Date.now() + 60_000));
+		expect(await freezeLottery(GUILD, true, ALICE)).toBe(true);
+		expect((await getLottery(GUILD))?.isFrozen).toBe(true);
 	});
 });

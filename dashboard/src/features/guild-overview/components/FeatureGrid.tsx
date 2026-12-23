@@ -31,15 +31,17 @@ export function FeatureGrid({
 						<span className={cn("rounded-card bg-muted shrink-0 p-2", tint)} aria-hidden="true">
 							<Icon size={18} />
 						</span>
-						<span className="min-w-0 flex-1">
-							<span className="block font-medium">{featureLabel(feature.key, feature.label, t)}</span>
-							<span className="text-muted-foreground block text-xs wrap-anywhere">
-								{feature.detail === null ? t("overview.notSetUp") : describeDetail(feature.detail, t, channelName)}
+						<span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1">
+							<span className="min-w-0 grow basis-24">
+								<span className="block font-medium">{featureLabel(feature.key, feature.label, t)}</span>
+								<span className="text-muted-foreground block wrap-anywhere text-xs">
+									{feature.detail === null ? t("overview.notSetUp") : describeDetail(feature.detail, t, channelName)}
+								</span>
 							</span>
+							<Badge tone={feature.enabled ? "success" : "muted"}>
+								{feature.enabled ? t("common.on") : t("common.off")}
+							</Badge>
 						</span>
-						<Badge tone={feature.enabled ? "success" : "muted"}>
-							{feature.enabled ? t("common.on") : t("common.off")}
-						</Badge>
 					</>
 				);
 

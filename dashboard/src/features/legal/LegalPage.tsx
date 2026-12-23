@@ -5,6 +5,7 @@ import { INLINE_TARGET } from "@/components/primitives/targetStyles";
 import { type LegalDocument, type LegalSection, sectionId } from "@/features/legal/legal.content";
 import { TrailBack } from "@/features/site/components/TrailBack";
 import { useSite } from "@/features/site/useSite";
+import { useLateHashTarget } from "@/hooks/useHashTarget";
 import { usePageTitle } from "@/hooks/usePageTitle";
 import { cn } from "@/lib/cn";
 import { calendarDate } from "@/lib/datetime";
@@ -15,6 +16,7 @@ const LINK = "text-accent underline decoration-1 underline-offset-2 hover:decora
 export function LegalPage({ document }: { document: LegalDocument }): React.JSX.Element {
 	const { t, i18n } = useTranslation();
 	usePageTitle(t(document.title));
+	useLateHashTarget();
 
 	return (
 		<PublicPage>
@@ -111,7 +113,7 @@ function Section({ section, number }: { section: LegalSection; number: number })
 				</p>
 			))}
 			{section.list !== undefined && (
-				<ul className="text-muted-foreground flex list-disc flex-col gap-2 pl-5 text-sm">
+				<ul className="text-muted-foreground flex max-w-prose list-disc flex-col gap-2 pl-5 text-sm">
 					{section.list.map((item) => (
 						<li key={item}>{t(item)}</li>
 					))}

@@ -88,7 +88,8 @@ export abstract class OptionReader {
 
 	protected text(name: string): string | null {
 		const raw = this.raw(name);
-		return raw === undefined ? null : this.withinDeclaration(name, String(raw));
+		if (raw === undefined || String(raw).trim() === "") return null;
+		return this.withinDeclaration(name, String(raw));
 	}
 
 	/** Discord refuses a slash command's value outside its declaration; nothing else does, so this does. */
@@ -120,6 +121,11 @@ export abstract class OptionReader {
 		}
 
 		return value;
+	}
+
+	protected found<T>(name: string, value: T | null | undefined): T {
+		if (value !== null && value !== undefined) return value;
+		throw new UserFacingError(`I could not find the \`${name}\` you gave. Use a mention or an ID.`);
 	}
 
 	protected require<T>(name: string, value: T | null, required: boolean | undefined): T {
@@ -170,6 +176,8 @@ export interface CommandOption {
 	maxLength?: number;
 	/** Named in the operator's logs, but its value never is. */
 	unlogged?: boolean;
+	/** Taken even where the server removes links. */
+	takesLinks?: boolean;
 }
 
 export interface Subcommand {
@@ -317,8 +325,7 @@ export function commandWithSubcommand(input: CommandInput, command: Command): st
 	return subcommand === null ? command.name : `${command.name} ${subcommand}`;
 }
 
-/** The options a run was given, for the operator's logs; one that cannot be read is left out. */
-export function givenOptions(input: CommandInput, command: Command): GivenOption[] {
+function readOptions(input: CommandInput, command: Command): { option: CommandOption; value: string }[] {
 	const subcommands = subcommandsOf(command);
 	const chosen = chosenSubcommand(input, command);
 	const declared =
@@ -326,7 +333,7 @@ export function givenOptions(input: CommandInput, command: Command): GivenOption
 			? (subcommands.find((candidate) => candidate.name === chosen)?.options ?? [])
 			: (command.options ?? []);
 
-	const given: GivenOption[] = [];
+	const given: { option: CommandOption; value: string }[] = [];
 	for (const option of declared) {
 		let value: string | null;
 		try {
@@ -334,9 +341,22 @@ export function givenOptions(input: CommandInput, command: Command): GivenOption
 		} catch {
 			continue;
 		}
-		if (value !== null) given.push({ name: option.name, value: option.unlogged === true ? null : value });
+		if (value !== null) given.push({ option, value });
 	}
 	return given;
+}
+
+export function givenOptions(input: CommandInput, command: Command): GivenOption[] {
+	return readOptions(input, command).map(({ option, value }) => ({
+		name: option.name,
+		value: option.unlogged === true ? null : value,
+	}));
+}
+
+export function typedText(input: CommandInput, command: Command): string[] {
+	return readOptions(input, command)
+		.filter(({ option }) => option.type === "string" && option.takesLinks !== true)
+		.map(({ value }) => value);
 }
 
 export async function dispatch(interaction: CommandInput, command: Command, client: TestifyClient): Promise<void> {
@@ -576,21 +596,31 @@ export function textChannelOption(
 	return channel;
 }
 
-export function channelOption(interaction: CommandInput, name: string): GuildBasedChannel | null {
+/** `needs` is what the person must hold in the channel itself, since the gate asks it only of the one they typed in. */
+export function channelOption(
+	interaction: CommandInput,
+	name: string,
+	needs?: PermissionResolvable,
+): GuildBasedChannel | null {
 	const picked = interaction.options.getChannel(name);
 	if (!picked) return null;
 
 	const channel = interaction.guild?.channels.cache.get(picked.id);
-	if (!channel) throw new UserFacingError("I could not find that channel in this server.");
+	const member = interaction.member;
+	// Null only for the owner's runner on the website, which reaches every server the bot is in anyway.
+	const held = member !== null && "guild" in member ? channel?.permissionsFor(member) : undefined;
+	if (!channel || (needs !== undefined && held?.has(PermissionFlagsBits.ViewChannel) === false)) {
+		throw new UserFacingError("I could not find that channel in this server.");
+	}
+	if (needs !== undefined && held?.has(needs) === false) {
+		throw new UserFacingError(`You cannot manage ${channel.toString()} yourself, so I will not change it for you.`);
+	}
 
 	return channel;
 }
 
-export function roleOption(interaction: CommandInput, name: string, required = false): Role | null {
-	const picked = interaction.options.getRole(name, required);
-	if (!picked) return null;
-
-	const role = interaction.guild?.roles.cache.get(picked.id);
+export function roleOption(interaction: CommandInput, name: string): Role {
+	const role = interaction.guild?.roles.cache.get(interaction.options.getRole(name, true).id);
 	if (!role) throw new UserFacingError("I could not find that role in this server.");
 
 	return role;

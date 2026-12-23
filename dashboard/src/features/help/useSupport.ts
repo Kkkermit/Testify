@@ -1,6 +1,13 @@
 import { useMutation, type UseMutationResult, useQuery, type UseQueryResult } from "@tanstack/react-query";
-import { type SupportCatalogueEntry, type SupportIndex, type SupportReply, SupportSearch } from "@testify/shared";
+import {
+	nameWords,
+	type SupportCatalogueEntry,
+	type SupportIndex,
+	type SupportReply,
+	SupportSearch,
+} from "@testify/shared";
 import { useMemo } from "react";
+import { useBot } from "@/features/auth/useBot";
 import { api } from "@/lib/api";
 import { keys } from "@/lib/queries";
 
@@ -14,11 +21,12 @@ export function useSupportSearch(): {
 	index: UseQueryResult<SupportIndex>;
 } {
 	const index = useSupportIndex();
+	const name = useBot().data?.name ?? "";
 
 	const catalogue = useMemo(() => {
 		const entries = index.data?.articles ?? [];
-		return { entries, search: entries.length === 0 ? null : new SupportSearch(entries) };
-	}, [index.data]);
+		return { entries, search: entries.length === 0 ? null : new SupportSearch(entries, { ignore: nameWords(name) }) };
+	}, [index.data, name]);
 	return { ...catalogue, index };
 }
 

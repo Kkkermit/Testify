@@ -30,6 +30,14 @@ export function countingPanel(state: CountingPanelState, ownerId: string): Conta
 						value: formatNumber(state.goal),
 						action: { action: "goal", label: "Change" },
 					},
+					...(state.canPost
+						? []
+						: [
+								{
+									label: "⚠️ I cannot answer there",
+									value: "Let me send messages, embed links and add reactions in that channel, or pick another.",
+								},
+							]),
 				],
 		pickers: [
 			{

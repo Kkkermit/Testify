@@ -42,7 +42,7 @@ export function TempVoicePage(): React.JSX.Element {
 
 	usePageTitle(t("tempVoice.title"), overview.data?.name);
 
-	if (tempVoice.isError) return <ErrorState error={tempVoice.error} onRetry={() => void tempVoice.refetch()} />;
+	if (tempVoice.isLoadingError) return <ErrorState error={tempVoice.error} onRetry={() => void tempVoice.refetch()} />;
 	if (channels.isLoadingError) return <ErrorState error={channels.error} onRetry={() => void channels.refetch()} />;
 	if (tempVoice.isPending || channels.isPending) return <Skeleton className="h-96 w-full" />;
 

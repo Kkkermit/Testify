@@ -19,7 +19,7 @@ export function GuildCard({
 		<>
 			<Avatar name={guild.name} url={guild.iconUrl} seed={guild.id} />
 			<span className="min-w-0 flex-1">
-				<span className="block truncate font-medium">{guild.name}</span>
+				<span className="block font-medium wrap-anywhere">{guild.name}</span>
 				<span className="text-muted-foreground block text-xs tabular-nums">
 					{guild.memberCount === null ? t("guilds.notHereYet") : t("common.memberCount", { count: guild.memberCount })}
 				</span>

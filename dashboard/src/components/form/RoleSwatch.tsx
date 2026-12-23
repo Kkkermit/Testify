@@ -7,7 +7,7 @@ export function RoleSwatch({ name, colour }: { name: string; colour: string | nu
 				className="border-input forced-color-adjust-none size-2.5 shrink-0 rounded-full border"
 				style={colour === null ? undefined : { backgroundColor: colour }}
 			/>
-			<span className="min-w-0 wrap-break-word">{name}</span>
+			<span className="min-w-0 wrap-anywhere">{name}</span>
 		</span>
 	);
 }

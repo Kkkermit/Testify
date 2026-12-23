@@ -3,6 +3,7 @@ import { MINUTE_MS } from "@config/constants";
 import { theme } from "@config/theme";
 import { type WarnEntry, type WarnLadderRecord } from "@database/models/moderation.schema";
 import {
+	deactivateSoftban,
 	getWarnLadder,
 	listGuildWarnings,
 	recordWarning,
@@ -10,8 +11,9 @@ import {
 	setWarningCase,
 	setWarningStep,
 } from "@database/repositories/moderationRepository";
+import { appealFields } from "@lib/appeals/appealLink.util";
 import { embed } from "@lib/discord/embeds.util";
-import { formatDurationLong } from "@lib/format/format.util";
+import { escapeMarkdown, formatDurationLong } from "@lib/format/format.util";
 import { recordCase } from "@lib/moderation/caseActions.util";
 import { auditReason, dmEmbed, notifyTarget } from "@lib/moderation/moderationActions.util";
 import {
@@ -108,7 +110,7 @@ export async function applyWarnStep(
 
 	if (step.action === "ban") {
 		if (member !== null && !member.bannable) return "outranked";
-		return attempt(guild.members.ban(user.id, { reason: fitted }));
+		return attempt(guild.members.ban(user.id, { reason: fitted }).then(() => deactivateSoftban(guild.id, user.id)));
 	}
 
 	if (member === null) return "left";
@@ -204,7 +206,7 @@ export async function issueWarning(options: {
 			: await notifyTarget(
 					user,
 					dmEmbed({
-						action: `warned in ${guild.name}`,
+						action: `warned in ${escapeMarkdown(guild.name)}`,
 						emoji: theme.emoji.warning,
 						guild,
 						moderator: { username: moderator.tag },
@@ -222,6 +224,7 @@ export async function issueWarning(options: {
 							...(step === null || step.action === "warn"
 								? []
 								: [{ name: "Consequence", value: stepLabel(step), inline: true }]),
+							...(step?.action === "ban" ? await appealFields(guild) : []),
 						],
 					}),
 				);

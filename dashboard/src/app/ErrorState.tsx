@@ -30,7 +30,7 @@ export function ErrorState({
 				)}
 				<Link
 					to="/guilds"
-					className="text-muted-foreground hover:text-foreground inline-flex items-center px-2 py-2 text-sm"
+					className="text-muted-foreground hover:text-foreground inline-flex items-center px-2 py-2 text-sm first:-ml-2"
 				>
 					{t("error.backToServers")}
 				</Link>

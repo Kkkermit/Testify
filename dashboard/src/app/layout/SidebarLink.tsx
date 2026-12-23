@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { NavLink } from "react-router";
 import { InboxBadge } from "@/app/layout/InboxBadge";
-import { ICON_SLOT } from "@/app/layout/sidebarStyles";
+import { ICON_SLOT, RAIL_LABEL } from "@/app/layout/sidebarStyles";
 import { Tooltip } from "@/components/primitives";
 import { type NavItem } from "@/config/navigation";
 import { cn } from "@/lib/cn";
@@ -39,7 +39,7 @@ export function SidebarLink({ item, expanded = false }: { item: NavItem; expande
 						<span aria-hidden="true" className={ICON_SLOT}>
 							<Icon size={18} />
 						</span>
-						<span className={expanded ? "truncate" : "sr-only truncate lg:not-sr-only"}>{label}</span>
+						<span className={cn("min-w-0", !expanded && RAIL_LABEL)}>{label}</span>
 						{badge !== undefined && <InboxBadge guildId={badge.guildId} expanded={expanded} />}
 					</>
 				)}

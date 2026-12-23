@@ -1,10 +1,16 @@
-import { DiscordAPIError, type Guild, PermissionFlagsBits, RESTJSONErrorCodes } from "discord.js";
+import { DiscordAPIError, type Guild, PermissionFlagsBits, PermissionsBitField, RESTJSONErrorCodes } from "discord.js";
 import { UserFacingError } from "@core/errors";
-import { setRoleMenuMessage, type StoredRoleMenu, updateRoleMenu } from "@database/repositories/roleMenuRepository";
+import {
+	findRoleMenu,
+	setRoleMenuMessage,
+	type StoredRoleMenu,
+	updateRoleMenu,
+} from "@database/repositories/roleMenuRepository";
 import { applyRolePicks, changeRoleMenu, publishRoleMenu } from "@lib/roles/roleMenuActions.util";
 import { fakeGuild, fakeMember } from "@tests/helpers/roles";
 
 jest.mock("@database/repositories/roleMenuRepository", () => ({
+	findRoleMenu: jest.fn(() => Promise.resolve(null)),
 	listRoleMenus: jest.fn(() => Promise.resolve([])),
 	setRoleMenuMessage: jest.fn(() => Promise.resolve()),
 	updateRoleMenu: jest.fn(),
@@ -98,6 +104,9 @@ describe("handing a member what they picked", () => {
 describe("posting a menu", () => {
 	function channel(existing: { edit: jest.Mock } | null = null) {
 		return {
+			id: MENU.channelId,
+			isThread: () => false,
+			permissionsFor: () => new PermissionsBitField(PermissionsBitField.All),
 			isSendable: () => true,
 			isTextBased: () => true,
 			send: jest.fn(() => Promise.resolve({ id: "500000000000000009" })),
@@ -111,7 +120,11 @@ describe("posting a menu", () => {
 	function withChannels(guild: Guild, channels: Record<string, unknown>): Guild {
 		return {
 			...guild,
-			channels: { fetch: jest.fn((id: string) => Promise.resolve(channels[id] ?? null)) },
+			members: { ...guild.members, me: {} },
+			channels: {
+				cache: new Map(Object.entries(channels)),
+				fetch: jest.fn((id: string) => Promise.resolve(channels[id] ?? null)),
+			},
 		} as unknown as Guild;
 	}
 
@@ -123,6 +136,21 @@ describe("posting a menu", () => {
 		expect(await publishRoleMenu(guild, MENU)).toBe("500000000000000009");
 		expect(target.send).toHaveBeenCalledWith(expect.objectContaining({ allowedMentions: { parse: [] } }));
 		expect(remembered).toHaveBeenCalledWith(MENU.guildId, MENU.id, "500000000000000009");
+	});
+
+	it("posts once when Post is pressed twice", async () => {
+		const target = channel({ edit: jest.fn() });
+		const guild = withChannels(server(), { [MENU.channelId]: target });
+		let messageId: string | null = null;
+		jest.mocked(findRoleMenu).mockImplementation(() => Promise.resolve({ ...MENU, messageId }));
+		remembered.mockImplementationOnce((_guildId, _id, sent) => {
+			messageId = sent;
+			return Promise.resolve();
+		});
+
+		await Promise.all([publishRoleMenu(guild, MENU), publishRoleMenu(guild, MENU)]);
+
+		expect(target.send).toHaveBeenCalledTimes(1);
 	});
 
 	it("refuses a channel it cannot post in, and a menu with nothing on it", async () => {

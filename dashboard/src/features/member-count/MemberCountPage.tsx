@@ -2,7 +2,7 @@ import { Bot, CalendarDays, UserRound, Users } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
 import { ErrorState } from "@/app/ErrorState";
-import { Card, CARD_HEADING, PageHeader, Skeleton, StatTile } from "@/components/primitives";
+import { Card, CARD_HEADING, PageHeader, Skeleton, StatTile, TILE_ROW } from "@/components/primitives";
 import { useGuildOverview } from "@/features/guild-overview/useGuildOverview";
 import { splitOf } from "@/features/member-count/memberCount.utils";
 import { useMemberCount } from "@/features/member-count/useMemberCount";
@@ -27,7 +27,7 @@ export function MemberCountPage(): React.JSX.Element {
 		<>
 			<PageHeader server={overview.data} title={t("memberCount.title")} subtitle={t("memberCount.subtitle")} />
 
-			<section aria-label={t("memberCount.breakdown")} className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+			<section aria-label={t("memberCount.breakdown")} className={TILE_ROW}>
 				<StatTile label={t("memberCount.total")} value={counts.total} icon={Users} tint="text-hue-green" />
 				<StatTile label={t("memberCount.people")} value={counts.people} icon={UserRound} tint="text-hue-violet" />
 				<StatTile label={t("memberCount.bots")} value={counts.bots} icon={Bot} tint="text-hue-blue" />

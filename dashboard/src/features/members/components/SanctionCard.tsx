@@ -26,8 +26,8 @@ export function SanctionCard({
 	busy: boolean;
 	/** The reader's own permissions this card asks for and they do not hold. */
 	missing: ReaderPermission[];
-	onKick: (reason: string, confirm: string) => void;
-	onBan: (reason: string, confirm: string, deleteDays: number) => void;
+	onKick: (reason: string, confirm: string, done: () => void) => void;
+	onBan: (reason: string, confirm: string, deleteDays: number, done: () => void) => void;
 }): React.JSX.Element {
 	const { t } = useTranslation();
 	const [chosen, setChosen] = useState<Sanction | null>(null);
@@ -134,9 +134,8 @@ export function SanctionCard({
 							variant="destructive"
 							disabled={!ready}
 							onClick={() => {
-								if (chosen === "kick") onKick(sanitiseInput(reason), typed);
-								else onBan(sanitiseInput(reason), typed, deleteDays);
-								close();
+								if (chosen === "kick") onKick(sanitiseInput(reason), typed, close);
+								else onBan(sanitiseInput(reason), typed, deleteDays, close);
 							}}
 						>
 							{chosen === "kick" ? t("members.kickConfirm") : t("members.banConfirm")}

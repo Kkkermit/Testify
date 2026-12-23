@@ -2,7 +2,8 @@ import { PermissionFlagsBits } from "discord.js";
 import { LIMITS } from "@config/constants";
 import { defineCommand, inTextChannel } from "@core/command";
 import { UserFacingError } from "@core/errors";
-import { reply, successEmbed } from "@lib/discord";
+import { readerLanguage } from "@core/language";
+import { reply, requireBotCan, successEmbed } from "@lib/discord";
 import { formatNumber } from "@lib/format";
 
 export default defineCommand({
@@ -31,6 +32,10 @@ export default defineCommand({
 		const amount = interaction.options.getInteger("amount", true);
 		const target = interaction.options.getUser("user");
 
+		requireBotCan(channel, readerLanguage(interaction), [
+			PermissionFlagsBits.ReadMessageHistory,
+			PermissionFlagsBits.ManageMessages,
+		]);
 		await interaction.deferReply();
 
 		const fetched = await channel.messages.fetch({ limit: LIMITS.bulkDeleteMax });

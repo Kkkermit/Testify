@@ -28,7 +28,9 @@ jest.mock("@database/repositories/rouletteRepository", () => ({
 }));
 jest.mock("@database/repositories/casinoStatsRepository", () => ({ recordCasinoPlays: jest.fn() }));
 jest.mock("@lib/casino/casinoActions.util", () => ({
-	takeStake: jest.fn((_player: unknown, amount: string) => Promise.resolve({ bet: Number(amount), wallet: 0 })),
+	takeStake: jest.fn((_player: unknown, amount: string, count = 1) =>
+		Promise.resolve({ bet: Number(amount) * count, wallet: 0 }),
+	),
 	payOut: jest.fn(() => Promise.resolve(0)),
 }));
 jest.mock("@database/repositories/economyRepository", () => ({

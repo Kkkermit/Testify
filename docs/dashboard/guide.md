@@ -1009,6 +1009,10 @@ Rules that hold today and are worth keeping:
 - **A label is sentence case** — a stat tile's, a tab's, a sidebar group's. Nothing in the interface is
   letterspaced capitals.
 - **Headings carry `text-wrap: balance`** from the base layer, so a title never leaves one word on its own line.
+- **A paragraph is at most 65ch wide**, from the base layer, the measure `max-w-prose` gives. A `<p>` that is a flex row
+  or one cut line is left alone, and a `<p>` with a border or a background of its own takes `max-w-none`.
+- **A field is as tall as a `Button`** (44px), so the two line up in a row, and its text is 16px under a finger, because
+  an iPhone zooms the page in on a smaller one.
 - **`text-xl` appears once** in the whole app. If a rewrite wants it, use it deliberately or delete it.
 
 ### 19.5 Surfaces and elevation

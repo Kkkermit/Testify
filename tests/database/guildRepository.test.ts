@@ -88,6 +88,15 @@ describeWithMongo("guildRepository", () => {
 		});
 	});
 
+	it("reads a welcome background back as the bytes that were saved", async () => {
+		const background = { data: Buffer.from("a picture"), contentType: "image/png", name: "sea.png" };
+
+		const saved = await saveWelcome(GUILD, { channelId: CHANNEL, message: "Hello", background });
+
+		expect(saved.background?.data).toEqual(background.data);
+		expect((await getWelcome(GUILD))?.background?.data).toEqual(background.data);
+	});
+
 	it("leaves every other server alone", async () => {
 		await configure(GUILD);
 		await configure(OTHER);

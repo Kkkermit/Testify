@@ -18,7 +18,7 @@ export function Warning({
 			role={urgent ? "alert" : "status"}
 		>
 			<AlertTriangle size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
-			<span className="min-w-0">{children}</span>
+			<span className="max-w-prose min-w-0 text-pretty">{children}</span>
 		</span>
 	);
 }

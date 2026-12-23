@@ -65,7 +65,9 @@ function appeal(overrides: Partial<StoredAppeal> = {}): StoredAppeal {
 	};
 }
 
-function world(options: { banned?: boolean; sendFails?: boolean; dashboard?: boolean; editFails?: boolean } = {}) {
+function world(
+	options: { banned?: boolean; sendFails?: boolean; dashboard?: boolean; editFails?: boolean; canBan?: boolean } = {},
+) {
 	const post = { edit: jest.fn(() => Promise.reject(new Error("50013"))) };
 	const channel = {
 		id: CHANNEL,
@@ -78,7 +80,7 @@ function world(options: { banned?: boolean; sendFails?: boolean; dashboard?: boo
 		id: GUILD,
 		name: "Test Server",
 		iconURL: () => null,
-		members: { me: { permissions: { has: () => true } } },
+		members: { me: { permissions: { has: () => options.canBan ?? true } } },
 		bans: {
 			fetch: jest.fn(() => (options.banned === false ? Promise.reject(new Error("10026")) : Promise.resolve({}))),
 		},
@@ -152,6 +154,14 @@ describe("decideOnAppeal", () => {
 
 		await expect(decideOnAppeal(client, guild, appeal().id, ACCEPT, MOD)).rejects.toThrow(/Ban Members/);
 		expect(reopenAppeal).toHaveBeenCalledWith(GUILD, appeal().id);
+		expect(send).not.toHaveBeenCalled();
+	});
+
+	it("accepts nothing while it may not lift a ban", async () => {
+		const { client, guild, send } = world({ canBan: false });
+
+		await expect(decideOnAppeal(client, guild, appeal().id, ACCEPT, MOD)).rejects.toThrow(/Ban Members/);
+		expect(decided).not.toHaveBeenCalled();
 		expect(send).not.toHaveBeenCalled();
 	});
 

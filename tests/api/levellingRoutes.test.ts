@@ -92,9 +92,8 @@ describe("patching the configuration", () => {
 	});
 
 	it("refuses a field the schema does not declare", async () => {
-		await send("PATCH", "", { isDisabled: true });
-
-		expect(saved).toHaveBeenCalledWith(GUILD, {});
+		expect((await send("PATCH", "", { isDisabled: true })).status).toBe(400);
+		expect(saved).not.toHaveBeenCalled();
 	});
 
 	/** The overview's recent-changes card shows this line, so it has to say what happened. */

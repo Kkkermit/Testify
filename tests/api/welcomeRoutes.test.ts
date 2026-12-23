@@ -9,11 +9,11 @@ import { DEFAULT_WELCOME_MESSAGE, type WelcomeConfigResponse } from "@testify/sh
 import { answerLikeTheApp, withSession } from "@tests/helpers/apiHarness";
 
 jest.mock("@database/repositories/welcomeRepository", () => ({
-	disableWelcome: jest.fn(() => Promise.resolve(true)),
 	getWelcome: jest.fn(() => Promise.resolve(null)),
 	saveWelcome: jest.fn(() => Promise.resolve({})),
 }));
 jest.mock("@database/repositories/dashboardAuditRepository", () => ({ recordAudit: jest.fn(() => Promise.resolve()) }));
+jest.mock("@lib/discord/channelPick.util", () => ({ requireSendable: jest.fn(() => Promise.resolve()) }));
 
 const GUILD = "900000000000000001";
 const OWNER = "100000000000000001";
@@ -108,6 +108,26 @@ describe("changing the configuration", () => {
 		await send("PATCH", { enabled: true, channelId: CHANNEL });
 
 		expect(saved).toHaveBeenCalledWith(GUILD, expect.objectContaining({ channelId: CHANNEL }));
+	});
+
+	it("keeps the channel and the words when the greeting is turned off", async () => {
+		configured();
+
+		await send("PATCH", { enabled: false });
+
+		expect(saved).toHaveBeenCalledWith(GUILD, {
+			enabled: false,
+			channelId: CHANNEL,
+			message: "Hello {user}",
+			style: "card",
+		});
+	});
+
+	it("leaves the greeting off when its words are edited", async () => {
+		configured({ enabled: false });
+
+		expect((await bodyOf(await send("PATCH", { message: "Hi" }))).enabled).toBe(false);
+		expect(saved).toHaveBeenCalledWith(GUILD, expect.objectContaining({ enabled: false, message: "Hi" }));
 	});
 
 	it("rejects a message longer than Discord accepts", async () => {

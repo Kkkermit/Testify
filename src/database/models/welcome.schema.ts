@@ -14,6 +14,8 @@ export interface WelcomeSettings {
 	guildId: string;
 	channelId: string;
 	message: string;
+	/** Absent on a record saved before turning greetings off kept it, and then on. */
+	enabled?: boolean;
 	/** Folded into `style` on read. */
 	isEmbed: boolean;
 	style?: WelcomeStyle;
@@ -36,6 +38,7 @@ const welcomeSchema = new Schema<WelcomeSettings>(
 		guildId: { type: String, required: true, unique: true },
 		channelId: { type: String, required: true },
 		message: { type: String, required: true },
+		enabled: { type: Boolean, default: true },
 		isEmbed: { type: Boolean, required: true, default: false },
 		style: { type: String, enum: ["text", "embed", "card"], default: "card" },
 		background: { type: welcomeBackgroundSchema, default: null },

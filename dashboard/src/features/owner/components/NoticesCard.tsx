@@ -29,7 +29,7 @@ import { useFocusAcross } from "@/hooks/useFocusAcross";
 import { cn } from "@/lib/cn";
 import { dateAndTime } from "@/lib/datetime";
 import { problemText } from "@/lib/problemText";
-import { sanitiseInput } from "@/lib/sanitise";
+import { markupWarning, sanitiseInput } from "@/lib/sanitise";
 
 type Words = Pick<NoticeInput, "title" | "body" | "tone">;
 
@@ -57,7 +57,9 @@ function NoticeForm({
 	);
 	const [timing, setTiming] = useState(() => timingDraftOf(notice, new Date()));
 	const now = new Date();
-	const valid = noticeInput.safeParse(draft).success;
+	const words = { ...draft, title: sanitiseInput(draft.title), body: sanitiseInput(draft.body) };
+	const markup = markupWarning(draft.title) ?? markupWarning(draft.body);
+	const valid = noticeInput.safeParse(words).success;
 	const { change, problem } = timingChange(timing, notice, now);
 	const waiting = notice === null ? timing.start === "later" : isScheduled(notice, now);
 	const keptEnd = notice?.endsAt ?? null;
@@ -162,13 +164,13 @@ function NoticeForm({
 				</Field>
 			</div>
 
+			{markup !== null && <Warning>{markup}</Warning>}
 			{problem !== null && <Warning>{problemText(problem, t)}</Warning>}
 
 			<div className="flex flex-wrap gap-2">
 				<Button
 					disabled={!valid || problem !== null || busy || disabled}
 					onClick={() => {
-						const words = { title: sanitiseInput(draft.title), body: sanitiseInput(draft.body), tone: draft.tone };
 						onSubmit({ ...words, ...change }, () => {
 							setDraft(EMPTY);
 							setTiming(timingDraftOf(null, new Date()));
@@ -196,7 +198,7 @@ function AckedBy({ notice }: { notice: OwnerNotice }): React.JSX.Element {
 	return (
 		<p className="text-muted-foreground flex items-start gap-2 text-xs">
 			<ThumbsUp size={14} aria-hidden="true" className="mt-px shrink-0" />
-			<span className="min-w-0 break-words">
+			<span className="max-w-prose min-w-0 break-words">
 				{notice.ackCount === 0 ? t("owner.noticeAckedNone") : t("owner.noticeAcked", { count: notice.ackCount, names })}
 			</span>
 		</p>

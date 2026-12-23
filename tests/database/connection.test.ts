@@ -65,6 +65,15 @@ describe("explainConnectionFailure", () => {
 		expect(explanation).toContain("Network Access");
 	});
 
+	it("names the address nothing answers at, and what localhost means in Docker", () => {
+		const uri = `mongodb://user:${SECRET}@localhost:27017/testify`;
+		const explanation = explainConnectionFailure(driverError("connect ECONNREFUSED 127.0.0.1:27017"), uri);
+
+		expect(explanation).toContain("Nothing is answering at localhost:27017");
+		expect(explanation).toContain("In Docker");
+		expect(explanation).not.toContain(SECRET);
+	});
+
 	it("falls back to the driver's own message for anything else", () => {
 		expect(explainConnectionFailure(driverError("something odd happened"), URI)).toContain("something odd happened");
 	});
@@ -92,7 +101,7 @@ describe("databaseAddress", () => {
 		expect(databaseAddress("nonsense")).toBeNull();
 	});
 
-	/** The driver refuses such a string, but the retry warning and the wipe script print its host before it does. */
+	/** The driver refuses such a string, but the wipe script prints its host before it does. */
 	it("never shows any part of a password that was not percent-encoded", () => {
 		for (const uri of UNESCAPED) {
 			const shown = JSON.stringify(databaseAddress(uri));
@@ -166,10 +175,9 @@ describe("what the connection reports about itself", () => {
 		expect(logger.warn).toHaveBeenCalledWith(expect.stringMatching(/Lost the connection/));
 	});
 
-	/** The warning is written before the driver has said what is wrong, so it must not quote the login it refused. */
 	it("names the host it is retrying without any part of the login", async () => {
 		const logger = { warn: jest.fn(), info: jest.fn(), error: jest.fn(), debug: jest.fn() };
-		jest.spyOn(mongoose, "connect").mockRejectedValue(new Error("Password contains unescaped characters"));
+		jest.spyOn(mongoose, "connect").mockRejectedValue(new Error("connect ECONNREFUSED"));
 
 		for (const uri of UNESCAPED) {
 			await expect(connectDatabase({ uri, logger: logger as never, retries: 2, retryDelayMs: 0 })).rejects.toThrow();
@@ -179,5 +187,19 @@ describe("what the connection reports about itself", () => {
 		expect(warned).toContain("cluster0.example.mongodb.net");
 		expect(warned).not.toMatch(/Pa|bot:/);
 		expect(warned).not.toContain(SECRET);
+	});
+
+	it("does not retry a string MongoDB cannot read or a login it refused", async () => {
+		const logger = { warn: jest.fn(), info: jest.fn(), error: jest.fn(), debug: jest.fn() };
+		const connect = jest.spyOn(mongoose, "connect");
+		const malformed = Object.assign(new Error("Password contains unescaped characters"), { name: "MongoParseError" });
+
+		connect.mockRejectedValueOnce(malformed);
+		await expect(connectDatabase({ uri: URI, logger: logger as never })).rejects.toThrow(/percent-encoded/);
+		connect.mockRejectedValueOnce(new Error("bad auth : Authentication failed."));
+		await expect(connectDatabase({ uri: URI, logger: logger as never })).rejects.toThrow(/username or password/);
+
+		expect(connect).toHaveBeenCalledTimes(2);
+		expect(logger.warn).not.toHaveBeenCalled();
 	});
 });

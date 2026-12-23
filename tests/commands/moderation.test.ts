@@ -1,4 +1,6 @@
+import { PermissionFlagsBits, PermissionsBitField } from "discord.js";
 import clear from "@commands/moderation/clear.command";
+import lock from "@commands/moderation/lock.command";
 import nickname from "@commands/moderation/nickname.command";
 import softban from "@commands/moderation/softban.command";
 import unmute from "@commands/moderation/unmute.command";
@@ -19,12 +21,16 @@ import {
 
 jest.mock("@database/repositories/moderationRepository", () => ({
 	createSoftban: jest.fn(() => Promise.resolve()),
+	getActiveSoftban: jest.fn(() => Promise.resolve(null)),
 	listActiveSoftbans: jest.fn(() => Promise.resolve([])),
+}));
+jest.mock("@lib/moderation/caseActions.util", () => ({
+	...jest.requireActual<object>("@lib/moderation/caseActions.util"),
+	recordCase: jest.fn(() => Promise.resolve(null)),
 }));
 jest.mock("@lib/moderation", () => ({
 	...jest.requireActual<object>("@lib/moderation"),
 	notifyTarget: jest.fn(() => Promise.resolve(false)),
-	recordCase: jest.fn(() => Promise.resolve(null)),
 	removeTimeout: jest.fn(() => Promise.resolve({ notified: false })),
 	listAutomodRules: jest.fn(() =>
 		Promise.resolve([
@@ -136,4 +142,36 @@ it("clears the messages before a prefix run's own, and still answers it", async 
 	const picked = (bulkDelete.mock.calls[0] as unknown as [{ id: string }[]])[0].map((message) => message.id);
 	expect(picked).toEqual(older.slice(0, 2));
 	expect(typed.reply).toHaveBeenCalledWith(expect.objectContaining({ failIfNotExists: false }));
+});
+
+it("changes only a channel the person can manage themselves", async () => {
+	const edit = jest.fn(() => Promise.resolve());
+	const held = new Map([
+		["400000000000000001", [PermissionFlagsBits.ViewChannel]],
+		["400000000000000002", [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.ManageChannels]],
+	]);
+	const channelOf = (id: string) => ({
+		id,
+		permissionOverwrites: { edit },
+		permissionsFor: (who: { id: string }) =>
+			new PermissionsBitField(who.id === "700000000000000007" ? PermissionsBitField.All : held.get(id)),
+	});
+	const guild = createMockGuild({
+		channels: { cache: mockCollection([...held.keys()].map((id) => [id, channelOf(id)] as const)) },
+		members: { me: createMockMember({ id: "700000000000000007" }) },
+	} as never);
+	for (const channel of guild.channels.cache.values()) Object.assign(channel, { guild });
+	const run = (id: string) =>
+		lock.run?.(
+			createMockInteraction({
+				options: { channel: { id, name: "general" } as never },
+				overrides: { guild, member: createMockMember({ guild }) },
+			}),
+			createMockClient(),
+		);
+
+	await expect(run("400000000000000001")).rejects.toBeInstanceOf(UserFacingError);
+	expect(edit).not.toHaveBeenCalled();
+	await run("400000000000000002");
+	expect(edit).toHaveBeenCalledTimes(1);
 });

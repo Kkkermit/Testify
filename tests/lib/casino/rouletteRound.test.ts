@@ -149,7 +149,7 @@ describe("the spin and the result", () => {
 		expect(text).toContain("> ✅ **Odd** (1 to 1) · 100 → **200**");
 	});
 
-	it("keeps a crowded result inside Discord's limit for one text block", () => {
+	it("keeps a crowded table inside Discord's limit for one message, before and after the spin", () => {
 		const crowd = record({
 			players: Object.fromEntries(
 				Array.from({ length: 60 }, (_, index) => [
@@ -157,18 +157,23 @@ describe("the spin and the result", () => {
 					{
 						name: `player-with-a-long-name-${String(index)}`,
 						joinedAt: index,
-						bets: Array.from({ length: 10 }, (_unused, spot) => ({ spot: `n${String(spot)}`, amount: 1_000 })),
+						bets: Array.from({ length: 10 }, (_unused, spot) => ({
+							spot: `n${String(spot + (index % 2) * 10)}`,
+							amount: 1_000,
+						})),
 					},
 				]),
 			),
 		});
-		const message = roundSettledMessage({ ...roundView(crowd), pocket: 3 }, null);
-		const texts = (message.components[0]!.toJSON() as { components: { type: number; content?: string }[] }).components
-			.map((part) => part.content ?? "")
-			.filter((content) => content !== "");
+		const betting = textOf(roundBettingMessage(roundView(crowd)));
+		const settled = textOf(roundSettledMessage({ ...roundView(crowd), pocket: 3 }, null));
 
-		for (const content of texts) expect(content.length).toBeLessThanOrEqual(4_000);
-		expect(texts.join("\n")).toMatch(/…and \d+ more/);
+		for (const text of [betting, settled]) {
+			expect(text.length).toBeLessThanOrEqual(4_000);
+			expect(text).toMatch(/…and \d+ more/);
+		}
+		expect(settled).toContain("### 🏆 Winners");
+		expect(settled).toContain("### 💸 Losers");
 	});
 });
 

@@ -1,3 +1,4 @@
+import { ModmailThread } from "@database/models/modmail.schema";
 import { purgeGuild } from "@database/repositories/guildRepository";
 import {
 	claimConversation,
@@ -25,6 +26,18 @@ describeWithMongo("modmailRepository", () => {
 		expect([first, second].filter((claim) => claim !== null)).toHaveLength(1);
 
 		await closeConversation(open?.guildId ?? "", open?.id ?? "", SAM);
+		expect(await claimConversation(fields(OTHER))).not.toBeNull();
+	});
+
+	it("lets go of a claim the bot stopped before making a thread for", async () => {
+		const claimed = await claimConversation(fields(GUILD));
+		await ModmailThread.updateOne(
+			{ _id: claimed?.id },
+			{ $set: { createdAt: new Date(Date.now() - 5 * 60_000) } },
+			{ timestamps: false, overwriteImmutable: true },
+		).exec();
+
+		expect(await openConversationOf(KATE)).toBeNull();
 		expect(await claimConversation(fields(OTHER))).not.toBeNull();
 	});
 

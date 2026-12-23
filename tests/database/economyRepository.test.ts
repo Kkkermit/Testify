@@ -82,6 +82,8 @@ describeWithMongo("economyRepository", () => {
 
 		expect(await transfer(GUILD, ALICE, BOB, 100)).toBe(true);
 		expect(await transfer(GUILD, ALICE, BOB, 10_000)).toBe(false);
+		expect(await transfer(GUILD, ALICE, "555555555555555555", 10_000)).toBe(false);
+		expect(await findAccount(GUILD, "555555555555555555")).toBeNull();
 
 		expect((await findAccount(GUILD, ALICE))?.wallet).toBe(400);
 		expect((await findAccount(GUILD, BOB))?.wallet).toBe(600);

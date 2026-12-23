@@ -1,11 +1,11 @@
 import { PermissionsBitField } from "discord.js";
-import { bumpSticky, setStickyMessageId } from "@database/repositories/stickyRepository";
+import { bumpSticky, swapStickyMessageId } from "@database/repositories/stickyRepository";
 import handler from "@events/message/sticky.event";
 import { createMockChannel, createMockClient, createMockMessage } from "@tests/helpers/mocks";
 
 jest.mock("@database/repositories/stickyRepository", () => ({
 	bumpSticky: jest.fn(() => Promise.resolve({ lastMessageId: "old", message: "Read the rules" })),
-	setStickyMessageId: jest.fn(() => Promise.resolve()),
+	swapStickyMessageId: jest.fn(() => Promise.resolve({ lastMessageId: "newer" })),
 }));
 
 describe("reposting a sticky", () => {
@@ -22,6 +22,16 @@ describe("reposting a sticky", () => {
 		expect(bumpSticky).toHaveBeenCalled();
 		expect(remove).not.toHaveBeenCalled();
 		expect(channel.send).not.toHaveBeenCalled();
-		expect(setStickyMessageId).not.toHaveBeenCalled();
+		expect(swapStickyMessageId).not.toHaveBeenCalled();
+	});
+
+	it("deletes the post that is on record once the new one is up, not the one read before it", async () => {
+		const remove = jest.fn(() => Promise.resolve());
+		const channel = createMockChannel({ messages: { delete: remove } as never });
+
+		await handler.run(createMockMessage({ overrides: { channel } }), createMockClient());
+
+		expect(remove).toHaveBeenCalledTimes(1);
+		expect(remove).toHaveBeenCalledWith("newer");
 	});
 });

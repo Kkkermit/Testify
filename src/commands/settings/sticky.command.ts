@@ -2,9 +2,11 @@ import { PermissionFlagsBits } from "discord.js";
 import { defineCommand, inGuild, textChannelOption } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import { readerLanguage } from "@core/language";
-import { listSticky, removeSticky, setSticky } from "@database/repositories/stickyRepository";
+import { listSticky, setSticky } from "@database/repositories/stickyRepository";
 import { embed, reply, requirePostable, successEmbed } from "@lib/discord";
 import { truncate } from "@lib/format";
+import { takeDownSticky } from "@lib/settings";
+import { STICKY_LIMITS } from "@testify/shared";
 
 export default defineCommand({
 	name: "sticky-message",
@@ -49,6 +51,14 @@ export default defineCommand({
 				}
 				requirePostable(channel, readerLanguage(interaction), [PermissionFlagsBits.EmbedLinks]);
 
+				const existing = await listSticky(guild.id);
+				const isNew = !existing.some((entry) => entry.channelId === channel.id);
+				if (isNew && existing.length >= STICKY_LIMITS.maxPerGuild) {
+					throw new UserFacingError(
+						`A server can hold ${String(STICKY_LIMITS.maxPerGuild)} sticky messages. Remove one first.`,
+					);
+				}
+
 				const message = interaction.options.getString("message", true);
 				await setSticky(guild.id, channel.id, message, interaction.options.getInteger("cap", true));
 
@@ -71,7 +81,7 @@ export default defineCommand({
 				const channel = textChannelOption(interaction, "channel", "see");
 				if (!channel) throw new UserFacingError("I could not find that channel.");
 
-				const removed = await removeSticky(guild.id, channel.id);
+				const removed = await takeDownSticky(guild, channel.id);
 				if (!removed) throw new UserFacingError("There is no sticky message in that channel.");
 
 				await reply(interaction, { embeds: [successEmbed(`Sticky message removed from ${channel}.`)] });
@@ -92,7 +102,8 @@ export default defineCommand({
 							description:
 								all
 									.map(
-										(entry) => `<#${entry.channelId}> — every ${entry.cap} messages\n> ${truncate(entry.message, 80)}`,
+										(entry) =>
+											`<#${entry.channelId}> — every ${entry.cap === 1 ? "message" : `${String(entry.cap)} messages`}\n> ${truncate(entry.message, 80)}`,
 									)
 									.join("\n\n") || "None configured.",
 						}),

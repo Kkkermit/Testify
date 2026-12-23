@@ -33,7 +33,7 @@ export function EconomyPage(): React.JSX.Element {
 
 	usePageTitle(t("economy.title"), overview.data?.name);
 
-	if (tuning.isError) return <ErrorState error={tuning.error} onRetry={() => void tuning.refetch()} />;
+	if (tuning.isLoadingError) return <ErrorState error={tuning.error} onRetry={() => void tuning.refetch()} />;
 	if (tuning.isPending) return <Skeleton className="h-72 w-full" />;
 
 	const current = tuning.data;

@@ -25,7 +25,7 @@ export function SettingRows({
 			{...(ref === undefined ? {} : { ref })}
 			{...(title === undefined ? {} : { "aria-labelledby": headingId })}
 			{...(onSubmit === undefined ? {} : { onSubmit })}
-			className="bg-card border-border rounded-card divide-border divide-y border [&>*]:px-6 [&>*]:py-4"
+			className="bg-card border-border rounded-card divide-border divide-y border [&>*]:px-6 [&>*]:py-4 [&>p]:max-w-none"
 		>
 			{(title !== undefined || description !== undefined) && (
 				<div data-panel-head="" className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">

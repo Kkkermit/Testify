@@ -313,6 +313,12 @@
 		line-height: 1.2;
 	}
 
+	/* The measure `max-w-prose` gives, so no paragraph runs the width of a wide screen. A flex row or one cut line is not prose. */
+	p:not(.flex, .truncate) {
+		max-width: 65ch;
+		text-wrap: pretty;
+	}
+
 	/* Without this a tap waits ~300ms for a second one that is never coming, because zoom is still possible. */
 	button,
 	a,

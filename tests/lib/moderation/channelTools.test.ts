@@ -17,7 +17,7 @@ import {
 
 const GUILD = "900000000000000001";
 const READER = { id: "100000000000000001" } as GuildMember;
-const ME = { id: "100000000000000009" };
+const ME = { id: "100000000000000009", permissions: new PermissionsBitField() };
 
 function channelOf(options: {
 	id?: string;
@@ -41,7 +41,7 @@ function channelOf(options: {
 		rateLimitPerUser: options.slowmode ?? 0,
 		permissionOverwrites: {
 			cache: new Collection(options.locked === undefined ? [] : [[GUILD, { deny }]]),
-			edit: jest.fn(() => Promise.resolve()),
+			edit: jest.fn((..._change: unknown[]) => Promise.resolve()),
 		},
 		setRateLimitPerUser: jest.fn(() => Promise.resolve()),
 		permissionsFor: (who: { id: string }) =>
@@ -112,6 +112,17 @@ describe("setLocked", () => {
 				reason: "mod: over",
 			},
 		);
+	});
+
+	it("keeps the bot able to write where it could, so the person who typed the lock can type the unlock", async () => {
+		const channel = channelOf({ botFlags: [PermissionFlagsBits.SendMessages] });
+
+		await setLocked(channel as never, guildWith([channel]), true, "mod: raid");
+
+		expect(channel.permissionOverwrites.edit.mock.calls).toEqual([
+			[ME, { SendMessages: true }, { reason: "mod: raid" }],
+			[{ id: GUILD }, { SendMessages: false }, { reason: "mod: raid" }],
+		]);
 	});
 
 	it("refuses a channel with no overwrites, and slowmode where there is none", async () => {

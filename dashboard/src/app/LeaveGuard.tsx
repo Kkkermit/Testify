@@ -3,19 +3,21 @@ import { useTranslation } from "react-i18next";
 import { useBlocker } from "react-router";
 import { Button, ScreenLayer } from "@/components/primitives";
 
+/** The router asks only the last blocker registered, so a part of the page with nothing to lose registers none. */
 export function LeaveGuard({ when }: { when: boolean }): React.JSX.Element | null {
+	return when ? <ArmedGuard /> : null;
+}
+
+function ArmedGuard(): React.JSX.Element | null {
 	const { t } = useTranslation();
 	const titleId = useId();
 	const bodyId = useId();
 	const stay = useRef<HTMLButtonElement>(null);
 	const opener = useRef<HTMLElement | null>(null);
-	const blocker = useBlocker(
-		({ currentLocation, nextLocation }) => when && currentLocation.pathname !== nextLocation.pathname,
-	);
+	const blocker = useBlocker(({ currentLocation, nextLocation }) => currentLocation.pathname !== nextLocation.pathname);
 	const blocked = blocker.state === "blocked";
 
 	useEffect(() => {
-		if (!when) return;
 		const onBeforeUnload = (event: BeforeUnloadEvent): void => {
 			event.preventDefault();
 		};
@@ -24,7 +26,7 @@ export function LeaveGuard({ when }: { when: boolean }): React.JSX.Element | nul
 		return () => {
 			window.removeEventListener("beforeunload", onBeforeUnload);
 		};
-	}, [when]);
+	}, []);
 
 	useEffect(() => {
 		if (!blocked) return;
@@ -58,7 +60,7 @@ export function LeaveGuard({ when }: { when: boolean }): React.JSX.Element | nul
 						buttons[(at + (event.shiftKey ? -1 : 1) + buttons.length) % buttons.length]?.focus();
 					}
 				}}
-				className="bg-popover border-border rounded-card motion-pop relative flex w-full max-w-sm flex-col gap-4 border p-6 shadow-lg"
+				className="bg-popover border-border rounded-card motion-pop relative flex max-h-full w-full max-w-sm flex-col gap-4 overflow-y-auto border p-6 shadow-lg"
 			>
 				<h2 id={titleId} className="font-semibold">
 					{t("leave.title")}

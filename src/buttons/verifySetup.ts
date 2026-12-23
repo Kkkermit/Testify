@@ -4,6 +4,7 @@ import { UserFacingError } from "@core/errors";
 import { readerLanguage } from "@core/language";
 import { deleteVerifyConfig, getVerifyConfig, saveVerifyConfig } from "@database/repositories/verificationRepository";
 import { modalForm, pickedChannelId, redrawPanel } from "@lib/discord";
+import { escapeMarkdown } from "@lib/format";
 import { chooserProblem, offerProblem } from "@lib/roles";
 import {
 	isReady,
@@ -15,6 +16,7 @@ import {
 	verifyPanel,
 	recordsSettings,
 } from "@lib/settings";
+import { VERIFY_LIMITS } from "@testify/shared";
 
 async function currentConfig(guildId: string): Promise<VerifyConfig> {
 	return normaliseVerify(await getVerifyConfig(guildId));
@@ -68,7 +70,7 @@ export default recordsSettings(
 					if (member === null) throw new UserFacingError("I could not find you in this server.");
 					const problem = chooserProblem(member, roleId, guild, offerProblem);
 					if (problem !== null) {
-						await show(config, problem);
+						await show(config, escapeMarkdown(problem));
 						return;
 					}
 
@@ -87,7 +89,13 @@ export default recordsSettings(
 							args: [ownerId],
 							title: "What the panel says",
 							fields: [
-								{ id: "message", label: "Shown above the Verify button", paragraph: true, value: config.message },
+								{
+									id: "message",
+									label: "Shown above the Verify button",
+									paragraph: true,
+									value: config.message.slice(0, VERIFY_LIMITS.maxMessage),
+									maxLength: VERIFY_LIMITS.maxMessage,
+								},
 							],
 						}),
 					);

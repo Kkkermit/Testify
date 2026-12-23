@@ -1,8 +1,9 @@
-import { screen } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { MusicPage } from "@/features/music/MusicPage";
 import { expectNoViolations } from "@/test/axe";
+import { musicSettings } from "@/test/fixtures/entertainment";
 import { renderWithProviders } from "@/test/renderWithProviders";
 import { server } from "@/test/setup";
 
@@ -29,6 +30,27 @@ describe("the music page", () => {
 		await user.click(await screen.findByRole("switch", { name: /enable the music system/i }));
 
 		expect(await screen.findByText(/cannot manage that server/i)).toBeInTheDocument();
+	});
+
+	it("drops a deleted role from the next change", async () => {
+		const user = userEvent.setup();
+		const sent: unknown[] = [];
+		server.use(
+			http.get(`/api/guilds/${GUILD}/music`, () => HttpResponse.json({ ...musicSettings, djRoleIds: ["1"] })),
+			http.patch(`/api/guilds/${GUILD}/music`, async ({ request }) => {
+				sent.push(await request.json());
+				return HttpResponse.json(musicSettings);
+			}),
+		);
+		renderPage();
+
+		const role = (await screen.findAllByRole("checkbox")).find((box) => !box.hasAttribute("disabled"));
+		if (role === undefined) throw new Error("the fixture has a role to pick");
+		await user.click(role);
+
+		await waitFor(() => {
+			expect(sent).toEqual([{ djRoleIds: [expect.not.stringMatching(/^1$/)] }]);
+		});
 	});
 
 	it("has no obvious accessibility problems", async () => {

@@ -39,9 +39,9 @@ export function BoostsTab({
 				<div>
 					<DividedList>
 						{boosts.map((boost) => (
-							<li key={boost.roleId} className="flex items-center gap-3 px-3 py-2 text-sm">
-								<span className="min-w-0 flex-1 truncate">{roleNameOf(roles, boost.roleId, t)}</span>
-								<label className="flex items-center gap-2">
+							<li key={boost.roleId} className="flex flex-wrap items-center gap-3 px-3 py-2 text-sm">
+								<span className="min-w-0 grow basis-32 wrap-anywhere">{roleNameOf(roles, boost.roleId, t)}</span>
+								<label className="ml-auto flex items-center gap-2">
 									<span className="text-muted-foreground text-xs">{t("levelling.multiplier")}</span>
 									<select
 										aria-label={t("levelling.multiplierFor", { role: roleNameOf(roles, boost.roleId, t) })}
@@ -55,7 +55,7 @@ export function BoostsTab({
 												),
 											);
 										}}
-										className={cn(SELECT, "w-auto py-1 pl-2")}
+										className={cn(SELECT, "min-h-0 w-auto py-1 pl-2")}
 									>
 										{multiplierChoices().map((value) => (
 											<option key={value} value={value}>

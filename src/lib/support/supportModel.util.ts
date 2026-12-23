@@ -93,7 +93,7 @@ export function createClaudePicker(options: PickerOptions): SupportPicker {
 	const ids = options.entries.map((entry) => entry.id);
 	const known = new Set(ids);
 	const system = systemPrompt(
-		options.entries.map((entry) => ({ ...entry, title: entry.title.replaceAll("{bot}", options.bot) })),
+		options.entries.map((entry) => ({ ...entry, title: entry.title.replaceAll("{bot}", () => options.bot) })),
 		options.bot,
 	);
 	const schema = pickSchema(ids);
@@ -105,14 +105,18 @@ export function createClaudePicker(options: PickerOptions): SupportPicker {
 			const message = await observe(
 				ANTHROPIC_API,
 				() =>
-					client.beta.messages.create({
-						model: options.model,
-						max_tokens: MAX_TOKENS,
-						system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
-						messages: [{ role: "user", content: fenceQuestion(question) }],
-						output_config: { format: { type: "json_schema", schema }, ...(tuned ? { effort: "low" as const } : {}) },
-						...(tuned ? { betas: [FALLBACK_BETA], fallbacks: "default" as const } : {}),
-					}),
+					client.beta.messages.create(
+						{
+							model: options.model,
+							max_tokens: MAX_TOKENS,
+							system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
+							messages: [{ role: "user", content: fenceQuestion(question) }],
+							output_config: { format: { type: "json_schema", schema }, ...(tuned ? { effort: "low" as const } : {}) },
+							...(tuned ? { betas: [FALLBACK_BETA], fallbacks: "default" as const } : {}),
+						},
+						// The client's own timeout starts again with its retry, and the reader waits through both.
+						{ signal: AbortSignal.timeout(TIMEOUT_MS) },
+					),
 				{ blame: blamesAnthropic },
 			);
 

@@ -21,13 +21,13 @@ export function sanitiseInput(value: string): string {
 	);
 }
 
-/** The fragment's `textContent`, run to a fixed point, so an escaped tag can never come back live. */
+/** The fragment's `textContent`, its ampersands escaped so `?a=1&region=eu` is not read as `®ion=eu`. */
 function strip(value: string): string {
 	let current = value;
 
-	// A pass that changes the text shortens it, so the fixed point comes within as many passes as it has characters.
+	// Taking one tag out can leave another behind, and each pass that changes the text shortens it.
 	for (let pass = 0; pass <= value.length; pass += 1) {
-		const fragment = DOMPurify.sanitize(current, {
+		const fragment = DOMPurify.sanitize(current.replaceAll("&", "&amp;"), {
 			ALLOWED_TAGS: [],
 			ALLOWED_ATTR: [],
 			KEEP_CONTENT: true,
@@ -43,5 +43,5 @@ function strip(value: string): string {
 
 /** In the page's language, looked up on every call, which each caller makes while rendering. */
 export function markupWarning(value: string): string | null {
-	return containsMarkup(value) ? i18next.t("common.markupRemoved") : null;
+	return containsMarkup(value) ? i18next.t("common.markupRefused") : null;
 }

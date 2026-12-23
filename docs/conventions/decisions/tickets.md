@@ -12,9 +12,10 @@ Discord drew the channel; nothing from a package renders it. Eight things about 
   so (`legal.messagesP2`, `legal.storedL5`, `legal.retentionL26`), and `ERASURE` anonymises the three people it names.
 - **It keeps what the old transcripts showed**, read from what Discord sends rather than from what the bot remembers:
   nicknames, server avatars and role colours, who ran the slash command a bot answered, what a reply answers (even a
-  message older than the transcript), pins, joins, boosts and threads as notices, reactions, stickers, the buttons
-  under a message and a Components V2 panel's layout, and an embed's author, thumbnail, image, footer and time. An
-  embed's picture is kept by Discord's proxy address, since a bot that attaches its card names it `attachment://`.
+  message older than the transcript), a forwarded message's words and files, pins, joins, boosts and threads as
+  notices, reactions, stickers, the buttons under a message and a Components V2 panel's layout, and an embed's author,
+  thumbnail, image, footer and time. An embed's picture is kept by Discord's proxy address, since a bot that attaches
+  its card names it `attachment://`.
   `tests/lib/tickets/transcript.test.ts` captures a ticket built by discord.js from Discord's own payloads.
 - **Pictures are saved into the file at close** (`savePictures`), because Discord's links to a deleted channel's files
   stop working within a day. Only from Discord's hosts (`TRANSCRIPT_IMAGE_HOSTS`), only what its first bytes prove is
@@ -43,6 +44,8 @@ Discord drew the channel; nothing from a package renders it. Eight things about 
   until the data is under `maxDataBytes`, and the transcript says the earliest were left out. A ticket being closed
   cannot be closed again until it is done (`ticketClosing`), so a second press of **Close** or a close from the
   dashboard cannot file it twice; a transcript that could not be posted leaves the ticket open to be closed again.
+  `requireTranscriptPostable` refuses the close first when the bot may not post in the transcript channel, but not when
+  that channel has gone.
 - **The post pings nobody** (`allowedMentions: { parse: [] }`), names the people in the transcript by the names they
   had when it closed, and links to the dashboard's page for it only when the dashboard is on (`dashboardUrl`).
 

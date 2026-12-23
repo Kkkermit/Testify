@@ -34,7 +34,7 @@ describe("the insights page", () => {
 	it("describes the server from what Discord holds", async () => {
 		renderPage();
 
-		expect(await screen.findByText("1,234 (1,187 people, 47 bots)")).toBeInTheDocument();
+		expect(await screen.findByText("1,234 (people: 1,187, bots: 47)")).toBeInTheDocument();
 		expect(screen.getByText("kermit")).toBeInTheDocument();
 		expect(screen.getByText("Medium: on Discord for 5 minutes")).toBeInTheDocument();
 	});

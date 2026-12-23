@@ -77,7 +77,7 @@ export function HelpPage(): React.JSX.Element {
 					<p className="text-muted-foreground text-sm">{t("help.tourSubtitle")}</p>
 				</div>
 
-				<DividedList>
+				<DividedList className="bg-card">
 					{areas.map((area) => (
 						<li key={area.labelKey} className="flex items-center gap-3 px-3 py-2">
 							<area.icon size={16} aria-hidden="true" className="text-muted-foreground shrink-0" />
@@ -143,7 +143,7 @@ function Step({
 			</span>
 			<span className="flex min-w-0 flex-col gap-1">
 				<span className="text-sm font-medium">{title}</span>
-				<span className="text-muted-foreground text-sm">{body}</span>
+				<span className="text-muted-foreground max-w-prose text-sm">{body}</span>
 				{children}
 			</span>
 		</li>

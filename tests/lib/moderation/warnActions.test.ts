@@ -14,6 +14,7 @@ import {
 } from "@lib/moderation/warnActions.util";
 
 jest.mock("@database/repositories/moderationRepository", () => ({
+	deactivateSoftban: jest.fn(() => Promise.resolve(false)),
 	getWarnLadder: jest.fn(() => Promise.resolve(null)),
 	listGuildWarnings: jest.fn(() => Promise.resolve([])),
 	recordWarning: jest.fn(),
@@ -22,6 +23,9 @@ jest.mock("@database/repositories/moderationRepository", () => ({
 	setWarningStep: jest.fn(() => Promise.resolve()),
 }));
 jest.mock("@lib/moderation/caseActions.util", () => ({ recordCase: jest.fn(() => Promise.resolve({ number: 7 })) }));
+jest.mock("@lib/appeals/appealLink.util", () => ({
+	appealFields: jest.fn(() => Promise.resolve([{ name: "Appeal", value: "Sign in" }])),
+}));
 
 const GUILD = "900000000000000001";
 const USER = "100000000000000002";
@@ -149,6 +153,22 @@ describe("issueWarning", () => {
 
 		expect(order).toEqual(["dm", "kick"]);
 		expect(JSON.stringify(user.send.mock.calls[0])).toContain("Kick");
+	});
+
+	it("tells somebody its step bans where to appeal", async () => {
+		steps({ action: "ban" });
+		const { user, member, guild } = world();
+
+		const { outcome } = await issueWarning({
+			guild: guild as never,
+			user: user as never,
+			member: member as never,
+			moderator,
+			reason: "x",
+		});
+
+		expect(outcome.problem).toBeNull();
+		expect(JSON.stringify(user.send.mock.calls[0])).toContain("Appeal");
 	});
 
 	/** The warning still counts; the moderator is told why the step did not happen rather than the command failing. */

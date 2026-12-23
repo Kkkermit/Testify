@@ -98,5 +98,5 @@ export function ScheduleFields({
 }
 
 function Pair({ row, children }: { row: boolean; children: ReactNode }): React.JSX.Element {
-	return row ? <>{children}</> : <div className="grid gap-3 sm:grid-cols-2">{children}</div>;
+	return row ? <>{children}</> : <div className="grid items-end gap-3 sm:grid-cols-2">{children}</div>;
 }

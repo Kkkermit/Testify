@@ -39,6 +39,7 @@ interface MemberActions {
 	rename: UseMutationResult<MemberDetail, Error, NicknameBody>;
 	busy: boolean;
 	saved: boolean;
+	/** The latest write's own, so one that failed earlier is not still shown after another worked. */
 	failure: Error | null;
 }
 
@@ -75,6 +76,6 @@ export function useMemberActions(guildId: string, userId: string): MemberActions
 		rename,
 		busy: writes.some((write) => write.isPending),
 		saved: writes.some((write) => write.isSuccess),
-		failure: writes.map((write) => write.error).find((error) => error !== null) ?? null,
+		failure: writes.reduce((latest, write) => (write.submittedAt > latest.submittedAt ? write : latest)).error,
 	};
 }

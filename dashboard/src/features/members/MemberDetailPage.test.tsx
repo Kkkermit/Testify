@@ -4,7 +4,7 @@ import { http, HttpResponse } from "msw";
 import { INLINE_TARGET } from "@/components/primitives/targetStyles";
 import { MemberDetailPage } from "@/features/members/MemberDetailPage";
 import { expectNoViolations } from "@/test/axe";
-import { memberDetail } from "@/test/fixtures/moderation";
+import { memberDetail, memberRoles } from "@/test/fixtures/moderation";
 import { overview } from "@/test/fixtures/server";
 import { renderWithProviders } from "@/test/renderWithProviders";
 import { server } from "@/test/setup";
@@ -118,6 +118,30 @@ describe("the member detail page", () => {
 			});
 		});
 
+		it("keeps what was typed when Discord refuses, and drops the refusal once another change works", async () => {
+			server.use(
+				http.post(`/api/guilds/${GUILD}/members/${USER}/kick`, () =>
+					HttpResponse.json({ error: { code: "bad_request", message: "They are above me." } }, { status: 400 }),
+				),
+				http.patch(`/api/guilds/${GUILD}/members/${USER}/money`, () => HttpResponse.json(memberDetail)),
+			);
+			renderPage();
+			await userEvent.click(await screen.findByRole("button", { name: /^Kick$/ }));
+			await userEvent.type(screen.getByLabelText("Reason"), "Raiding");
+			await userEvent.type(screen.getByLabelText(/Type kate to confirm/), "kate");
+			await userEvent.click(screen.getByRole("button", { name: "Kick them" }));
+
+			expect(await screen.findByText("They are above me.")).toBeInTheDocument();
+			expect(screen.getByLabelText("Reason")).toHaveValue("Raiding");
+
+			await userEvent.type(screen.getByLabelText("Amount"), "5");
+			await userEvent.click(screen.getByRole("button", { name: "Add to wallet" }));
+
+			await waitFor(() => {
+				expect(screen.queryByText("They are above me.")).not.toBeInTheDocument();
+			});
+		});
+
 		it("takes their Discord ID in place of the username", async () => {
 			renderPage();
 			await screen.findByText("Spamming in general");
@@ -166,6 +190,20 @@ describe("the member detail page", () => {
 			expect(screen.getByRole("button", { name: "Set level" })).toBeDisabled();
 			expect(screen.getByRole("button", { name: "Change XP" })).toBeDisabled();
 			expect(screen.getByText(/not both at once/i)).toBeInTheDocument();
+		});
+
+		it("shows the reward role a new level handed out, so saving roles does not take it away", async () => {
+			renderPage();
+			expect(await screen.findByRole("checkbox", { name: "Artists" })).not.toBeChecked();
+
+			const rewarded = { roles: memberRoles.roles.map((role) => ({ ...role, held: true })) };
+			server.use(http.get("/api/guilds/:guildId/members/:userId/roles", () => HttpResponse.json(rewarded)));
+			await userEvent.type(screen.getByLabelText(/Set the level to/), "20");
+			await userEvent.click(screen.getByRole("button", { name: "Set level" }));
+
+			await waitFor(() => {
+				expect(screen.getByRole("checkbox", { name: "Artists" })).toBeChecked();
+			});
 		});
 	});
 

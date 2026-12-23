@@ -10,6 +10,9 @@ import { TabPanel } from "@/features/levelling/components/TabPanel";
 import { type TabProps } from "@/features/levelling/levelling.types";
 import { roleNameOf } from "@/features/levelling/levelling.utils";
 import { useUpdateRewards } from "@/features/levelling/useLevelling";
+import { numberIn } from "@/features/raid-protection/raid.utils";
+
+const LEVEL_RANGE = { min: 1, max: LEVEL_LIMITS.maxRewardLevel };
 
 export function RewardsTab({
 	guildId,
@@ -19,12 +22,13 @@ export function RewardsTab({
 	const { t } = useTranslation();
 	const update = useUpdateRewards(guildId);
 	const blocked = useLacks(guildId)("ManageRoles");
-	const [level, setLevel] = useState(5);
+	const [typed, setTyped] = useState("5");
 	const [roleId, setRoleId] = useState("");
 
 	const assignable = roles.filter((role) => role.assignableByBot);
 	const full = rewards.length >= LEVEL_LIMITS.maxRewards;
-	const taken = rewards.some((reward) => reward.level === level);
+	const level = numberIn(typed, LEVEL_RANGE.min, LEVEL_RANGE.max);
+	const taken = roleId !== "" && rewards.some((reward) => reward.level === level);
 
 	return (
 		<TabPanel
@@ -44,7 +48,7 @@ export function RewardsTab({
 								<span className="bg-muted rounded-chip px-2 py-0.5 text-xs font-medium tabular-nums">
 									{t("levelling.levelN", { level: reward.level })}
 								</span>
-								<span className="min-w-0 flex-1 truncate">{roleNameOf(roles, reward.roleId, t)}</span>
+								<span className="min-w-0 flex-1 wrap-anywhere">{roleNameOf(roles, reward.roleId, t)}</span>
 								{!blocked && (
 									<Button
 										variant="ghost"
@@ -72,13 +76,12 @@ export function RewardsTab({
 							<input
 								type="number"
 								inputMode="numeric"
-								min={1}
-								max={LEVEL_LIMITS.maxRewardLevel}
-								value={level}
+								{...LEVEL_RANGE}
+								value={typed}
 								onChange={(event) => {
-									setLevel(Number(event.target.value));
+									setTyped(event.target.value);
 								}}
-								{...fieldProblem("reward-level", taken)}
+								{...fieldProblem("reward-level", level === null || taken)}
 								className={FIELD}
 							/>
 						</Field>
@@ -99,8 +102,9 @@ export function RewardsTab({
 							</select>
 						</Field>
 						<Button
-							disabled={roleId === "" || full || taken}
+							disabled={roleId === "" || level === null || full || taken}
 							onClick={() => {
+								if (level === null) return;
 								update.mutate([...rewards, { level, roleId }]);
 								setRoleId("");
 							}}
@@ -112,6 +116,7 @@ export function RewardsTab({
 			)}
 
 			{!blocked && full && <Warning>{t("levelling.rewardsFull")}</Warning>}
+			{level === null && <Warning id="reward-level-problem">{t("raid.outOfRange", LEVEL_RANGE)}</Warning>}
 			{taken && <Warning id="reward-level-problem">{t("levelling.levelTaken", { level })}</Warning>}
 			{assignable.length < roles.length && <Warning>{t("levelling.hierarchyNote")}</Warning>}
 			<Refusal error={update.error} />

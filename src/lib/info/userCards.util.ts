@@ -7,7 +7,7 @@ const ROLES_SHOWN = 20;
 
 export function avatarEmbed(user: User): EmbedBuilder {
 	const url = user.displayAvatarURL({ size: 1024 });
-	return embed({ category: "info", title: `${user.username}'s avatar`, url, image: url });
+	return embed({ category: "info", title: `${escapeMarkdown(user.username)}'s avatar`, url, image: url });
 }
 
 export async function bannerEmbed(user: User): Promise<EmbedBuilder> {
@@ -17,12 +17,12 @@ export async function bannerEmbed(user: User): Promise<EmbedBuilder> {
 	if (url === null || url === undefined) {
 		return embed({
 			category: "info",
-			title: `${user.username}'s banner`,
+			title: `${escapeMarkdown(user.username)}'s banner`,
 			description: "This user does not have a banner.",
 		});
 	}
 
-	return embed({ category: "info", title: `${user.username}'s banner`, url, image: url });
+	return embed({ category: "info", title: `${escapeMarkdown(user.username)}'s banner`, url, image: url });
 }
 
 /** The day, and how long ago under it, so a date reads at a glance and exactly. */
@@ -72,7 +72,7 @@ export function userInfoEmbed(user: User, member: GuildMember | null): EmbedBuil
 
 	return embed({
 		category: "info",
-		title: user.displayName,
+		title: escapeMarkdown(user.displayName),
 		fields,
 		thumbnail: user.displayAvatarURL({ size: 512 }),
 		footer: `User ID: ${user.id}`,

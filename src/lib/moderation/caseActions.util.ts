@@ -14,7 +14,7 @@ import {
 import { listGuildWarnings } from "@database/repositories/moderationRepository";
 import { canPostIn } from "@lib/discord/channels.util";
 import { embed } from "@lib/discord/embeds.util";
-import { discordTime, formatDurationLong } from "@lib/format/format.util";
+import { discordTime, escapeMarkdown, formatDurationLong } from "@lib/format/format.util";
 import {
 	type CaseAction,
 	CASE_LIMITS,
@@ -64,7 +64,11 @@ export function caseEmbed(modCase: ModCase): EmbedBuilder {
 		category: "moderation",
 		title: `${theme.emoji.moderation} ${modCase.number === null ? "Earlier warning" : `Case ${String(modCase.number)}`} · ${CASE_ACTION_LABELS[modCase.action]}`,
 		fields: [
-			{ name: "Member", value: `<@${modCase.userId}> · ${modCase.username} (\`${modCase.userId}\`)`, inline: false },
+			{
+				name: "Member",
+				value: `<@${modCase.userId}> · ${escapeMarkdown(modCase.username)} (\`${modCase.userId}\`)`,
+				inline: false,
+			},
 			{
 				name: "Moderator",
 				value:
@@ -77,7 +81,7 @@ export function caseEmbed(modCase: ModCase): EmbedBuilder {
 				? []
 				: [{ name: "For", value: formatDurationLong(modCase.durationMs), inline: true }]),
 			{ name: "When", value: discordTime(new Date(modCase.at), "f"), inline: true },
-			{ name: "Reason", value: modCase.reason.slice(0, 1_024), inline: false },
+			{ name: "Reason", value: modCase.reason, inline: false },
 		],
 	});
 }

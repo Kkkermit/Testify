@@ -3,6 +3,7 @@ import { Scale, Send } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ErrorState } from "@/app/ErrorState";
+import { LeaveGuard } from "@/app/LeaveGuard";
 import { Counter, Field, FIELD, fieldProblem, Refusal, Warning } from "@/components/form";
 import {
 	Avatar,
@@ -46,7 +47,8 @@ export function AppealBanPage(): React.JSX.Element {
 function OwnAppeals(): React.JSX.Element {
 	const appeals = useOwnAppeals();
 
-	if (appeals.isError) return <ErrorState as="h2" error={appeals.error} onRetry={() => void appeals.refetch()} />;
+	if (appeals.isLoadingError)
+		return <ErrorState as="h2" error={appeals.error} onRetry={() => void appeals.refetch()} />;
 	if (appeals.isPending) return <Skeleton className="h-64 w-full" />;
 	return <AppealLists appeals={appeals.data} />;
 }
@@ -128,9 +130,17 @@ function ServerAppeal({ server }: { server: AppealableServer }): React.JSX.Eleme
 					className="flex flex-col gap-3"
 					onSubmit={(event) => {
 						event.preventDefault();
-						send.mutate({ guildId: server.guildId, text: cleaned });
+						send.mutate(
+							{ guildId: server.guildId, text: cleaned },
+							{
+								onSuccess: () => {
+									setText("");
+								},
+							},
+						);
 					}}
 				>
+					<LeaveGuard when={text !== "" && !send.isPending} />
 					<Field
 						label={t("appeals.ownWrite")}
 						htmlFor={id}

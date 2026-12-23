@@ -73,7 +73,7 @@ export default defineButton({
 		const guild = interaction.guild;
 		if (guild === null) return;
 
-		if (interaction.memberPermissions?.has(PermissionFlagsBits.ManageRoles) !== true) {
+		if (!interaction.inCachedGuild() || !interaction.member.permissions.has(PermissionFlagsBits.ManageRoles)) {
 			throw new UserFacingError("You need the Manage Roles permission to change role menus.");
 		}
 

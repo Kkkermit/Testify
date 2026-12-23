@@ -16,7 +16,12 @@ function config(overrides: Partial<LevelConfig> = {}): LevelConfig {
 }
 
 function panel(tab: LevelTab, overrides: Partial<LevelConfig> = {}, note?: string): ReturnType<typeof levelPanel> {
-	const state: LevelPanelState = { tab, config: config(overrides), ...(note !== undefined ? { note } : {}) };
+	const state: LevelPanelState = {
+		tab,
+		config: config(overrides),
+		canSend: true,
+		...(note !== undefined ? { note } : {}),
+	};
 	return levelPanel(state, OWNER);
 }
 
@@ -40,6 +45,13 @@ function selectsOf(rendered: ReturnType<typeof levelPanel>): Record<string, unkn
 }
 
 describe("the levelling panel", () => {
+	it("says when level-ups cannot reach their channel", () => {
+		const lost = { tab: "overview" as const, config: config({ levelUpChannelId: CHANNEL }), canSend: false };
+
+		expect(textOf(levelPanel(lost, OWNER))).toContain("I cannot post there");
+		expect(textOf(panel("overview", { levelUpChannelId: CHANNEL }))).not.toContain("I cannot post there");
+	});
+
 	/** Boost, reward and ignored roles are listed as mentions, which must not ping everybody holding them. */
 	it("draws every tab as a V2 message that pings nobody, each control carrying its tab first and its owner last", () => {
 		const wrong = LEVEL_TABS.filter((tab) => {

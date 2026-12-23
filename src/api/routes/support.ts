@@ -19,7 +19,7 @@ supportQuestions.use("*", requireAuth);
 supportArticles.get("/", (context) => {
 	const client = context.get("client");
 	const body: SupportIndex = {
-		articles: supportDesk(client).catalogue(supportContext(instanceConfig().defaultPrefix)),
+		articles: [...supportDesk(client).catalogue(supportContext(instanceConfig().defaultPrefix))],
 	};
 
 	return context.json(body);

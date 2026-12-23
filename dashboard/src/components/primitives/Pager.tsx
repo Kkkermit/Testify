@@ -83,7 +83,7 @@ export function Pager({
 				</div>
 			</div>
 
-			<p className="text-muted-foreground text-center text-sm tabular-nums" aria-live="polite">
+			<p className="text-muted-foreground self-center text-center text-sm tabular-nums" aria-live="polite">
 				{t(more ? "common.pageOfMore" : "common.pageOf", { page, pages })}
 			</p>
 		</nav>

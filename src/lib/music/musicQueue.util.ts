@@ -73,8 +73,9 @@ function nextIndex(state: QueueState, leftEarly: boolean): number | null {
 	return state.loop === "queue" ? 0 : null;
 }
 
-/** Whether a track stopped short of its length; a live stream, with no length, never is. */
+/** Whether a track stopped short of its length. One with no length is only judged when nothing of it played at all. */
 export function endedEarly(playedMs: number, expectedMs: number | null, tolerance = EARLY_TOLERANCE_MS): boolean {
+	if (playedMs <= 0) return true;
 	if (expectedMs === null || expectedMs <= 0) return false;
 
 	return playedMs + tolerance < expectedMs;
@@ -118,7 +119,7 @@ export function decideOnIdle(input: {
 	return following === null ? { action: "stop", reason: "empty" } : { action: "play", index: following };
 }
 
-interface QueuePage {
+export interface QueuePage {
 	entries: { position: number; track: Track }[];
 	page: number;
 	pageCount: number;

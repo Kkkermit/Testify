@@ -112,7 +112,14 @@ function app(options: Scene = {}): Hono<ApiBindings> {
 		({
 			id,
 			displayName: name,
-			user: { id, username: name, bot: false, send: () => Promise.resolve() },
+			user: {
+				id,
+				username: name,
+				displayName: name,
+				bot: false,
+				send: () => Promise.resolve(),
+				displayAvatarURL: () => `https://cdn.example.test/${id}.png`,
+			},
 			kickable: true,
 			bannable: true,
 			moderatable: true,
@@ -303,6 +310,12 @@ describe("GET /members/:userId", () => {
 		expect(body).toMatchObject({ inGuild: false, displayName: "kate" });
 		expect(body.warnings).toHaveLength(1);
 		expect(body.moderationProblem).toMatch(/no longer in this server/i);
+	});
+
+	it("names somebody who has left by their account, which is the name banning them asks for", async () => {
+		const body = await (await request("GET", "", undefined, { targetMissing: true })).json();
+
+		expect(body).toMatchObject({ displayName: "kate", username: "kate" });
 	});
 
 	it("names the hierarchy as the reason a lower moderator cannot act", async () => {

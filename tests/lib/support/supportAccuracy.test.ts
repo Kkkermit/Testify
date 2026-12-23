@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { loadEverything } from "@core/loader";
 import { commandEntries, fillPlaceholders, linkEntries, loadArticles } from "@lib/support/supportArticles.util";
@@ -23,6 +23,22 @@ const routes = [
 
 const bodies = articles.map((article) => [article.entry.id, article.entry.body] as const);
 
+/** Each `/command word` whose word the command would not take: a subcommand it lacks, or anything after a bare panel. */
+function wrongSubcommands(text: string): string[] {
+	return [...text.matchAll(/`\/([a-z0-9-]+) ([a-z0-9-]+)/g)].flatMap(([, name = "", word = ""]) => {
+		const command = client.commands.get(name);
+		if (command === undefined) return [];
+		const known = command.subcommands?.some((sub) => sub.name === word) ?? command.options !== undefined;
+		return known ? [] : [`/${name} ${word}`];
+	});
+}
+
+function markdownIn(root: string, folder: string): string[] {
+	return readdirSync(resolve(root, folder))
+		.filter((file) => file.endsWith(".md"))
+		.map((file) => `${folder}/${file}`);
+}
+
 /** Discord allows 4,000 characters of text across a Components V2 message. */
 const DISCORD_TEXT_MAX = 4_000;
 
@@ -43,27 +59,30 @@ describe("the help articles", () => {
 
 	it("name only commands and subcommands that exist", () => {
 		const wrong = bodies.flatMap(([id, body]) => {
-			const named: string[] = [];
-
-			for (const [, name = "", sub] of body.matchAll(/`\/([a-z0-9-]+)(?: ([a-z0-9-]+))?/g)) {
-				const command = client.commands.get(name);
-				if (command === undefined) named.push(`/${name}`);
-				else if (
-					sub !== undefined &&
-					command.subcommands !== undefined &&
-					!command.subcommands.some((s) => s.name === sub)
-				) {
-					named.push(`/${name} ${sub}`);
-				}
-			}
+			const named = [...body.matchAll(/`\/([a-z0-9-]+)/g)]
+				.filter(([, name = ""]) => !client.commands.has(name))
+				.map(([, name = ""]) => `/${name}`);
 
 			for (const [, name = ""] of body.matchAll(/`\{prefix\}([a-z0-9-]+)/g)) {
 				if (!client.commands.has(name) && !client.aliases.has(name)) named.push(`{prefix}${name}`);
 			}
 
-			return named.map((name) => `${id}: ${name}`);
+			return [...named, ...wrongSubcommands(body)].map((name) => `${id}: ${name}`);
 		});
 
+		expect(wrong).toEqual([]);
+	});
+
+	it("are joined by docs and a wiki that name only subcommands that exist", () => {
+		const root = resolve(__dirname, "../../..");
+		const files = ["README.md", ...["docs", "docs/wiki"].flatMap((folder) => markdownIn(root, folder))].filter(
+			(file) => file !== "docs/future-feature.md",
+		);
+		const wrong = files.flatMap((file) =>
+			wrongSubcommands(readFileSync(resolve(root, file), "utf8")).map((name) => `${file}: ${name}`),
+		);
+
+		expect(files).toContain("docs/features.md");
 		expect(wrong).toEqual([]);
 	});
 

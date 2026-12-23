@@ -188,7 +188,7 @@ control.get("/guilds/:guildId", async (context) => {
 	return context.json(body);
 });
 
-/** The server compares the typed name itself, and the audit record is written before the name leaves the cache. */
+/** The server compares the typed name itself, and what the audit record says is read before the bot is gone. */
 control.post("/guilds/:guildId/leave", async (context) => {
 	const client = context.get("client");
 	const { guildId } = parseParams(context, guildIdParam);
@@ -198,11 +198,7 @@ control.post("/guilds/:guildId/leave", async (context) => {
 	if (guild === undefined) throw notInGuild();
 	if (confirm !== guild.name) throw badRequest("That is not the server's name, so nothing was changed.");
 
-	await auditChange(context, {
-		action: "bot.leaveGuild",
-		summary: `Left ${guild.name}`,
-		before: { guildId: guild.id, name: guild.name, memberCount: guild.memberCount },
-	});
+	const before = { guildId: guild.id, name: guild.name, memberCount: guild.memberCount };
 
 	try {
 		await guild.leave();
@@ -211,7 +207,9 @@ control.post("/guilds/:guildId/leave", async (context) => {
 		throw badRequest("Discord refused to remove the bot from that server. Try again in a moment.");
 	}
 
-	return context.json({ left: guild.id });
+	await auditChange(context, { action: "bot.leaveGuild", summary: `Left ${before.name}`, before });
+
+	return context.json({ left: before.guildId });
 });
 
 const WATCHED = [

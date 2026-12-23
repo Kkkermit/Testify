@@ -1,11 +1,11 @@
-import { ACCESS_LIMITS, type AccessArea, idFromQuery } from "@testify/shared";
+import { ACCESS_LIMITS, type AccessArea, type MemberMatch } from "@testify/shared";
 import { KeyRound } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router";
 import { ErrorState } from "@/app/ErrorState";
 import { useUndo } from "@/app/undo";
-import { Field, FIELD, fieldProblem, Refusal, RowActions, SettingRows, Warning } from "@/components/form";
+import { Refusal, RowActions, SettingRows, Warning } from "@/components/form";
 import {
 	Avatar,
 	Badge,
@@ -25,9 +25,10 @@ import { useAccessList, useGrantAccess } from "@/features/access/useAccess";
 import { NeedsPermission } from "@/features/guild-overview/components/NeedsPermission";
 import { useGuildOverview } from "@/features/guild-overview/useGuildOverview";
 import { mayGrant } from "@/features/guild-overview/useLacks";
+import { MemberPicker } from "@/features/members/components/MemberPicker";
+import { useFocusAcross } from "@/hooks/useFocusAcross";
 import { usePageTitle } from "@/hooks/usePageTitle";
 import { dateAndTime, shortDate, since } from "@/lib/datetime";
-import { sanitiseInput } from "@/lib/sanitise";
 
 const ROW = "hover:bg-muted/60 group flex items-center gap-3 px-4 py-3 transition-colors duration-150";
 
@@ -38,14 +39,14 @@ export function AccessPage(): React.JSX.Element {
 	const allowed = mayGrant(overview.data);
 	const list = useAccessList(guildId, allowed);
 	const grant = useGrantAccess(guildId);
-	const [typed, setTyped] = useState("");
+	const [member, setMember] = useState<MemberMatch | null>(null);
 	const [areas, setAreas] = useState<AccessArea[]>([]);
 	const undo = useUndo();
+	const box = useFocusAcross(member);
 	const people = list.data?.people.filter((person) => !undo.isHidden(accessUndoKey(guildId, person.userId)));
 
 	usePageTitle(t("access.title"), overview.data?.name);
 
-	const userId = idFromQuery(typed);
 	const full = (list.data?.people.length ?? 0) >= ACCESS_LIMITS.maxPeople;
 	const known = refusalKey(grant.error);
 
@@ -71,22 +72,17 @@ export function AccessPage(): React.JSX.Element {
 				</Summary>
 			)}
 
-			<SettingRows title={t("access.addTitle")} description={t("access.addBody")}>
-				<Field label={t("access.userId")} hint={t("access.userIdHint")} htmlFor="access-user">
-					<input
-						id="access-user"
-						{...fieldProblem("access-user", typed.trim() !== "" && userId === null)}
-						inputMode="numeric"
-						autoComplete="off"
-						value={typed}
-						disabled={grant.isPending || full}
-						onChange={(event) => {
-							setTyped(sanitiseInput(event.target.value));
-						}}
-						className={FIELD}
-					/>
-				</Field>
-				{typed.trim() !== "" && userId === null && <Warning id="access-user-problem">{t("access.notAnId")}</Warning>}
+			<SettingRows ref={box} title={t("access.addTitle")} description={t("access.addBody")}>
+				<MemberPicker
+					guildId={guildId}
+					id="access-member"
+					chosen={member}
+					disabled={grant.isPending || full}
+					onChoose={(next) => {
+						setMember(next);
+						grant.reset();
+					}}
+				/>
 				<AreaPicker value={areas} disabled={grant.isPending || full} onChange={setAreas} />
 				{full && <Warning>{t("access.refusedTooMany", { max: ACCESS_LIMITS.maxPeople })}</Warning>}
 				{known === null ? (
@@ -96,14 +92,14 @@ export function AccessPage(): React.JSX.Element {
 				)}
 				<RowActions>
 					<Button
-						disabled={userId === null || areas.length === 0 || grant.isPending || full}
+						disabled={member === null || areas.length === 0 || grant.isPending || full}
 						onClick={() => {
-							if (userId === null) return;
+							if (member === null) return;
 							grant.mutate(
-								{ userId, areas },
+								{ userId: member.userId, areas },
 								{
 									onSuccess: () => {
-										setTyped("");
+										setMember(null);
 										setAreas([]);
 									},
 								},
@@ -135,7 +131,7 @@ export function AccessPage(): React.JSX.Element {
 									<Avatar name={person.username} url={person.avatarUrl} seed={person.userId} size={36} />
 									<span className="min-w-0 flex-1">
 										<span className="flex flex-wrap items-center gap-2 font-medium">
-											<span className="truncate">{person.username}</span>
+											<span className="min-w-0 wrap-anywhere">{person.username}</span>
 											{!person.inServer && <Badge>{t("access.left")}</Badge>}
 										</span>
 										<span className="text-muted-foreground block text-sm">

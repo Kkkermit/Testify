@@ -8,6 +8,7 @@ import { requireGuild } from "@api/middleware/session";
 import { parseBody } from "@api/validate";
 import { botName } from "@core/brand";
 import { deleteVerifyConfig, getVerifyConfig, saveVerifyConfig } from "@database/repositories/verificationRepository";
+import { requireSendable } from "@lib/discord";
 import { offerProblem } from "@lib/roles";
 import {
 	isReady,
@@ -52,9 +53,10 @@ verification.patch("/", async (context) => {
 		messageId: patch.channelId !== undefined && patch.channelId !== stored.channelId ? null : stored.messageId,
 	};
 
-	if (next.channelId === null || next.roleId === null) {
+	if (patch.publish === true && !isReady(next)) {
 		throw badRequest("Choose a channel and a role before turning verification on.");
 	}
+	if (next.channelId !== null && next.channelId !== before.channelId) await requireSendable(guild, next.channelId);
 
 	if (roleTooHigh(guild, next.roleId)) {
 		const name = botName();
@@ -65,8 +67,8 @@ verification.patch("/", async (context) => {
 	if (shouldPublish && isReady(next)) next.messageId = await publishVerifyPanel(guild, next);
 
 	await saveVerifyConfig(guild.id, {
-		channelId: next.channelId,
-		roleId: next.roleId,
+		...(next.channelId === null ? {} : { channelId: next.channelId }),
+		...(next.roleId === null ? {} : { roleId: next.roleId }),
 		message: next.message,
 		messageId: next.messageId,
 	});
