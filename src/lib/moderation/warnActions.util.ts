@@ -11,6 +11,7 @@ import {
 	setWarningCase,
 	setWarningStep,
 } from "@database/repositories/moderationRepository";
+import { appealFields } from "@lib/appeals/appealLink.util";
 import { embed } from "@lib/discord/embeds.util";
 import { formatDurationLong } from "@lib/format/format.util";
 import { recordCase } from "@lib/moderation/caseActions.util";
@@ -223,6 +224,7 @@ export async function issueWarning(options: {
 							...(step === null || step.action === "warn"
 								? []
 								: [{ name: "Consequence", value: stepLabel(step), inline: true }]),
+							...(step?.action === "ban" ? await appealFields(guild) : []),
 						],
 					}),
 				);

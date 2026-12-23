@@ -1,12 +1,11 @@
-import { type Guild, type GuildMember, type User } from "discord.js";
+import { DiscordAPIError, type Guild, type GuildMember, RESTJSONErrorCodes, type User } from "discord.js";
 import { DAY_MS, SECOND_MS } from "@config/constants";
 import { strings } from "@config/strings";
 import { theme } from "@config/theme";
-import { type TestifyClient } from "@core/client";
 import { UserFacingError } from "@core/errors";
 import { createSoftban, deactivateSoftban, getActiveSoftban } from "@database/repositories/moderationRepository";
-import { appealLink } from "@lib/appeals/appealLink.util";
-import { discordTime, formatDurationLong } from "@lib/format/format.util";
+import { appealFields } from "@lib/appeals/appealLink.util";
+import { discordTime, escapeMarkdown, formatDurationLong } from "@lib/format/format.util";
 import { recordCase } from "@lib/moderation/caseActions.util";
 import { auditReason, dmEmbed, notifyTarget } from "@lib/moderation/moderationActions.util";
 
@@ -30,6 +29,20 @@ const MAX_TIMEOUT_MS = 28 * DAY_MS;
 
 const MAX_SOFTBAN_MS = 5 * 365 * DAY_MS;
 
+const NOT_BANNED = "That user is not banned in this server.";
+
+/** Somebody else may have got there first, which is for the moderator to know rather than a fault. */
+async function unlessBeaten(action: Promise<unknown>): Promise<void> {
+	try {
+		await action;
+	} catch (error) {
+		const code = error instanceof DiscordAPIError ? error.code : null;
+		if (code === RESTJSONErrorCodes.UnknownMember) throw new UserFacingError(strings.moderation.memberNotFound);
+		if (code === RESTJSONErrorCodes.UnknownBan) throw new UserFacingError(NOT_BANNED);
+		throw error;
+	}
+}
+
 /** The DM goes first, because once they are out of the server the bot can no longer reach them. */
 export async function kickMember(
 	guild: Guild,
@@ -42,7 +55,7 @@ export async function kickMember(
 	const notified = await notifyTarget(
 		member.user,
 		dmEmbed({
-			action: `kicked from ${guild.name}`,
+			action: `kicked from ${escapeMarkdown(guild.name)}`,
 			emoji: theme.emoji.moderation,
 			guild,
 			moderator: { username: moderator.name },
@@ -50,7 +63,7 @@ export async function kickMember(
 		}),
 	);
 
-	await member.kick(auditReason(`${moderator.name}: ${reason}`));
+	await unlessBeaten(member.kick(auditReason(`${moderator.name}: ${reason}`)));
 	await recordCase(guild, { action: "kick", user: member.user, moderator, reason });
 
 	return { notified };
@@ -71,21 +84,18 @@ export async function banUser(
 		throw new UserFacingError(`${user.username} is already banned.`);
 	}
 
-	const appeal = member === null ? null : await appealLink(guild.client as TestifyClient, guild.id);
 	const notified =
 		member === null
 			? false
 			: await notifyTarget(
 					user,
 					dmEmbed({
-						action: `banned from ${guild.name}`,
+						action: `banned from ${escapeMarkdown(guild.name)}`,
 						emoji: theme.emoji.moderation,
 						guild,
 						moderator: { username: moderator.name },
 						reason,
-						...(appeal === null
-							? {}
-							: { extra: [{ name: "Appeal", value: `Sign in at ${appeal} to ask for the ban to be lifted.` }] }),
+						extra: await appealFields(guild),
 					}),
 				);
 
@@ -120,7 +130,9 @@ export async function softbanUser(
 	if (member !== null && !member.bannable) throw new UserFacingError(strings.moderation.notModeratable);
 	const standing = await standingBan(guild, user.id);
 	if (standing === "permanent") {
-		throw new UserFacingError(`${user.username} is already banned for good. Lift that with \`/unban\` first.`);
+		throw new UserFacingError(
+			`${escapeMarkdown(user.username)} is already banned for good. Lift that with \`/unban\` first.`,
+		);
 	}
 
 	const expiresAt = new Date(Date.now() + durationMs);
@@ -130,7 +142,7 @@ export async function softbanUser(
 		await notifyTarget(
 			user,
 			dmEmbed({
-				action: `temporarily banned from ${guild.name}`,
+				action: `temporarily banned from ${escapeMarkdown(guild.name)}`,
 				emoji: theme.emoji.moderation,
 				guild,
 				moderator: { username: moderator.name },
@@ -157,9 +169,9 @@ export async function softbanUser(
 /** The user the ban was on, which a lookup by id is the only way to name once they are gone. */
 export async function unbanUser(guild: Guild, userId: string, moderator: Moderator, reason: string): Promise<User> {
 	const ban = await guild.bans.fetch(userId).catch(() => null);
-	if (ban === null) throw new UserFacingError("That user is not banned in this server.");
+	if (ban === null) throw new UserFacingError(NOT_BANNED);
 
-	await guild.bans.remove(userId, auditReason(`${moderator.name}: ${reason}`));
+	await unlessBeaten(guild.bans.remove(userId, auditReason(`${moderator.name}: ${reason}`)));
 	await deactivateSoftban(guild.id, userId);
 	await recordCase(guild, { action: "unban", user: ban.user, moderator, reason });
 
@@ -177,10 +189,11 @@ export async function timeoutMember(
 	if (durationMs > MAX_TIMEOUT_MS) throw new UserFacingError("Discord only allows timeouts of up to 28 days.");
 	if (!member.moderatable) throw new UserFacingError(strings.moderation.notModeratable);
 
+	await unlessBeaten(member.timeout(durationMs, auditReason(`${moderator.name}: ${reason}`)));
 	const notified = await notifyTarget(
 		member.user,
 		dmEmbed({
-			action: `timed out in ${guild.name}`,
+			action: `timed out in ${escapeMarkdown(guild.name)}`,
 			emoji: theme.emoji.moderation,
 			guild,
 			moderator: { username: moderator.name },
@@ -188,8 +201,6 @@ export async function timeoutMember(
 			extra: [{ name: "Duration", value: formatDurationLong(durationMs), inline: true }],
 		}),
 	);
-
-	await member.timeout(durationMs, auditReason(`${moderator.name}: ${reason}`));
 	await recordCase(guild, { action: "timeout", user: member.user, moderator, reason, durationMs });
 
 	return { notified };
@@ -207,11 +218,11 @@ export async function removeTimeout(
 	}
 	if (!member.moderatable) throw new UserFacingError(strings.moderation.notModeratable);
 
-	await member.timeout(null, auditReason(`${moderator.name}: ${reason}`));
+	await unlessBeaten(member.timeout(null, auditReason(`${moderator.name}: ${reason}`)));
 	const notified = await notifyTarget(
 		member.user,
 		dmEmbed({
-			headline: `Your timeout in ${guild.name} was lifted`,
+			headline: `Your timeout in ${escapeMarkdown(guild.name)} was lifted`,
 			emoji: theme.emoji.success,
 			guild,
 			moderator: { username: moderator.name },
@@ -223,15 +234,13 @@ export async function removeTimeout(
 	return { notified };
 }
 
-/** Lifts a softban early: the Discord ban first, because the record is what the sweep job reads. */
+/** A ban Discord will not lift keeps its record, so its end still comes. */
 export async function revokeSoftban(guild: Guild, userId: string, by: Moderator): Promise<boolean> {
 	if ((await getActiveSoftban(guild.id, userId)) === null) return false;
 
-	const ban = await guild.bans.fetch(userId).catch(() => null);
-	await guild.bans.remove(userId, `Softban lifted early by ${by.name}`).catch(() => null);
-	const lifted = await deactivateSoftban(guild.id, userId);
+	const banned = (await guild.bans.fetch(userId).catch(() => null)) !== null;
+	if (!banned) return deactivateSoftban(guild.id, userId);
 
-	if (ban !== null)
-		await recordCase(guild, { action: "unban", user: ban.user, moderator: by, reason: "Softban lifted early" });
-	return lifted;
+	await unbanUser(guild, userId, by, "Softban lifted early");
+	return true;
 }
