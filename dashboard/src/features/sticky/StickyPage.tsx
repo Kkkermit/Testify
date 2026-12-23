@@ -21,7 +21,7 @@ import { Button, Card, EmptyState, PageHeader, SectionHeading, Skeleton, Summary
 import { useGuildOverview } from "@/features/guild-overview/useGuildOverview";
 import { useChannels } from "@/features/levelling/useLevelling";
 import { StickyRow } from "@/features/sticky/components/StickyRow";
-import { stickySummary } from "@/features/sticky/sticky.utils";
+import { CAP_RANGE, capAllowed, stickySummary } from "@/features/sticky/sticky.utils";
 import { useRemoveSticky, useSaveSticky, useSticky } from "@/features/sticky/useSticky";
 import { SendTest } from "@/features/test-post/SendTest";
 import { PostPreview } from "@/features/welcome/components/PostPreview";
@@ -65,7 +65,7 @@ export function StickyPage(): React.JSX.Element {
 	const addFailure = failedFor !== null && taken.includes(failedFor) ? null : save.error;
 
 	function add(): void {
-		if (blocked !== null || channelId === null || full) return;
+		if (blocked !== null || channelId === null || !capAllowed(cap) || full) return;
 		save.mutate(
 			{ channelId, message: sanitiseInput(message), cap },
 			{
@@ -161,8 +161,7 @@ export function StickyPage(): React.JSX.Element {
 							id="sticky-cap"
 							type="number"
 							inputMode="numeric"
-							min={STICKY_LIMITS.minCap}
-							max={STICKY_LIMITS.maxCap}
+							{...CAP_RANGE}
 							value={cap}
 							onChange={(event) => {
 								setCap(Number(event.target.value));
@@ -173,13 +172,14 @@ export function StickyPage(): React.JSX.Element {
 					</div>
 				</Field>
 
+				{!capAllowed(cap) && <Warning>{t("raid.outOfRange", CAP_RANGE)}</Warning>}
 				{markupWarning(message) !== null && <Warning>{markupWarning(message)}</Warning>}
 				{full && <Warning>{t("sticky.full")}</Warning>}
 				{blocked !== null && message !== "" && <Warning>{blocked}</Warning>}
 				<Refusal error={addFailure} />
 
 				<RowActions>
-					<Button disabled={blocked !== null || full || save.isPending} onClick={add}>
+					<Button disabled={blocked !== null || !capAllowed(cap) || full || save.isPending} onClick={add}>
 						<Plus size={16} aria-hidden="true" /> {t("sticky.addSticky")}
 					</Button>
 				</RowActions>

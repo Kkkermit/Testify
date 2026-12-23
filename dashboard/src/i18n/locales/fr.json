@@ -2887,7 +2887,7 @@
 		"messagesP6": "Ajouter {{bot}} à un serveur envoie aussi un message privé : une note pour bien démarrer, à la personne qui l’a ajouté. Pour la trouver, le bot lit l’entrée de sa propre arrivée dans le journal d’audit du serveur, ou à défaut sa propre entrée dans les intégrations du serveur, et écrit au propriétaire du serveur si aucune des deux ne le dit. Il n’en garde rien. Rien n’est envoyé à quelqu’un dont les messages privés sont fermés, et l’exploitant peut désactiver ce message."
 	},
 	"problem": {
-		"automodMentionLimit": "Choisis le nombre de mentions autorisées.",
+		"automodMentionLimit": "Choisis le nombre de mentions autorisées, de {{min}} à {{max}}.",
 		"automodWord": "Saisis le mot ou l’expression à bloquer.",
 		"giveawayChannel": "Choisis un salon où le publier.",
 		"giveawayMaxWinners": "Discord n’autorise pas plus de {{max}} gagnants par tirage.",

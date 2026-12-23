@@ -2810,7 +2810,7 @@
 		"messagesP6": "Als {{bot}} aan een server wordt toegevoegd, stuurt het ook één privébericht: een korte uitleg om te beginnen, aan wie het toevoegde. Om die te vinden leest de bot het item over zijn eigen komst in het auditlogboek van de server, of anders zijn eigen item bij de integraties van de server, en schrijft hij de eigenaar van de server als geen van beide het zegt. Hiervan wordt niets bewaard. Wie privéberichten heeft uitgezet, krijgt niets, en de beheerder kan het bericht uitzetten."
 	},
 	"problem": {
-		"automodMentionLimit": "Kies hoeveel mentions je toestaat.",
+		"automodMentionLimit": "Kies hoeveel mentions je toestaat, van {{min}} tot {{max}}.",
 		"automodWord": "Typ het woord of de zin om te blokkeren.",
 		"giveawayChannel": "Kies een kanaal om hem in te plaatsen.",
 		"giveawayMaxWinners": "Discord staat niet meer dan {{max}} winnaars per giveaway toe.",

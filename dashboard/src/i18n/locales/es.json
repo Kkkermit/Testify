@@ -2887,7 +2887,7 @@
 		"messagesP6": "Al añadir {{bot}} a un servidor también se envía un mensaje directo: una nota para empezar, a quien lo añadió. Para saber quién fue, el bot lee la entrada de su propia llegada en el registro de auditoría del servidor o, si no, su propia entrada en las integraciones del servidor, y escribe al propietario del servidor si ninguna de las dos lo indica. No guarda nada de esto. A quien tenga cerrados los mensajes directos no se le envía nada, y el operador puede desactivar el mensaje."
 	},
 	"problem": {
-		"automodMentionLimit": "Elige cuántas menciones permitir.",
+		"automodMentionLimit": "Elige cuántas menciones permitir, de {{min}} a {{max}}.",
 		"automodWord": "Escribe la palabra o frase que quieres bloquear.",
 		"giveawayChannel": "Elige un canal donde publicarlo.",
 		"giveawayMaxWinners": "Discord no permite que un sorteo tenga más de {{max}} ganadores.",

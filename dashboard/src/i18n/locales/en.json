@@ -2810,7 +2810,7 @@
 		"messagesP6": "Adding {{bot}} to a server sends one direct message too: a note on getting started, to whoever added it. To find them, the bot reads the entry for its own arrival in that server’s audit log, or failing that its own entry in the server’s integrations, and writes to the server’s owner if neither says. It keeps none of this. Nothing is sent to somebody whose direct messages are closed, and the operator can turn the message off."
 	},
 	"problem": {
-		"automodMentionLimit": "Choose how many mentions to allow.",
+		"automodMentionLimit": "Choose how many mentions to allow, from {{min}} to {{max}}.",
 		"automodWord": "Type the word or phrase to block.",
 		"giveawayChannel": "Pick a channel to post it in.",
 		"giveawayMaxWinners": "Discord will not let one giveaway have more than {{max}} winners.",

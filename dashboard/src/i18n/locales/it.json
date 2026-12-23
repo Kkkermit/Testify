@@ -2887,7 +2887,7 @@
 		"messagesP6": "Aggiungere {{bot}} a un server invia anche un messaggio diretto: una nota per iniziare, a chi l’ha aggiunto. Per saperlo, il bot legge la voce del proprio arrivo nel registro di controllo del server o, in mancanza, la propria voce tra le integrazioni del server, e scrive al proprietario del server se nessuna delle due lo indica. Non ne conserva nulla. Non viene inviato nulla a chi ha i messaggi diretti chiusi, e l’operatore può disattivare il messaggio."
 	},
 	"problem": {
-		"automodMentionLimit": "Scegli quante menzioni consentire.",
+		"automodMentionLimit": "Scegli quante menzioni consentire, da {{min}} a {{max}}.",
 		"automodWord": "Digita la parola o la frase da bloccare.",
 		"giveawayChannel": "Scegli un canale in cui pubblicarlo.",
 		"giveawayMaxWinners": "Discord non consente più di {{max}} vincitori per un giveaway.",

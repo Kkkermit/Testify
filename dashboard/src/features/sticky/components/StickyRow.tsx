@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { LeaveGuard } from "@/app/LeaveGuard";
 import { Field, FIELD, Refusal, Warning } from "@/components/form";
 import { Button, cardClass } from "@/components/primitives";
+import { CAP_RANGE, capAllowed } from "@/features/sticky/sticky.utils";
 import { channelLabel } from "@/lib/channels";
 import { cn } from "@/lib/cn";
 import { markupWarning } from "@/lib/sanitise";
@@ -39,8 +40,8 @@ export function StickyRow({
 
 	return (
 		<li className={cardClass("compact", "flex flex-col gap-3")}>
+			<LeaveGuard when={dirty && !saving} />
 			<div className="flex flex-wrap items-center justify-between gap-2">
-				<LeaveGuard when={dirty && !saving} />
 				<h3 className="min-w-0 text-sm font-medium wrap-anywhere">
 					{channelLabel(channels, entry.channelId, t, "title")}
 				</h3>
@@ -68,8 +69,7 @@ export function StickyRow({
 						id={`cap-${entry.channelId}`}
 						type="number"
 						inputMode="numeric"
-						min={STICKY_LIMITS.minCap}
-						max={STICKY_LIMITS.maxCap}
+						{...CAP_RANGE}
 						value={cap}
 						onChange={(event) => {
 							setCap(Number(event.target.value));
@@ -80,7 +80,7 @@ export function StickyRow({
 
 				{dirty && (
 					<Button
-						disabled={saving || blocked !== null || message.trim() === ""}
+						disabled={saving || blocked !== null || !capAllowed(cap) || message.trim() === ""}
 						onClick={() => {
 							onSave({ channelId: entry.channelId, message, cap });
 						}}
@@ -99,6 +99,7 @@ export function StickyRow({
 				</Button>
 			</div>
 
+			{!capAllowed(cap) && <Warning>{t("raid.outOfRange", CAP_RANGE)}</Warning>}
 			{blocked !== null && <Warning>{blocked}</Warning>}
 			{!entry.canSend && <Warning>{t("sticky.cannotPost", { channel: name })}</Warning>}
 			<Refusal error={failure} />

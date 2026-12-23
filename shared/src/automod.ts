@@ -51,7 +51,9 @@ export const automodRuleParam = z.object({ ruleId: z.string().regex(/^\d{17,20}$
 
 export function automodBlocked(draft: { preset: AutomodPreset; word: string; limit: number }): Problem | null {
 	if (draft.preset === "keyword" && draft.word.trim() === "") return problem("automod.word");
-	if (draft.preset === "mention-spam" && !Number.isInteger(draft.limit)) return problem("automod.mentionLimit");
+	if (draft.preset !== "mention-spam") return null;
 
-	return null;
+	const { minMentions: min, maxMentions: max } = AUTOMOD_LIMITS;
+	const allowed = Number.isInteger(draft.limit) && draft.limit >= min && draft.limit <= max;
+	return allowed ? null : problem("automod.mentionLimit", { min, max });
 }

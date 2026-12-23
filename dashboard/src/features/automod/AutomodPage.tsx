@@ -171,15 +171,18 @@ export function AutomodPage(): React.JSX.Element {
 					)}
 
 					{preset === "keyword" && markupWarning(word) !== null && <Warning>{markupWarning(word)}</Warning>}
-					{blocked !== null && word !== "" && <Warning>{blocked}</Warning>}
+					{blocked !== null && (preset !== "keyword" || word !== "") && <Warning>{blocked}</Warning>}
 					<Refusal error={add.error} fallback="automod.refusedRule" />
 
 					<RowActions>
 						<Button
 							disabled={blocked !== null || busy}
 							onClick={() => {
-								add.mutate(ruleToAdd());
-								setWord("");
+								add.mutate(ruleToAdd(), {
+									onSuccess: () => {
+										setWord("");
+									},
+								});
 							}}
 						>
 							<Plus size={16} aria-hidden="true" /> {t("automod.addRuleAction")}

@@ -123,10 +123,24 @@ describe("the rewards tab", () => {
 	});
 
 	it("refuses to add a second reward for a level that already has one", async () => {
+		const user = userEvent.setup();
 		renderPage("rewards");
-		await screen.findByLabelText("Role");
+		const role = await screen.findByLabelText<HTMLSelectElement>("Role");
+		expect(screen.queryByText(/already has a reward/i)).toBeNull();
 
-		expect(await screen.findByText(/level 5 already has a reward/i)).toBeInTheDocument();
+		await user.selectOptions(role, role.options[1]!);
+		expect(screen.getByText(/level 5 already has a reward/i)).toBeInTheDocument();
+	});
+
+	it("says which levels can have a reward rather than sending one the bot refuses", async () => {
+		const user = userEvent.setup();
+		renderPage("rewards");
+		const role = await screen.findByLabelText<HTMLSelectElement>("Role");
+
+		await user.selectOptions(role, role.options[1]!);
+		await user.clear(screen.getByLabelText("Level"));
+		expect(screen.getByText(/whole number from 1 to 500/i)).toBeInTheDocument();
+		expect(screen.getByRole("button", { name: "Add" })).toBeDisabled();
 	});
 });
 
