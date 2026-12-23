@@ -3,6 +3,7 @@ import { type TestifyClient } from "@core/client";
 import { toError } from "@core/errors";
 import { getInviteSettings, markLeft, recordJoin, standingOf } from "@database/repositories/inviteRepository";
 import { escapeMarkdown, formatNumber } from "@lib/format/format.util";
+import { inOrder } from "@lib/infra/inOrder.util";
 import { type InviteSnapshot, usedInvite } from "@testify/shared";
 
 /** Which invite brought each member, told apart by comparing every invite's use count before and after a join. */
@@ -14,17 +15,6 @@ interface ServerInvites {
 
 /** The last count seen per server; it lives only in memory, so a restart reads it afresh. */
 const seen = new Map<string, ServerInvites>();
-
-/** Joins in one server are compared one at a time, so two at once do not read the same before. */
-const queues = new Map<string, Promise<void>>();
-
-function inOrder(guildId: string, work: () => Promise<void>): Promise<void> {
-	const next = (queues.get(guildId) ?? Promise.resolve()).then(work, work);
-	queues.set(guildId, next);
-	return next.finally(() => {
-		if (queues.get(guildId) === next) queues.delete(guildId);
-	});
-}
 
 export function canReadInvites(guild: Guild): boolean {
 	return guild.members.me?.permissions.has(PermissionFlagsBits.ManageGuild) === true;
@@ -80,7 +70,7 @@ export async function trackJoin(client: TestifyClient, member: GuildMember): Pro
 	const settings = await getInviteSettings(guild.id);
 	if (settings?.enabled !== true || member.user.bot) return;
 
-	await inOrder(guild.id, async () => {
+	await inOrder(`invites:${guild.id}`, async () => {
 		const before = seen.get(guild.id) ?? null;
 		const after = await readInvites(guild);
 		if (after !== null) seen.set(guild.id, after);
@@ -140,5 +130,4 @@ export async function trackLeave(member: { guild: Guild; id: string }): Promise<
 
 export function clearInviteSnapshots(): void {
 	seen.clear();
-	queues.clear();
 }

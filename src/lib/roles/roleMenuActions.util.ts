@@ -1,6 +1,7 @@
 import { DiscordAPIError, type Guild, type GuildMember, RESTJSONErrorCodes } from "discord.js";
 import { UserFacingError } from "@core/errors";
 import {
+	findRoleMenu,
 	listRoleMenus,
 	type RoleMenuFields,
 	setRoleMenuMessage,
@@ -8,6 +9,7 @@ import {
 	updateRoleMenu,
 } from "@database/repositories/roleMenuRepository";
 import { canPostIn } from "@lib/discord/channels.util";
+import { inOrder } from "@lib/infra/inOrder.util";
 import { type OfferedRole, roleMenuPost } from "@lib/roles/roleMenuPanel.util";
 import { pickProblem } from "@lib/roles/roleReach.util";
 import { ROLE_MENU_LIMITS, type RoleMenuList } from "@testify/shared";
@@ -39,24 +41,26 @@ export async function publishRoleMenu(guild: Guild, menu: StoredRoleMenu): Promi
 	if (menu.roleIds.length === 0) throw new UserFacingError("Pick at least one role to offer before posting.");
 
 	const channel = await guild.channels.fetch(menu.channelId).catch(() => null);
-	if (channel?.isSendable() !== true) {
+	if (channel?.isSendable() !== true || !canPostIn(guild, channel.id)) {
 		throw new UserFacingError("I cannot post in that channel. Pick another one, or let me send messages there.");
 	}
 
 	const payload = roleMenuPost(menu);
 
-	if (menu.messageId !== null) {
-		const existing = await channel.messages.fetch(menu.messageId).catch(() => null);
-		if (existing !== null) {
-			await existing.edit(payload);
-			return existing.id;
+	return inOrder(`role-menu:${menu.id}`, async () => {
+		const messageId = (await findRoleMenu(guild.id, menu.id))?.messageId ?? null;
+		if (messageId !== null) {
+			const existing = await channel.messages.fetch(messageId).catch(() => null);
+			if (existing !== null) {
+				await existing.edit(payload);
+				return existing.id;
+			}
 		}
-	}
 
-	const sent = await channel.send(payload);
-	await setRoleMenuMessage(guild.id, menu.id, sent.id);
-
-	return sent.id;
+		const sent = await channel.send(payload);
+		await setRoleMenuMessage(guild.id, menu.id, sent.id);
+		return sent.id;
+	});
 }
 
 /** Nobody loses a role when a post comes down; it only stops more being picked from it. */
@@ -84,7 +88,7 @@ export async function changeRoleMenu(
 
 	const updated = await updateRoleMenu(guild.id, menu.id, fields, updatedBy);
 	if (updated === null) throw new UserFacingError(MENU_GONE);
-	if (!wasPosted || updated.roleIds.length === 0) return { menu: updated, note: null };
+	if (!wasPosted) return { menu: updated, note: null };
 
 	try {
 		const messageId = await publishRoleMenu(guild, updated);
