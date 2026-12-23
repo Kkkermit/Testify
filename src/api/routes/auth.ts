@@ -105,12 +105,16 @@ auth.get("/callback", async (context) => {
 	// One state, one use: only the flow cookie is cleared, either way, since anybody can link to a failing callback.
 	clearOauthCookie(context, env);
 
-	if (query.error !== undefined) return context.redirect("/sign-in?denied=1", 302);
+	if (query.error !== undefined) return context.redirect(signInAgain("denied=1", pending), 302);
 	if (query.code === undefined || query.state === undefined) throw badRequest("That sign-in link is incomplete.");
 
 	// Returned rather than thrown, because `onError` would drop the cleared cookies.
 	if (pending === null || !statesMatch(query.state, pending.state)) {
-		return context.redirect("/sign-in?error=state", 302);
+		// Back to an old sign-in in the browser's history lands here, and somebody still signed in has no need of the page.
+		return context.redirect(
+			context.get("session") === undefined ? signInAgain("error=state", pending) : "/guilds",
+			302,
+		);
 	}
 
 	const tokens = await exchangeCode(oauth, query.code, pending.verifier);
@@ -199,6 +203,11 @@ auth.get("/me", requireAuth, async (context) => {
 
 	return context.json(body);
 });
+
+/** The sign-in page, still knowing where the person was going when they began. */
+function signInAgain(why: string, pending: Pending | null): string {
+	return `/sign-in?${why}${pending === null ? "" : `&returnTo=${encodeURIComponent(pending.returnTo)}`}`;
+}
 
 function readPending(context: ApiContext): Pending | null {
 	const raw = readCookie(context, context.get("env"), OAUTH_COOKIE);

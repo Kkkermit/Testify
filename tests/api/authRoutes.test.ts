@@ -220,7 +220,7 @@ describe("GET /auth/callback", () => {
 
 		const response = await instance.request("/auth/callback?code=abc&state=not-the-one", { headers: { cookie } });
 
-		expect(response.headers.get("location")).toBe("/sign-in?error=state");
+		expect(response.headers.get("location")).toBe("/sign-in?error=state&returnTo=%2Fguilds");
 		expect(exchanged).not.toHaveBeenCalled();
 	});
 
@@ -239,6 +239,13 @@ describe("GET /auth/callback", () => {
 
 		expect(response.status).toBe(302);
 		expect(response.headers.get("location")).toBe("/sign-in?denied=1");
+	});
+
+	it("sends somebody already signed in to their servers when an old sign-in comes back", async () => {
+		const instance = app(envFor(), { _id: "still-good", userId: OWNER });
+		const response = await instance.request("/auth/callback?code=abc&state=whatever");
+
+		expect(response.headers.get("location")).toBe("/guilds");
 	});
 
 	it("refuses a callback missing its code", async () => {
