@@ -37,7 +37,8 @@ old as the last `npm ci`. A configured `MUSIC_YTDLP_PATH` still wins outright, b
 downloader said: a 403 earns one fresh try (it is sometimes an address that expired between asking and
 downloading), a bot check, a refused session or an unavailable video earns none. Retrying either three times meant six more requests
 to YouTube, and request volume is part of what gets a host flagged in the first place. Descriptions are cached for
-ten minutes for the same reason — a volume change used to cost two extractions — and a refused track's entry is
+ten minutes for the same reason — a volume change used to cost two extractions, and the record `resolveTracks` read to
+answer `/play` was read again before the song could start — and a refused track's entry is
 dropped so its one retry looks afresh. The reason lands on the panel for a minute (`NOTICE_MS`), because the log
 is not where anybody in the voice channel looks. **The warning waits for the give-up.** YouTube refuses a first
 download now and then and the fresh try plays it, so a refusal is noted at `debug` and only a track actually
@@ -48,6 +49,19 @@ own `playabilityStatus` reason, which yt-dlp passes through untouched because it
 and rate-limit reasons — read out of `_video.py`, not assumed. It is handled like the bot check: no retry, a plain
 search falls back to SoundCloud under "both", and `hostAdvice` tells the host to update yt-dlp or to set `/play` to
 SoundCloud only.
+
+**Age-restricted is matched before the bot check**, since YouTube opens both with "Sign in to confirm". It is a fact about
+the video, so it moves no search to SoundCloud and warns no host. A service that never answers at all (`neverAnswered`)
+leaves `resolveTracks` as a `ServiceError`, not a crash.
+
+**A link is always read as a list, a hundred entries at most, and the limit is yt-dlp's own** (`--flat-playlist
+--playlist-end`). `--dump-json` prints one document per entry rather than an `entries` array, so slicing the answer capped
+nothing and a 5,000-song playlist queued 5,000 songs. A link that names one video stays one song whatever `list=` it
+carries (`isPlaylistUrl`), and what a listing leaves out is filled in when the track opens (`withDetails`).
+
+**What a page says about itself is cleaned once, in `trackFromInfo`**: a title or an artist becomes one line of at most 200
+characters, and a picture that is not an http address is dropped. A 5,000-character title held the whole bot for twenty
+seconds while it was escaped and drawn, and Discord refuses the entire player over one bad picture address.
 
 **A search asks for one result, because only one is played.** `queueRequest` passes `results: 1`; the old
 `ytsearch8:` extracted all eight in full, so a host YouTube had flagged was bot-checked eight times per `/play`, and
