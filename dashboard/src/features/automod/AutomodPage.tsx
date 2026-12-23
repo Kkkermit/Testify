@@ -15,6 +15,7 @@ import { useUndo } from "@/app/undo";
 import {
 	Field,
 	FIELD,
+	fieldProblem,
 	Refusal,
 	RowActions,
 	SavingIndicator,
@@ -54,12 +55,14 @@ export function AutomodPage(): React.JSX.Element {
 	const [limit, setLimit] = useState(5);
 
 	if (rules.isPending) return <Skeleton className="h-96 w-full" />;
-	if (rules.isError) return <ErrorState error={rules.error} onRetry={() => void rules.refetch()} />;
+	if (rules.isLoadingError) return <ErrorState error={rules.error} onRetry={() => void rules.refetch()} />;
 
 	const { rules: all, canManage } = rules.data;
 	const keyOf = (ruleId: string): string => `automod:${guildId}:${ruleId}`;
 	const list = all.filter((rule) => !undo.isHidden(keyOf(rule.id)));
 	const blocked = problemText(automodBlocked({ preset, word, limit }), t);
+	const markup = preset === "keyword" ? markupWarning(word) : null;
+	const wordProblem = word === "" ? null : (markup ?? blocked);
 	const busy = add.isPending || toggle.isPending || remove.isPending;
 
 	function ruleToAdd(): AutomodCreate {
@@ -148,8 +151,10 @@ export function AutomodPage(): React.JSX.Element {
 								onChange={(event) => {
 									setWord(event.target.value);
 								}}
+								{...fieldProblem("automod-word", wordProblem !== null)}
 								className={cn(FIELD, "max-w-80")}
 							/>
+							{wordProblem !== null && <Warning id="automod-word-problem">{wordProblem}</Warning>}
 						</Field>
 					)}
 
@@ -165,21 +170,24 @@ export function AutomodPage(): React.JSX.Element {
 								onChange={(event) => {
 									setLimit(Number(event.target.value));
 								}}
+								{...fieldProblem("automod-limit", blocked !== null)}
 								className={cn(FIELD, "w-24")}
 							/>
+							{blocked !== null && <Warning id="automod-limit-problem">{blocked}</Warning>}
 						</Field>
 					)}
 
-					{preset === "keyword" && markupWarning(word) !== null && <Warning>{markupWarning(word)}</Warning>}
-					{blocked !== null && word !== "" && <Warning>{blocked}</Warning>}
 					<Refusal error={add.error} fallback="automod.refusedRule" />
 
 					<RowActions>
 						<Button
-							disabled={blocked !== null || busy}
+							disabled={blocked !== null || markup !== null || busy}
 							onClick={() => {
-								add.mutate(ruleToAdd());
-								setWord("");
+								add.mutate(ruleToAdd(), {
+									onSuccess: () => {
+										setWord("");
+									},
+								});
 							}}
 						>
 							<Plus size={16} aria-hidden="true" /> {t("automod.addRuleAction")}

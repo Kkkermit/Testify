@@ -1,4 +1,4 @@
-import { type Guild } from "discord.js";
+import { type Guild, PermissionsBitField } from "discord.js";
 import { countOpenTickets, getTicketSetup, saveTicketSetup } from "@database/repositories/ticketRepository";
 import { applyTickets, normaliseTicketSetup, publishTicketPanel } from "@lib/tickets/ticketActions.util";
 
@@ -26,6 +26,10 @@ function guildWith(sendable = true, existing: unknown = null): Guild {
 		channels: {
 			fetch: jest.fn().mockResolvedValue({
 				isSendable: () => sendable,
+				isTextBased: () => true,
+				isThread: () => false,
+				guild: { members: { me: {} } },
+				permissionsFor: () => new PermissionsBitField(PermissionsBitField.All),
 				send,
 				messages: { fetch: jest.fn().mockResolvedValue(existing) },
 			}),
@@ -139,6 +143,17 @@ describe("applyTickets", () => {
 		await applyTickets(guildWith(), { buttonLabel: "Get help" }, EVERYONE, true);
 
 		expect(saved).toHaveBeenCalledWith(GUILD, expect.objectContaining({ buttonLabel: "Get help", channelId: PANEL }));
+	});
+
+	/** Editing the wording of a system somebody had turned off opened tickets again through the panel still in Discord. */
+	it("leaves tickets off while their wording is edited, and turns them on once the panel is posted", async () => {
+		configured({ enabled: false });
+
+		await applyTickets(guildWith(), { description: "New words" }, EVERYONE, true);
+		expect(saved).toHaveBeenLastCalledWith(GUILD, expect.objectContaining({ enabled: false }));
+
+		await applyTickets(guildWith(), { publish: true }, EVERYONE, true);
+		expect(saved).toHaveBeenLastCalledWith(GUILD, expect.objectContaining({ enabled: true }));
 	});
 
 	it("does not post the panel just because a channel was chosen", async () => {

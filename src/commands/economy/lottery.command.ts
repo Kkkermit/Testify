@@ -8,6 +8,7 @@ import { adjustWallet, debitWallet, requireAccount } from "@database/repositorie
 import {
 	addEntry,
 	deleteLottery,
+	freezeLottery,
 	getLottery,
 	intervalFor,
 	saveLottery,
@@ -15,6 +16,7 @@ import {
 import { embed, reply, requirePostable, successEmbed } from "@lib/discord";
 import { capitalise, discordTime, formatNumber } from "@lib/format";
 import { recordsSettings } from "@lib/settings";
+import { LOTTERY_LIMITS } from "@testify/shared";
 
 const FREQUENCIES: LotteryFrequency[] = ["hourly", "daily", "weekly"];
 
@@ -105,7 +107,14 @@ export default recordsSettings(
 				permissions: [PermissionFlagsBits.ManageGuild],
 				description: "Create or reconfigure the lottery.",
 				options: [
-					{ name: "entry-fee", description: "Cost of one ticket.", type: "integer", required: true, min: 1 },
+					{
+						name: "entry-fee",
+						description: "Cost of one ticket.",
+						type: "integer",
+						required: true,
+						min: LOTTERY_LIMITS.minEntryFee,
+						max: LOTTERY_LIMITS.maxEntryFee,
+					},
 					{ name: "channel", description: "Where draws are announced.", type: "channel", required: true },
 					{
 						name: "frequency",
@@ -113,8 +122,20 @@ export default recordsSettings(
 						type: "string",
 						choices: FREQUENCIES.map((frequency) => ({ name: frequency, value: frequency })),
 					},
-					{ name: "winners", description: "How many winners per draw.", type: "integer", min: 1, max: 10 },
-					{ name: "base-pool", description: "Prize money seeded into every round.", type: "integer", min: 0 },
+					{
+						name: "winners",
+						description: "How many winners per draw.",
+						type: "integer",
+						min: LOTTERY_LIMITS.minWinners,
+						max: LOTTERY_LIMITS.maxWinners,
+					},
+					{
+						name: "base-pool",
+						description: "Prize money seeded into every round.",
+						type: "integer",
+						min: LOTTERY_LIMITS.minBasePool,
+						max: LOTTERY_LIMITS.maxBasePool,
+					},
 				],
 				async run(interaction) {
 					const guild = inGuild(interaction);
@@ -157,11 +178,9 @@ export default recordsSettings(
 				options: [{ name: "frozen", description: "Whether the lottery is frozen.", type: "boolean", required: true }],
 				async run(interaction) {
 					const guild = inGuild(interaction);
-					const lottery = await getLottery(guild.id);
-					if (!lottery) throw new UserFacingError("No lottery is set up in this server.");
-
 					const frozen = interaction.options.getBoolean("frozen", true);
-					await saveLottery(guild.id, { isFrozen: frozen, lastModifiedBy: interaction.user.id });
+					const changed = await freezeLottery(guild.id, frozen, interaction.user.id);
+					if (!changed) throw new UserFacingError("No lottery is set up in this server.");
 
 					await reply(interaction, {
 						embeds: [successEmbed(frozen ? "The lottery is frozen." : "The lottery is running again.")],

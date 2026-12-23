@@ -1,10 +1,10 @@
 import { randomInt } from "node:crypto";
-import { type EmbedBuilder } from "discord.js";
+import { type EmbedBuilder, PermissionFlagsBits } from "discord.js";
 import { type TestifyClient } from "@core/client";
 import { type LotteryRecord, type LotteryWinner } from "@database/models/lottery.schema";
 import { adjustWallet } from "@database/repositories/economyRepository";
 import { claimDueDraw, recordDraw } from "@database/repositories/lotteryRepository";
-import { embed } from "@lib/discord";
+import { canPostNow, embed } from "@lib/discord";
 import { formatNumber } from "@lib/format";
 
 const DRAWS_PER_RUN = 10;
@@ -93,7 +93,7 @@ export async function runLotteryDraws(client: TestifyClient): Promise<void> {
 		for (const winner of winners) await adjustWallet(lottery.guildId, winner.userId, winner.prizeAmount);
 
 		const channel = await client.channels.fetch(lottery.announcementChannelId).catch(() => null);
-		if (channel?.isTextBased() && channel.isSendable()) {
+		if (channel?.isSendable() && canPostNow(channel, [PermissionFlagsBits.EmbedLinks])) {
 			await channel.send({ embeds: [drawEmbed(lottery, winners, tickets)] });
 		}
 	}

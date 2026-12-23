@@ -1,4 +1,5 @@
 import { type Guild } from "discord.js";
+import { getAuditLogConfig } from "@database/repositories/auditLogRepository";
 import { getAutoRoles } from "@database/repositories/autoRoleRepository";
 import { getGoodbyeSettings } from "@database/repositories/goodbyeRepository";
 import { getIdeaSettings } from "@database/repositories/ideaRepository";
@@ -13,7 +14,7 @@ import { readCasinoSettings } from "@lib/casino/casinoSettings.util";
 import { readLottery } from "@lib/economy/lotteryActions.util";
 import { FEATURE_SOURCES, featuresOf, placesOf } from "@lib/settings/featureStatus.util";
 import { readTickets } from "@lib/tickets/ticketActions.util";
-import { FEATURE_PLACES, type FeatureStatus } from "@testify/shared";
+import { AUDIT_EVENTS, FEATURE_PLACES, type FeatureStatus } from "@testify/shared";
 
 jest.mock("@database/repositories/ideaRepository", () => ({ getIdeaSettings: jest.fn() }));
 jest.mock("@database/repositories/appealRepository", () => ({
@@ -141,6 +142,14 @@ describe("featuresOf", () => {
 		});
 		expect(features.get("temp-voice")?.detail).toEqual({ kind: "lobby", channelId: "400000000000000003" });
 		expect(features.get("casino")?.detail).toEqual({ kind: "casino", open: 5, total: 6 });
+	});
+
+	it("counts every event when the audit log records them all", async () => {
+		jest.mocked(getAuditLogConfig).mockResolvedValueOnce({ channelId: "1", enabledLogs: ["all"] } as never);
+
+		const audit = (await byKey()).get("audit-logging");
+
+		expect(audit?.detail).toEqual({ kind: "count", what: "events", count: AUDIT_EVENTS.length });
 	});
 
 	/** A frozen lottery takes no tickets, so the overview must not call it running. */

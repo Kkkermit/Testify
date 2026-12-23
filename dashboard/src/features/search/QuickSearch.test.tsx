@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider, useLocation } from "react-router";
 import { AppShell } from "@/app/AppShell";
@@ -62,6 +62,16 @@ describe("quick search", () => {
 	});
 
 	/** On a short screen the list scrolls, and the highlight moved below its edge where nobody could see it. */
+	it("stays open for the Enter that ends typing a Japanese word", async () => {
+		const user = userEvent.setup();
+		renderShell();
+
+		const dialog = await openWithShortcut(user);
+		fireEvent.keyDown(within(dialog).getByRole("combobox"), { key: "Enter", isComposing: true });
+
+		expect(screen.getByRole("dialog")).toBeInTheDocument();
+	});
+
 	it("moves the highlight with the arrow keys, says which row is highlighted and scrolls it into view", async () => {
 		const user = userEvent.setup();
 		renderShell();

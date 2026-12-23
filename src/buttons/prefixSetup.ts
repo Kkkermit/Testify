@@ -4,6 +4,7 @@ import { defineButton } from "@core/button";
 import { UserFacingError } from "@core/errors";
 import { getPrefixConfig, setPrefix, setPrefixEnabled } from "@database/repositories/prefixRepository";
 import { modalForm, redrawPanel } from "@lib/discord";
+import { inlineCode } from "@lib/format";
 import {
 	checkPrefix,
 	PREFIX_LIMITS,
@@ -84,7 +85,7 @@ export default recordsSettings(
 					await setPrefix(guildId, instanceConfig().defaultPrefix);
 					await show(
 						{ ...state, prefix: instanceConfig().defaultPrefix },
-						`Back to \`${instanceConfig().defaultPrefix}\`.`,
+						`Back to ${inlineCode(instanceConfig().defaultPrefix)}.`,
 					);
 					return;
 				}

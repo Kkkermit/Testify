@@ -3,7 +3,8 @@ import { Scale, Send } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ErrorState } from "@/app/ErrorState";
-import { Field, FIELD, Refusal, Warning } from "@/components/form";
+import { LeaveGuard } from "@/app/LeaveGuard";
+import { Counter, Field, FIELD, fieldProblem, Refusal, Warning } from "@/components/form";
 import {
 	Avatar,
 	Badge,
@@ -46,7 +47,8 @@ export function AppealBanPage(): React.JSX.Element {
 function OwnAppeals(): React.JSX.Element {
 	const appeals = useOwnAppeals();
 
-	if (appeals.isError) return <ErrorState as="h2" error={appeals.error} onRetry={() => void appeals.refetch()} />;
+	if (appeals.isLoadingError)
+		return <ErrorState as="h2" error={appeals.error} onRetry={() => void appeals.refetch()} />;
 	if (appeals.isPending) return <Skeleton className="h-64 w-full" />;
 	return <AppealLists appeals={appeals.data} />;
 }
@@ -128,9 +130,17 @@ function ServerAppeal({ server }: { server: AppealableServer }): React.JSX.Eleme
 					className="flex flex-col gap-3"
 					onSubmit={(event) => {
 						event.preventDefault();
-						send.mutate({ guildId: server.guildId, text: cleaned });
+						send.mutate(
+							{ guildId: server.guildId, text: cleaned },
+							{
+								onSuccess: () => {
+									setText("");
+								},
+							},
+						);
 					}}
 				>
+					<LeaveGuard when={text !== "" && !send.isPending} />
 					<Field
 						label={t("appeals.ownWrite")}
 						htmlFor={id}
@@ -145,13 +155,12 @@ function ServerAppeal({ server }: { server: AppealableServer }): React.JSX.Eleme
 							onChange={(event) => {
 								setText(event.target.value);
 							}}
+							{...fieldProblem(id, markup !== null)}
 							className={cn(FIELD, "resize-y")}
 						/>
-						<span className="text-muted-foreground text-xs tabular-nums" aria-live="polite">
-							{t("common.partOf", { part: text.length, whole: APPEAL_LIMITS.maxText })}
-						</span>
+						{markup !== null && <Warning id={`${id}-problem`}>{markup}</Warning>}
+						<Counter used={text.length} max={APPEAL_LIMITS.maxText} />
 					</Field>
-					{markup !== null && <Warning>{markup}</Warning>}
 					<Refusal error={send.error} />
 					<Button type="submit" className="self-start" disabled={send.isPending || tooShort || markup !== null}>
 						<Send size={15} aria-hidden="true" />

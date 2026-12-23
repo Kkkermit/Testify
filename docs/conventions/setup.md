@@ -11,8 +11,9 @@ npm run setup -- --dev  # writes .env.development instead
 that is not, and its own documentation says such scripts will be blocked by default; add the new package there in
 the same change that adds it.
 
-`npm run setup` asks for each value and checks each answer as it is typed, so a malformed ID is caught on its
-own question rather than after the last one. To do it by hand, copy `.env.example` to
+`npm run setup` asks for each value and checks each answer as it is typed, with the bot's own rules where it has one, so
+a malformed ID is caught on its own question rather than after the last one. It writes nothing until every question is
+answered, so Ctrl+C never leaves half a set-up behind. To do it by hand, copy `.env.example` to
 `.env` (or `.env.development.example` to `.env.development`) and fill it in.
 
 **Required env:** `DISCORD_TOKEN`, `DISCORD_CLIENT_ID`, `DISCORD_OWNER_IDS` (comma-separated), `MONGODB_URI`.

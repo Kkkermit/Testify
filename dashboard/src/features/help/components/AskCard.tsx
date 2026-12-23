@@ -53,6 +53,9 @@ export function AskCard({ name }: { name: string }): React.JSX.Element {
 	}
 
 	function onKeyDown(event: KeyboardEvent<HTMLInputElement>): void {
+		// The arrows and Enter belong to the input method while it is choosing characters.
+		if (event.nativeEvent.isComposing) return;
+
 		if (event.key === "ArrowDown" || event.key === "ArrowUp") {
 			if (suggestions.length === 0) return;
 			event.preventDefault();
@@ -92,8 +95,8 @@ export function AskCard({ name }: { name: string }): React.JSX.Element {
 				<p className="text-muted-foreground text-sm">{t("help.askBody", { name })}</p>
 			</div>
 
-			<form onSubmit={submit} className="flex items-end gap-2">
-				<div className="relative flex min-w-0 flex-1 flex-col gap-2">
+			<form onSubmit={submit} className="flex flex-wrap items-end gap-2">
+				<div className="relative flex min-w-0 grow basis-60 flex-col gap-2">
 					<label htmlFor={inputId} className={LABEL}>
 						{t("help.askLabel")}
 					</label>
@@ -146,10 +149,12 @@ export function AskCard({ name }: { name: string }): React.JSX.Element {
 								onClick={() => open(entry.id)}
 								className={cn(
 									"flex cursor-pointer flex-col gap-1 px-3 py-2 text-sm",
-									index === active ? "bg-muted" : "hover:bg-muted/60",
+									index === active ? "bg-muted outline-ring outline-1 -outline-offset-1" : "hover:bg-muted/60",
 								)}
 							>
-								<span className="font-medium">{entry.title}</span>
+								<span lang="en" className="font-medium">
+									{entry.title}
+								</span>
 								<span className="text-muted-foreground text-xs">{t(TOPIC_LABELS[entry.topic])}</span>
 							</li>
 						))}
@@ -175,7 +180,7 @@ export function AskCard({ name }: { name: string }): React.JSX.Element {
 
 				{shown !== undefined &&
 					(shown.answer === null ? (
-						<p className="text-muted-foreground border-border border-t pt-4 text-sm">
+						<p className="text-muted-foreground border-border max-w-none border-t pt-4 text-sm">
 							{t("help.askNoAnswer", { name })}
 						</p>
 					) : (
@@ -214,6 +219,7 @@ function Article({
 				<h3
 					id={headingId}
 					ref={heading}
+					lang="en"
 					tabIndex={-1}
 					className="font-display text-lg font-bold tracking-tight outline-none"
 				>
@@ -245,7 +251,7 @@ function Links({
 			<ul aria-labelledby={labelId} className="flex flex-wrap gap-2">
 				{links.map((link) => (
 					<li key={link.id} className="min-w-0">
-						<Button variant="secondary" className="max-w-full text-left" onClick={() => onOpen(link.id)}>
+						<Button variant="secondary" lang="en" className="max-w-full text-left" onClick={() => onOpen(link.id)}>
 							{link.title}
 						</Button>
 					</li>
@@ -275,7 +281,12 @@ function Browse({
 						<ul className="grid gap-1 sm:grid-cols-2">
 							{group.articles.map((entry) => (
 								<li key={entry.id}>
-									<button type="button" className={cn(LINK, "min-h-6 text-left")} onClick={() => onOpen(entry.id)}>
+									<button
+										type="button"
+										lang="en"
+										className={cn(LINK, "min-h-6 text-left")}
+										onClick={() => onOpen(entry.id)}
+									>
 										{entry.title}
 									</button>
 								</li>

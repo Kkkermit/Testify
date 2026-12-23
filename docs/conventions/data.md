@@ -10,8 +10,9 @@ Rules:
    a credit, so `debitWallet` and `debitBank` throw on a negative or non-finite amount before the query. A deposit
    or a withdrawal is one update that moves both sides, and the dashboard's take from a member (`changeMoney`) goes
    through the same conditional debits, so a balance spent since it was read is refused rather than overdrawn.
-   **A cooldown or a one-of slot is claimed in the update that checks it**: `claimCooldown` for `/beg`, `/work` and
-   `/rob`, `fillSlot` and `emptySlot` for a house or a pet, `addBusiness`, `updatePet` (which writes only while it is
+   **A cooldown or a one-of slot is claimed in the update that checks it**: `claimCooldown` for `/beg`, `/work`,
+   `/rob`, the fishing rod and the rifle, `fillSlot` and `emptySlot` for a house or a pet, `addBusiness`,
+   `buyTool` and `buyBankUpgrade`, which also take the price in that update, `updatePet` (which writes only while it is
    the same pet), a `$ne` guard on the push behind `addInventoryItem` and the lottery's `addEntry`, and a unique index
    on the one idea that holds its author's pause (`createIdea`), so two presses at once can neither pay twice, charge
    twice nor post twice. A new account gets the starting wallet and no cooldowns, so
@@ -48,3 +49,9 @@ Rules:
    overtook is answered but not kept, so a save can never be undone by a slow read putting the old value back.
    `isDuplicateKey` and `recordIn` (one record in one server) beside it are the other two helpers every repository
    shares.
+9. **Start-up waits up to a minute for every index before it logs in** (`buildIndexes` in
+   `src/database/indexes.util.ts`), because a unique index is what stops two first writes at once from making two
+   records, and Mongoose says nothing when one fails. The wait has an end because a replica set with a member down
+   finishes no index until it is back. The JavaScript bot's records sit in the same collections without a `guildId`, so
+   where they refuse a unique index it is built over this version's records alone, by a `$gt` filter, since a lookup
+   cannot use a `$type` one. An index that still cannot be built is logged.

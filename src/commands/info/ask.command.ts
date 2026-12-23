@@ -39,6 +39,7 @@ export default defineCommand({
 			autocomplete: true,
 			// The privacy notice promises a question is never kept.
 			unlogged: true,
+			takesLinks: true,
 		},
 	],
 

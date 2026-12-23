@@ -38,9 +38,12 @@ export function useBan(guildId: string, userId: string): UseMutationResult<Membe
 	);
 }
 
+/** A level can hand out its reward roles, which the roles form would take away again if it had not read them. */
 export function useSetLevel(guildId: string, userId: string): UseMutationResult<MemberDetail, Error, LevelBody> {
-	return useMemberMutation(guildId, userId, (body: LevelBody) =>
-		api.patch<MemberDetail>(`/guilds/${guildId}/members/${userId}/level`, body),
+	return useDocumentMutation(
+		keys.guild(guildId).member(userId),
+		(body: LevelBody) => api.patch<MemberDetail>(`/guilds/${guildId}/members/${userId}/level`, body),
+		[keys.guild(guildId).memberRoles(userId)],
 	);
 }
 

@@ -2,10 +2,20 @@ import { type OwnerGuildFilter, type OwnerGuildRow, type OwnerGuildSort } from "
 import { useTranslation } from "react-i18next";
 import { Avatar, Badge, CELL, CELL_NUM, DataTable, LARGE_ONLY, TH, TH_NUM, WIDE_ONLY } from "@/components/primitives";
 import { featureLabel } from "@/features/guild-overview/featureStatus.labels";
-import { countOrDash } from "@/features/owner/owner.utils";
+import { countOrDash, serverButtonId } from "@/features/owner/owner.utils";
 import { cn } from "@/lib/cn";
 import { shortDate } from "@/lib/datetime";
 import { formatNumber, NO_FIGURE } from "@/lib/intl";
+
+type Figure = "joined" | "commands" | "dashboard";
+
+const SORT_FIGURES: Partial<Record<OwnerGuildSort, Figure>> = {
+	newest: "joined",
+	oldest: "joined",
+	commands: "commands",
+	quietest: "commands",
+	dashboard: "dashboard",
+};
 
 export function OwnerGuildTable({
 	guilds,
@@ -23,13 +33,9 @@ export function OwnerGuildTable({
 	onSelect?: (guildId: string) => void;
 }): React.JSX.Element {
 	const { t } = useTranslation();
-	const shown = (column: "joined" | "commands" | "dashboard"): string | false => {
-		const active = { joined: ["newest", "oldest"], commands: ["commands", "quietest"], dashboard: ["dashboard"] }[
-			column
-		];
-		if (column === "joined" && filter === "inactive") return false;
-		return !active.includes(sort) && LARGE_ONLY;
-	};
+	const figure = SORT_FIGURES[sort] ?? (filter === "inactive" ? "joined" : "members");
+	const shown = (column: Figure): string | false => column !== figure && LARGE_ONLY;
+	const members = figure !== "members" && WIDE_ONLY;
 
 	return (
 		<DataTable
@@ -39,7 +45,7 @@ export function OwnerGuildTable({
 					<th scope="col" className={TH}>
 						{t("owner.server")}
 					</th>
-					<th scope="col" className={TH_NUM}>
+					<th scope="col" className={cn(TH_NUM, members)}>
 						{t("owner.members")}
 					</th>
 					<th scope="col" className={cn(TH_NUM, "w-28 sm:w-36", shown("joined"))}>
@@ -60,7 +66,7 @@ export function OwnerGuildTable({
 		>
 			{guilds.length === 0 && (
 				<tr>
-					<td colSpan={6} className={cn(CELL, "text-muted-foreground")}>
+					<td colSpan={2} className={cn(CELL, "text-muted-foreground")}>
 						{empty}
 					</td>
 				</tr>
@@ -81,6 +87,7 @@ export function OwnerGuildTable({
 						) : (
 							<button
 								type="button"
+								id={serverButtonId(guild.id)}
 								aria-pressed={selected === guild.id}
 								onClick={() => {
 									onSelect(guild.id);
@@ -94,7 +101,7 @@ export function OwnerGuildTable({
 							</button>
 						)}
 					</td>
-					<td className={CELL_NUM}>{formatNumber(guild.memberCount)}</td>
+					<td className={cn(CELL_NUM, members)}>{formatNumber(guild.memberCount)}</td>
 					<td className={cn(CELL_NUM, "font-sans whitespace-nowrap", shown("joined"))}>
 						{guild.joinedAt === null ? NO_FIGURE : shortDate(guild.joinedAt)}
 					</td>

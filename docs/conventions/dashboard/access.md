@@ -1,7 +1,7 @@
 # Anybody else is given screens, one at a time, by the server's admins
 
 Manage Server, Administrator, the server's owner and the bot's owners see every screen. The owner, the admins and the
-bot's owners give anybody else some of them by user ID on **Dashboard access** (`/guilds/:id/access`), where they also
+bot's owners give any member some of them on **Dashboard access** (`/guilds/:id/access`), found by name, where they also
 change them, take them away and see what each person did. Seven things about it are load-bearing:
 
 - **A grant stands in for Manage Server on its screens and nothing more.** The routes each screen calls are

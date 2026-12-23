@@ -2,7 +2,7 @@ import { type EmbedBuilder } from "discord.js";
 import { type CasinoStandout, type CasinoStatsReport } from "@database/repositories/casinoStatsRepository";
 import { CASINO_GAME_EMOJI, CASINO_GAME_LABELS } from "@lib/casino/casinoSettings.util";
 import { embed } from "@lib/discord/embeds.util";
-import { discordTime, formatNumber } from "@lib/format/format.util";
+import { discordTime, escapeMarkdown, formatNumber } from "@lib/format/format.util";
 import { CASINO_GAMES, type CasinoGame } from "@testify/shared";
 
 /** The `/casino stats` card: a server's whole casino, or one game in it, with the reader's own record. */
@@ -77,7 +77,7 @@ export function casinoStatsEmbed(
 		return embed({
 			category: "casino",
 			title,
-			description: `Nobody has played ${what} in **${options.guildName}** yet. Every game from now on is counted here.`,
+			description: `Nobody has played ${what} in **${escapeMarkdown(options.guildName)}** yet. Every game from now on is counted here.`,
 		});
 	}
 
@@ -137,7 +137,7 @@ export function casinoStatsEmbed(
 	return embed({
 		category: "casino",
 		title,
-		description: `Everything played at **${options.guildName}**'s ${game === null ? "casino" : "table"}${since}.`,
+		description: `Everything played at **${escapeMarkdown(options.guildName)}**'s ${game === null ? "casino" : "table"}${since}.`,
 		fields,
 	});
 }

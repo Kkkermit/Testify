@@ -37,7 +37,7 @@ describe("pollMessage", () => {
 	});
 
 	it("refuses an empty or overlong question", () => {
-		expect(() => pollMessage({ ...request, question: "   " })).toThrow("Ask a question");
+		expect(() => pollMessage({ ...request, question: " \u200b " })).toThrow("Ask a question");
 		expect(() => pollMessage({ ...request, question: "x".repeat(POLL_LIMITS.maxQuestion + 1) })).toThrow(
 			"Keep the question to 300 characters.",
 		);

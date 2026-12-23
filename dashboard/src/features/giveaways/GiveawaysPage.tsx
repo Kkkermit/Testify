@@ -4,12 +4,14 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
 import { ErrorState } from "@/app/ErrorState";
+import { LeaveGuard } from "@/app/LeaveGuard";
 import { useUndo } from "@/app/undo";
 import {
 	ChannelPicker,
 	Field,
 	FIELD,
 	FieldGroup,
+	fieldProblem,
 	Refusal,
 	RowActions,
 	SavingIndicator,
@@ -68,13 +70,15 @@ export function GiveawaysPage(): React.JSX.Element {
 	const [unit, setUnit] = useState<DurationUnit>("hours");
 
 	if (list.isPending || channels.isPending) return <Skeleton className="h-96 w-full" />;
-	if (list.isError) return <ErrorState error={list.error} onRetry={() => void list.refetch()} />;
+	if (list.isLoadingError) return <ErrorState error={list.error} onRetry={() => void list.refetch()} />;
 	if (channels.isLoadingError) return <ErrorState error={channels.error} onRetry={() => void channels.refetch()} />;
 
 	const keyOf = (messageId: string): string => `giveaway:${guildId}:${messageId}`;
 	const rows = ordered(list.data.giveaways).filter((row) => !undo.isHidden(keyOf(row.messageId)));
 	const durationMs = durationMsOf(amount, unit);
-	const blocked = problemText(giveawayProblem({ channelId, prize, winnerCount: winners, durationMs }), t);
+	const problem = giveawayProblem({ channelId, prize, winnerCount: winners, durationMs });
+	const blocked = problemText(problem, t);
+	const wrong = prize === "" ? undefined : problem?.code;
 	const busy = start.isPending || end.isPending || reroll.isPending || remove.isPending;
 	const next = nextDraw(rows);
 	const post = giveawayPost({ winnerCount: winners, durationMs }, me.data?.user.username ?? null);
@@ -89,6 +93,7 @@ export function GiveawaysPage(): React.JSX.Element {
 
 	return (
 		<>
+			<LeaveGuard when={prize !== "" && !start.isPending} />
 			<PageHeader
 				server={overview.data}
 				title={t("giveaways.title")}
@@ -132,6 +137,7 @@ export function GiveawaysPage(): React.JSX.Element {
 						max={GIVEAWAY_LIMITS.maxWinners}
 						value={winners}
 						onChange={(event) => setWinners(Number(event.target.value))}
+						{...fieldProblem("giveaway", wrong === "giveaway.winners" || wrong === "giveaway.maxWinners")}
 						className={cn(FIELD, "max-w-32 tabular-nums")}
 					/>
 				</Field>
@@ -145,6 +151,7 @@ export function GiveawaysPage(): React.JSX.Element {
 							min={1}
 							value={amount}
 							onChange={(event) => setAmount(Number(event.target.value))}
+							{...fieldProblem("giveaway", wrong === "giveaway.tooShort" || wrong === "giveaway.tooLong")}
 							className={cn(FIELD, "tabular-nums")}
 						/>
 						<select
@@ -184,7 +191,7 @@ export function GiveawaysPage(): React.JSX.Element {
 					</PostPreview>
 				</FieldGroup>
 
-				{blocked !== null && prize !== "" && <Warning>{blocked}</Warning>}
+				{blocked !== null && prize !== "" && <Warning id="giveaway-problem">{blocked}</Warning>}
 				<Refusal error={start.error} />
 
 				<RowActions>

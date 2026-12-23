@@ -66,6 +66,18 @@ describe("the notifications card", () => {
 		});
 	});
 
+	it("waits for HTML to be taken out before it can be posted", async () => {
+		const user = userEvent.setup();
+		renderTab();
+
+		const post = await screen.findByRole("button", { name: "Post a notification" });
+		const form = post.closest<HTMLElement>("div.flex-col")!;
+		await user.type(within(form).getByLabelText("Title"), "Music is <b>down</b>");
+		await user.type(within(form).getByLabelText(/What everybody should know/), "Soon.");
+		expect(screen.getByText(/HTML is not allowed here/)).toBeInTheDocument();
+		expect(post).toBeDisabled();
+	});
+
 	/** The Discord panel cannot draw more than this, so the web refuses before the server has to. */
 	it("refuses another once as many are up as Discord can show", async () => {
 		server.use(

@@ -3,6 +3,7 @@ import { Info } from "lucide-react";
 import { Trans, useTranslation } from "react-i18next";
 import { Warning } from "@/components/form";
 import { Card, CARD_HEADING } from "@/components/primitives";
+import { DiscordMarkdown } from "@/features/tickets/components/DiscordMarkdown";
 import { type TranslationKey } from "@/i18n";
 import { hexFromInteger } from "@/lib/colour";
 import { clockTime } from "@/lib/datetime";
@@ -15,6 +16,8 @@ const DROPPED: Record<DroppedOutput, TranslationKey> = {
 
 export function RunOutputs({ result }: { result: CommandRunResult }): React.JSX.Element {
 	const { t } = useTranslation();
+	const written = (text: string): React.JSX.Element => <DiscordMarkdown text={text} names={result.names} />;
+
 	return (
 		<Card className="flex flex-col gap-4">
 			<div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -35,9 +38,9 @@ export function RunOutputs({ result }: { result: CommandRunResult }): React.JSX.
 			{result.outputs.map((output, index) => {
 				if (output.kind === "text") {
 					return (
-						<p key={index} className="text-sm whitespace-pre-wrap">
-							{output.content}
-						</p>
+						<div key={index} className="text-sm whitespace-pre-wrap wrap-anywhere">
+							{written(output.content)}
+						</div>
 					);
 				}
 
@@ -58,15 +61,19 @@ export function RunOutputs({ result }: { result: CommandRunResult }): React.JSX.
 						className="border-border bg-muted/40 rounded-field border border-l-4 py-3 pr-4 pl-4"
 						{...(accent === null ? {} : { style: { borderLeftColor: accent } })}
 					>
-						{output.title !== null && <h3 className="text-sm font-semibold">{output.title}</h3>}
-						{output.description !== null && <p className="mt-1 text-sm whitespace-pre-wrap">{output.description}</p>}
+						{output.title !== null && <h3 className="text-sm font-semibold wrap-anywhere">{written(output.title)}</h3>}
+						{output.description !== null && (
+							<div className="mt-1 text-sm whitespace-pre-wrap wrap-anywhere">{written(output.description)}</div>
+						)}
 
 						{output.fields.length > 0 && (
 							<dl className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
 								{output.fields.map((field) => (
 									<div key={field.name} className={field.inline ? "" : "sm:col-span-2"}>
-										<dt className="text-xs font-medium">{field.name}</dt>
-										<dd className="text-muted-foreground text-sm whitespace-pre-wrap">{field.value}</dd>
+										<dt className="text-xs font-medium">{written(field.name)}</dt>
+										<dd className="text-muted-foreground text-sm whitespace-pre-wrap wrap-anywhere">
+											{written(field.value)}
+										</dd>
 									</div>
 								))}
 							</dl>

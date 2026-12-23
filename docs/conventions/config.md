@@ -5,6 +5,9 @@ parameter. The zod schema is the single declaration of every variable, its forma
 IDs) and its default.
 
 - **Validate once, at startup, and fail with a list** of everything wrong — not one error at a time.
+- **Say what to write, in plain words.** `settingProblem` words zod's own messages for both `.env` and
+  `testify.config.json`; a rule that needs a better sentence passes it to the check, starting with a verb so that it
+  reads on from the variable's name.
 - **`SCREAMING_SNAKE`, `DISCORD_` prefix** for Discord-owned values.
 - **Blank means absent.** `KEY=` is an empty string, not an absent one; optional settings are meant to be left
   blank, and `withoutBlanks()` handles it.

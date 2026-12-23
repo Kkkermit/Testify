@@ -18,10 +18,11 @@ Five pieces make the common journeys shorter, and four things in them are load-b
   bot and the person hold Manage Channels, and refuses a step already done, so a stale page cannot overwrite a
   choice somebody made. Hiding it is per browser, because it is advice rather than state.
 - **A delete waits in `UndoProvider`, and nothing is sent until the window closes.** The provider sits above the
-  `Outlet`, so the countdown survives moving to another screen; hovering or focusing the notice holds the clock
-  (WCAG 2.2.1), a keyboard delete hands focus to Undo, and closing the tab sends it at once — DELETEs go out with
+  `Outlet`, so the countdown survives moving to another screen; moving the pointer over the notice or focusing it
+  holds the clock (WCAG 2.2.1), a keyboard delete hands focus to Undo, and closing the tab sends it at once — DELETEs go out with
   `keepalive`, the one kind of request that outlives the page. A waiting delete still holds its channel and its
   place against the limit, so nothing can be added into the gap and then deleted with it. `schedule` takes an
   optional `refusal(error)`, so a page words its own refusal; AutoMod's rule removal goes through it. `LeaveGuard` is the
   other half: a screen that holds a draft until Save asks before a navigation to another path (`useBlocker`) and
-  before a reload or a closed tab (`beforeunload`); a tab on the same screen is not leaving it.
+  before a reload or a closed tab (`beforeunload`); a tab on the same screen is not leaving it. A typed field is unsaved
+  by `textChanged`, not `!==`, or a space the API trims would have it ask again after every save.

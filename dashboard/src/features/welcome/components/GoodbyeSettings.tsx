@@ -39,7 +39,7 @@ export function GoodbyeSettings({
 		if (config.data !== undefined) setDraft(config.data.message);
 	}, [config.data?.message]);
 
-	if (config.isError) return <ErrorState as="h2" error={config.error} onRetry={() => void config.refetch()} />;
+	if (config.isLoadingError) return <ErrorState as="h2" error={config.error} onRetry={() => void config.refetch()} />;
 	if (config.isPending) return <Skeleton className="h-72 w-full" />;
 
 	const goodbye: Goodbye = config.data;

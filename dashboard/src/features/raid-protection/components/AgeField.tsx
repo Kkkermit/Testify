@@ -1,7 +1,7 @@
 import { RAID_LIMITS } from "@testify/shared";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { FIELD, Field, SELECT, Warning } from "@/components/form";
+import { FIELD, Field, fieldProblem, SELECT, Warning } from "@/components/form";
 import { ageMinutes, ageParts, ageText, AGE_UNITS, type AgeUnit } from "@/features/raid-protection/raid.utils";
 import { type TranslationKey } from "@/i18n";
 import { cn } from "@/lib/cn";
@@ -38,11 +38,11 @@ export function AgeField({ stored, onSave }: { stored: number; onSave: (minutes:
 					id="raid-age"
 					inputMode="numeric"
 					value={text}
-					aria-invalid={minutes === null}
+					{...fieldProblem("raid-age", minutes === null)}
 					onChange={(event) => {
 						setText(event.target.value);
 					}}
-					className={cn(FIELD, "max-w-28 font-mono tabular-nums", minutes === null && "border-destructive")}
+					className={cn(FIELD, "max-w-28 font-mono tabular-nums")}
 				/>
 				<select
 					aria-label={t("raid.ageUnit")}
@@ -59,7 +59,7 @@ export function AgeField({ stored, onSave }: { stored: number; onSave: (minutes:
 					))}
 				</select>
 			</div>
-			{minutes === null && <Warning>{t("raid.ageOutOfRange", { max: longest })}</Warning>}
+			{minutes === null && <Warning id="raid-age-problem">{t("raid.ageOutOfRange", { max: longest })}</Warning>}
 		</Field>
 	);
 }

@@ -1,4 +1,5 @@
 import beg from "@commands/economy/beg.command";
+import heist from "@commands/economy/heist.command";
 import lottery from "@commands/economy/lottery.command";
 import pet from "@commands/economy/pet.command";
 import rob from "@commands/economy/rob.command";
@@ -6,6 +7,7 @@ import work from "@commands/economy/work.command";
 import { type Command } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import { Lottery } from "@database/models/lottery.schema";
+import { activeHeists } from "@lib/economy/heistState.util";
 import { createMockClient, createMockInteraction, createMockUser, type MockOptions } from "@tests/helpers/mocks";
 
 jest.mock("@database/repositories/tuningRepository", () => ({
@@ -21,10 +23,10 @@ jest.mock("@database/repositories/economyRepository", () => ({
 		Promise.resolve({
 			wallet: 1_000,
 			job: "Unemployed",
-			jobLevel: 0,
 			lastBegged: null,
 			lastWorked: null,
 			lastRobbed: null,
+			lastHeist: null,
 		}),
 	),
 	requireAccount: jest.fn(() =>
@@ -69,6 +71,18 @@ it("pays nothing to a run that loses the race for its cooldown", async () => {
 	}
 
 	expect(paid).toEqual([]);
+});
+
+it("pays a shift at the job's level, counts it, and says when it brought the next level", async () => {
+	repository.getOrCreateAccount.mockResolvedValueOnce({ job: "Doctor", jobShifts: 19, lastWorked: null });
+	repository.claimCooldown.mockResolvedValueOnce(true);
+	const interaction = createMockInteraction({});
+
+	await work.run?.(interaction, createMockClient());
+
+	expect(repository.adjustWallet).toHaveBeenCalledWith(expect.any(String), expect.any(String), 1_800);
+	expect(repository.incrementCounters.mock.calls[0]?.[2]).toMatchObject({ jobShifts: 1 });
+	expect(JSON.stringify(jest.mocked(interaction.reply).mock.calls[0])).toContain("**level 3** Doctor");
 });
 
 /** Rehoming twice at once refunded twice, and a feed landing after a rehome wrote the pet back, so both were kept. */
@@ -125,4 +139,12 @@ it("leaves a running lottery's pot alone when it is set up again, and starts a n
 	expect(changes?.$set).not.toHaveProperty("prizePool");
 	expect(changes?.$setOnInsert).toEqual(expect.objectContaining({ prizePool: 500 }));
 	update.mockRestore();
+});
+
+it("keeps no heist whose message could not be posted", async () => {
+	const interaction = createMockInteraction({ options: {} });
+	jest.mocked(interaction.reply).mockRejectedValue(new Error("Unknown interaction"));
+
+	await expect(heist.run?.(interaction, createMockClient())).rejects.toThrow("Unknown interaction");
+	expect(activeHeists().size).toBe(0);
 });

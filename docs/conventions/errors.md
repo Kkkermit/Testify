@@ -27,16 +27,35 @@ refusals use `replyBriefly`, a reply that deletes itself.
 is six characters, written into the log line and the error channel post beside the stack, and shown to the reader
 with a pointer to `/bug-report` — so a report can be matched to the failure it describes.
 
+**An outside service that fails is a `ServiceError`.** One that did not answer, refused at a limit or answered 5xx is its
+own to put right, so it is a `warn` tagged `[SERVICE]`; any other answer, or one in a shape the bot does not know, means
+the bot's request is wrong and is an `error` tagged `[SERVICE_ERROR]`.
+
+## The database goes away
+
+**Nobody waits on a database that is not there.** The driver looks for one for ten seconds, and Discord closes an
+interaction after three. So the listeners ask first: `databaseBack()` gives a lost connection a second and a half to
+return, as it does while a cluster picks a new primary, and then answers every command, button, form and right-click
+action with `databaseDown`. Message handlers wait the same way, then do not run at all, except one that sets
+`withoutDatabase`. The API answers a signed-in request with a 503, `database_unreachable`, but the website's own public
+routes sit before the session and stay open. `ReadCache` goes on serving what it last read.
+
+**An outage is one line, whatever fails with it.** Every place that catches a failure asks `reportDatabaseTrouble`
+(`src/core/databaseDown.ts`) first: it logs `[DATABASE_ERROR]` once every ten minutes with how much has failed since, and
+does the same for a database that is full. A full one still reads, so nothing that only reads may fail with it: the
+dashboard stays open and a write answers 503, `database_full`.
+
 ## The process stays up
 
-**Nothing after startup may end the process.** A bot serving many servers must not go dark because one handler
-threw, and the dashboard must not disappear because one request did. `uncaughtException`, `unhandledRejection`,
-the client's own `error` and `shardError` events, and every scheduled job all route into
-`reportSurvivable()` in `src/core/resilience.ts`, which writes the failure down and returns. Only a signal, or
-the owner console's Shut down, calls `shutdown()`. **Shutting down is a list of steps, each on its own and each given
-`SHUTDOWN_STEP_MS` (three seconds)**, so one that throws or never settles is logged as `[SHUTDOWN_ERROR]` and the rest
-still run: `server.close()` waits for every open request, so a single slow one could hold the dashboard step until Docker's
-kill ten seconds later, leaving the database open and the command log and audit trail unwritten.
+**Nothing after startup may end the process.** A bot serving many servers must not go dark because one handler threw,
+and the dashboard must not disappear because one request did. `uncaughtException`, `unhandledRejection`, the client's
+own `error` and `shardError` events, and every scheduled job all route into `reportSurvivable()` in
+`src/core/resilience.ts`, which writes the failure down and returns. Only a signal, or the owner console's Shut down,
+calls `shutdown()`. **Shutting down is a list of steps, each on its own and each given `SHUTDOWN_STEP_MS` (three
+seconds), within `SHUTDOWN_MS` (seven) for them all**, so one that throws or never settles is logged as
+`[SHUTDOWN_ERROR]` and the rest still run: `server.close()` waits for every open request, so a single slow one could
+hold the dashboard step until Docker's kill ten seconds later, leaving the database open and the command log and audit
+trail unwritten. The limit on all of them is for a database that is away, which holds several steps at once.
 
 Node's warning about `uncaughtException` — that the process may be left holding state nothing can vouch for —
 is real, and this is a deliberate trade: for a bot, an instance that is mostly working beats one that is off.

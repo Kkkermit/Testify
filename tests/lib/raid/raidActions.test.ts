@@ -177,6 +177,13 @@ describe("holdNewAccount", () => {
 		expect(bot.timeout).not.toHaveBeenCalled();
 	});
 
+	it("never shortens a timeout that is already longer", async () => {
+		const young = { ...memberOf(guildWith()), communicationDisabledUntilTimestamp: NOW + 28 * DAY_MS };
+
+		expect(await holdNewAccount(young as unknown as GuildMember, ON, NOW)).toBeNull();
+		expect(young.timeout).not.toHaveBeenCalled();
+	});
+
 	it("says why a young account could not be held", async () => {
 		const unable = memberOf(guildWith({ permissions: [] }));
 		const outranks = memberOf(guildWith(), { moderatable: false });

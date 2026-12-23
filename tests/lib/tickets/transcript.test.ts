@@ -1,4 +1,4 @@
-import { type Client, Collection } from "discord.js";
+import { type Client, Collection, MessageReferenceType } from "discord.js";
 import { type TicketRecord } from "@database/models/tickets.schema";
 import {
 	captureTranscript,
@@ -189,6 +189,21 @@ describe("captureTranscript, from what Discord sends", () => {
 
 		expect(late?.reply).toEqual({ authorId: WORLD.owner, content: "From last week: my level was 12 😀😀" });
 		expect(data.messages.some((message) => message.id === late?.replyTo)).toBe(false);
+	});
+
+	it("keeps the words and files of a message forwarded into the ticket", async () => {
+		const forwarded = apiMessage(PEOPLE.kate, {
+			message_reference: {
+				type: MessageReferenceType.Forward,
+				channel_id: WORLD.ticket,
+				message_id: "1000000000000009",
+			},
+			message_snapshots: [{ message: { ...apiMessage(PEOPLE.sam, { content: "Pay me or else" }) } }] as never,
+		});
+
+		const [kept] = (await capture([forwarded])).messages;
+
+		expect(kept).toMatchObject({ content: "-# Forwarded\nPay me or else", replyTo: null, reply: null });
 	});
 
 	it("marks a message that pinged everyone", () => {

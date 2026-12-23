@@ -81,6 +81,8 @@ export function QuickSearch({
 	}
 
 	function onKeyDown(event: React.KeyboardEvent<HTMLInputElement>): void {
+		// Japanese and other input methods use Enter, the arrows and Escape to pick what is being typed.
+		if (event.nativeEvent.isComposing) return;
 		if (event.key === "ArrowDown" || event.key === "ArrowUp") {
 			event.preventDefault();
 			if (results.length === 0) return;
@@ -129,7 +131,7 @@ export function QuickSearch({
 							setActive(0);
 						}}
 						onKeyDown={onKeyDown}
-						className="placeholder:text-muted-foreground min-w-0 flex-1 bg-transparent py-3.5 text-[0.9375rem] outline-none"
+						className="placeholder:text-muted-foreground min-w-0 flex-1 bg-transparent py-3.5 text-[0.9375rem] outline-hidden"
 					/>
 					<kbd className="text-muted-foreground border-border rounded-chip shrink-0 border px-1.5 py-0.5 font-mono text-[0.6875rem]">
 						Esc
@@ -151,7 +153,9 @@ export function QuickSearch({
 							}}
 							className={cn(
 								"rounded-field flex cursor-pointer items-center gap-3 px-3 py-2.5 text-sm",
-								entry === current ? "bg-muted text-foreground" : "text-muted-foreground",
+								entry === current
+									? "bg-muted text-foreground outline-ring outline-1 -outline-offset-1"
+									: "text-muted-foreground",
 							)}
 						>
 							<ResultIcon entry={entry} />

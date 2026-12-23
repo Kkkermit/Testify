@@ -1,10 +1,11 @@
 import { Hono } from "hono";
 import { auditChange, auditSettings } from "@api/audit";
-import { type ApiBindings, guildIdOf } from "@api/context";
+import { type ApiBindings, guildIdOf, guildOf } from "@api/context";
 import { badRequest, notFound } from "@api/errors";
 import { requireGuild } from "@api/middleware/session";
 import { parseBody } from "@api/validate";
 import { deleteLottery } from "@database/repositories/lotteryRepository";
+import { requireSendable } from "@lib/discord";
 import { applyLottery, normaliseLottery, readLottery } from "@lib/economy";
 import { type LotteryPatch, lotteryPatch } from "@testify/shared";
 
@@ -18,6 +19,11 @@ lottery.patch("/", async (context) => {
 	const guildId = guildIdOf(context);
 	const body = await parseBody(context, lotteryPatch);
 	const before = await readLottery(guildId);
+
+	const channelId = body.announcementChannelId;
+	if (channelId !== undefined && channelId !== before.announcementChannelId) {
+		await requireSendable(guildOf(context), channelId);
+	}
 
 	const result = await applyLottery(guildId, body, context.get("session")?.userId ?? "");
 	if ("problem" in result) throw badRequest(result.problem);
@@ -37,7 +43,12 @@ lottery.delete("/", async (context) => {
 });
 
 function summaryOf(patch: LotteryPatch): string {
-	if ("frozen" in patch) return patch.frozen === true ? "Froze the lottery" : "Unfroze the lottery";
+	const { frozen, ...rest } = patch;
+	const changed = Object.keys(rest);
+	const parts: string[] = [];
 
-	return `Changed the lottery ${Object.keys(patch).join(", ")}`;
+	if (frozen !== undefined) parts.push(frozen ? "Froze the lottery" : "Unfroze the lottery");
+	if (changed.length > 0) parts.push(`Changed the lottery ${changed.join(", ")}`);
+
+	return parts.join(", ");
 }

@@ -13,6 +13,7 @@ import {
 	alertOf,
 	decodeEntities,
 	destinationOf,
+	type LinkContext,
 	REQUIRED_VARIABLES,
 	sectionsOf,
 	variablesIn,
@@ -68,6 +69,22 @@ const ALERT_WORDS: Record<string, string> = {
 	caution: "Caution",
 };
 
+function linkContext(
+	file: string,
+	anchors: ReadonlySet<string>,
+	repository: string,
+	pagesByHeading: Readonly<Record<string, string>>,
+): LinkContext {
+	return {
+		file,
+		anchors,
+		pagesByFile: PAGES_BY_FILE,
+		pagesBySection: PAGES_BY_SECTION,
+		pagesByHeading,
+		repository,
+	};
+}
+
 /** Heading ids and links as the website draws them; raw HTML is dropped, and a written `{bot}` is not filled in. */
 export function renderSources(
 	sources: readonly MarkdownSource[],
@@ -79,14 +96,7 @@ export function renderSources(
 
 	const html = doc.blocks
 		.map((block) => {
-			const context = {
-				file: block.file,
-				anchors,
-				pagesByFile: PAGES_BY_FILE,
-				pagesBySection: PAGES_BY_SECTION,
-				pagesByHeading: headings,
-				repository,
-			};
+			const context = linkContext(block.file, anchors, repository, headings);
 			const marked = new Marked({
 				gfm: true,
 				renderer: {
@@ -143,7 +153,30 @@ function article(title: string, lead: string | null, body: string): string {
 	return `<main><article><h1>${escapeHtml(title)}</h1>${intro}${body}</article>${pageLinks()}</main>`;
 }
 
-function pageMarkdown(page: DocPage, sources: readonly MarkdownSource[], template: string): string {
+const CODE_OR_LINK = /^[ \t]*(```|~~~)[\s\S]*?^[ \t]*\1[ \t]*$|`[^`\n]+`|\]\(([^)\s]+)\)/gm;
+
+/** A page's Markdown is read from `/docs/<slug>.md`, so its links lead to the other pages' Markdown and to GitHub. */
+function withMarkdownLinks(markdown: string, context: LinkContext): string {
+	return markdown.replace(CODE_OR_LINK, (found: string, _fence?: string, href?: string) => {
+		if (href === undefined) return found;
+		const to = destinationOf(href, context);
+		if (to.kind === "external") return `](${to.href})`;
+		if (to.kind !== "route") return found;
+
+		const [, slug, hash = ""] = /^\/docs\/([\w-]+)(#.*)?$/.exec(to.to) ?? [];
+		return slug === undefined
+			? `](${to.to.replace(/^\/source-code/, `${context.repository}/blob/HEAD`)})`
+			: `](/docs/${slug}.md${hash})`;
+	});
+}
+
+function pageMarkdown(
+	page: DocPage,
+	sources: readonly MarkdownSource[],
+	template: string,
+	repository: string,
+	headings: Readonly<Record<string, string>>,
+): string {
 	const head = `# ${english(page.titleKey)}\n\n${english(page.summaryKey)}\n`;
 	if (page.kind === "configuration") {
 		const rows = variablesIn(template).map(
@@ -151,7 +184,11 @@ function pageMarkdown(page: DocPage, sources: readonly MarkdownSource[], templat
 		);
 		return `${head}\n| Variable | What it does |\n| --- | --- |\n${rows.join("\n")}\n`;
 	}
-	return [head, ...sources.map((source) => source.markdown.trim())].join("\n\n") + "\n";
+	const anchors = new Set(prepareDoc(sources).headings.map((heading) => heading.id));
+	const bodies = sources.map((source) =>
+		withMarkdownLinks(source.markdown.trim(), linkContext(source.file, anchors, repository, headings)),
+	);
+	return `${[head, ...bodies].join("\n\n")}\n`;
 }
 
 export async function prerenderSite(repository: string, version: string): Promise<PrerenderedSite> {
@@ -179,7 +216,7 @@ export async function prerenderSite(repository: string, version: string): Promis
 			html: article(english(page.titleKey), english(page.summaryKey), body),
 			name: english(page.titleKey),
 		};
-		markdown[page.slug] = pageMarkdown(page, sources, template);
+		markdown[page.slug] = pageMarkdown(page, sources, template, repository, headings);
 	}
 
 	pages["/docs"] = {
@@ -193,14 +230,10 @@ export async function prerenderSite(repository: string, version: string): Promis
 
 	const about = sectionsOf(readme, [`What is ${DEFAULT_BOT_NAME}?`])[0] ?? "";
 
-	// A relative link in the README points into the repository, which is not where llms.txt is read from.
-	const summary = about
-		.replace(/^#+ .*\n/, "")
-		.trim()
-		.replace(
-			/\]\((?![a-z][a-z0-9+.-]*:|\/|#)([^)\s]+)\)/gi,
-			(_link, path: string) => `](${repository}/blob/HEAD/${path})`,
-		);
+	const summary = withMarkdownLinks(
+		about.replace(/^#+ .*\n/, "").trim(),
+		linkContext("README.md", new Set(), repository, headings),
+	);
 	const list = DOC_PAGES.map(
 		(page) => `- [${english(page.titleKey)}](/docs/${page.slug}.md): ${english(page.summaryKey)}`,
 	);

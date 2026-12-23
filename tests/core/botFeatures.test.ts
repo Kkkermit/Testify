@@ -252,10 +252,9 @@ describe("the help desk with a feature switched off", () => {
 		resetSupportDesk();
 	});
 
-	/** Somebody asking about music on a bot without it would be told how to use a command that is not there. */
-	it("offers none of its articles or command pages, and warns about no link that pointed at them", () => {
+	function deskWithout(features: readonly BotFeature[]) {
 		const warn = jest.fn();
-		const off = switchedOff(["music", "economy"]).off;
+		const off = switchedOff(features).off;
 		const logger = { warn, debug: jest.fn(), info: jest.fn(), error: jest.fn(), trace: jest.fn() };
 		const client = createMockClient({ featuresOff: off, logger: logger as never });
 		loadEverything(client, off);
@@ -263,6 +262,12 @@ describe("the help desk with a feature switched off", () => {
 		const ids = supportDesk(client)
 			.catalogue(supportContext("t?"))
 			.map((entry) => entry.id);
+		return { ids, off, warn };
+	}
+
+	/** Somebody asking about music on a bot without it would be told how to use a command that is not there. */
+	it("offers none of its articles or command pages, and warns about no link that pointed at them", () => {
+		const { ids, off, warn } = deskWithout(["music", "economy"]);
 		const gone = [...off].flatMap((feature) => [
 			...(BOT_FEATURES[feature].articles ?? []),
 			...BOT_FEATURES[feature].commands.filter((name) => !name.includes(" ")).map((name) => `command-${name}`),
@@ -270,6 +275,14 @@ describe("the help desk with a feature switched off", () => {
 
 		expect(ids.filter((id) => gone.includes(id))).toEqual([]);
 		expect(ids).toEqual(expect.arrayContaining(["welcome", "command-help"]));
+		expect(warn).not.toHaveBeenCalled();
+	});
+
+	it("offers no article whose every command is off, though no one feature owns it", () => {
+		const { ids, warn } = deskWithout(BOT_FEATURE_KEYS);
+
+		expect(ids).not.toContain("leaderboards");
+		expect(ids).toContain("welcome");
 		expect(warn).not.toHaveBeenCalled();
 	});
 });

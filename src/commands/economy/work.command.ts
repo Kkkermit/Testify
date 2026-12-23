@@ -10,7 +10,7 @@ import {
 } from "@database/repositories/economyRepository";
 import { getTuning } from "@database/repositories/tuningRepository";
 import { embed, reply } from "@lib/discord";
-import { findJob } from "@lib/economy";
+import { findJobByName, jobLevel, levelBonus, readyAt } from "@lib/economy";
 import { discordTime, formatDuration, formatNumber } from "@lib/format";
 import { atRate } from "@testify/shared";
 
@@ -34,36 +34,48 @@ export default defineCommand({
 		const account = await getOrCreateAccount(guild.id, interaction.user.id);
 		const now = Date.now();
 
-		if (account.lastWorked !== null) {
-			const readyAt = account.lastWorked.getTime() + ECONOMY_COOLDOWNS.work;
-			if (now < readyAt) {
-				throw new UserFacingError(`You are still tired. Try again in **${formatDuration(readyAt - now)}**.`);
-			}
+		const ready = readyAt(account, "work");
+		if (now < ready) {
+			throw new UserFacingError(`You are still tired. Try again in **${formatDuration(ready - now)}**.`);
 		}
 
 		if (!(await claimCooldown(guild.id, interaction.user.id, "work", account.lastWorked, new Date(now)))) {
 			throw new UserFacingError("You have only just started a shift.");
 		}
 
-		const job = findJob(account.job.toLowerCase().replace(/\s+/g, "_"));
+		const job = findJobByName(account.job);
 		const base = job?.basePay ?? randomInt(ECONOMY.workMinPay, ECONOMY.workMaxPay + 1);
-		const bonus = Math.floor(base * 0.1 * account.jobLevel);
+		const level = jobLevel(account);
+		const bonus = levelBonus(base, level);
 		const pay = atRate(base + bonus, (await getTuning(guild.id)).payRate);
 
 		await adjustWallet(guild.id, interaction.user.id, pay);
-		await incrementCounters(guild.id, interaction.user.id, { worked: 1, hoursWorked: 1 });
+		await incrementCounters(guild.id, interaction.user.id, {
+			worked: 1,
+			hoursWorked: 1,
+			...(job === undefined ? {} : { jobShifts: 1 }),
+		});
+
+		const jobShifts = (account.jobShifts ?? 0) + 1;
+		const reached = jobLevel({ job: account.job, jobShifts });
+		const promoted = reached > level ? `\n\n⬆️ You are now a **level ${String(reached)}** ${account.job}.` : "";
+		const left = ECONOMY.shiftsPerLevel - (jobShifts % ECONOMY.shiftsPerLevel);
+		const next = `${String(left)} more ${left === 1 ? "shift" : "shifts"} to level ${String(reached + 1)}`;
 
 		await reply(interaction, {
 			embeds: [
 				embed({
 					category: "economy",
 					title: `${job?.emoji ?? "\u{1f4bc}"} ${job?.name ?? "Odd jobs"}`,
-					description: `${SCENARIOS[randomInt(SCENARIOS.length)]}\n\nYou earned **${formatNumber(pay)}**.`,
+					description: `${SCENARIOS[randomInt(SCENARIOS.length)]}\n\nYou earned **${formatNumber(pay)}**.${promoted}`,
 					fields: [
 						{ name: "Base pay", value: formatNumber(base), inline: true },
-						{ name: "Level bonus", value: formatNumber(bonus), inline: true },
+						...(job === undefined
+							? []
+							: [{ name: `Level ${String(level)} bonus`, value: formatNumber(bonus), inline: true }]),
 						{ name: "Next shift", value: discordTime(now + ECONOMY_COOLDOWNS.work, "R"), inline: true },
 					],
+					...(reached > 0 && reached < ECONOMY.jobMaxLevel ? { footer: next } : {}),
 				}),
 			],
 		});

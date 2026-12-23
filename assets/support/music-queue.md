@@ -26,5 +26,6 @@ All of these are under `/music`, and most have a button on the player panel too.
 ### Stopping
 - `/music stop` stops and clears the queue.
 - `/music leave` stops and leaves the voice channel.
+- The bot leaves by itself two minutes after the queue ends, or after the last person leaves the channel.
 
 Short prefix aliases work too: `{prefix}q`, `{prefix}np`, `{prefix}s` and `{prefix}dc`.

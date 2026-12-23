@@ -136,17 +136,19 @@ export function RunnerTab(): React.JSX.Element {
 				<Refusal error={run.error} fallback="common.couldNotRun" />
 			</Card>
 
-			{run.data === undefined ? (
-				<Card>
-					<EmptyState
-						icon={<Terminal size={20} aria-hidden="true" />}
-						title={t("owner.nothingRun")}
-						body={t("owner.nothingRunBody")}
-					/>
-				</Card>
-			) : (
-				<RunOutputs result={run.data} />
-			)}
+			<div aria-live="polite">
+				{run.data === undefined ? (
+					<Card>
+						<EmptyState
+							icon={<Terminal size={20} aria-hidden="true" />}
+							title={t("owner.nothingRun")}
+							body={t("owner.nothingRunBody")}
+						/>
+					</Card>
+				) : (
+					<RunOutputs result={run.data} />
+				)}
+			</div>
 		</div>
 	);
 }

@@ -18,7 +18,7 @@ type Band = readonly [low: number, high: number];
 /** Each token's luminance band, inside every threshold a preset is held to; `contrast.test.ts` sweeps the colour space through it. */
 const BANDS: Record<"light" | "dark", Record<keyof AccentShades, Band>> = {
 	light: { primary: [0, 0.17], accent: [0, 0.15], wash: [0.87, 0.93] },
-	dark: { primary: [0.152, 0.175], accent: [0.3, 1], wash: [0.016, 0.025] },
+	dark: { primary: [0.174, 0.182], accent: [0.3, 1], wash: [0.016, 0.025] },
 };
 
 const WASH_SATURATION: Record<"light" | "dark", number> = { light: 0.55, dark: 0.3 };

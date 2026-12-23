@@ -13,6 +13,7 @@ import {
 	SegmentedControl,
 	Skeleton,
 	StatTile,
+	TILE_ROW,
 	UsageBars,
 } from "@/components/primitives";
 import { useGuildOverview } from "@/features/guild-overview/useGuildOverview";
@@ -90,7 +91,7 @@ export function InsightsPage(): React.JSX.Element {
 								: t("insights.countingSince", { date: calendarDate(results.countingSince) })}
 						</p>
 
-						<div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+						<div className={TILE_ROW}>
 							<StatTile label={t("insights.messages")} value={results.totals.messages} icon={MessageSquare} />
 							<StatTile label={t("insights.activeMembers")} value={results.totals.activeMembers} icon={Users} />
 							<StatTile label={t("insights.joined")} value={results.totals.joins} icon={UserPlus} />

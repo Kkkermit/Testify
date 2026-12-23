@@ -8,7 +8,14 @@ import {
 	type Guild,
 	PermissionFlagsBits,
 } from "discord.js";
-import { type AutomodAction, type AutomodCreate, type AutomodPreset, type AutomodRuleSummary } from "@testify/shared";
+import { UserFacingError } from "@core/errors";
+import {
+	AUTOMOD_LIMITS,
+	type AutomodAction,
+	type AutomodCreate,
+	type AutomodPreset,
+	type AutomodRuleSummary,
+} from "@testify/shared";
 
 /** Discord's AutoMod: nothing here is stored by the bot, so Discord is the only source of truth. */
 
@@ -75,12 +82,29 @@ export async function listAutomodRules(guild: Guild, botId: string): Promise<Aut
 	return [...rules.values()].map((rule) => toRuleSummary(rule, botId)).sort((a, b) => a.name.localeCompare(b.name));
 }
 
+/** Discord answers one rule too many with nothing that says so, so they are counted first. */
+async function requireRoom(guild: Guild, preset: AutomodPreset): Promise<void> {
+	const most = AUTOMOD_LIMITS.maxRules[preset];
+	const held = (await guild.autoModerationRules.fetch()).filter(
+		(rule) => TRIGGER_PRESET.get(rule.triggerType) === preset,
+	);
+	if (held.size < most) return;
+
+	throw new UserFacingError(
+		most === 1
+			? "This server already has a rule of that kind, and Discord allows only one. Delete it first to make another."
+			: `This server already has ${String(most)} rules that block a word, the most Discord allows. Delete one first.`,
+	);
+}
+
 /** The one place a rule is built, so the command and the dashboard cannot create two different things. */
 export async function createAutomodRule(
 	guild: Guild,
 	input: AutomodCreate,
 	reason: string,
 ): Promise<AutoModerationRule> {
+	await requireRoom(guild, input.preset);
+
 	const block = {
 		type: AutoModerationActionType.BlockMessage,
 		metadata: { customMessage: "That message was blocked by AutoMod." },

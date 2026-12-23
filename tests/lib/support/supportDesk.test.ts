@@ -44,6 +44,13 @@ describe("SupportDesk, answering by search", () => {
 		});
 		expect(JSON.stringify(catalogue)).not.toContain("### ");
 	});
+
+	it("builds the list once for a server's prefix", () => {
+		const one = desk();
+
+		expect(one.catalogue(CONTEXT)).toBe(one.catalogue({ ...CONTEXT }));
+		expect(one.catalogue({ ...CONTEXT, prefix: "!" })).not.toBe(one.catalogue(CONTEXT));
+	});
 });
 
 /** Whatever is typed, the reply is built from vetted articles only, with no path from the question or the model to a character the reader sees. */
@@ -124,6 +131,19 @@ describe("SupportDesk, with a model", () => {
 		for (const question of ["one question", "two question", "three question"]) await help.answer(question, CONTEXT);
 
 		expect(model.pick).toHaveBeenCalledTimes(2);
+	});
+
+	it("warns once when the model starts failing, not at every question", async () => {
+		const logger = quietLogger();
+		const help = desk(
+			picker(() => Promise.reject(new Error("invalid x-api-key"))),
+			{ logger },
+		);
+
+		for (const question of ["one question", "two question"]) await help.answer(question, CONTEXT);
+
+		expect(logger.warn).toHaveBeenCalledTimes(1);
+		expect(logger.debug).toHaveBeenCalledTimes(1);
 	});
 });
 

@@ -11,8 +11,7 @@ export const AUTOMOD_LIMITS = {
 	minMentions: 1,
 	maxMentions: 50,
 	maxKeyword: 60,
-	/** Discord's own cap per trigger type. */
-	maxRules: 6,
+	maxRules: { "flagged-words": 1, spam: 1, "mention-spam": 1, keyword: 6 },
 } as const;
 
 export type AutomodAction = "block" | "alert" | "timeout" | "other";
@@ -51,7 +50,9 @@ export const automodRuleParam = z.object({ ruleId: z.string().regex(/^\d{17,20}$
 
 export function automodBlocked(draft: { preset: AutomodPreset; word: string; limit: number }): Problem | null {
 	if (draft.preset === "keyword" && draft.word.trim() === "") return problem("automod.word");
-	if (draft.preset === "mention-spam" && !Number.isInteger(draft.limit)) return problem("automod.mentionLimit");
+	if (draft.preset !== "mention-spam") return null;
 
-	return null;
+	const { minMentions: min, maxMentions: max } = AUTOMOD_LIMITS;
+	const allowed = Number.isInteger(draft.limit) && draft.limit >= min && draft.limit <= max;
+	return allowed ? null : problem("automod.mentionLimit", { min, max });
 }

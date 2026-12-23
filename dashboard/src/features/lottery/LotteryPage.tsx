@@ -54,7 +54,7 @@ export function LotteryPage(): React.JSX.Element {
 	const [draft, setDraft] = useDraft<Draft>(settings === undefined ? undefined : draftOf(settings));
 	const [confirming, setConfirming] = useState(false);
 
-	if (lottery.isError) return <ErrorState error={lottery.error} onRetry={() => void lottery.refetch()} />;
+	if (lottery.isLoadingError) return <ErrorState error={lottery.error} onRetry={() => void lottery.refetch()} />;
 	if (channels.isLoadingError) return <ErrorState error={channels.error} onRetry={() => void channels.refetch()} />;
 	if (settings === undefined || draft === undefined || channels.isPending) return <Skeleton className="h-96 w-full" />;
 

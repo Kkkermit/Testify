@@ -2,6 +2,7 @@
 
 export * from "./connection";
 export * from "./duplicateKey.util";
+export * from "./indexes.util";
 export * from "./query.util";
 export * from "./readCache.util";
 export * from "./recordFilter.util";

@@ -31,7 +31,7 @@ export function draftOf(settings: TreasureSettings): Draft {
 	};
 }
 
-function outOfRange(value: number, min: number, max: number): boolean {
+export function outOfRange(value: number, min: number, max: number): boolean {
 	return !Number.isInteger(value) || value < min || value > max;
 }
 

@@ -5,10 +5,14 @@ import {
 	type BackupStep,
 	readBackupFile,
 	type RestorableAction,
+	restorableFields,
 	runsAsProgram,
+	sameValue,
 } from "@testify/shared";
 import { type TFunction } from "i18next";
 import { BACKUP_SECTION_LABELS } from "@/features/backup/backup.labels";
+import { type ServerSettings } from "@/features/backup/useBackup";
+import { type RestoreLine, restoreLines } from "@/features/changes/restore.utils";
 
 export function backupFileName(guildName: string, now = new Date()): string {
 	const slug =
@@ -51,6 +55,13 @@ export function missingText(missing: BackupStep["missing"][number], t: TFunction
 		return t(missing.kind === "channel" ? "backup.missingChannelUnnamed" : "backup.missingRoleUnnamed");
 	}
 	return t(missing.kind === "channel" ? "backup.missingChannel" : "backup.missingRole", { name: missing.name });
+}
+
+export function changedLines({ action, body }: BackupStep, here: ServerSettings, t: TFunction): RestoreLine[] {
+	const now = restorableFields(action, here.reads[action]);
+	const put = Object.fromEntries(Object.entries(body).filter(([field, value]) => !sameValue(now[field], value)));
+
+	return restoreLines({ action, put, expect: now }, { channels: here.channels, roles: here.roles, t });
 }
 
 export function sectionList(actions: readonly RestorableAction[], t: TFunction): string {

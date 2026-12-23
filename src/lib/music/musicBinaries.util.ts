@@ -155,9 +155,10 @@ export function findBinaries(
 	};
 }
 
-/** What `/music status` says: where each binary is, how old the extractor is, and what to do about it. */
-export function statusLines(found: MusicBinaries, now = Date.now()): string[] {
+/** Where the programs are is for the bot's owners, since a path can carry the name of whoever runs it. */
+export function statusLines(found: MusicBinaries, forOwner: boolean, now = Date.now()): string[] {
 	const lines: string[] = [];
+	const where = (path: string): string => (forOwner ? ` — \`${path}\`` : "");
 	const version = found.ytDlpVersion ?? null;
 	const age = version === null ? null : ageInDays(version, now);
 
@@ -165,10 +166,10 @@ export function statusLines(found: MusicBinaries, now = Date.now()): string[] {
 		lines.push("✗ **yt-dlp** — not found. Run `npm run music:setup` on the host.");
 	} else {
 		const aged = version === null ? "" : ` ${version}${age === null ? "" : ` (${String(age)} days old)`}`;
-		lines.push(`✓ **yt-dlp**${aged} — \`${found.ytDlp}\``);
+		lines.push(`✓ **yt-dlp**${aged}${where(found.ytDlp)}`);
 	}
 
-	lines.push(found.ffmpeg === null ? "✗ **FFmpeg** — not found" : `✓ **FFmpeg** — \`${found.ffmpeg}\``);
+	lines.push(found.ffmpeg === null ? "✗ **FFmpeg** — not found" : `✓ **FFmpeg**${where(found.ffmpeg)}`);
 
 	if (age !== null && age > STALE_AFTER_DAYS) {
 		lines.push(

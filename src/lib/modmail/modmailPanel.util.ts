@@ -4,7 +4,7 @@ import { type StoredConversation } from "@database/repositories/modmailRepositor
 import { button, channelSelect, option, roleSelect, row, select } from "@lib/discord/components.util";
 import { container, containerMessage, divider, text } from "@lib/discord/containers.util";
 import { type ContainerMessage, type ContainerPart } from "@lib/discord/discord.types";
-import { blockquote, discordTime } from "@lib/format/format.util";
+import { blockquote, discordTime, escapeMarkdown } from "@lib/format/format.util";
 import { MODMAIL_ID, MODMAIL_SETTINGS_ID } from "@lib/modmail/modmail.constants";
 import { settingsScreen, statusDot, switchAction } from "@lib/settings/settingsScreen.util";
 import { MODMAIL_NOTE_PREFIX, type ModmailSettings } from "@testify/shared";
@@ -22,7 +22,9 @@ export function openingPost(
 ): ContainerMessage {
 	const ping = pingRoleId === null ? "" : `<@&${pingRoleId}> `;
 	const parts: ContainerPart[] = [
-		text(`## 📬 Mod mail\n${ping}<@${conversation.userId}> (${conversation.username}) · ${conversation.userId}`),
+		text(
+			`## 📬 Mod mail\n${ping}<@${conversation.userId}> (${escapeMarkdown(conversation.username)}) · ${conversation.userId}`,
+		),
 		text(blockquote(firstMessage)),
 		divider(),
 		text(
@@ -41,7 +43,7 @@ export function writePanel(guildName: string, guildId: string, userId: string): 
 			category: "moderation",
 			parts: [
 				text(
-					`## 📬 Write to the staff of ${guildName}\nOnly they read it. Their replies come to you in a direct message, and anything you send me there goes back to them until one of you closes it.`,
+					`## 📬 Write to the staff of ${escapeMarkdown(guildName)}\nOnly they read it. Their replies come to you in a direct message, and anything you send me there goes back to them until one of you closes it.`,
 				),
 				row(button({ id: customId(MODMAIL_ID, "write", guildId, userId), label: "Write to the staff", emoji: "✏️" })),
 			],
@@ -77,7 +79,7 @@ export function openedNotice(guildName: string, conversationId: string, userId: 
 			category: "moderation",
 			parts: [
 				text(
-					`## 📬 Sent to the staff of ${guildName}\nEverything you send me here now goes to them, and their replies come back here, until one of you closes it.`,
+					`## 📬 Sent to the staff of ${escapeMarkdown(guildName)}\nEverything you send me here now goes to them, and their replies come back here, until one of you closes it.`,
 				),
 				row(
 					button({
@@ -103,7 +105,9 @@ export function closedNotice(): ContainerMessage {
 
 /** How a staff reply is signed in the member's direct messages. */
 export function staffSignature(guildName: string, staffName: string, anonymous: boolean): string {
-	return anonymous ? `**Staff of ${guildName}**` : `**${staffName}** · staff of ${guildName}`;
+	return anonymous
+		? `**Staff of ${escapeMarkdown(guildName)}**`
+		: `**${escapeMarkdown(staffName)}** · staff of ${escapeMarkdown(guildName)}`;
 }
 
 /** `/modmail settings`: the switch, the channel threads are made in, who is pinged and how replies are signed. */

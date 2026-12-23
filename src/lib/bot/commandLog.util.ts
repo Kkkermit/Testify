@@ -17,6 +17,8 @@ import {
 	loggedUserText,
 } from "@lib/bot/logFields.util";
 import { embed } from "@lib/discord/embeds.util";
+import { inlineCode } from "@lib/format/format.util";
+import { type ActivityOutcome } from "@testify/shared";
 
 /** Every command run, gathered in memory and posted a batch at a time: slash and prefix each to their own channel. */
 
@@ -34,7 +36,7 @@ export interface CommandLogEntry {
 	user: LoggedUser;
 	guild: LoggedGuild | null;
 	channel: LoggedPlace | null;
-	ok: boolean;
+	outcome: ActivityOutcome;
 	durationMs: number;
 	at: number;
 }
@@ -42,7 +44,7 @@ export interface CommandLogEntry {
 /** What the dispatcher knows about a run that the input does not. */
 export interface CommandRun {
 	surface: CommandSurface;
-	ok: boolean;
+	outcome: ActivityOutcome;
 	durationMs: number;
 	/** A slash interaction can arrive from a channel the cache does not hold. */
 	channelId: string | null;
@@ -78,13 +80,20 @@ export function commandLogEntry(
 		user: loggedUser(input.user),
 		guild: loggedGuild(input.guild),
 		channel: input.guild === null ? null : loggedChannel(input.channel, run.channelId),
-		ok: run.ok,
+		outcome: run.outcome,
 		durationMs: run.durationMs,
 		at,
 	};
 }
 
+const RESULTS = {
+	ok: { text: "Worked", emoji: theme.emoji.success, colour: theme.colours.success },
+	refused: { text: "Refused · they were told why", emoji: theme.emoji.warning, colour: theme.colours.warning },
+	failed: { text: "Failed · see the error log", emoji: theme.emoji.error, colour: theme.colours.error },
+} as const satisfies Record<ActivityOutcome, object>;
+
 export function commandLogEmbed(entry: CommandLogEntry): EmbedBuilder {
+	const result = RESULTS[entry.outcome];
 	const fields = [
 		{ name: "User", value: loggedUserText(entry.user), inline: true },
 		{ name: "Server", value: loggedGuildText(entry.guild), inline: true },
@@ -93,15 +102,15 @@ export function commandLogEmbed(entry: CommandLogEntry): EmbedBuilder {
 	if (entry.options.length > 0)
 		fields.push({ name: "Options", value: loggedOptionsText(entry.options), inline: false });
 	fields.push(
-		{ name: "Result", value: entry.ok ? "Worked" : "Failed · see the error log", inline: true },
+		{ name: "Result", value: result.text, inline: true },
 		{ name: "Took", value: `${String(Math.round(entry.durationMs))} ms`, inline: true },
 	);
-	if (entry.typed !== null) fields.push({ name: "Typed as", value: `\`${entry.typed}\``, inline: true });
+	if (entry.typed !== null) fields.push({ name: "Typed as", value: inlineCode(entry.typed), inline: true });
 
 	return embed({
-		colour: entry.ok ? theme.colours.success : theme.colours.error,
+		colour: result.colour,
 		author: logAuthor(entry.user),
-		title: `${entry.ok ? theme.emoji.success : theme.emoji.error} ${entry.prefix}${entry.name}`,
+		title: `${result.emoji} ${entry.prefix}${entry.name}`,
 		fields,
 		thumbnail: entry.user.avatarUrl,
 		footer: `${entry.surface === "slash" ? "Slash" : "Prefix"} command · ${entry.guild?.name ?? "Direct message"}`,

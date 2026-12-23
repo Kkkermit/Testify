@@ -24,7 +24,7 @@ export function Markdown({
 	const anchors = new Set(doc.headings.map((heading) => heading.id));
 
 	return (
-		<div className="flex min-w-0 flex-col gap-4">
+		<div lang="en" className="flex min-w-0 flex-col gap-4">
 			{doc.blocks.map((block) => (
 				<Blocks
 					key={block.file}
@@ -203,7 +203,7 @@ const ALERT_LOOK: Record<Alert, { label: TranslationKey; icon: typeof Info; tint
 };
 
 function Quote({ quote, scope }: { quote: Tokens.Blockquote; scope: Scope }): React.JSX.Element {
-	const { t } = useTranslation();
+	const { t, i18n } = useTranslation();
 	const alert = alertOf(quote.text);
 
 	if (alert === null) {
@@ -218,7 +218,7 @@ function Quote({ quote, scope }: { quote: Tokens.Blockquote; scope: Scope }): Re
 	const Icon = look.icon;
 	return (
 		<aside className={cn("bg-card rounded-field flex flex-col gap-2 border-l-2 px-4 py-3", look.tint)}>
-			<p className="flex items-center gap-2 text-sm font-semibold">
+			<p lang={i18n.resolvedLanguage} className="flex items-center gap-2 text-sm font-semibold">
 				<Icon size={16} aria-hidden="true" />
 				{t(look.label)}
 			</p>
@@ -230,13 +230,15 @@ function Quote({ quote, scope }: { quote: Tokens.Blockquote; scope: Scope }): Re
 }
 
 function List({ list, scope }: { list: Tokens.List; scope: Scope }): React.JSX.Element {
-	const { t } = useTranslation();
+	const { t, i18n } = useTranslation();
 	const items = list.items.map((item, index) => (
 		<li key={index} className={cn("flex-col gap-2 pl-1", item.task ? "flex list-none" : "")}>
 			{item.task ? (
 				<span className="flex items-start gap-2">
 					<span aria-hidden="true">{item.checked === true ? "☑" : "☐"}</span>
-					<span className="sr-only">{item.checked === true ? t("docs.taskDone") : t("docs.taskOpen")}</span>
+					<span lang={i18n.resolvedLanguage} className="sr-only">
+						{item.checked === true ? t("docs.taskDone") : t("docs.taskOpen")}
+					</span>
 					<span>
 						<Blocks tokens={item.tokens.filter((token) => token.type !== "checkbox")} scope={scope} />
 					</span>
@@ -250,14 +252,17 @@ function List({ list, scope }: { list: Tokens.List; scope: Scope }): React.JSX.E
 	return list.ordered ? (
 		<ol
 			start={typeof list.start === "number" ? list.start : undefined}
-			className="flex list-decimal flex-col gap-1 pl-6"
+			className="flex max-w-prose list-decimal flex-col gap-1 pl-6"
 		>
 			{items}
 		</ol>
 	) : (
-		<ul className="flex list-disc flex-col gap-1 pl-6">{items}</ul>
+		<ul className="flex max-w-prose list-disc flex-col gap-1 pl-6">{items}</ul>
 	);
 }
+
+/** The longest cell a column may hold before it keeps a minimum width, so the table scrolls rather than squeezing it. */
+const WORDY = 24;
 
 const ALIGN = { left: "text-left", center: "text-center", right: "text-right" } as const;
 
@@ -265,6 +270,7 @@ function Table({ table, scope }: { table: Tokens.Table; scope: Scope }): React.J
 	const { t } = useTranslation();
 	const cell = (align: Tokens.TableCell["align"]): string =>
 		cn("border-border border-b px-3 py-2 align-top", align === null ? "text-left" : ALIGN[align]);
+	const wordy = table.header.map((_, column) => table.rows.some((row) => (row[column]?.text.length ?? 0) > WORDY));
 
 	return (
 		<div
@@ -287,7 +293,7 @@ function Table({ table, scope }: { table: Tokens.Table; scope: Scope }): React.J
 					{table.rows.map((row, index) => (
 						<tr key={index} className="last:[&>td]:border-b-0">
 							{row.map((data, column) => (
-								<td key={column} className={cell(data.align)}>
+								<td key={column} className={cn(cell(data.align), wordy[column] === true && "min-w-56")}>
 									{inline(data.tokens, scope)}
 								</td>
 							))}

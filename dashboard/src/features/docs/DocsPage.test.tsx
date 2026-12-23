@@ -33,6 +33,14 @@ describe("the docs", () => {
 		expect(screen.getByRole("link", { name: "docs/setup.md" })).toHaveAttribute("href", "/source-code/docs/setup.md");
 	});
 
+	it("goes to the heading its address names once the text has arrived", async () => {
+		const scrolled = jest.spyOn(Element.prototype, "scrollIntoView");
+		open("/docs/setup#nodejs");
+
+		const heading = await screen.findByRole("heading", { name: "Node.js" });
+		expect(scrolled.mock.contexts).toContain(heading);
+	});
+
 	/** Without its own title, one file's text ran straight on from the last with nothing to say where it began. */
 	it("keeps each file's title on a page made of several", async () => {
 		open("/docs/codebase");

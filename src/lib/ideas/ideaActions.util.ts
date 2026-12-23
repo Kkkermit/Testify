@@ -93,7 +93,7 @@ export async function submitIdea(
 	if (pausedUntil !== null) throw pauseError(pausedUntil);
 
 	const channel = await guild.channels.fetch(settings.channelId).catch(() => null);
-	if (channel?.isSendable() !== true) {
+	if (channel?.isSendable() !== true || !canPostIn(guild, channel.id)) {
 		throw new UserFacingError("I cannot post in the idea channel any more. Ask a manager to check `/idea settings`.");
 	}
 

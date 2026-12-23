@@ -55,16 +55,17 @@ export interface InviteSnapshot {
 	inviterName: string | null;
 }
 
-/** The invite a join used, or null when no single one can be told apart; a guess is never made. */
-export function usedInvite(
+export function newUses(
 	before: ReadonlyMap<string, InviteSnapshot>,
 	after: ReadonlyMap<string, InviteSnapshot>,
-): string | null {
-	const grown = [...after].filter(([code, invite]) => invite.uses > (before.get(code)?.uses ?? 0));
-	if (grown.length === 1) return grown[0]?.[0] ?? null;
-	if (grown.length > 1) return null;
+): Map<string, number> {
+	const uses = new Map<string, number>();
+	for (const [code, invite] of after) {
+		const more = invite.uses - (before.get(code)?.uses ?? 0);
+		if (more > 0) uses.set(code, more);
+	}
+	if (uses.size > 0) return uses;
 
 	// An invite that reached its last use is deleted by Discord, so it shows only as missing.
-	const gone = [...before.keys()].filter((code) => !after.has(code));
-	return gone.length === 1 ? (gone[0] ?? null) : null;
+	return new Map([...before.keys()].filter((code) => !after.has(code)).map((code) => [code, 1]));
 }

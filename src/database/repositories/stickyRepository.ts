@@ -18,8 +18,8 @@ export async function setSticky(
 	).exec() as Promise<StickyMessage>;
 }
 
-export async function removeSticky(guildId: string, channelId: string): Promise<boolean> {
-	return (await Sticky.deleteOne({ guildId, channelId }).exec()).deletedCount > 0;
+export async function removeSticky(guildId: string, channelId: string): Promise<StickyMessage | null> {
+	return Sticky.findOneAndDelete({ guildId, channelId }).lean<StickyMessage>().exec();
 }
 
 /** Claims the "time to repost" transition atomically so the sticky cannot double-post. */
@@ -43,8 +43,18 @@ export async function bumpSticky(guildId: string, channelId: string): Promise<St
 		.exec();
 }
 
-export async function setStickyMessageId(guildId: string, channelId: string, messageId: string): Promise<void> {
-	await Sticky.updateOne({ guildId, channelId }, { $set: { lastMessageId: messageId } }).exec();
+export async function swapStickyMessageId(
+	guildId: string,
+	channelId: string,
+	messageId: string,
+): Promise<StickyMessage | null> {
+	return Sticky.findOneAndUpdate(
+		{ guildId, channelId },
+		{ $set: { lastMessageId: messageId } },
+		{ returnDocument: "before", lean: true },
+	)
+		.lean<StickyMessage>()
+		.exec();
 }
 
 export async function purgeSticky(guildId: string): Promise<void> {

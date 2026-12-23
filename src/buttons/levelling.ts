@@ -3,7 +3,9 @@ import { defineButton } from "@core/button";
 import { UserFacingError } from "@core/errors";
 import { deleteLevelSettings, getLevelSettings, saveLevelSettings } from "@database/repositories/levelRepository";
 import { modalForm, pickedChannelId, redrawPanel } from "@lib/discord";
+import { escapeMarkdown } from "@lib/format";
 import {
+	canAnnounce,
 	isLevelTab,
 	LEVEL_LIMITS,
 	LEVEL_PANEL_ID,
@@ -44,13 +46,14 @@ export default recordsSettings(
 		ownerOnly: true,
 
 		async run(interaction, context) {
-			if (interaction.guild === null) return;
+			const { guild } = interaction;
+			if (guild === null) return;
 
 			if (interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild) !== true) {
 				throw new UserFacingError("You need the Manage Server permission to change the levelling settings.");
 			}
 
-			const guildId = interaction.guild.id;
+			const guildId = guild.id;
 			const ownerId = interaction.user.id;
 			const [first] = context.args;
 			const tab: LevelTab = first !== undefined && isLevelTab(first) ? first : "overview";
@@ -58,15 +61,19 @@ export default recordsSettings(
 
 			// A reward is handed to whoever reaches the level, so whoever chooses it passes the dashboard's checks.
 			const refuseReward = async (roleId: string): Promise<void> => {
-				const guild = interaction.guild;
-				const member = guild === null ? null : await guild.members.fetch(ownerId).catch(() => null);
-				if (guild === null || member === null) throw new UserFacingError("I could not find you in this server.");
+				const member = await guild.members.fetch(ownerId).catch(() => null);
+				if (member === null) throw new UserFacingError("I could not find you in this server.");
 				const problem = chooserProblem(member, roleId, guild);
-				if (problem !== null) throw new UserFacingError(problem);
+				if (problem !== null) throw new UserFacingError(escapeMarkdown(problem));
 			};
 
 			const show = async (next: LevelConfig, note?: string): Promise<void> => {
-				const state: LevelPanelState = { tab, config: next, ...(note !== undefined ? { note } : {}) };
+				const state: LevelPanelState = {
+					tab,
+					config: next,
+					canSend: canAnnounce(guild, next),
+					...(note !== undefined ? { note } : {}),
+				};
 				await redrawPanel(interaction, levelPanel(state, ownerId));
 			};
 
@@ -102,7 +109,7 @@ export default recordsSettings(
 				}
 
 				case "channel": {
-					const channelId = await pickedChannelId(interaction, interaction.guild);
+					const channelId = await pickedChannelId(interaction, guild);
 					if (channelId === null) return;
 
 					await save({ ...config, levelUpChannelId: channelId });
@@ -182,7 +189,7 @@ export default recordsSettings(
 				}
 
 				case "unreward": {
-					const [, level] = context.args;
+					const level = interaction.isStringSelectMenu() ? interaction.values[0] : context.args[1];
 					const target = Number.parseInt(level ?? "", 10);
 					if (Number.isNaN(target)) return;
 

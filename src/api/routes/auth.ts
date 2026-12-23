@@ -105,12 +105,16 @@ auth.get("/callback", async (context) => {
 	// One state, one use: only the flow cookie is cleared, either way, since anybody can link to a failing callback.
 	clearOauthCookie(context, env);
 
-	if (query.error !== undefined) return context.redirect("/sign-in?denied=1", 302);
+	if (query.error !== undefined) return context.redirect(signInAgain("denied=1", pending), 302);
 	if (query.code === undefined || query.state === undefined) throw badRequest("That sign-in link is incomplete.");
 
 	// Returned rather than thrown, because `onError` would drop the cleared cookies.
 	if (pending === null || !statesMatch(query.state, pending.state)) {
-		return context.redirect("/sign-in?error=state", 302);
+		// Back to an old sign-in in the browser's history lands here, and somebody still signed in has no need of the page.
+		return context.redirect(
+			context.get("session") === undefined ? signInAgain("error=state", pending) : "/guilds",
+			302,
+		);
 	}
 
 	const tokens = await exchangeCode(oauth, query.code, pending.verifier);
@@ -200,6 +204,10 @@ auth.get("/me", requireAuth, async (context) => {
 	return context.json(body);
 });
 
+function signInAgain(why: string, pending: Pending | null): string {
+	return `/sign-in?${why}${pending === null ? "" : `&returnTo=${encodeURIComponent(pending.returnTo)}`}`;
+}
+
 function readPending(context: ApiContext): Pending | null {
 	const raw = readCookie(context, context.get("env"), OAUTH_COOKIE);
 	if (raw === null) return null;
@@ -239,9 +247,8 @@ async function rawGuilds(oauth: OauthConfig, session: DashboardSession): Promise
 	const fresh = guildLists.fresh(session.userId);
 	if (fresh !== null) return fresh;
 
-	const accessToken = await usableToken(oauth, session);
 	try {
-		const guilds = await fetchGuilds(accessToken);
+		const guilds = await fetchGuilds(await usableToken(oauth, session));
 		guildLists.set(session.userId, guilds);
 		return guilds;
 	} catch (error) {
@@ -269,9 +276,11 @@ async function usableToken(oauth: OauthConfig, session: DashboardSession): Promi
 }
 
 async function refreshAccess(oauth: OauthConfig, sessionId: string, refreshToken: string): Promise<string> {
-	const refreshed = await refreshTokens(oauth, refreshToken).catch(() => null);
-	// A refusal to refresh means the sign-in is over, and a 401 shows the sign-in screen rather than an error.
-	if (refreshed === null) throw unauthorised();
+	const refreshed = await refreshTokens(oauth, refreshToken).catch((error: unknown) => {
+		if (error instanceof UpstreamProblem && error.theirs) throw error;
+		// A refusal to refresh means the sign-in is over, and a 401 shows the sign-in screen rather than an error.
+		throw unauthorised();
+	});
 
 	await updateTokens(oauth.box, sessionId, {
 		accessToken: refreshed.accessToken,

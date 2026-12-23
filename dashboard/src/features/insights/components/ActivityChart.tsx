@@ -1,7 +1,9 @@
 import { type InsightDay } from "@testify/shared";
 import { useTranslation } from "react-i18next";
 import { ChartReadout } from "@/components/primitives";
+import { CHART_BAR } from "@/components/primitives/stateStyles";
 import { barHeight } from "@/features/insights/insights.utils";
+import { cn } from "@/lib/cn";
 import { calendarDate } from "@/lib/datetime";
 import { formatNumber } from "@/lib/intl";
 
@@ -16,7 +18,7 @@ export function ActivityChart({ days }: { days: InsightDay[] }): React.JSX.Eleme
 					<span
 						key={day.day}
 						data-readout={`${calendarDate(day.day)}: ${formatNumber(day.messages)}`}
-						className="bg-primary/30 hover:bg-primary/60 min-h-px flex-1 rounded-t-chip transition-colors duration-150"
+						className={cn(CHART_BAR, "bg-primary/30 hover:bg-primary/60 transition-colors duration-150")}
 						style={{ height: `${String(barHeight(day.messages, max))}%` }}
 					/>
 				))}

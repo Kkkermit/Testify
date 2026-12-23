@@ -50,12 +50,15 @@ export default defineCommand({
 			stake,
 			participants: new Set([interaction.user.id]),
 			startedAt: now,
-			messageId: null,
 		};
 		heists.set(guild.id, state);
 
-		await reply(interaction, { ...heistForming(state), allowedMentions: { parse: [] } });
-		state.messageId = (await interaction.fetchReply()).id;
+		try {
+			await reply(interaction, { ...heistForming(state), allowedMentions: { parse: [] } });
+		} catch (error) {
+			heists.delete(guild.id);
+			throw error;
+		}
 
 		client.timers.after(`heist:${guild.id}`, ECONOMY.heistJoinWindowMs, () =>
 			finishHeist(guild.id, async (message) => {

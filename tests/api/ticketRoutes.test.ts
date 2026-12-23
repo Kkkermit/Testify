@@ -6,7 +6,7 @@ import { type TestifyClient } from "@core/client";
 import { recordAudit } from "@database/repositories/dashboardAuditRepository";
 import {
 	countOpenTickets,
-	deleteTicketSetup,
+	disableTickets,
 	getTicketSetup,
 	saveTicketSetup,
 } from "@database/repositories/ticketRepository";
@@ -17,7 +17,7 @@ import { answerLikeTheApp, withSession } from "@tests/helpers/apiHarness";
 
 jest.mock("@database/repositories/ticketRepository", () => ({
 	countOpenTickets: jest.fn(() => Promise.resolve(0)),
-	deleteTicketSetup: jest.fn(() => Promise.resolve(true)),
+	disableTickets: jest.fn(() => Promise.resolve(true)),
 	getTicketSetup: jest.fn(() => Promise.resolve(null)),
 	saveTicketSetup: jest.fn(() => Promise.resolve({})),
 }));
@@ -38,7 +38,7 @@ const PANEL = "400000000000000001";
 
 const stored = jest.mocked(getTicketSetup);
 const saved = jest.mocked(saveTicketSetup);
-const removed = jest.mocked(deleteTicketSetup);
+const removed = jest.mocked(disableTickets);
 const audited = jest.mocked(recordAudit);
 
 const send = jest.fn();

@@ -2,6 +2,8 @@ import { type Canvas, createCanvas, type Image, loadImage, type SKRSContext2D } 
 import { AttachmentBuilder } from "discord.js";
 import { imageSize } from "image-size";
 import { clusters, drawText } from "@lib/canvas/text.util";
+import { MAX_ALT_TEXT } from "@lib/discord/containers.util";
+import { truncate } from "@lib/format/format.util";
 import { getPublicHttps } from "@lib/infra/publicFetch.util";
 
 export { createCanvas };
@@ -72,8 +74,11 @@ export async function fetchPicture(url: string, timeoutMs = PICTURE_TIMEOUT_MS):
 	}
 }
 
-export function toAttachment(canvas: Canvas, name: string): AttachmentBuilder {
-	return new AttachmentBuilder(canvas.toBuffer("image/png"), { name });
+export function toAttachment(canvas: Canvas, name: string, description?: string): AttachmentBuilder {
+	return new AttachmentBuilder(canvas.toBuffer("image/png"), {
+		name,
+		...(description === undefined ? {} : { description: truncate(description, MAX_ALT_TEXT) }),
+	});
 }
 
 export function roundedRect(

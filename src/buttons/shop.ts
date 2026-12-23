@@ -5,6 +5,8 @@ import { type EconomyAccount } from "@database/models/economy.schema";
 import {
 	addBusiness,
 	addInventoryItem,
+	buyBankUpgrade,
+	buyTool,
 	adjustWallet,
 	debitWallet,
 	emptySlot,
@@ -14,6 +16,8 @@ import {
 } from "@database/repositories/economyRepository";
 import {
 	type Balances,
+	BANK_UPGRADE_FITTED,
+	BANK_UPGRADE_ID,
 	balancesOf,
 	buyShopRole,
 	decodeShopState,
@@ -100,9 +104,12 @@ async function purchase(state: ShopState, guild: Guild, userId: string, account:
 
 			const owned = account.inventory.filter((entry) => entry.quantity > 0).map((entry) => entry.itemId);
 			const missing = job.requirements.filter((required) => !owned.includes(required));
-			if (missing.length > 0) throw new UserFacingError(`You still need: ${missing.join(", ")}.`);
+			if (missing.length > 0) {
+				const names = missing.map((required) => findShopItem(required)?.name ?? required);
+				throw new UserFacingError(`You still need: ${names.join(", ")}.`);
+			}
 
-			await setAccountFields(guildId, userId, { job: job.name, jobLevel: 1 });
+			await setAccountFields(guildId, userId, { job: job.name, jobShifts: 0 });
 			return `You are now a ${job.emoji} **${job.name}**.`;
 		}
 
@@ -138,16 +145,23 @@ async function purchase(state: ShopState, guild: Guild, userId: string, account:
 			const item = findShopItem(id);
 			if (!item) throw new UserFacingError("That item is no longer for sale.");
 
-			if (!(await debitWallet(guildId, userId, item.price))) {
-				throw new UserFacingError("You cannot afford that any more.");
+			const upgrade = item.id === BANK_UPGRADE_ID;
+			const bought = { itemId: item.id, name: item.name, emoji: item.emoji };
+			if (upgrade || item.category === "tools") {
+				const sold = upgrade
+					? await buyBankUpgrade(guildId, userId, item.price)
+					: await buyTool(guildId, userId, bought, item.price);
+				if (!sold) throw new UserFacingError(`You cannot afford another ${item.name}, or already have all you can.`);
+				if (upgrade) return BANK_UPGRADE_FITTED;
+			} else {
+				if (!(await debitWallet(guildId, userId, item.price))) {
+					throw new UserFacingError("You cannot afford that any more.");
+				}
+				if ((await addInventoryItem(guildId, userId, { ...bought, quantity: 1 })) === null) {
+					await adjustWallet(guildId, userId, item.price);
+					throw new UserFacingError(`I could not give you the ${item.name}, so your money has gone back.`);
+				}
 			}
-
-			await addInventoryItem(guildId, userId, {
-				itemId: item.id,
-				name: item.name,
-				emoji: item.emoji,
-				quantity: 1,
-			});
 
 			return `Bought ${item.emoji} **${item.name}** for **${formatNumber(item.price)}**.`;
 		}
@@ -220,6 +234,9 @@ export default defineButton({
 		if (context.action === "sell-yes") {
 			const account = await requireAccount(guildId, userId);
 			if (account.house === null) throw new UserFacingError("You do not own a house.");
+			if (account.house.houseId !== state.selectedId) {
+				throw new UserFacingError("That was a house you no longer own. Open the shop again to sell the one you have.");
+			}
 
 			const refund = Math.floor(account.house.value / 2);
 			const name = account.house.name;
@@ -241,24 +258,25 @@ export default defineButton({
 			return;
 		}
 
-		if (context.action !== "buy") return;
+		if (context.action !== "buy" && context.action !== "buy-yes") return;
 
 		const account = await requireAccount(guildId, userId);
 
 		// Re-checked, since the money may have been spent after the screen rendered.
-		const entry = findEntry(state, await balancesFor(guild, userId, account), state.selectedId ?? "");
+		const balances = await balancesFor(guild, userId, account);
+		const entry = findEntry(state, balances, state.selectedId ?? "");
 		if (entry?.blocked !== undefined) throw new UserFacingError(entry.blocked);
+		const unasked = context.action === "buy" && entry?.warning !== undefined;
+		const moved = entry !== undefined && state.price !== undefined && state.price !== entry.price;
+		if (unasked || moved) {
+			await interaction.update(shopScreen(state, balances, userId));
+			return;
+		}
 
 		const message = await purchase(state, guild, userId, account);
 		const updated = await requireAccount(guildId, userId);
+		const { selectedId: _bought, price: _paid, ...here } = state;
 
-		await interaction.update(
-			shopScreen(
-				{ section: state.section, ...(state.from ? { from: state.from } : {}) },
-				await balancesFor(guild, userId, updated),
-				userId,
-				message,
-			),
-		);
+		await interaction.update(shopScreen(here, await balancesFor(guild, userId, updated), userId, message));
 	},
 });

@@ -174,8 +174,8 @@ export async function eraseUserData(userId: string): Promise<ErasedPost[]> {
 		Lottery.updateMany({ "entries.userId": userId }, { $pull: { entries: { userId } } }).exec(),
 		Lottery.updateMany(
 			{ "history.winners.userId": userId },
-			{ $set: { "history.$[].winners.$[winner].userId": gone, "history.$[].winners.$[winner].userTag": name } },
-			{ arrayFilters: [{ "winner.userId": userId }] },
+			{ $set: { "history.$[draw].winners.$[winner].userId": gone, "history.$[draw].winners.$[winner].userTag": name } },
+			{ arrayFilters: [{ "draw.winners.userId": userId }, { "winner.userId": userId }] },
 		).exec(),
 		Lottery.updateMany({ createdBy: userId }, { $set: { createdBy: gone } }).exec(),
 		Lottery.updateMany({ lastModifiedBy: userId }, { $set: { lastModifiedBy: gone } }).exec(),
@@ -189,8 +189,13 @@ export async function eraseUserData(userId: string): Promise<ErasedPost[]> {
 		).exec(),
 		Warnings.updateMany(
 			{ "warnings.edits.editedById": userId },
-			{ $set: { "warnings.$[].edits.$[edit].editedById": gone, "warnings.$[].edits.$[edit].editedByTag": name } },
-			{ arrayFilters: [{ "edit.editedById": userId }] },
+			{
+				$set: {
+					"warnings.$[warning].edits.$[edit].editedById": gone,
+					"warnings.$[warning].edits.$[edit].editedByTag": name,
+				},
+			},
+			{ arrayFilters: [{ "warning.edits.editedById": userId }, { "edit.editedById": userId }] },
 		).exec(),
 		ModCaseEntry.updateMany({ moderatorId: userId }, { $set: { moderatorId: gone, moderatorName: name } }).exec(),
 		Softban.updateMany({ moderatorId: userId }, { $set: { moderatorId: gone } }).exec(),

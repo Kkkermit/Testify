@@ -97,7 +97,7 @@ export function instantSpinningMessage(outcome: InstantOutcome, stake: number, g
 		[
 			text(heading(outcome.game)),
 			text(`Bet **${formatNumber(stake)}** on **${outcome.betLine}**`),
-			gallery(`attachment://${outcome.file}.gif`),
+			gallery(`attachment://${outcome.file}.gif`, "The game being played."),
 			text("-# Good luck…"),
 		],
 		file,
@@ -115,7 +115,7 @@ export function instantSettledMessage(
 	const parts: ContainerPart[] = [
 		text(resultHeadline(stake, outcome.returned)),
 		text(gameLine(outcome.game, `Bet **${formatNumber(stake)}** on **${outcome.betLine}**`)),
-		gallery(`attachment://${outcome.file}.png`),
+		gallery(`attachment://${outcome.file}.png`, outcome.result.replaceAll("*", "")),
 	];
 
 	parts.push(text(detail(outcome.result, stake, outcome.returned)));

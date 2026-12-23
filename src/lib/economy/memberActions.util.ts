@@ -1,4 +1,4 @@
-import { type Guild, type GuildMember } from "discord.js";
+import { type Guild, type GuildMember, type User } from "discord.js";
 import { UserFacingError } from "@core/errors";
 import { type Logger } from "@core/logger";
 import {
@@ -28,10 +28,11 @@ export async function readMemberDetail(options: {
 	guild: Guild;
 	userId: string;
 	member: GuildMember | null;
+	user: User | null;
 	moderator: GuildMember | null;
 	botId: string | undefined;
 }): Promise<MemberDetail> {
-	const { guild, userId, member, moderator, botId } = options;
+	const { guild, userId, member, user, moderator, botId } = options;
 
 	const [account, economyRank, level, levelRank, warnings, softban, ladder, joined] = await Promise.all([
 		findAccount(guild.id, userId),
@@ -46,9 +47,9 @@ export async function readMemberDetail(options: {
 
 	return {
 		userId,
-		displayName: member?.displayName ?? warnings?.userTag ?? "Left the server",
-		username: member?.user.username ?? warnings?.userTag ?? userId,
-		avatarUrl: member?.displayAvatarURL({ extension: "png", size: 128 }) ?? null,
+		displayName: member?.displayName ?? user?.displayName ?? warnings?.userTag ?? "Left the server",
+		username: user?.username ?? warnings?.userTag ?? userId,
+		avatarUrl: (member ?? user)?.displayAvatarURL({ extension: "png", size: 128 }) ?? null,
 		inGuild: member !== null,
 		isBot: member?.user.bot ?? false,
 		joinedAt: member?.joinedAt?.toISOString() ?? null,

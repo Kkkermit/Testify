@@ -8,9 +8,11 @@ import {
 } from "discord.js";
 import { HOUR_MS } from "@config/constants";
 import { UserFacingError } from "@core/errors";
+import { canPostInChannel } from "@lib/discord/channels.util";
 import { linkButton, modalForm, row } from "@lib/discord/components.util";
 import { embed } from "@lib/discord/embeds.util";
-import { discordTime, truncate } from "@lib/format/format.util";
+import { shownIn } from "@lib/discord/forwards.util";
+import { discordTime, escapeMarkdown, truncate } from "@lib/format/format.util";
 import { REPORT_FORM_ID, REPORT_LIMITS } from "@lib/modmail/modmail.constants";
 import { readModmailSettings } from "@lib/modmail/modmailActions.util";
 
@@ -42,6 +44,11 @@ export function reportLimitProblem(
 function noteReport(guildId: string, userId: string, messageId: string, now: number): void {
 	if (sent.size > REPORT_LIMITS.remembered) sent.clear();
 	sent.set(keyOf(guildId, userId), [...recent(guildId, userId, now), { at: now, messageId }]);
+}
+
+function forgetReport(guildId: string, userId: string, messageId: string): void {
+	const kept = (sent.get(keyOf(guildId, userId)) ?? []).filter((report) => report.messageId !== messageId);
+	sent.set(keyOf(guildId, userId), kept);
 }
 
 export function clearReports(): void {
@@ -92,8 +99,9 @@ export function reportPost(report: {
 }): MessageCreateOptions {
 	const { reporter, message } = report;
 	const link = `https://discord.com/channels/${message.guildId}/${message.channelId}/${message.id}`;
-	const files = message.attachments.size;
-	const quote = message.content === "" ? "*No text*" : truncate(message.content, REPORT_LIMITS.quoteLength);
+	const { content, attachments } = shownIn(message);
+	const files = attachments.size;
+	const quote = content === "" ? "*No text*" : truncate(content, REPORT_LIMITS.quoteLength);
 
 	return {
 		...(report.pingRoleId === null ? {} : { content: `<@&${report.pingRoleId}>` }),
@@ -103,8 +111,12 @@ export function reportPost(report: {
 				title: "🚩 Message reported",
 				description: quote,
 				fields: [
-					{ name: "Written by", value: `<@${message.author.id}> (${message.author.username})`, inline: true },
-					{ name: "Reported by", value: `<@${reporter.id}> (${reporter.username})`, inline: true },
+					{
+						name: "Written by",
+						value: `<@${message.author.id}> (${escapeMarkdown(message.author.username)})`,
+						inline: true,
+					},
+					{ name: "Reported by", value: `<@${reporter.id}> (${escapeMarkdown(reporter.username)})`, inline: true },
 					{ name: "Channel", value: `<#${message.channelId}>`, inline: true },
 					{ name: "Sent", value: discordTime(message.createdTimestamp, "f"), inline: true },
 					...(files > 0 ? [{ name: "Attachments", value: String(files), inline: true }] : []),
@@ -137,10 +149,19 @@ export async function sendReport(
 
 	const { channelId: destinationId, pingRoleId } = await reportDestination(guild, reporter.id, message);
 	const destination = guild.channels.cache.get(destinationId);
-	if (destination?.isSendable() !== true) {
-		throw new UserFacingError("This server's mod mail channel is gone. Tell a moderator.");
+	if (destination?.isSendable() !== true || !canPostInChannel(guild, destination)) {
+		throw new UserFacingError("I cannot post in this server's mod mail channel. Tell a moderator.");
 	}
 
-	await destination.send(reportPost({ reporter: reporter.user, message, reason, pingRoleId }));
+	// Counted before it is sent, so two forms open at once cannot both be posted.
+	const problem = reportLimitProblem(guild.id, reporter.id, message.id);
+	if (problem !== null) throw new UserFacingError(problem);
 	noteReport(guild.id, reporter.id, message.id, Date.now());
+
+	try {
+		await destination.send(reportPost({ reporter: reporter.user, message, reason, pingRoleId }));
+	} catch (error) {
+		forgetReport(guild.id, reporter.id, message.id);
+		throw error;
+	}
 }

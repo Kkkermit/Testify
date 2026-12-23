@@ -4,12 +4,14 @@ import {
 	ButtonStyle,
 	ChannelType,
 	type Guild,
+	type OverwriteResolvable,
 	PermissionFlagsBits,
 	RESTJSONErrorCodes,
 	type TextChannel,
 	type User,
 } from "discord.js";
 import { TICKET } from "@config/constants";
+import { type BotLanguage } from "@config/languages";
 import { strings } from "@config/strings";
 import { customId } from "@core/button";
 import { type TestifyClient } from "@core/client";
@@ -27,6 +29,7 @@ import {
 	setTicketLocked,
 } from "@database/repositories/ticketRepository";
 import { dashboardUrl } from "@lib/bot/dashboard.util";
+import { createChannelIn, requirePostable } from "@lib/discord/channels.util";
 import { button, linkButton, row } from "@lib/discord/components.util";
 import { embed } from "@lib/discord/embeds.util";
 import { TICKET_ID } from "@lib/tickets/tickets.constants";
@@ -88,35 +91,52 @@ export async function openTicket(guild: Guild, setup: TicketSetupRecord, owner: 
 	}
 }
 
-async function openTicketChannel(guild: Guild, setup: TicketSetupRecord, owner: User): Promise<TextChannel> {
-	if (await findOpenTicket(guild.id, owner.id)) throw new UserFacingError(strings.ticket.alreadyExists);
+const TALK_IN_TICKET = [
+	PermissionFlagsBits.ViewChannel,
+	PermissionFlagsBits.SendMessages,
+	PermissionFlagsBits.ReadMessageHistory,
+	PermissionFlagsBits.AttachFiles,
+];
 
-	const channel = await guild.channels.create({
-		name: `${TICKET.namePrefix}${owner.username}`.slice(0, 100),
-		type: ChannelType.GuildText,
-		parent: setup.categoryId,
-		permissionOverwrites: [
-			{ id: setup.everyoneRoleId, deny: [PermissionFlagsBits.ViewChannel] },
-			{
-				id: owner.id,
-				allow: [
-					PermissionFlagsBits.ViewChannel,
-					PermissionFlagsBits.SendMessages,
-					PermissionFlagsBits.ReadMessageHistory,
-					PermissionFlagsBits.AttachFiles,
-				],
-			},
-			{
-				id: setup.handlerRoleId,
-				allow: [
-					PermissionFlagsBits.ViewChannel,
-					PermissionFlagsBits.SendMessages,
-					PermissionFlagsBits.ReadMessageHistory,
-					PermissionFlagsBits.ManageMessages,
-				],
-			},
-		],
-	});
+async function createTicketChannel(guild: Guild, setup: TicketSetupRecord, owner: User): Promise<TextChannel> {
+	const permissionOverwrites: OverwriteResolvable[] = [
+		{ id: setup.everyoneRoleId, deny: [PermissionFlagsBits.ViewChannel] },
+		{ id: guild.client.user.id, allow: TALK_IN_TICKET },
+		{ id: owner.id, allow: TALK_IN_TICKET },
+		{
+			id: setup.handlerRoleId,
+			allow: [
+				PermissionFlagsBits.ViewChannel,
+				PermissionFlagsBits.SendMessages,
+				PermissionFlagsBits.ReadMessageHistory,
+				PermissionFlagsBits.ManageMessages,
+			],
+		},
+	];
+	try {
+		return await createChannelIn(guild, setup.categoryId, {
+			name: `${TICKET.namePrefix}${owner.username}`.slice(0, 100),
+			type: ChannelType.GuildText,
+			permissionOverwrites,
+		});
+	} catch (error) {
+		if (error instanceof DiscordAPIError && error.code === RESTJSONErrorCodes.MissingPermissions) {
+			throw new UserFacingError(strings.ticket.cannotCreate);
+		}
+		throw error;
+	}
+}
+
+async function openTicketChannel(guild: Guild, setup: TicketSetupRecord, owner: User): Promise<TextChannel> {
+	const open = await findOpenTicket(guild.id, owner.id);
+	if (open !== null) {
+		// One the bot cannot see has no Close button and never will, so it holds nobody back from a new one.
+		if (guild.channels.cache.get(open.channelId)?.viewable) throw new UserFacingError(strings.ticket.alreadyExists);
+		await deleteTicket(open.channelId);
+	}
+	if (!guild.roles.cache.has(setup.handlerRoleId)) throw new UserFacingError(strings.ticket.staffRoleGone);
+
+	const channel = await createTicketChannel(guild, setup, owner);
 
 	// A channel with no record is one nothing can close, so it goes again if the record cannot be written.
 	await createTicket({ guildId: guild.id, ownerId: owner.id, channelId: channel.id }).catch(async (error: unknown) => {
@@ -185,9 +205,20 @@ export async function toggleTicketMember(
 	return "added";
 }
 
+/** A transcript channel that has gone does not keep a ticket open, so that one passes. */
+export async function requireTranscriptPostable(
+	client: TestifyClient,
+	setup: TicketSetupRecord,
+	language: BotLanguage = "en",
+): Promise<void> {
+	const destination = await client.channels.fetch(setup.transcriptChannelId).catch(() => null);
+	if (destination?.isTextBased() !== true || destination.isDMBased()) return;
+	requirePostable(destination, language, [PermissionFlagsBits.EmbedLinks, PermissionFlagsBits.AttachFiles]);
+}
+
 /**
  * Posts the transcript file to the transcript channel and lists it for the dashboard. Returns without filing anything
- * when that channel has gone or the bot can no longer post in it: the words live only in the post.
+ * when that channel has gone: the words live only in the post.
  */
 async function fileTranscript(
 	client: TestifyClient,

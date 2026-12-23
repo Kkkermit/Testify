@@ -145,4 +145,21 @@ describe("Tooltip", () => {
 		fireEvent.mouseMove(document);
 		fireEvent.mouseMove(document);
 	});
+
+	it("opens on a tap when the tap would do nothing else", async () => {
+		render(
+			<Tooltip label="Out of every feature there is">
+				<span tabIndex={0}>12</span>
+			</Tooltip>,
+		);
+
+		fireEvent.touchStart(document);
+		screen.getByText("12").focus();
+		await jest.advanceTimersByTimeAsync(500);
+
+		expect(screen.getByText("Out of every feature there is")).toBeInTheDocument();
+
+		fireEvent.mouseMove(document);
+		fireEvent.mouseMove(document);
+	});
 });

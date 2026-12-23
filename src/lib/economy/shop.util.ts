@@ -1,3 +1,15 @@
+import { ECONOMY, ECONOMY_COOLDOWNS } from "@config/constants";
+import { BANK_UPGRADE_ID } from "@lib/economy/economy.constants";
+import { formatDurationLong, formatNumber } from "@lib/format/format.util";
+
+/** What using a tool brings in, each time its cooldown has run. */
+interface Trip {
+	cooldown: "fish" | "hunt";
+	verb: string;
+	min: number;
+	max: number;
+}
+
 interface ShopItem {
 	id: string;
 	name: string;
@@ -6,7 +18,7 @@ interface ShopItem {
 	category: "tools" | "protection" | "upgrades";
 	emoji: string;
 	usable: boolean;
-	useDescription?: string;
+	trip?: Trip;
 }
 
 interface HouseItem {
@@ -36,21 +48,37 @@ interface JobItem {
 	emoji: string;
 }
 
+const FISHING: Trip = { cooldown: "fish", verb: "You cast a line and reeled in a decent haul", min: 100, max: 900 };
+const HUNTING: Trip = {
+	cooldown: "hunt",
+	verb: "You went hunting and came back with something worth selling",
+	min: 250,
+	max: 1_800,
+};
+
+function worth({ cooldown, min, max }: Trip): string {
+	return `worth ${formatNumber(min)} to ${formatNumber(max)}, once every ${formatDurationLong(ECONOMY_COOLDOWNS[cooldown])}`;
+}
+
+const INTEREST = `${String(ECONOMY.bankInterestPerDay * 100)}% interest a day on ${formatNumber(ECONOMY.bankUpgradeCovers)} more of your bank balance`;
+
+export const BANK_UPGRADE_FITTED = `Your bank now earns ${INTEREST}.`;
+
 export const SHOP_ITEMS: readonly ShopItem[] = [
 	{
 		id: "fishing_rod",
 		name: "Fishing Rod",
-		description: "Allows you to fish for extra income",
+		description: `Catch fish ${worth(FISHING)}`,
 		price: 2500,
 		category: "tools",
 		emoji: "🎣",
 		usable: true,
-		useDescription: "Use to catch fish and earn money",
+		trip: FISHING,
 	},
 	{
 		id: "laptop",
 		name: "Laptop",
-		description: "Required for certain jobs and enables freelance work",
+		description: "Needed for the better paid jobs",
 		price: 5000,
 		category: "tools",
 		emoji: "💻",
@@ -59,12 +87,12 @@ export const SHOP_ITEMS: readonly ShopItem[] = [
 	{
 		id: "hunting_rifle",
 		name: "Hunting Rifle",
-		description: "Allows you to hunt for extra income",
+		description: `Hunt for game ${worth(HUNTING)}`,
 		price: 7500,
 		category: "tools",
 		emoji: "🔫",
 		usable: true,
-		useDescription: "Use to hunt animals and earn money",
+		trip: HUNTING,
 	},
 	{
 		id: "padlock",
@@ -76,14 +104,13 @@ export const SHOP_ITEMS: readonly ShopItem[] = [
 		usable: false,
 	},
 	{
-		id: "bank_upgrade",
+		id: BANK_UPGRADE_ID,
 		name: "Bank Upgrade",
-		description: "Increases your bank capacity by 50% (stackable)",
+		description: `Earns ${INTEREST}`,
 		price: 10_000,
 		category: "upgrades",
 		emoji: "🏦",
 		usable: true,
-		useDescription: "Increases your bank capacity",
 	},
 ];
 
@@ -206,4 +233,9 @@ export function findBusiness(id: string): BusinessItem | undefined {
 
 export function findJob(id: string): JobItem | undefined {
 	return JOBS.find((job) => job.id === id);
+}
+
+/** An account keeps its job by name. */
+export function findJobByName(name: string): JobItem | undefined {
+	return findJob(name.toLowerCase().replace(/\s+/g, "_"));
 }

@@ -25,6 +25,7 @@ export type LevelTab = (typeof LEVEL_TABS)[number];
 export interface LevelPanelState {
 	tab: LevelTab;
 	config: LevelConfig;
+	canSend: boolean;
 	/** A one-line result from the last press, shown above the controls. */
 	note?: string;
 }

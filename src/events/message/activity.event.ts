@@ -6,6 +6,7 @@ export default defineMessageHandler({
 	name: "activity",
 	// First, because a prefix command stops the handlers after it and is still somebody talking.
 	order: 0,
+	withoutDatabase: true,
 	run(message) {
 		if (message.guildId === null) return Promise.resolve();
 

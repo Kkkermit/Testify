@@ -97,9 +97,13 @@ function ownAppeal(appeal: StoredAppeal): OwnAppeal {
 	};
 }
 
+function canLiftBans(guild: Guild): boolean {
+	return guild.members.me?.permissions.has(PermissionFlagsBits.BanMembers) === true;
+}
+
 /** Discord answers a missing ban with an error, and a ban the bot may not read is treated the same as none. */
 async function isBanned(guild: Guild, userId: string): Promise<boolean> {
-	if (guild.members.me?.permissions.has(PermissionFlagsBits.BanMembers) !== true) return false;
+	if (!canLiftBans(guild)) return false;
 
 	return guild.bans.fetch({ user: userId, force: true }).then(
 		() => true,
@@ -220,6 +224,10 @@ export async function decideOnAppeal(
 	decision: AppealDecision,
 	by: { id: string; username: string },
 ): Promise<StoredAppeal> {
+	if (decision.status === "accepted" && !canLiftBans(guild)) {
+		throw new UserFacingError("I need the Ban Members permission to lift their ban.");
+	}
+
 	const decided = await decideAppeal(guild.id, appealId, {
 		...decision,
 		by: by.id,

@@ -1,56 +1,60 @@
-import { type InviteSnapshot, usedInvite } from "@testify/shared";
+import { type InviteSnapshot, newUses } from "@testify/shared";
 
 const snap = (uses: number): InviteSnapshot => ({ uses, inviterId: "1", inviterName: "kermit" });
 
-describe("usedInvite", () => {
-	/** A wrong guess credits somebody with a member they never brought, so anything unclear is left unknown. */
-	it("names the one invite whose uses went up, and nobody when two did or none did", () => {
+describe("newUses", () => {
+	it("counts what every invite went up by, and nothing for one that did not", () => {
 		const before = new Map([
 			["abc", snap(3)],
 			["def", snap(1)],
 		]);
 
 		expect(
-			usedInvite(
+			newUses(
 				before,
 				new Map([
 					["abc", snap(4)],
 					["def", snap(1)],
 				]),
 			),
-		).toBe("abc");
+		).toEqual(new Map([["abc", 1]]));
 		expect(
-			usedInvite(
+			newUses(
 				before,
 				new Map([
-					["abc", snap(4)],
+					["abc", snap(5)],
 					["def", snap(2)],
 				]),
 			),
-		).toBeNull();
-		expect(usedInvite(before, new Map(before))).toBeNull();
+		).toEqual(
+			new Map([
+				["abc", 2],
+				["def", 1],
+			]),
+		);
+		expect(newUses(before, new Map(before)).size).toBe(0);
 	});
 
 	it("counts a new invite used before it was seen, and one Discord deleted on its last use", () => {
 		const before = new Map([["abc", snap(3)]]);
 
 		expect(
-			usedInvite(
+			newUses(
 				before,
 				new Map([
 					["abc", snap(3)],
 					["new", snap(1)],
 				]),
 			),
-		).toBe("new");
+		).toEqual(new Map([["new", 1]]));
 		expect(
-			usedInvite(
+			newUses(
 				new Map([
 					["abc", snap(3)],
 					["once", snap(0)],
 				]),
 				new Map([["abc", snap(3)]]),
 			),
-		).toBe("once");
+		).toEqual(new Map([["once", 1]]));
 	});
 });

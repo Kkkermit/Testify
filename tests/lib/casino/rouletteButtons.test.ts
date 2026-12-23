@@ -1,6 +1,7 @@
 import { Types } from "mongoose";
 import roulette from "@buttons/roulette";
 import { checkCasinoPlay } from "@core/checks";
+import { findRound } from "@database/repositories/rouletteRepository";
 import type * as Casino from "@lib/casino";
 
 jest.mock("@lib/casino", () => ({
@@ -14,6 +15,7 @@ jest.mock("@lib/casino", () => ({
 		Promise.resolve(jest.requireActual<typeof Casino>("@lib/casino").roundView(round, [17])),
 	),
 }));
+jest.mock("@database/repositories/rouletteRepository", () => ({ findRound: jest.fn() }));
 jest.mock("@core/checks", () => ({
 	...jest.requireActual<object>("@core/checks"),
 	checkCasinoPlay: jest.fn(() => Promise.resolve(null)),
@@ -52,11 +54,11 @@ function pressed(options: { modal?: Record<string, string> } = {}) {
 		isModalSubmit: () => options.modal !== undefined,
 		isFromMessage: () => true,
 		fields: { getTextInputValue: (id: string) => options.modal?.[id] ?? "" },
-		update: jest.fn(() => Promise.resolve()),
 		reply: jest.fn(() => Promise.resolve()),
 		followUp: jest.fn(() => Promise.resolve()),
 		showModal: jest.fn(() => Promise.resolve()),
 		deferUpdate: jest.fn(() => Promise.resolve()),
+		editReply: jest.fn(() => Promise.resolve()),
 	};
 }
 
@@ -68,6 +70,7 @@ beforeEach(() => {
 	jest.clearAllMocks();
 	placeBets.mockResolvedValue(round);
 	openRound.mockResolvedValue(round);
+	jest.mocked(findRound).mockResolvedValue(round as never);
 });
 
 describe("the roulette table's buttons", () => {
@@ -83,6 +86,24 @@ describe("the roulette table's buttons", () => {
 		expect(placeBets).not.toHaveBeenCalled();
 	});
 
+	it("draws a crowd's presses together and in order, not once for each", async () => {
+		const crowd = Array.from({ length: 44 }, () => pressed());
+		await Promise.all(crowd.map((interaction) => run(interaction, "bet", [ROUND, "odd"])));
+
+		expect(crowd.filter(({ editReply }) => editReply.mock.calls.length > 0).length).toBeLessThanOrEqual(2);
+	});
+
+	it("answers the press before the chip goes down", async () => {
+		const interaction = pressed();
+		placeBets.mockImplementation(() => {
+			expect(interaction.deferUpdate).toHaveBeenCalled();
+			return Promise.resolve(round);
+		});
+
+		await run(interaction, "bet", [ROUND, "odd"]);
+		expect(interaction.editReply).toHaveBeenCalled();
+	});
+
 	/** A new round goes on the same message, so the channel keeps one table rather than a stack of them. */
 	it("starts a new round on the same message from Play again", async () => {
 		const interaction = pressed();
@@ -93,7 +114,7 @@ describe("the roulette table's buttons", () => {
 			{ userId: PLAYER, name: "Alice", private: false },
 			250,
 		);
-		expect(interaction.update).toHaveBeenCalled();
+		expect(interaction.editReply).toHaveBeenCalled();
 	});
 
 	/** A private table's New round must not hand the table to whoever presses it. */

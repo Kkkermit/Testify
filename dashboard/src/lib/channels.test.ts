@@ -1,5 +1,5 @@
 import { type ChannelSummary } from "@testify/shared";
-import { channelLabel, seenChannels } from "@/lib/channels";
+import { channelLabel, nameChannels, seenChannels } from "@/lib/channels";
 import { t } from "@/test/english";
 
 const CHANNELS: ChannelSummary[] = [
@@ -13,6 +13,15 @@ describe("channelLabel", () => {
 		expect(channelLabel(CHANNELS, "400000000000000001", t)).toBe("#general");
 		expect(channelLabel(CHANNELS, "400000000000000002", t)).toBe("a channel you can’t see");
 		expect(channelLabel(CHANNELS, "400000000000000009", t, "title")).toBe("A deleted channel");
+	});
+});
+
+describe("nameChannels", () => {
+	it("names the channels in a change's summary, and only those its reader can see", () => {
+		const summary = "Moved <#400000000000000001> below <#400000000000000002>";
+
+		expect(nameChannels(summary, CHANNELS, t)).toBe("Moved #general below a channel you can’t see");
+		expect(nameChannels(summary, undefined, t)).toBe("Moved #… below #…");
 	});
 });
 

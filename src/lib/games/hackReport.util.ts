@@ -52,7 +52,7 @@ export function hackFields(username: string, data: HackData, roll: Roll = random
 	const card = pick(data.cards, roll);
 
 	return [
-		{ name: "Password", value: `\`${pick(data.passwords, roll).replaceAll("{name}", username)}\``, inline: true },
+		{ name: "Password", value: `\`${pick(data.passwords, roll).replaceAll("{name}", () => username)}\``, inline: true },
 		{ name: "IP address", value: `\`${pick(data.ipAddresses, roll)}\``, inline: true },
 		{ name: "Email", value: `\`${username}${String(10 + roll(90))}@example.com\``, inline: true },
 		{ name: "Wi-Fi", value: `\`${wifi.name}\` · password \`${wifi.password}\`` },

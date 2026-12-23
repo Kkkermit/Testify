@@ -48,7 +48,7 @@ src/
 │       reminders/ ideas/ starboard/ tempVoice/ afk/ polls/ autoResponders/ scheduledMessages/ birthdays/ raid/
 │       site/ notices/ account/ appeals/ modmail/ invites/
 ├── database/
-│   ├── connection.ts
+│   ├── connection.ts, indexes.util.ts
 │   ├── models/           51 Mongoose schemas, one file per feature
 │   ├── repositories/     52 query layers, one per feature. Commands never touch a model directly.
 │   └── readCache.util.ts, duplicateKey.util.ts, recordFilter.util.ts — what every repository shares

@@ -14,6 +14,7 @@ jest.mock("@lib/tickets", () => ({
 	...jest.requireActual<object>("@lib/tickets"),
 	closeTicket: jest.fn(() => Promise.resolve()),
 	openTicket: jest.fn(() => Promise.resolve({ toString: () => "<#500000000000000099>" })),
+	requireTranscriptPostable: jest.fn(() => Promise.resolve()),
 	ticketClosing: jest.fn(() => false),
 	toggleTicketMember: jest.fn(() => Promise.resolve("added")),
 }));
@@ -33,7 +34,8 @@ describe("the ticket panel's open button", () => {
 		user: { id: USER_ID },
 		locale: "en-GB",
 		isButton: () => true,
-		reply: jest.fn(() => Promise.resolve()),
+		deferReply: jest.fn(() => Promise.resolve()),
+		editReply: jest.fn(() => Promise.resolve()),
 	});
 
 	it("opens nothing for somebody an open control refuses", async () => {

@@ -4,7 +4,7 @@ import { SELECT, RoleChecklist, savingStateOf, Refusal } from "@/components/form
 import { DividedList } from "@/components/primitives";
 import { TabPanel } from "@/features/levelling/components/TabPanel";
 import { type TabProps } from "@/features/levelling/levelling.types";
-import { multiplierChoices, roleNameOf } from "@/features/levelling/levelling.utils";
+import { multiplierChoices, roleNameOf, stillExists } from "@/features/levelling/levelling.utils";
 import { useUpdateBoosts } from "@/features/levelling/useLevelling";
 import { cn } from "@/lib/cn";
 
@@ -13,10 +13,11 @@ const DEFAULT_MULTIPLIER = 2;
 export function BoostsTab({
 	guildId,
 	roles,
-	boosts,
+	boosts: saved,
 }: Pick<TabProps, "guildId" | "roles"> & { boosts: XpBoostInput[] }): React.JSX.Element {
 	const { t } = useTranslation();
 	const update = useUpdateBoosts(guildId);
+	const boosts = saved.filter((boost) => stillExists(boost.roleId, roles));
 
 	return (
 		<TabPanel description={t("levelling.boostsBody")} saving={savingStateOf(update.isPending, update.isSuccess)}>
@@ -39,9 +40,9 @@ export function BoostsTab({
 				<div>
 					<DividedList>
 						{boosts.map((boost) => (
-							<li key={boost.roleId} className="flex items-center gap-3 px-3 py-2 text-sm">
-								<span className="min-w-0 flex-1 truncate">{roleNameOf(roles, boost.roleId, t)}</span>
-								<label className="flex items-center gap-2">
+							<li key={boost.roleId} className="flex flex-wrap items-center gap-3 px-3 py-2 text-sm">
+								<span className="min-w-0 grow basis-32 wrap-anywhere">{roleNameOf(roles, boost.roleId, t)}</span>
+								<label className="ml-auto flex items-center gap-2">
 									<span className="text-muted-foreground text-xs">{t("levelling.multiplier")}</span>
 									<select
 										aria-label={t("levelling.multiplierFor", { role: roleNameOf(roles, boost.roleId, t) })}
@@ -55,7 +56,7 @@ export function BoostsTab({
 												),
 											);
 										}}
-										className={cn(SELECT, "w-auto py-1 pl-2")}
+										className={cn(SELECT, "min-h-0 w-auto py-1 pl-2")}
 									>
 										{multiplierChoices().map((value) => (
 											<option key={value} value={value}>

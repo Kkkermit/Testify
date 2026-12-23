@@ -1,11 +1,13 @@
 import { AutoModerationActionType, AutoModerationRuleTriggerType, Collection, type Guild } from "discord.js";
+import { UserFacingError } from "@core/errors";
 import { createAutomodRule, listAutomodRules, toRuleSummary } from "@lib/moderation/automodActions.util";
 
 const BOT = "100000000000000001";
 
-function guildWith(create = jest.fn()): Guild {
+function guildWith(create = jest.fn(), triggers: AutoModerationRuleTriggerType[] = []): Guild {
+	const rules = new Collection(triggers.map((triggerType, index) => [String(index), { triggerType }]));
 	return {
-		autoModerationRules: { create },
+		autoModerationRules: { create, fetch: jest.fn().mockResolvedValue(rules) },
 		members: { me: { permissions: { has: () => true } } },
 	} as unknown as Guild;
 }
@@ -27,6 +29,17 @@ describe("createAutomodRule", () => {
 		await createAutomodRule(guildWith(create), { preset: "mention-spam", limit: 7 }, "why");
 
 		expect(create).toHaveBeenCalledWith(expect.objectContaining({ triggerMetadata: { mentionTotalLimit: 7 } }));
+	});
+
+	it("says when the server holds all the rules of a kind that Discord allows", async () => {
+		const create = jest.fn().mockResolvedValue({ name: "x" });
+		const { Keyword, Spam } = AutoModerationRuleTriggerType;
+		const full = guildWith(create, [Spam, ...Array<AutoModerationRuleTriggerType>(6).fill(Keyword)]);
+
+		await expect(createAutomodRule(full, { preset: "spam" }, "why")).rejects.toThrow(UserFacingError);
+		await expect(createAutomodRule(full, { preset: "keyword", word: "x" }, "why")).rejects.toThrow(/6 rules/);
+		await createAutomodRule(full, { preset: "flagged-words" }, "why");
+		expect(create).toHaveBeenCalledTimes(1);
 	});
 
 	it("passes the reason through to the audit log Discord keeps", async () => {

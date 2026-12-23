@@ -7,8 +7,8 @@ Every Testify command works as a slash command and as a prefix command:
 t?ban @someone spamming
 ```
 
-- **The default prefix is `t?`,** and it matches in any case, so a phone's `T?help` works too. A server can change it
-  with `/prefix set`, or switch prefix commands off with `/prefix disable`.
+- **The default prefix is `t?`,** and it matches in any case, so a phone's `T?help` works too. A server can change it,
+  or switch prefix commands off, with `/prefix`.
 - **Many commands have short aliases** for the prefix, such as `t?bal`, `t?lb` and `t?np`.
 - **Some commands answer only you.** As a slash command the reply is private. A prefix command can't be private, so
   its reply and your message delete themselves after 20 seconds.

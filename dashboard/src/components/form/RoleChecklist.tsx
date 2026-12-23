@@ -40,7 +40,8 @@ export function RoleChecklist({
 			label={label}
 			{...(hint === undefined ? {} : { hint })}
 			items={items}
-			value={value}
+			// The API refuses a whole write naming a role deleted since, and nothing here could untick it.
+			value={value.filter((roleId) => roles.some((role) => role.id === roleId))}
 			max={max}
 			onChange={onChange}
 		/>

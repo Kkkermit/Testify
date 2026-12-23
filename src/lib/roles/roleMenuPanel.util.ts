@@ -11,6 +11,7 @@ import {
 	withoutPings,
 } from "@lib/discord/containers.util";
 import { type ContainerMessage, type ContainerPart } from "@lib/discord/discord.types";
+import { clip, escapeMarkdown } from "@lib/format/format.util";
 import { ROLE_MENU_ADMIN_ID, ROLE_MENU_ID } from "@lib/roles/roles.constants";
 import { settingsScreen, type ScreenAction, type ScreenRow } from "@lib/settings/settingsScreen.util";
 import { ROLE_MENU_LIMITS } from "@testify/shared";
@@ -78,7 +79,7 @@ export function roleMenuPicker(menu: StoredRoleMenu, roles: OfferedRole[], note?
 	}
 
 	if (missing.length > 0) {
-		parts.push(text(`-# Not on offer right now: ${missing.map((role) => role.name).join(", ")}.`));
+		parts.push(text(`-# Not on offer right now: ${missing.map((role) => escapeMarkdown(role.name)).join(", ")}.`));
 	}
 
 	return containerMessage(container({ category: "settings", parts }));
@@ -163,7 +164,7 @@ export function roleMenuEditor(
 	const rows: ScreenRow[] = [
 		{
 			label: "Wording",
-			value: menu.description === "" ? "_No description._" : menu.description.slice(0, 300),
+			value: menu.description === "" ? "_No description._" : clip(menu.description, 300),
 			action: { action: "text", label: "Edit wording", args },
 		},
 		{

@@ -1,10 +1,7 @@
-import { execFile } from "node:child_process";
 import { cp } from "node:fs/promises";
 import { resolve } from "node:path";
-import { promisify } from "node:util";
+import { replaceTscAliasPaths } from "tsc-alias";
 import { defineConfig } from "tsup";
-
-const run = promisify(execFile);
 
 export default defineConfig({
 	// A declaration file only describes types, so it has nothing to emit.
@@ -21,7 +18,7 @@ export default defineConfig({
 	bundle: false,
 	async onSuccess() {
 		// esbuild leaves `@core/…` specifiers alone when it is not bundling, so this rewrites them with tsconfig.json's map.
-		await run("npx", ["tsc-alias", "-p", "tsconfig.json", "--outDir", "dist"]);
+		await replaceTscAliasPaths({ configFile: "tsconfig.json", outDir: "dist" });
 		await cp(resolve("assets"), resolve("dist/assets"), { recursive: true });
 	},
 });

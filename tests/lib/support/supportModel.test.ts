@@ -115,4 +115,13 @@ describe("createClaudePicker", () => {
 		expect(request).not.toHaveProperty("betas");
 		expect(request.output_config).toEqual({ format: { type: "json_schema", schema: pickSchema([...IDS]) } });
 	});
+
+	it("puts one limit on the wait for an answer, retry included", async () => {
+		const { client, create } = fakeClient(Promise.resolve(message('{"article":"none"}')));
+		await createClaudePicker({ apiKey: "k", model: "claude-opus-5", entries: ENTRIES, bot: "Testify", client }).pick(
+			"what",
+		);
+
+		expect(create).toHaveBeenCalledWith(expect.anything(), { signal: expect.any(AbortSignal) });
+	});
 });

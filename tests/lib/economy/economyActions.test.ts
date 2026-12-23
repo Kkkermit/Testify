@@ -1,5 +1,10 @@
 import { ECONOMY, ECONOMY_COOLDOWNS } from "@config/constants";
-import { addInventoryItem, findAccount, getOrCreateAccount } from "@database/repositories/economyRepository";
+import {
+	addInventoryItem,
+	findAccount,
+	buyBankUpgrade,
+	getOrCreateAccount,
+} from "@database/repositories/economyRepository";
 import { claimDaily, useItem } from "@lib/economy/economyActions.util";
 import { describeWithMongo } from "@tests/helpers/mongo";
 
@@ -67,57 +72,51 @@ describeWithMongo("claimDaily", () => {
 
 describeWithMongo("useItem", () => {
 	const roll = (min: number): number => min + 1;
+	const quantity = async (): Promise<number | undefined> => (await findAccount(GUILD, ALICE))?.inventory[0]?.quantity;
 
-	it("consumes one of the item and pays its outcome", async () => {
-		await holding("fishing_rod", 2);
+	it("keeps the tool, and pays again once its wait is over", async () => {
+		await holding("fishing_rod", 1);
 		const before = await wallet();
 
-		const result = await useItem(GUILD, ALICE, "fishing_rod", roll);
+		expect(await useItem(GUILD, ALICE, "fishing_rod", roll, START)).toMatchObject({ used: true, reward: 101 });
+		expect((await useItem(GUILD, ALICE, "fishing_rod", roll, START + ECONOMY_COOLDOWNS.fish - 1)).used).toBe(false);
+		expect((await useItem(GUILD, ALICE, "fishing_rod", roll, START + ECONOMY_COOLDOWNS.fish)).used).toBe(true);
 
-		expect(result).toMatchObject({ used: true, reward: 101 });
-		expect(await wallet()).toBe(before + 101);
-		expect((await findAccount(GUILD, ALICE))?.inventory).toEqual([
-			expect.objectContaining({ itemId: "fishing_rod", quantity: 1 }),
-		]);
+		expect(await wallet()).toBe(before + 202);
+		expect(await quantity()).toBe(1);
 	});
 
 	it("refuses an item that does not exist, cannot be used or is not owned, and pays nothing", async () => {
 		await holding("laptop", 1);
 		const before = await wallet();
 
-		expect((await useItem(GUILD, ALICE, "no_such_item", roll)).used).toBe(false);
-		expect((await useItem(GUILD, ALICE, "laptop", roll)).used).toBe(false);
-		expect((await useItem(GUILD, ALICE, "fishing_rod", roll)).used).toBe(false);
+		for (const itemId of ["no_such_item", "laptop", "fishing_rod", "bank_upgrade"]) {
+			expect((await useItem(GUILD, ALICE, itemId, roll)).used).toBe(false);
+		}
 		expect(await wallet()).toBe(before);
 	});
 
-	it("takes the last one off the inventory rather than leaving a zero", async () => {
-		await holding("fishing_rod", 1);
-
-		await useItem(GUILD, ALICE, "fishing_rod", roll);
-
-		expect((await findAccount(GUILD, ALICE))?.inventory).toEqual([]);
-	});
-
-	/** The item is taken before the money moves, so two presses on the last one cannot both be paid. */
-	it("pays once when the last item is used twice at once", async () => {
-		await holding("fishing_rod", 1);
+	it("pays once when a tool is used several times at once", async () => {
+		await holding("fishing_rod", 2);
 		const before = await wallet();
 
-		const results = await Promise.all([
-			useItem(GUILD, ALICE, "fishing_rod", roll),
-			useItem(GUILD, ALICE, "fishing_rod", roll),
-		]);
+		const results = await Promise.all(
+			Array.from({ length: 5 }, () => useItem(GUILD, ALICE, "fishing_rod", roll, START)),
+		);
 
 		expect(results.filter((result) => result.used)).toHaveLength(1);
 		expect(await wallet()).toBe(before + 101);
 	});
 
-	it("uses an item with nothing to pay out without paying", async () => {
-		await holding("bank_upgrade", 1);
-		const before = await wallet();
+	/** An upgrade refused or raced for must stay in the inventory, since it cost 10,000. */
+	it("fits held bank upgrades up to the limit and keeps the rest", async () => {
+		await holding("bank_upgrade", 4);
+		for (let fitted = 0; fitted < ECONOMY.bankUpgradeMax - 2; fitted += 1) await buyBankUpgrade(GUILD, ALICE, 0);
 
-		expect(await useItem(GUILD, ALICE, "bank_upgrade", roll)).toMatchObject({ used: true, reward: 0 });
-		expect(await wallet()).toBe(before);
+		const results = await Promise.all(Array.from({ length: 4 }, () => useItem(GUILD, ALICE, "bank_upgrade", roll)));
+
+		expect(results.filter((result) => result.used)).toHaveLength(2);
+		expect((await findAccount(GUILD, ALICE))?.bankUpgrades).toBe(ECONOMY.bankUpgradeMax);
+		expect(await quantity()).toBe(2);
 	});
 });

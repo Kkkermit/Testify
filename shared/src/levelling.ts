@@ -32,7 +32,8 @@ export const levellingPatchSchema = z
 		stackRewards: z.boolean(),
 		levelUpChannelId: snowflake.nullable(),
 	})
-	.partial();
+	.partial()
+	.refine((patch) => Object.keys(patch).length > 0, "must change something");
 
 export type LevellingPatch = z.infer<typeof levellingPatchSchema>;
 

@@ -27,8 +27,8 @@ const ROLE = "300000000000000003";
 const PANELS: [string, string, ContainerMessage][] = [
 	["auto-role", AUTOROLE_PANEL_ID, autoRolePanel({ roleIds: [ROLE] }, OWNER)],
 	["auto-role, empty", AUTOROLE_PANEL_ID, autoRolePanel({ roleIds: [] }, OWNER)],
-	["counting", COUNTING_PANEL_ID, countingPanel({ channelId: CHANNEL, count: 4, goal: 500 }, OWNER)],
-	["counting, off", COUNTING_PANEL_ID, countingPanel({ channelId: null, count: 0, goal: 500 }, OWNER)],
+	["counting", COUNTING_PANEL_ID, countingPanel({ channelId: CHANNEL, count: 4, goal: 500, canPost: true }, OWNER)],
+	["counting, off", COUNTING_PANEL_ID, countingPanel({ channelId: null, count: 0, goal: 500, canPost: true }, OWNER)],
 	["anti-link", ANTILINK_PANEL_ID, antiLinkPanel({ enabled: true, bypass: "ManageMessages" }, OWNER)],
 	["anti-link, off", ANTILINK_PANEL_ID, antiLinkPanel({ enabled: false, bypass: "ManageMessages" }, OWNER)],
 	["voice stats", VOICESTATS_PANEL_ID, voiceStatsPanel({ memberChannelId: CHANNEL, botChannelId: null }, OWNER)],
@@ -132,7 +132,7 @@ describe("the auto-role panel", () => {
 
 describe("the counting panel", () => {
 	it("shows the next number rather than the last one", () => {
-		expect(textOf(countingPanel({ channelId: CHANNEL, count: 41, goal: 500 }, OWNER))).toContain("42");
+		expect(textOf(countingPanel({ channelId: CHANNEL, count: 41, goal: 500, canPost: true }, OWNER))).toContain("42");
 	});
 });
 
@@ -153,6 +153,7 @@ describe("checkPrefix", () => {
 		const verdict = checkPrefix("t ?");
 
 		expect(checkPrefix("   ").ok).toBe(false);
+		expect(checkPrefix("\u200b\u2060").ok).toBe(false);
 		expect(verdict.ok).toBe(false);
 		expect(verdict.ok ? "" : verdict.reason).toMatch(/spaces/i);
 	});

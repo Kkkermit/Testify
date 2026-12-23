@@ -26,14 +26,13 @@ casino.patch("/", async (context) => {
 });
 
 function summaryOf(patch: CasinoPatch): string {
-	if (patch.enabled !== undefined) return patch.enabled ? "Opened the casino" : "Closed the casino";
+	const parts: string[] = [];
 
-	const games = Object.entries(patch.games ?? {}).filter(([game]) => isCasinoGame(game));
-	if (games.length > 0) {
-		return games
-			.map(([game, on]) => `${on ? "Opened" : "Closed"} ${CASINO_GAME_LABELS[game as keyof typeof CASINO_GAME_LABELS]}`)
-			.join(", ");
+	if (patch.enabled !== undefined) parts.push(patch.enabled ? "Opened the casino" : "Closed the casino");
+	for (const [game, on] of Object.entries(patch.games ?? {})) {
+		if (isCasinoGame(game)) parts.push(`${on ? "Opened" : "Closed"} ${CASINO_GAME_LABELS[game]}`);
 	}
+	if (patch.minBet !== undefined || patch.maxBet !== undefined) parts.push("Changed the casino's bet limits");
 
-	return "Changed the casino's bet limits";
+	return parts.length === 0 ? "Changed the casino settings" : parts.join(", ");
 }

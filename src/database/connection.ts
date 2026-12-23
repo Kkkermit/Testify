@@ -18,8 +18,8 @@ let closing = false;
 
 /** Turns the driver's failure into something you can act on. */
 export function explainConnectionFailure(error: unknown, uri: string): string {
-	const { code, message } = error as { code?: string; message?: string };
-	const text = message ?? String(error);
+	const { code } = error as { code?: string };
+	const text = messageOf(error);
 
 	if (code === "ECONNREFUSED" && text.includes("querySrv")) {
 		const servers = getServers();
@@ -59,7 +59,19 @@ export function explainConnectionFailure(error: unknown, uri: string): string {
 		].join("\n");
 	}
 
-	if (text.includes("Authentication failed") || text.includes("bad auth")) {
+	if (isMalformed(error)) {
+		return [
+			"MONGODB_URI is not a connection string MongoDB can read.",
+			"",
+			"It looks like mongodb://localhost:27017/testify, or the string Atlas gives",
+			"you. If the password contains any of @ : / ? # [ ] % then each of them has",
+			"to be percent-encoded, as %40 for @ and %2F for /.",
+			"",
+			`MongoDB said: ${text}`,
+		].join("\n");
+	}
+
+	if (isRefusedLogin(error)) {
 		return [
 			"The database rejected your username or password.",
 			"",
@@ -77,7 +89,31 @@ export function explainConnectionFailure(error: unknown, uri: string): string {
 		].join("\n");
 	}
 
+	if (text.includes("ECONNREFUSED")) {
+		return [
+			`Nothing is answering at ${hostOf(uri)}.`,
+			"",
+			"Start MongoDB there, or check the address and port in MONGODB_URI.",
+			"",
+			"In Docker, localhost is the bot's own container. Leave MONGODB_URI blank",
+			"to use the database docker-compose.yml starts beside it.",
+		].join("\n");
+	}
+
 	return `Could not connect to MongoDB: ${text}`;
+}
+
+const messageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
+
+function isMalformed(error: unknown): boolean {
+	// By name, because the driver and the package it reads the string with each have a MongoParseError of their own.
+	return (
+		(error instanceof Error && error.name === "MongoParseError") || messageOf(error).includes("Unable to parse host")
+	);
+}
+
+function isRefusedLogin(error: unknown): boolean {
+	return /Authentication failed|bad auth/.test(messageOf(error));
 }
 
 /**
@@ -133,7 +169,8 @@ export async function connectDatabase(options: ConnectOptions): Promise<typeof m
 			options.logger.debug({ database: mongoose.connection.name }, "[DATABASE] Connected to MongoDB.");
 			return mongoose;
 		} catch (error) {
-			if (attempt === retries) throw new SetupError(explainConnectionFailure(error, options.uri));
+			const hopeless = isMalformed(error) || isRefusedLogin(error);
+			if (hopeless || attempt === retries) throw new SetupError(explainConnectionFailure(error, options.uri));
 
 			const delay = retryDelayMs * attempt;
 			options.logger.warn(
@@ -149,6 +186,35 @@ export async function connectDatabase(options: ConnectOptions): Promise<typeof m
 
 export function databaseConnected(): boolean {
 	return mongoose.connection.readyState === mongoose.ConnectionStates.connected;
+}
+
+export function databaseLost(): boolean {
+	return everConnected && !closing && !databaseConnected();
+}
+
+const RECONNECT_WAIT_MS = 1_500;
+const RECONNECT_POLL_MS = 100;
+
+let returning: Promise<boolean> | null = null;
+
+/**
+ * Gives a lost connection a moment to come back, as it does while a cluster picks a new primary. Everybody shares one
+ * wait, so messages are handled in the order they were sent.
+ */
+export function databaseBack(): Promise<boolean> {
+	if (returning === null && !databaseLost()) return Promise.resolve(true);
+
+	returning ??= waitForDatabase().finally(() => (returning = null));
+	return returning;
+}
+
+async function waitForDatabase(): Promise<boolean> {
+	const giveUpAt = Date.now() + RECONNECT_WAIT_MS;
+	while (databaseLost()) {
+		if (Date.now() >= giveUpAt) return false;
+		await new Promise((done) => setTimeout(done, RECONNECT_POLL_MS));
+	}
+	return true;
 }
 
 /** Round-trip time of one `ping`, or null when there is no connection or it did not answer in time. */

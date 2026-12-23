@@ -2,9 +2,14 @@ import { ChannelType, type Guild, type GuildMember, type User } from "discord.js
 import { strings } from "@config/strings";
 import { type TestifyClient } from "@core/client";
 import { UserFacingError } from "@core/errors";
-import { getTicketByChannel, getTicketSetup, listOpenTickets } from "@database/repositories/ticketRepository";
+import {
+	deleteTicket,
+	getTicketByChannel,
+	getTicketSetup,
+	listOpenTickets,
+} from "@database/repositories/ticketRepository";
 import { embed } from "@lib/discord/embeds.util";
-import { closeTicket, ticketClosing } from "@lib/tickets/ticketFlow.util";
+import { closeTicket, requireTranscriptPostable, ticketClosing } from "@lib/tickets/ticketFlow.util";
 import { type OpenTicketList } from "@testify/shared";
 
 /** The tickets still open in a server, for the dashboard, and closing one the way its Close button does. */
@@ -27,7 +32,10 @@ export async function readOpenTickets(
 	guild: Guild,
 	reader: GuildMember | undefined,
 ): Promise<OpenTicketList> {
-	const [setup, tickets] = await Promise.all([getTicketSetup(guild.id), listOpenTickets(guild.id)]);
+	const [setup, tickets] = await Promise.all([
+		getTicketSetup(guild.id, { evenIfOff: true }),
+		listOpenTickets(guild.id),
+	]);
 
 	return {
 		canClose: setup !== null && mayClose(reader, setup.handlerRoleId || null),
@@ -55,7 +63,7 @@ export async function closeTicketFrom(
 	closedBy: User,
 	reader: GuildMember | undefined,
 ): Promise<void> {
-	const setup = await getTicketSetup(guild.id);
+	const setup = await getTicketSetup(guild.id, { evenIfOff: true });
 	if (setup === null) throw new UserFacingError("The ticket system is not set up here.");
 	if (!mayClose(reader, setup.handlerRoleId || null)) throw new UserFacingError(strings.ticket.noPermissions);
 
@@ -63,11 +71,14 @@ export async function closeTicketFrom(
 	if (ticket?.guildId !== guild.id) throw new UserFacingError("That ticket is not open in this server.");
 
 	const channel = guild.channels.cache.get(channelId);
-	if (channel?.type !== ChannelType.GuildText) {
-		throw new UserFacingError("That ticket's channel is gone, so there is nothing to close.");
+	if (!channel?.viewable) {
+		await deleteTicket(channelId);
+		return;
 	}
+	if (channel.type !== ChannelType.GuildText) throw new UserFacingError(strings.ticket.error);
 
 	if (ticketClosing(channelId)) throw new UserFacingError(strings.ticket.alreadyClosing);
+	await requireTranscriptPostable(client, setup);
 	await channel
 		.send({
 			embeds: [

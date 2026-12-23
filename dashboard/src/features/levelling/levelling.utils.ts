@@ -15,6 +15,11 @@ export function roleNameOf(roles: { id: string; name: string }[], roleId: string
 	return roles.find((role) => role.id === roleId)?.name ?? t("roleMenus.deletedRole");
 }
 
+/** The API refuses a whole write that names a role or channel deleted since. */
+export function stillExists(id: string, existing: readonly { id: string }[]): boolean {
+	return existing.some((entry) => entry.id === id);
+}
+
 export function multiplierChoices(): number[] {
 	const { minMultiplier, maxMultiplier } = LEVEL_LIMITS;
 	return Array.from({ length: maxMultiplier - minMultiplier + 1 }, (_unused, index) => minMultiplier + index);

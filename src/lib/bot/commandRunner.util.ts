@@ -21,7 +21,7 @@ import {
 	subcommandsOf,
 } from "@core/command";
 import { UserFacingError } from "@core/errors";
-import { type CommandRunRequest, type RunOutput } from "@testify/shared";
+import { type CommandRunRequest, type MarkdownNames, type RunOutput } from "@testify/shared";
 
 /** Running a command from the dashboard, for owner commands on an opt-in allowlist only. */
 
@@ -122,7 +122,7 @@ export class DashboardOptions extends OptionReader implements CommandInputOption
 		if (id === null) return this.require(name, null, required);
 
 		// The cache only: a REST lookup inside an option getter would make one form field a network round trip.
-		return this.require(name, this.client.users.cache.get(id) ?? null, required);
+		return this.found(name, this.client.users.cache.get(id));
 	}
 
 	getChannel(name: string, required: true): GuildBasedChannel;
@@ -131,7 +131,7 @@ export class DashboardOptions extends OptionReader implements CommandInputOption
 		const id = this.id(name);
 		if (id === null) return this.require(name, null, required);
 
-		return this.require(name, this.guild?.channels.cache.get(id) ?? null, required);
+		return this.found(name, this.guild?.channels.cache.get(id));
 	}
 
 	getRole(name: string, required: true): Role;
@@ -140,7 +140,7 @@ export class DashboardOptions extends OptionReader implements CommandInputOption
 		const id = this.id(name);
 		if (id === null) return this.require(name, null, required);
 
-		return this.require(name, this.guild?.roles.cache.get(id) ?? null, required);
+		return this.found(name, this.guild?.roles.cache.get(id));
 	}
 
 	/** There is no upload here, and a command that needs one says so rather than receiving something empty. */
@@ -278,6 +278,23 @@ export function serialiseReply(reply: InteractionReplyOptions | InteractionEditR
 	if ((payload.files ?? []).length > 0) outputs.push({ kind: "dropped", what: "attachment" });
 
 	return outputs;
+}
+
+export function namesIn(outputs: readonly RunOutput[], client: TestifyClient, guild: Guild | null): MarkdownNames {
+	const names: MarkdownNames = { people: {}, roles: {}, channels: {} };
+	for (const [, kind = "", id = ""] of JSON.stringify(outputs).matchAll(/<(@!?|@&|#)(\d{17,20})>/g)) {
+		if (kind === "@&") {
+			const role = guild?.roles.cache.get(id);
+			if (role !== undefined) names.roles[id] = { name: role.name };
+		} else if (kind === "#") {
+			const channel = guild?.channels.cache.get(id);
+			if (channel !== undefined) names.channels[id] = channel.name;
+		} else {
+			const user = client.users.cache.get(id);
+			if (user !== undefined) names.people[id] = { name: user.displayName };
+		}
+	}
+	return names;
 }
 
 function isV2(flags: number | readonly number[] | undefined): boolean {

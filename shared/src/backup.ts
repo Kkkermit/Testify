@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { type ChannelKind } from "./api";
 import { containsMarkup } from "./markup";
 import { RESTORABLE, type Restorable, type RestorableAction, restorableFields, sameValue } from "./restore";
 import { snowflake } from "./schemas";
@@ -149,9 +150,22 @@ function isPlain(value: unknown): value is Plain {
 	return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+interface NamedPlace {
+	id: string;
+	name: string;
+	kind?: ChannelKind;
+}
+
 interface Places {
-	channels: readonly { id: string; name: string | null }[];
-	roles: readonly { id: string; name: string }[];
+	channels: readonly (Omit<NamedPlace, "name"> & { name: string | null })[];
+	roles: readonly Omit<NamedPlace, "kind">[];
+}
+
+/** A server often calls a category what it calls the channel inside it, so a name alone can find the wrong one. */
+function kindFits(field: string, kind: ChannelKind | undefined): boolean {
+	if (kind === undefined) return true;
+	if (/lobby/i.test(field)) return kind === "voice";
+	return /category/i.test(field) === (kind === "category");
 }
 
 /** Every setting the reader could read, by section, with the names of what they point at. */
@@ -205,6 +219,13 @@ export interface BackupStep {
 	unchanged: boolean;
 }
 
+/** Only a feature nobody set up reads back an empty place that its own route refuses. */
+function neverSetUp({ fields, schema }: Restorable, section: Plain): boolean {
+	return fields.some(
+		(field) => placeKind(field) !== null && section[field] === null && !schema.safeParse({ [field]: null }).success,
+	);
+}
+
 interface BackupPlan {
 	steps: BackupStep[];
 	/** Sections whose values this server's routes would refuse as malformed, such as a file edited by hand. */
@@ -219,8 +240,8 @@ export function planBackup(
 	here: Places,
 	current: Partial<Record<RestorableAction, unknown>>,
 ): BackupPlan {
-	const visible = {
-		channel: here.channels.filter((entry): entry is { id: string; name: string } => entry.name !== null),
+	const visible: Record<"channel" | "role", readonly NamedPlace[]> = {
+		channel: here.channels.filter((entry): entry is NamedPlace => entry.name !== null),
 		role: here.roles,
 	};
 	const steps: BackupStep[] = [];
@@ -231,16 +252,19 @@ export function planBackup(
 		const section = document.sections[action];
 		if (!isPlain(section)) continue;
 		const entry: Restorable = RESTORABLE[action];
+		if (neverSetUp(entry, section)) continue;
 		const missing: BackupStep["missing"] = [];
 
-		const mapped = (kind: "channel" | "role", id: unknown): string | null | undefined => {
+		const mapped = (field: string, kind: "channel" | "role", id: unknown): string | null | undefined => {
 			if (id === null) return null;
 			if (typeof id !== "string") return undefined;
 			if (visible[kind].some((place) => place.id === id)) return id;
-			const name = (kind === "channel" ? document.channels : document.roles)[id] ?? null;
+			const names = kind === "channel" ? document.channels : document.roles;
+			const name = Object.hasOwn(names, id) ? (names[id] ?? null) : null;
 			const wanted = name === null ? null : backupName(name).toLowerCase();
-			const match =
-				wanted === null ? undefined : visible[kind].find((place) => backupName(place.name).toLowerCase() === wanted);
+			const match = visible[kind].find(
+				(place) => backupName(place.name).toLowerCase() === wanted && kindFits(field, place.kind),
+			);
 			if (match !== undefined) return match.id;
 			missing.push({ kind, name });
 			return undefined;
@@ -253,11 +277,11 @@ export function planBackup(
 			const kind = placeKind(field);
 			if (kind === null) body[field] = value;
 			else if (Array.isArray(value)) {
-				const ids = value.map((id) => mapped(kind, id)).filter((id) => typeof id === "string");
+				const ids = value.map((id) => mapped(field, kind, id)).filter((id) => typeof id === "string");
 				// A list with nothing found here would empty this server's own, which is not what a copy means.
 				if (ids.length > 0 || value.length === 0) body[field] = ids;
 			} else {
-				const id = mapped(kind, value);
+				const id = mapped(field, kind, value);
 				if (id !== undefined) body[field] = id;
 			}
 		}

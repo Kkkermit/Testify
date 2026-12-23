@@ -13,5 +13,5 @@ export function Refusal({
 	const { t } = useTranslation();
 	if (error === null || error === undefined) return null;
 
-	return <Warning>{refusalText(error, t(fallback))}</Warning>;
+	return <Warning urgent>{refusalText(error, t(fallback))}</Warning>;
 }

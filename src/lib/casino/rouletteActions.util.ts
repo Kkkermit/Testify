@@ -140,7 +140,7 @@ export async function placeBets(
 	const { wallet } = await requireAccount(seat.guildId, seat.userId);
 	if (wallet < chip * bets.length) throw shortOf(chip * bets.length, wallet);
 
-	const { bet: total } = await takeStake(seat, String(chip * bets.length));
+	const { bet: total } = await takeStake(seat, String(chip), bets.length);
 	if (round.closesAt === null) await startCountdown(client, roundId, now);
 
 	const updated = await addBets(

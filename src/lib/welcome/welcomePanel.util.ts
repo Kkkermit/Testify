@@ -12,6 +12,7 @@ import { PLACEHOLDER_HELP, WELCOME_PLACEHOLDERS } from "@lib/welcome/welcome.uti
 interface WelcomePanelState {
 	/** `null` before anything is configured. */
 	config: WelcomeConfig | null;
+	canSend?: boolean;
 	note?: string;
 }
 
@@ -20,6 +21,8 @@ const STYLE_LABELS = {
 	embed: "Embed",
 	card: "Image card",
 } as const;
+
+const STYLE_AS = { text: "a **plain message**", embed: "an **embed**", card: "an **image card**" } as const;
 
 function control(action: string, ownerId: string, ...args: (string | number)[]): string {
 	return customId(WELCOME_PANEL_ID, action, ...args, ownerId);
@@ -36,7 +39,7 @@ function summary(config: WelcomeConfig | null): string {
 
 	return (
 		"## 👋 Welcome messages\n" +
-		`New members are greeted in <#${config.channelId}> as a **${STYLE_LABELS[config.style].toLowerCase()}**.\n` +
+		`New members are greeted in <#${config.channelId}> as ${STYLE_AS[config.style]}.\n` +
 		`-# ${backgroundNote(config)}`
 	);
 }
@@ -62,6 +65,13 @@ export function welcomePanel(
 
 	const parts: ContainerPart[] = [text(summary(config))];
 	if (state.note !== undefined) parts.push(text(`-# ${state.note}`));
+	if (config !== null && state.canSend === false) {
+		parts.push(
+			text(
+				"⚠️ **I cannot post there**\nLet me send messages, embed links and attach files in that channel, or pick another.",
+			),
+		);
+	}
 
 	parts.push(divider());
 

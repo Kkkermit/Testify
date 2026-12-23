@@ -1,7 +1,7 @@
 import { defineCommand, roleOption } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import { embed, reply } from "@lib/discord";
-import { discordTime, formatNumber, humanisePermission, truncate } from "@lib/format";
+import { discordTime, escapeMarkdown, formatNumber, humanisePermission, truncate } from "@lib/format";
 
 export default defineCommand({
 	name: "role-info",
@@ -13,7 +13,6 @@ export default defineCommand({
 
 	async run(interaction) {
 		const role = roleOption(interaction, "role");
-		if (!role) throw new UserFacingError("I could not find that role in this server.");
 		if (role.name === "@everyone") throw new UserFacingError("The `@everyone` role has no useful information.");
 
 		const permissions = role.permissions.toArray();
@@ -23,7 +22,7 @@ export default defineCommand({
 				embed({
 					colour: role.colors.primaryColor === 0 ? undefined : role.hexColor,
 					category: "info",
-					title: `Role: ${role.name}`,
+					title: `Role: ${escapeMarkdown(role.name)}`,
 					fields: [
 						{ name: "Colour", value: role.hexColor, inline: true },
 						{ name: "Position", value: String(role.position), inline: true },

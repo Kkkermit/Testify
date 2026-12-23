@@ -1,7 +1,22 @@
+import { DiscordAPIError } from "discord.js";
 import { UserFacingError } from "@core/errors";
+import { createSoftban, deactivateSoftban, getActiveSoftban } from "@database/repositories/moderationRepository";
 import { recordCase } from "@lib/moderation/caseActions.util";
-import { banUser, kickMember, removeTimeout, timeoutMember } from "@lib/moderation/sanctions.util";
+import {
+	banUser,
+	kickMember,
+	removeTimeout,
+	revokeSoftban,
+	softbanUser,
+	timeoutMember,
+	unbanUser,
+} from "@lib/moderation/sanctions.util";
 
+jest.mock("@database/repositories/moderationRepository", () => ({
+	createSoftban: jest.fn(() => Promise.resolve()),
+	deactivateSoftban: jest.fn(() => Promise.resolve(true)),
+	getActiveSoftban: jest.fn(() => Promise.resolve(null)),
+}));
 jest.mock("@lib/moderation/caseActions.util", () => ({ recordCase: jest.fn(() => Promise.resolve(null)) }));
 
 const MOD = { id: "100000000000000001", name: "mod" };
@@ -19,6 +34,7 @@ function world(options: { reachable?: boolean; alreadyBanned?: boolean } = {}) {
 		timeout: jest.fn(() => Promise.resolve()),
 	};
 	const guild = {
+		id: "400000000000000004",
 		name: "Test Server",
 		bans: {
 			fetch: jest.fn(() =>
@@ -37,6 +53,16 @@ beforeEach(() => {
 });
 
 describe("kickMember", () => {
+	it("says they have gone when somebody else got there first", async () => {
+		const { member, guild } = world();
+		member.kick.mockRejectedValueOnce(
+			new DiscordAPIError({ message: "Unknown Member", code: 10007 }, 10007, 404, "DELETE", "u", {}),
+		);
+
+		await expect(kickMember(guild as never, member as never, MOD, "spam")).rejects.toBeInstanceOf(UserFacingError);
+		expect(recordCase).not.toHaveBeenCalled();
+	});
+
 	it("refuses a member the bot cannot reach", async () => {
 		const { member, guild } = world({ reachable: false });
 
@@ -77,6 +103,48 @@ describe("banUser", () => {
 	});
 });
 
+describe("softbans beside bans", () => {
+	it("refuses to put an end on a permanent ban", async () => {
+		const { user, guild } = world({ alreadyBanned: true });
+
+		await expect(softbanUser(guild as never, user as never, null, MOD, 1_000, "spam")).rejects.toThrow(/for good/);
+		expect(createSoftban).not.toHaveBeenCalled();
+	});
+
+	it("ends the softban when the ban is lifted or made permanent", async () => {
+		const { user, guild } = world({ alreadyBanned: true });
+		jest.mocked(getActiveSoftban).mockResolvedValueOnce({} as never);
+
+		await banUser(guild as never, user as never, null, MOD, "for good");
+		await unbanUser(guild as never, user.id, MOD, "sorry");
+
+		expect(jest.mocked(deactivateSoftban).mock.calls).toEqual([
+			[guild.id, user.id],
+			[guild.id, user.id],
+		]);
+	});
+
+	it("bans nobody when the softban cannot be recorded", async () => {
+		const { user, guild } = world();
+		jest.mocked(createSoftban).mockRejectedValueOnce(new Error("down"));
+
+		await expect(softbanUser(guild as never, user as never, null, MOD, 1e15, "spam")).rejects.toThrow(/five years/);
+		await expect(softbanUser(guild as never, user as never, null, MOD, 1_000, "spam")).rejects.toThrow("down");
+		expect(guild.members.ban).not.toHaveBeenCalled();
+	});
+});
+
+describe("revokeSoftban", () => {
+	it("keeps the softban when Discord refuses to lift the ban", async () => {
+		const { user, guild } = world({ alreadyBanned: true });
+		jest.mocked(getActiveSoftban).mockResolvedValueOnce({} as never);
+		guild.bans.remove.mockRejectedValueOnce(new Error("50013"));
+
+		await expect(revokeSoftban(guild as never, user.id, MOD)).rejects.toThrow("50013");
+		expect(deactivateSoftban).not.toHaveBeenCalled();
+	});
+});
+
 describe("timeouts", () => {
 	it("refuses a length Discord will not take, before telling anybody", async () => {
 		const { member, guild } = world();
@@ -85,6 +153,14 @@ describe("timeouts", () => {
 			/28 days/,
 		);
 		await expect(timeoutMember(guild as never, member as never, MOD, 0, "spam")).rejects.toThrow(/not valid/);
+		expect(member.user.send).not.toHaveBeenCalled();
+	});
+
+	it("tells nobody they were timed out when Discord refuses it", async () => {
+		const { member, guild } = world();
+		member.timeout.mockRejectedValueOnce(new Error("Missing Permissions"));
+
+		await expect(timeoutMember(guild as never, member as never, MOD, 60_000, "spam")).rejects.toThrow();
 		expect(member.user.send).not.toHaveBeenCalled();
 	});
 

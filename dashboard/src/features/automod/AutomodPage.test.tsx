@@ -72,27 +72,14 @@ describe("the automod rule form", () => {
 		await user.selectOptions(screen.getByLabelText(/what to block/i), preset);
 	}
 
-	/** The warning is a heads-up, not a refusal: the strip runs on the way out and the add goes through. */
-	it("strips HTML from the word, having said it would", async () => {
+	it("waits for HTML to be taken out of the word rather than blocking another", async () => {
 		const user = userEvent.setup();
-		let sent: unknown = null;
-		server.use(
-			http.post(`/api/guilds/${GUILD}/automod`, async ({ request }) => {
-				sent = await request.json();
-				return HttpResponse.json({ rules: [], canManage: true });
-			}),
-		);
 		renderPage();
 		await choose(user, "keyword");
 		await user.type(screen.getByLabelText(/word or phrase/i), "<b>rude</b>");
 
 		expect(await screen.findByText(/HTML is not allowed here/i)).toBeInTheDocument();
-
-		await user.click(screen.getByRole("button", { name: /add rule/i }));
-
-		await waitFor(() => {
-			expect(sent).toEqual({ preset: "keyword", word: "rude" });
-		});
+		expect(screen.getByRole("button", { name: /add rule/i })).toBeDisabled();
 	});
 
 	it("sends the mention limit that was typed", async () => {

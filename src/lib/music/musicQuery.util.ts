@@ -63,6 +63,12 @@ function asUrl(value: string): URL | null {
 	}
 }
 
+function namesVideo(url: URL): boolean {
+	const short = /(^|\.)youtu\.be$/i.test(withoutRootDot(url.hostname)) && url.pathname !== "/";
+
+	return short || url.searchParams.has("v") || /^\/(?:shorts|live|embed)\/./.test(url.pathname);
+}
+
 export function isPlaylistUrl(url: string): boolean {
 	const parsed = asUrl(url);
 	if (parsed === null) return false;
@@ -70,7 +76,7 @@ export function isPlaylistUrl(url: string): boolean {
 	const source = sourceOfHost(parsed.hostname);
 
 	if (source === "youtube") {
-		return parsed.pathname === "/playlist" || (parsed.searchParams.has("list") && !parsed.searchParams.has("v"));
+		return parsed.pathname === "/playlist" || (parsed.searchParams.has("list") && !namesVideo(parsed));
 	}
 	if (source === "soundcloud") return parsed.pathname.includes("/sets/");
 	if (source === "spotify") return /\/(playlist|album)\//.test(parsed.pathname);

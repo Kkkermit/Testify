@@ -1,6 +1,7 @@
 import { PermissionFlagsBits } from "discord.js";
 import { defineButton } from "@core/button";
 import { UserFacingError } from "@core/errors";
+import { pickedChannelId } from "@lib/discord";
 import { applyInviteSettings, INVITE_SETTINGS_ID, inviteSettingsPanel, readInviteSettings } from "@lib/invites";
 
 export default defineButton({
@@ -18,7 +19,7 @@ export default defineButton({
 		const ownerId = interaction.user.id;
 
 		if (context.action === "channel" && interaction.isChannelSelectMenu()) {
-			const logChannelId = interaction.values[0] ?? null;
+			const logChannelId = interaction.values.length === 0 ? null : await pickedChannelId(interaction, guild);
 			const settings = await applyInviteSettings(guild, { logChannelId }, ownerId);
 			const note =
 				logChannelId === null ? "Joins are not announced." : `Joins will be announced in <#${logChannelId}>.`;

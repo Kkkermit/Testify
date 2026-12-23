@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
-import { existsSync, writeFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { accessSync, constants, existsSync, writeFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
 import prompts from "prompts";
 import {
 	type AnalyticsChoice,
@@ -20,6 +20,25 @@ import { box, painter } from "@core/terminal";
 /** Asks for the settings the bot needs and writes `.env`, or `.env.development` with `--dev`. */
 
 const paint = painter();
+
+const CONFIG_FILE = "testify.config.json";
+
+function print(lines: string[]): void {
+	process.stdout.write(`${lines.join("\n")}\n`);
+}
+
+function fail(title: string, lines: string[]): void {
+	process.stderr.write(`\n${box(title, lines, "error", paint).join("\n")}\n\n`);
+	process.exitCode = 1;
+}
+
+/** Every answer is asked for before the first file is written, so Ctrl+C leaves nothing half done. */
+const stop = {
+	onCancel: () => {
+		print(["", `  ${paint.dim("Stopped. Nothing was written.")}`]);
+		process.exit(1);
+	},
+};
 
 /** One line, because a prompt redrawn over several lines leaves copies of itself behind in some terminals. */
 function question(field: Field): string {
@@ -41,14 +60,30 @@ async function ask(list: Field[]): Promise<Record<string, string>> {
 				return field.check?.(value) ?? true;
 			},
 		})),
-		{ onCancel: () => process.exit(1) },
+		stop,
 	);
 
 	return Object.fromEntries(list.map((field) => [field.key, String(answers[field.key] ?? "").trim()]));
 }
 
-function print(lines: string[]): void {
-	process.stdout.write(`${lines.join("\n")}\n`);
+async function mayWrite(filename: string): Promise<boolean> {
+	if (!existsSync(resolve(process.cwd(), filename))) return true;
+
+	const { overwrite } = await prompts(
+		{ type: "confirm", name: "overwrite", message: `${filename} already exists. Replace it?`, initial: false },
+		stop,
+	);
+	return overwrite === true;
+}
+
+function canWrite(filename: string): boolean {
+	const path = resolve(process.cwd(), filename);
+	try {
+		accessSync(existsSync(path) ? path : dirname(path), constants.W_OK);
+		return true;
+	} catch {
+		return false;
+	}
 }
 
 async function main(): Promise<void> {
@@ -62,8 +97,8 @@ async function main(): Promise<void> {
 			`Setting up ${filename}`,
 			[
 				isDev
-					? "For a development bot: use a second Discord application, not the one people invite."
-					: "For the bot people invite. A development bot belongs in `npm run setup -- --dev`.",
+					? "For a development bot. Use a second application, not the one people invite."
+					: "For the bot people invite. For a test bot, run npm run setup -- --dev.",
 				"",
 				`Everything asked here can be changed later by editing ${filename}.`,
 				`Press ${paint.bold("Ctrl+C")} at any point to stop without writing anything.`,
@@ -74,17 +109,17 @@ async function main(): Promise<void> {
 		"",
 	]);
 
-	if (existsSync(target)) {
-		const { overwrite } = await prompts({
-			type: "confirm",
-			name: "overwrite",
-			message: `${filename} already exists. Replace it?`,
-			initial: false,
-		});
-		if (overwrite !== true) {
-			print([`  ${paint.dim(`Left your ${filename} alone.`)}`]);
-			return;
-		}
+	if (![filename, CONFIG_FILE].every(canWrite)) {
+		fail("This folder cannot be written to", [
+			`Nothing can be saved in ${process.cwd()}.`,
+			"Check who owns it and that it is not read-only, then run this again.",
+		]);
+		return;
+	}
+
+	if (!(await mayWrite(filename))) {
+		print([`  ${paint.dim(`Left your ${filename} alone.`)}`]);
+		return;
 	}
 
 	const questions = fields(isDev);
@@ -97,7 +132,7 @@ async function main(): Promise<void> {
 			message: `${paint.bold("Set up the web dashboard as well?")}${paint.dim(" (needs an OAuth2 client secret)")}`,
 			initial: false,
 		},
-		{ onCancel: () => process.exit(1) },
+		stop,
 	);
 
 	const extra = wantsDashboard === true ? dashboardFields(isDev) : [];
@@ -127,7 +162,7 @@ async function main(): Promise<void> {
 				initial: true,
 			},
 		],
-		{ onCancel: () => process.exit(1) },
+		stop,
 	)) as { analytics: AnalyticsChoice; identify?: boolean };
 	const collector = analytics === "collector" ? await ask(collectorFields()) : {};
 	const auditKey = identify === true ? newAuditKey() : null;
@@ -144,8 +179,6 @@ async function main(): Promise<void> {
 	}
 
 	lines.push(...analyticsLines(analytics, collector, auditKey));
-
-	writeSecretFile(target, `${lines.join("\n")}\n`);
 
 	const next = isDev
 		? [`${paint.cyan("➜")} ${paint.bold(wantsDashboard === true ? "npm run dev:all" : "npm run dev")}`]
@@ -164,48 +197,52 @@ async function main(): Promise<void> {
 			steps.push(`Keep a copy of ${paint.bold("SHARDLENS_AUDIT_KEY")}: the names are unreadable without it.`);
 	}
 
-	const configured = await makeItYours();
-	if (configured !== null) steps.push("", `Your links and settings are in ${paint.bold(configured)}.`);
+	const config = await makeItYours();
+	if (config !== null) steps.push("", `Your links and settings are in ${paint.bold(CONFIG_FILE)}.`);
+
+	writeSecretFile(target, `${lines.join("\n")}\n`);
+	if (config !== null) writeFileSync(resolve(process.cwd(), CONFIG_FILE), config, "utf8");
 
 	print(["", ...box("Done", steps, "success", paint).map((line) => `  ${line}`), ""]);
 }
 
-/** Optional, and separate from `.env`, because none of it is secret and a fork may want to commit it. */
+/**
+ * What `testify.config.json` should hold, or null to leave it alone. Separate from `.env`, because none of it is secret
+ * and a fork may want to commit it.
+ */
 async function makeItYours(): Promise<string | null> {
-	const filename = "testify.config.json";
-	const target = resolve(process.cwd(), filename);
-
 	const { wanted } = await prompts(
 		{
 			type: "confirm",
 			name: "wanted",
-			message: `${paint.bold("Make it your own?")}${paint.dim(` (who runs it, your links, the prefix — written to ${filename})`)}`,
+			message: `${paint.bold("Make it your own?")}${paint.dim(` (who runs it, your links, the prefix — written to ${CONFIG_FILE})`)}`,
 			initial: false,
 		},
-		{ onCancel: () => process.exit(1) },
+		stop,
 	);
-	if (wanted !== true) return null;
-
-	if (existsSync(target)) {
-		const { overwrite } = await prompts({
-			type: "confirm",
-			name: "overwrite",
-			message: `${filename} already exists. Replace it?`,
-			initial: false,
-		});
-		if (overwrite !== true) return null;
-	}
+	if (wanted !== true || !(await mayWrite(CONFIG_FILE))) return null;
 
 	const answers = await ask(instanceFields());
 	const contact = (answers["operator.name"] ?? "") === "" ? {} : await ask([OPERATOR_CONTACT]);
-	const text = instanceFileText({ ...answers, ...contact });
-	if (text === null) return null;
-
-	writeFileSync(target, text, "utf8");
-	return filename;
+	return instanceFileText({ ...answers, ...contact });
 }
 
-main().catch((error: unknown) => {
-	process.stderr.write(`${String(error)}\n`);
-	process.exitCode = 1;
+let finished = false;
+
+main()
+	.catch((error: unknown) => {
+		fail("The settings could not be saved", [String(error)]);
+	})
+	.finally(() => {
+		finished = true;
+	});
+
+// Input that ends before the last answer leaves Node with nothing to wait for, and it would exit as if all had gone well.
+process.once("beforeExit", () => {
+	if (finished) return;
+	const suffix = process.argv.includes("--dev") ? ".development" : "";
+	fail("There is nobody here to answer", [
+		"Nothing was written. Run this in a terminal window, or copy",
+		`${paint.bold(`.env${suffix}.example`)} to ${paint.bold(`.env${suffix}`)} and fill it in by hand.`,
+	]);
 });

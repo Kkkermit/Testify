@@ -2,19 +2,16 @@ import { PermissionFlagsBits } from "discord.js";
 import { theme } from "@config/theme";
 import { defineCommand, inGuild } from "@core/command";
 import { UserFacingError } from "@core/errors";
-import { createSoftban, listActiveSoftbans } from "@database/repositories/moderationRepository";
+import { listActiveSoftbans } from "@database/repositories/moderationRepository";
 import { embed, reply, successEmbed } from "@lib/discord";
 import { discordTime, formatDurationLong, parseDuration } from "@lib/format";
 import {
 	actionEmbed,
 	assertModeratable,
-	auditReason,
 	DEFAULT_REASON,
-	dmEmbed,
 	moderatorOf,
-	notifyTarget,
-	recordCase,
 	revokeSoftban,
+	softbanUser,
 } from "@lib/moderation";
 
 /** An autocomplete row is plain text, so the expiry is written out rather than as a Discord timestamp. */
@@ -48,45 +45,21 @@ export default defineCommand({
 				const reason = interaction.options.getString("reason") ?? DEFAULT_REASON;
 
 				const durationMs = parseDuration(interaction.options.getString("duration", true));
-				if (durationMs === null || durationMs <= 0) {
+				if (durationMs === null) {
 					throw new UserFacingError("That duration is not valid. Try something like `12h` or `7d`.");
 				}
 
 				const member = await guild.members.fetch(target.id).catch(() => null);
 				if (member) assertModeratable(interaction, member);
 
-				const expiresAt = new Date(Date.now() + durationMs);
-				const readable = formatDurationLong(durationMs);
-
-				await notifyTarget(
+				const { expiresAt } = await softbanUser(
+					guild,
 					target,
-					dmEmbed({
-						action: `temporarily banned from ${guild.name}`,
-						emoji: theme.emoji.moderation,
-						guild,
-						moderator: interaction.user,
-						reason,
-						extra: [{ name: "Expires", value: discordTime(expiresAt, "R"), inline: true }],
-					}),
-				);
-
-				await guild.members.ban(target.id, {
-					reason: auditReason(`${interaction.user.username} (softban ${readable}): ${reason}`),
-				});
-				await createSoftban({
-					guildId: guild.id,
-					userId: target.id,
-					moderatorId: interaction.user.id,
-					reason,
-					expiresAt,
-				});
-				await recordCase(guild, {
-					action: "softban",
-					user: target,
-					moderator: moderatorOf(interaction.user),
-					reason,
+					member,
+					moderatorOf(interaction.user),
 					durationMs,
-				});
+					reason,
+				);
 
 				await reply(interaction, {
 					embeds: [
@@ -98,7 +71,7 @@ export default defineCommand({
 							moderator: interaction.user,
 							reason,
 							extra: [
-								{ name: "Duration", value: readable, inline: true },
+								{ name: "Duration", value: formatDurationLong(durationMs), inline: true },
 								{ name: "Expires", value: discordTime(expiresAt, "R"), inline: true },
 							],
 						}),

@@ -75,13 +75,16 @@ export function UndoProvider({ children }: { children: ReactNode }): React.JSX.E
 		const entry = current.current;
 		if (entry === null) return;
 		stopClock();
+		focusUndo.current = lastInput.current === "keyboard";
 		current.current = null;
 		setWaiting(null);
 		setHidden((was) => without(was, entry.key));
 	}, [stopClock]);
 
 	useEffect(() => {
-		if (waiting !== null && focusUndo.current) undoButton.current?.focus();
+		if (!focusUndo.current) return;
+		if (waiting !== null) undoButton.current?.focus();
+		else if (document.activeElement === document.body) document.querySelector("main")?.focus({ preventScroll: true });
 	}, [waiting]);
 
 	useEffect(() => {
@@ -125,7 +128,8 @@ export function UndoProvider({ children }: { children: ReactNode }): React.JSX.E
 				<div role="status" className="flex flex-col items-center">
 					{waiting !== null && (
 						<div
-							onMouseEnter={() => {
+							// Moved, not entered: the notice often opens under a pointer still resting on what was pressed.
+							onMouseMove={() => {
 								hold("hover", true);
 							}}
 							onMouseLeave={() => {
@@ -142,7 +146,7 @@ export function UndoProvider({ children }: { children: ReactNode }): React.JSX.E
 							}}
 							className="bg-popover border-border rounded-card motion-fade pointer-events-auto flex max-w-md items-center gap-4 border py-2 pr-2 pl-4 text-sm shadow-lg"
 						>
-							<p className="min-w-0 flex-1">{t("undo.deleted", { what: waiting.label })}</p>
+							<p className="min-w-0 flex-1 wrap-anywhere">{t("undo.deleted", { what: waiting.label })}</p>
 							<Button ref={undoButton} variant="secondary" onClick={undo}>
 								{t("undo.undo")}
 							</Button>
@@ -155,7 +159,7 @@ export function UndoProvider({ children }: { children: ReactNode }): React.JSX.E
 						role="alert"
 						className="bg-popover border-destructive/50 rounded-card motion-fade pointer-events-auto flex max-w-md items-center gap-4 border py-2 pr-2 pl-4 text-sm shadow-lg"
 					>
-						<p className="min-w-0 flex-1">
+						<p className="min-w-0 flex-1 wrap-anywhere">
 							{t("undo.failed", { what: failure.label })} {failure.message}
 						</p>
 						<Button

@@ -9,6 +9,7 @@ import { comparable } from "@/features/compare/compare.utils";
 import { type TranslationKey } from "@/i18n";
 import { ApiError } from "@/lib/api";
 import { oneOf } from "@/lib/oneOf";
+import { textChanged } from "@/lib/sanitise";
 
 const ACCOUNT_TABS = ["profile", "history", "reminders", "sessions", "data"] as const;
 
@@ -62,7 +63,7 @@ export function profileBodyOf(draft: ProfileDraft): ProfileBody {
 }
 
 export function sameProfile(a: ProfileDraft, b: ProfileDraft): boolean {
-	return (Object.keys(a) as (keyof ProfileDraft)[]).every((key) => a[key] === b[key]);
+	return (Object.keys(a) as (keyof ProfileDraft)[]).every((key) => !textChanged(a[key], b[key]));
 }
 
 export function profileReady(draft: ProfileDraft): boolean {

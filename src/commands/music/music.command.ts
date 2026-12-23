@@ -264,7 +264,7 @@ export default recordsSettings(
 				private: true,
 				description: "Shows where music comes from, and which players the host has installed.",
 				async run(interaction, client) {
-					const lines = statusLines(musicBinaries(client));
+					const lines = statusLines(musicBinaries(client), client.isOwner(interaction.user.id));
 					await reply(interaction, { content: [...lines, sourcesLine(await readMusicSources())].join("\n") });
 				},
 			},

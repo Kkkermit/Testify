@@ -1,5 +1,6 @@
 import { PermissionFlagsBits } from "discord.js";
 import { asMember, defineCommand, inGuild } from "@core/command";
+import { readerLanguage } from "@core/language";
 import { queueRequest, requestedQuery, showPanel, TrackTypeahead, voiceChannelOf } from "@lib/music";
 
 /** Autocomplete fires on every keystroke, so a typed title must not become a search per letter. */
@@ -20,6 +21,7 @@ export default defineCommand({
 			required: true,
 			autocomplete: true,
 			maxLength: 500,
+			takesLinks: true,
 		},
 		{ name: "next", description: "Put it straight after the current track.", type: "boolean" },
 	],
@@ -38,6 +40,7 @@ export default defineCommand({
 			channel,
 			query,
 			requestedBy: interaction.user.id,
+			language: readerLanguage(interaction),
 			next: interaction.options.getBoolean("next") === true,
 		});
 

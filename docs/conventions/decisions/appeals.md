@@ -2,7 +2,7 @@
 
 `/appeals` and the **Appeals** screen choose a channel only staff can see and how long a refusal holds back the next
 appeal; banned members write theirs on the dashboard's `/appeals` page, which the ban's direct message links to
-(`appealLink`). Five things about it are load-bearing:
+(`appealFields`), whether a moderator or the warning steps gave the ban. Five things about it are load-bearing:
 
 - **Only somebody the server has banned can appeal it, asked live.** `submitAppeal` looks up the ban with
   `guild.bans.fetch` on every send, over only the servers that take appeals (`appealGuildIds`), so a session cannot

@@ -79,6 +79,7 @@ function Facts({ person }: { person: AccessPerson }): React.JSX.Element {
 				</span>
 			</div>
 			<DataList
+				dense
 				rows={[
 					{ label: t("access.factId"), value: person.userId, mono: true },
 					{

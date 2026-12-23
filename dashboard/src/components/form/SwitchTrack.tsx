@@ -16,7 +16,8 @@ export function SwitchTrack({ on, className }: { on: boolean; className?: string
 			<span
 				className={cn(
 					"h-3.5 w-3.5 rounded-full transition-transform duration-200 ease-out",
-					on ? "bg-primary-foreground translate-x-4" : "bg-input translate-x-0",
+					"forced-colors:bg-[ButtonText]",
+					on ? "bg-primary-foreground translate-x-4 forced-colors:bg-[Highlight]" : "bg-input translate-x-0",
 				)}
 			/>
 		</span>

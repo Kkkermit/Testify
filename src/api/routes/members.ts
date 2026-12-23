@@ -1,4 +1,4 @@
-import { Collection, type Guild, type GuildMember, PermissionFlagsBits } from "discord.js";
+import { Collection, type Guild, type GuildMember, PermissionFlagsBits, type User } from "discord.js";
 import { type Context, Hono } from "hono";
 import { auditChange } from "@api/audit";
 import { actorOf, type ApiBindings, guildOf, opensArea, readerOf } from "@api/context";
@@ -64,6 +64,7 @@ async function memberAndModerator(
 	guild: Guild;
 	userId: string;
 	member: GuildMember | null;
+	user: User | null;
 	moderator: GuildMember | null;
 }> {
 	const guild = guildOf(context);
@@ -75,13 +76,20 @@ async function memberAndModerator(
 		guild.members.fetch(actorId).catch(() => null),
 	]);
 
-	return { guild, userId, member, moderator };
+	const user =
+		member?.user ??
+		(await context
+			.get("client")
+			.users.fetch(userId)
+			.catch(() => null));
+
+	return { guild, userId, member, user, moderator };
 }
 
 async function detail(context: Context<ApiBindings>, fresh = false): Promise<MemberDetail> {
-	const { guild, userId, member, moderator } = await memberAndModerator(context, fresh);
+	const people = await memberAndModerator(context, fresh);
 
-	const found = await readMemberDetail({ guild, userId, member, moderator, botId: context.get("client").user?.id });
+	const found = await readMemberDetail({ ...people, botId: context.get("client").user?.id });
 
 	// `/warn list` asks Moderate Members and a softban is Ban Members' to see, so a manager without them sees neither.
 	// Warnings are the Warnings screen's, so access that does not include it leaves them out here too.
@@ -101,8 +109,9 @@ async function detail(context: Context<ApiBindings>, fresh = false): Promise<Mem
 
 /** The moderation commands' own hierarchy check, run before every write; the greyed button is only a courtesy. */
 async function actOn(context: Context<ApiBindings>): Promise<{ current: MemberDetail; member: GuildMember }> {
-	const { guild, userId, member, moderator } = await memberAndModerator(context);
-	const current = await readMemberDetail({ guild, userId, member, moderator, botId: context.get("client").user?.id });
+	const people = await memberAndModerator(context);
+	const { member } = people;
+	const current = await readMemberDetail({ ...people, botId: context.get("client").user?.id });
 
 	if (current.moderationProblem !== null || member === null) {
 		throw forbidden("cannot_moderate", current.moderationProblem ?? "They are no longer in this server.");
@@ -201,17 +210,17 @@ members.post(
 	requirePermission(PermissionFlagsBits.BanMembers),
 	requireBotPermission(PermissionFlagsBits.BanMembers),
 	async (context) => {
-		const { guild, userId, member, moderator } = await memberAndModerator(context);
+		const { guild, member, user, moderator } = await memberAndModerator(context);
 		const body = await parseBody(context, banBody);
-		const client = context.get("client");
 
 		if (member !== null) {
 			const problem =
-				moderator === null ? blockText("notMember") : moderationProblem(moderator, member, client.user?.id);
+				moderator === null
+					? blockText("notMember")
+					: moderationProblem(moderator, member, context.get("client").user?.id);
 			if (problem !== null) throw forbidden("cannot_moderate", problem);
 		}
 
-		const user = member?.user ?? (await client.users.fetch(userId).catch(() => null));
 		if (user === null) throw notFound("user_not_found", "Discord does not know that account.");
 		if (!confirmsName(body.confirm, user.username, user.id)) throw badRequest(CONFIRM_REFUSED);
 
@@ -227,16 +236,21 @@ members.post(
 );
 
 /** Skips the hierarchy check: a softbanned user is not a member and has no roles to compare. */
-members.delete("/:userId/softban", requirePermission(PermissionFlagsBits.BanMembers), async (context) => {
-	const guild = guildOf(context);
-	const { userId } = parseParams(context, memberParams);
-	if (!(await revokeSoftban(guild, userId, actorOf(context)))) {
-		throw notFound("softban_not_found", "There is no active softban for them.");
-	}
-	await auditChange(context, { action: "member.softban.revoke", summary: "Lifted a softban early" });
+members.delete(
+	"/:userId/softban",
+	requirePermission(PermissionFlagsBits.BanMembers),
+	requireBotPermission(PermissionFlagsBits.BanMembers),
+	async (context) => {
+		const guild = guildOf(context);
+		const { userId } = parseParams(context, memberParams);
+		if (!(await revokeSoftban(guild, userId, actorOf(context)))) {
+			throw notFound("softban_not_found", "There is no active softban for them.");
+		}
+		await auditChange(context, { action: "member.softban.revoke", summary: "Lifted a softban early" });
 
-	return context.json(await detail(context));
-});
+		return context.json(await detail(context));
+	},
+);
 
 members.post("/:userId/timeout", requirePermission(PermissionFlagsBits.ModerateMembers), async (context) => {
 	const { current, member } = await actOn(context);

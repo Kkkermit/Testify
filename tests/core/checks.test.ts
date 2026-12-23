@@ -60,6 +60,13 @@ const casinoSettings = jest.fn<
 	[]
 >(() => Promise.resolve(null));
 
+const antiLink = jest.fn<Promise<{ bypassPermission: string } | null>, []>(() => Promise.resolve(null));
+
+jest.mock("@database/repositories/antiLinkRepository", () => ({
+	getAntiLink: () => antiLink(),
+	purgeAntiLink: jest.fn(),
+}));
+
 jest.mock("@database/repositories/casinoRepository", () => ({
 	getCasinoSettings: () => casinoSettings(),
 	purgeCasino: jest.fn(),
@@ -105,6 +112,7 @@ beforeEach(() => {
 	offInGuild.mockResolvedValue([]);
 	musicSettings.mockResolvedValue(null);
 	casinoSettings.mockResolvedValue(null);
+	antiLink.mockResolvedValue(null);
 });
 
 describe("checkCommand", () => {
@@ -239,6 +247,31 @@ describe("checkCommand", () => {
 		});
 
 		expect(await refusalFor(interaction, command)).toContain("ban members");
+	});
+
+	it("takes a channel's override for the channel, never for the whole server", async () => {
+		const overridden = (flag: bigint) =>
+			createMockInteraction({
+				overrides: { member: { permissions: "0" } as never, memberPermissions: new PermissionsBitField(flag) },
+			});
+		const roles = { ...plain, permissions: [PermissionFlagsBits.ManageRoles] };
+		const messages = { ...plain, permissions: [PermissionFlagsBits.ManageMessages] };
+
+		expect(await refusalFor(overridden(PermissionFlagsBits.ManageRoles), roles)).toContain("manage roles");
+		expect(await refusalFor(overridden(PermissionFlagsBits.ManageMessages), messages)).toBeNull();
+	});
+
+	it("has no command post a link for a member who may not post one", async () => {
+		antiLink.mockResolvedValue({ bypassPermission: "ManageMessages" });
+		const text = { name: "note", description: "Anything.", type: "string" as const };
+		const asked = (note: string, permissions = 0n) =>
+			createMockInteraction({ options: { note }, overrides: memberWith(permissions) });
+		const link = "see https://example.com";
+
+		expect(await refusalFor(asked(link), { ...plain, options: [text] })).toContain("Links are not allowed");
+		expect(await refusalFor(asked("see you at six"), { ...plain, options: [text] })).toBeNull();
+		expect(await refusalFor(asked(link), { ...plain, options: [{ ...text, takesLinks: true }] })).toBeNull();
+		expect(await refusalFor(asked(link, PermissionFlagsBits.ManageMessages), { ...plain, options: [text] })).toBeNull();
 	});
 
 	it("applies a cooldown, then lets it expire", async () => {

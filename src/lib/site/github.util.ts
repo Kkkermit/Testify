@@ -24,7 +24,7 @@ const API = "https://api.github.com";
 const RAW = "https://raw.githubusercontent.com";
 
 /** Why a page cannot have what it asked for; the route words each one. */
-export type SiteRefusal = "no_repository" | "private_repository" | "unknown_file" | "busy";
+export type SiteRefusal = "no_repository" | "private_repository" | "unknown_file" | "busy" | "paused";
 
 export class SiteProblem extends Error {
 	constructor(readonly reason: SiteRefusal) {
@@ -219,7 +219,10 @@ export class GitHubReader {
 
 		// Judged before the cache is touched, so a refusal never pushes out a file already held.
 		const key = `${source.commit}:${path}`;
-		if (!this.#files.has(key) && !this.#takeFreshFile()) throw new SiteProblem("busy");
+		if (!this.#files.has(key)) {
+			this.#refuseWhilePaused();
+			if (!this.#takeFreshFile()) throw new SiteProblem("busy");
+		}
 
 		return this.#files.get(key, async () => {
 			const { owner, repo } = this.#repository();
@@ -350,9 +353,13 @@ export class GitHubReader {
 		return true;
 	}
 
+	#refuseWhilePaused(): void {
+		if (this.#now() < this.#pausedUntil) throw new SiteProblem("paused");
+	}
+
 	/** GitHub is not asked while it is limiting the bot, and a limit it answers with starts that pause. */
 	async #asked<T>(request: () => Promise<T>, limitsPause = true): Promise<T> {
-		if (this.#now() < this.#pausedUntil) throw new ServiceError(SERVICE, new Error("Paused after a limit"), 429);
+		this.#refuseWhilePaused();
 
 		try {
 			return await request();

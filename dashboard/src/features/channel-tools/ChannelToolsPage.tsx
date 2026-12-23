@@ -51,7 +51,7 @@ export function ChannelToolsPage(): React.JSX.Element {
 			</>
 		);
 	}
-	if (tools.isError) return <ErrorState error={tools.error} onRetry={() => void tools.refetch()} />;
+	if (tools.isLoadingError) return <ErrorState error={tools.error} onRetry={() => void tools.refetch()} />;
 	if (tools.isPending) return <Skeleton className="h-96 w-full" />;
 
 	const channels = tools.data.channels;

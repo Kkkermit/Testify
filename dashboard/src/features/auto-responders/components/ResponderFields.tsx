@@ -1,7 +1,7 @@
 import { AUTO_RESPONDER_LIMITS, AUTO_RESPONDER_MATCHES, type AutoResponderInput } from "@testify/shared";
 import { type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Field, FIELD, SELECT } from "@/components/form";
+import { Counter, Field, FIELD, SELECT } from "@/components/form";
 import { useRowLayout } from "@/components/form/rowLayout";
 import { MATCH_LABELS } from "@/features/auto-responders/autoResponders.utils";
 import { SendTest } from "@/features/test-post/SendTest";
@@ -66,9 +66,7 @@ export function ResponderFields({
 					}}
 					className={cn(FIELD, "resize-y")}
 				/>
-				<span className="text-muted-foreground text-xs tabular-nums" aria-live="polite">
-					{t("common.partOf", { part: value.reply.length, whole: AUTO_RESPONDER_LIMITS.maxReply })}
-				</span>
+				<Counter used={value.reply.length} max={AUTO_RESPONDER_LIMITS.maxReply} />
 				{row && (
 					<>
 						<PostPreview text={value.reply} empty={t("common.previewEmpty")} />
@@ -81,5 +79,9 @@ export function ResponderFields({
 }
 
 function Pair({ row, children }: { row: boolean; children: ReactNode }): React.JSX.Element {
-	return row ? <>{children}</> : <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_16rem]">{children}</div>;
+	return row ? (
+		<>{children}</>
+	) : (
+		<div className="grid items-end gap-3 sm:grid-cols-[minmax(0,1fr)_16rem]">{children}</div>
+	);
 }

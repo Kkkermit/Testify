@@ -16,16 +16,17 @@ export function useLevelling(guildId: string): UseQueryResult<LevelConfigRespons
 	return useQuery({
 		queryKey: keys.guild(guildId).levelling(),
 		queryFn: () => api.get<LevelConfigResponse>(`/guilds/${guildId}/levelling`),
-		staleTime: 30_000,
 	});
 }
 
+/** Asked again on every return to the tab, so a channel or role just made in Discord is on the list. */
 export function useChannels(guildId: string | null): UseQueryResult<ChannelSummary[]> {
 	return useQuery({
 		queryKey: keys.guild(guildId ?? "").channels(),
 		queryFn: () => api.get<ChannelSummary[]>(`/guilds/${guildId ?? ""}/channels`),
 		enabled: guildId !== null,
 		staleTime: 5 * 60_000,
+		refetchOnWindowFocus: "always",
 	});
 }
 
@@ -34,6 +35,7 @@ export function useRoles(guildId: string): UseQueryResult<RoleSummary[]> {
 		queryKey: keys.guild(guildId).roles(),
 		queryFn: () => api.get<RoleSummary[]>(`/guilds/${guildId}/roles`),
 		staleTime: 5 * 60_000,
+		refetchOnWindowFocus: "always",
 	});
 }
 

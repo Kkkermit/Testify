@@ -126,18 +126,22 @@ describe("the version probe", () => {
 
 describe("statusLines", () => {
 	const NOW = Date.UTC(2026, 8, 22);
+	const FOUND = { ytDlp: "/bin/yt-dlp", ffmpeg: "/bin/ffmpeg", ytDlpVersion: "2026.05.01" };
 
 	/** A 403 from YouTube looks like a bug in the bot; this is the line that says it is the extractor's age. */
 	it("warns about an old extractor and says how to replace it", () => {
-		const text = statusLines({ ytDlp: "/bin/yt-dlp", ffmpeg: "/bin/ffmpeg", ytDlpVersion: "2026.05.01" }, NOW).join(
-			"\n",
-		);
+		const text = statusLines(FOUND, false, NOW).join("\n");
 
 		expect(text).toContain("403");
 		expect(text).toContain("npm run music:setup");
 	});
 
+	it("shows only the bot's owners where the programs are", () => {
+		expect(statusLines(FOUND, false, NOW).join("\n")).not.toContain("/bin/");
+		expect(statusLines(FOUND, true, NOW).join("\n")).toContain("/bin/ffmpeg");
+	});
+
 	it("says what a missing FFmpeg costs", () => {
-		expect(statusLines({ ytDlp: null, ffmpeg: null }, NOW).join("\n")).toContain("volume cannot be changed");
+		expect(statusLines({ ytDlp: null, ffmpeg: null }, false, NOW).join("\n")).toContain("volume cannot be changed");
 	});
 });

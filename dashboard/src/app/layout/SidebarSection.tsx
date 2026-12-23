@@ -45,7 +45,7 @@ export function SidebarSection({
 				<span aria-hidden="true" className={ICON_SLOT}>
 					<Icon size={18} />
 				</span>
-				<span className="flex-1 truncate text-left">{t(section.labelKey)}</span>
+				<span className="min-w-0 flex-1 text-left">{t(section.labelKey)}</span>
 				<ChevronDown
 					size={14}
 					aria-hidden="true"

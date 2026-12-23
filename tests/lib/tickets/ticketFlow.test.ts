@@ -51,6 +51,7 @@ const GUILD = "900000000000000001";
 const OWNER = "100000000000000001";
 const HANDLER_ROLE = "300000000000000003";
 const CHANNEL = "400000000000000009";
+const BOT = "100000000000000009";
 
 const setup: TicketSetupRecord = {
 	guildId: GUILD,
@@ -117,6 +118,7 @@ function ticketChannel() {
 	return {
 		id: CHANNEL,
 		name: "ticket-0007",
+		viewable: true,
 		guild: { id: GUILD, name: "Pixel Harbour", members: { cache: new Collection() } },
 		client: { users: { fetch: jest.fn(() => Promise.resolve(moderator)) } },
 		messages: {
@@ -139,7 +141,13 @@ beforeEach(() => {
 describe("openTicket", () => {
 	function guildMaking(channel: ReturnType<typeof ticketChannel>) {
 		const create = jest.fn(() => Promise.resolve(channel));
-		return { guild: { id: GUILD, channels: { create } } as unknown as Guild, create };
+		const guild = {
+			id: GUILD,
+			client: { user: { id: BOT } },
+			roles: { cache: new Collection([[HANDLER_ROLE, {}]]) },
+			channels: { create, cache: new Collection([[CHANNEL, channel]]) },
+		} as unknown as Guild;
+		return { guild, create };
 	}
 
 	/** One open ticket per person, or a single member could fill the category. */
@@ -148,6 +156,42 @@ describe("openTicket", () => {
 		const { guild, create } = guildMaking(ticketChannel());
 
 		await expect(openTicket(guild, setup, owner)).rejects.toThrow(strings.ticket.alreadyExists);
+		expect(create).not.toHaveBeenCalled();
+	});
+
+	it("opens another when the last ticket's channel has been deleted", async () => {
+		jest.mocked(findOpenTicket).mockResolvedValue(ticket({ channelId: "400000000000000099" }));
+		const { guild, create } = guildMaking(ticketChannel());
+
+		await openTicket(guild, setup, owner);
+
+		expect(deleteTicket).toHaveBeenCalledWith("400000000000000099");
+		expect(create).toHaveBeenCalledTimes(1);
+	});
+
+	it("opens another when the last one was made without letting the bot in", async () => {
+		jest.mocked(findOpenTicket).mockResolvedValue(ticket());
+		const { guild, create } = guildMaking({ ...ticketChannel(), viewable: false });
+
+		await openTicket(guild, setup, owner);
+
+		expect(create).toHaveBeenCalledTimes(1);
+	});
+
+	it("lets itself into the channel as well as the owner", async () => {
+		const { guild, create } = guildMaking(ticketChannel());
+
+		await openTicket(guild, setup, owner);
+
+		const [options] = create.mock.calls[0] as unknown as [{ permissionOverwrites: { id: string }[] }];
+		expect(options.permissionOverwrites.map(({ id }) => id)).toEqual([GUILD, BOT, OWNER, HANDLER_ROLE]);
+	});
+
+	it("says what is wrong when the staff role has been deleted", async () => {
+		const { guild, create } = guildMaking(ticketChannel());
+		guild.roles.cache.clear();
+
+		await expect(openTicket(guild, setup, owner)).rejects.toThrow(strings.ticket.staffRoleGone);
 		expect(create).not.toHaveBeenCalled();
 	});
 

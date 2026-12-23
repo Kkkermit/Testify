@@ -9,6 +9,7 @@ export * from "./commandRunner.util";
 export * from "./dashboard.util";
 export * from "./dmLog.util";
 export * from "./errorTriage.util";
+export * from "./gateway.util";
 export * from "./guildLifecycle.util";
 export * from "./healthProbe.util";
 export * from "./inviterGreeting.util";

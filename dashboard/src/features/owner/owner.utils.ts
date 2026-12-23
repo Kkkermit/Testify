@@ -145,3 +145,5 @@ export function analyticsProblemOf(error: unknown): AnalyticsProblem | null {
 export function collectorPage(collector: string, path = ""): string | null {
 	return /^https?:\/\/[^/\s]+$/.test(collector) ? `${collector}${path}` : null;
 }
+
+export const serverButtonId = (guildId: string): string => `server-${guildId}`;

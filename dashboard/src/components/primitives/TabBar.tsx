@@ -117,7 +117,7 @@ export function TabBar<Key extends string>({
 				aria-label={label}
 				onKeyDown={onKeyDown}
 				className={cn(
-					"scrollbar-none flex gap-1 overflow-x-auto",
+					"scrollbar-none flex scroll-px-16 gap-1 overflow-x-auto",
 					// Clear under each end's scroll button, with the tabs fading out just before it.
 					edges.end && "mask-r-from-[calc(100%-4rem)] mask-r-to-[calc(100%-2rem)]",
 					edges.start && "mask-l-from-[calc(100%-4rem)] mask-l-to-[calc(100%-2rem)]",
@@ -147,7 +147,10 @@ export function TabBar<Key extends string>({
 							<Icon size={15} aria-hidden="true" />
 							{t(labelKey)}
 							{active === key && (
-								<span aria-hidden="true" className="bg-primary motion-fade absolute inset-x-0 bottom-0 h-0.5" />
+								<span
+									aria-hidden="true"
+									className="bg-primary motion-fade absolute inset-x-0 bottom-0 h-0.5 forced-colors:bg-[Highlight]"
+								/>
 							)}
 						</button>
 					);

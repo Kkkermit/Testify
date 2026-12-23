@@ -24,11 +24,12 @@ const source = {
 };
 const here = {
 	channels: [
-		{ id: HERE_STARS, name: "hall-of-fame" },
+		{ id: "200000000000000008", name: "Hall-of-Fame", kind: "category" },
+		{ id: HERE_STARS, name: "hall-of-fame", kind: "text" },
 		{ id: "200000000000000009", name: null },
 	],
 	roles: [{ id: HERE_DJ, name: "dj" }],
-};
+} satisfies Parameters<typeof planBackup>[1];
 
 const settingsAnswer = {
 	prefix: { prefix: "!", enabled: true },
@@ -96,6 +97,13 @@ describe("planBackup", () => {
 		expect(music?.missing).toEqual([{ kind: "role", name: "Old role" }]);
 	});
 
+	it("brings nothing for a lottery the source never set up", () => {
+		const lottery = { entryFee: 100, basePrizePool: 0, maxWinners: 1, frequency: "weekly", frozen: false };
+		const unused = buildBackup("Source", { "lottery.update": { ...lottery, announcementChannelId: null } }, source);
+
+		expect(planBackup(unused, here, {})).toEqual({ steps: [], unusable: [], left: [] });
+	});
+
 	it("marks a section this server already matches", () => {
 		const current = { "starboard.update": { enabled: true, channelId: HERE_STARS, threshold: 5, selfStar: false } };
 
@@ -117,6 +125,14 @@ describe("planBackup", () => {
 
 		expect(plan.unusable).toEqual(["starboard.update"]);
 		expect(plan.steps.map((step) => step.body)).toEqual([{ enabled: true }]);
+	});
+
+	it("reads a channel called after a built-in property as one it could not find", () => {
+		const edited = { ...document, sections: { "ideas.update": { channelId: "toString" } } };
+
+		expect(planBackup(edited, here, {}).left).toEqual([
+			{ action: "ideas.update", missing: [{ kind: "channel", name: null }] },
+		]);
 	});
 });
 
