@@ -137,15 +137,18 @@ share one `/tmp`.
 
 **A stall and an ending arrive as the same event, and that distinction is the whole design.** `decideOnIdle` in
 `musicQueue.util.ts` compares `AudioResource.playbackDuration` against the track's stated length: short by more
-than `EARLY_TOLERANCE_MS` means it came apart, so it retries up to `MAX_TRACK_ATTEMPTS` rather than advancing.
+than `EARLY_TOLERANCE_MS` means it came apart, so it retries up to `MAX_TRACK_ATTEMPTS` rather than advancing, from where
+it stopped wherever FFmpeg can seek. A retry that hears nothing more, with no complaint from yt-dlp, is the last one, and is called
+broken only when a tenth or more is missing (`NEARLY_ALL`), because some services state a length that is too long.
 Skip and Stop set flags that beat the check, and a live stream reports no duration so it can never be judged
-short. It is pure arithmetic, so every branch is a test rather than a live stall.
+short — unless none of it played at all, which is broken whatever its length, or a loop would download a dead broadcast
+for ever. It is pure arithmetic, so every branch is a test rather than a live stall.
 
 **The volume is an FFmpeg filter, and it is not `inlineVolume`.** That option decodes Opus to PCM, scales it
 and encodes it again, which needs `@discordjs/opus`, `node-opus` or `opusscript` — read out of `prism-media`'s
 `opus/Opus.js`, none of which is installed — and it would undo the passthrough on every track whether or not
 anybody touched the level. So `/music volume` and the panel's two buttons instead re-open the current track
-with `-af volume=`, and FFmpeg is the only thing in the stack that can do it. Four things follow:
+with `-af volume=`, and FFmpeg is the only thing in the stack that can do it. Six things follow:
 
 - **The player starts at 50%, so FFmpeg is on the normal path wherever it is installed.** `DEFAULT_VOLUME` (50)
   is where a session starts and `UNITY_VOLUME` (100) is the track's own level. `planStream` takes `filtered`,
@@ -156,6 +159,8 @@ with `-af volume=`, and FFmpeg is the only thing in the stack that can do it. Fo
 - **The re-open seeks, and the seek has to be added back.** `-ss` sits before `-i` so packets are discarded
   rather than decoded, and `MusicSession` carries the offset in `playedMs` — without it a resource that starts
   counting from zero makes every changed track look like it came apart, and `decideOnIdle` replays it.
+- **A paused track waits for its resume**, because opening it again would start it, and **a broadcast is opened at the
+  present**, because seeking into one is silent for as long as the seek.
 - **Nothing waits for it.** yt-dlp takes longer than the three seconds Discord gives a button, so `setVolume`
   records the level, answers, and re-opens in the background.
 - **The player falling idle mid-swap is not the track ending.** `play` marks itself as re-opening before it

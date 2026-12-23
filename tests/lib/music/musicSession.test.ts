@@ -187,6 +187,41 @@ describe("a track that comes apart", () => {
 
 		expect(session.queue.index).toBe(1);
 	});
+
+	/** Each retry used to start the song again, so a room heard its first minute four times. */
+	it("carries on from where it stopped, and calls it broken only when much of it is missing", async () => {
+		const { openStream } = jest.requireMock("@lib/music/musicSource.util");
+		const failures: number[] = [];
+		for (const stoppedAt of [20_000, 170_000]) {
+			const { session, events } = sessionWith(["a", "b"], WITH_FFMPEG);
+			await session.play(0);
+
+			resource.playbackDuration = stoppedAt;
+			const idle = player.goIdle();
+			resource = { playbackDuration: 0 };
+			await idle;
+			expect(openStream.mock.calls.at(-1)?.[3]).toMatchObject({ seekMs: stoppedAt });
+
+			await player.goIdle();
+			expect(session.queue.index).toBe(1);
+			failures.push(events.filter((event) => event.kind === "failed").length);
+			session.destroy();
+		}
+
+		expect(failures).toEqual([1, 0]);
+	});
+
+	/** A dead broadcast has no length to fall short of, so a loop downloaded it again for ever and nobody was told. */
+	it("is given up on with its reason when it has no length and never plays", async () => {
+		const { session, events } = sessionWith([]);
+		session.queue = { tracks: [track("broadcast", null)], index: 0, loop: "track" };
+		await session.play(0);
+
+		for (let idle = 0; idle < 60 && session.active; idle++) await player.goIdle();
+
+		expect(events.at(-1)?.kind).toBe("queue-ended");
+		expect(session.notice()).toContain("Skipped **broadcast**");
+	});
 });
 
 describe("the voice connection", () => {
@@ -432,6 +467,39 @@ describe("the volume", () => {
 
 		expect(openStream).toHaveBeenCalledTimes(1);
 		expect(openStream.mock.calls[0]?.[3]).toMatchObject({ seekMs: 100_000, volume: 70 });
+	});
+
+	/** Changing the level of a paused track started it playing. */
+	it("waits for a paused track to be resumed", async () => {
+		const { openStream } = jest.requireMock("@lib/music/musicSource.util");
+		const { session } = sessionWith(["a"], WITH_FFMPEG);
+		await session.play(0);
+		resource.playbackDuration = 40_000;
+
+		session.pause();
+		session.setVolume(70);
+		await new Promise((resolve) => setImmediate(resolve));
+		expect([session.paused, openStream.mock.calls.length]).toEqual([true, 1]);
+
+		session.resume();
+		expect(session.paused).toBe(false);
+		await new Promise((resolve) => setImmediate(resolve));
+		expect(openStream.mock.calls.at(-1)?.[3]).toMatchObject({ seekMs: 40_000, volume: 70 });
+	});
+
+	/** Seeking into a broadcast is silent for as long as the seek, so an hour in it went quiet for an hour. */
+	it("opens a broadcast at the present", async () => {
+		const { describeTrack, openStream } = jest.requireMock("@lib/music/musicSource.util");
+		describeTrack.mockResolvedValue({ ...DESCRIBED, is_live: true });
+		const { session } = sessionWith([], WITH_FFMPEG);
+		session.queue = { tracks: [track("radio", null)], index: 0, loop: "off" };
+		await session.play(0);
+		resource.playbackDuration = 3_600_000;
+
+		session.setVolume(70);
+		await new Promise((resolve) => setImmediate(resolve));
+
+		expect(openStream.mock.calls.at(-1)?.[3]).toMatchObject({ seekMs: 0 });
 	});
 });
 
