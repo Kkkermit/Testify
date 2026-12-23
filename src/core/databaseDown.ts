@@ -14,6 +14,8 @@ const UNREACHABLE = new Set([
 	"MongoClientClosedError",
 ]);
 
+const LOST_MID_WRITE = /\bE(CONN|TIMEDOUT|HOST|PIPE)|^connection .* (timed out|closed)|pool .* was cleared/i;
+
 const CAUSE_DEPTH = 5;
 
 export function databaseDown(reason: unknown): boolean {
@@ -22,7 +24,7 @@ export function databaseDown(reason: unknown): boolean {
 	for (let depth = 0; depth < CAUSE_DEPTH && error instanceof Error; depth += 1) {
 		if (UNREACHABLE.has(error.name) || error.message.includes("buffering timed out")) return true;
 		// A bulk write takes the network's message and drops its class.
-		if (error.name === "MongoBulkWriteError" && /\bE(CONN|TIMEDOUT|HOST|PIPE)/.test(error.message)) return true;
+		if (error.name === "MongoBulkWriteError" && LOST_MID_WRITE.test(error.message)) return true;
 		error = error.cause;
 	}
 
@@ -60,7 +62,6 @@ export function reportDatabaseDown(logger: ErrorLog, scope: string, reason: unkn
 	return notice.report(logger, scope, reason);
 }
 
-/** False when the failure is neither, so the caller reports it itself. */
 export function reportDatabaseTrouble(logger: Pick<Logger, "warn" | "error">, scope: string, reason: unknown): boolean {
 	return reportStorageFull(logger, scope, reason) || reportDatabaseDown(logger, scope, reason);
 }
