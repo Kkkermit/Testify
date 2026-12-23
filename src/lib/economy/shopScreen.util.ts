@@ -181,7 +181,7 @@ export function entriesFor(state: ShopState, balances: Balances): Entry[] {
 				...(role.held
 					? { blocked: "You already have this role." }
 					: role.problem !== null
-						? { blocked: role.problem }
+						? { blocked: escapeMarkdown(role.problem) }
 						: {}),
 			}));
 

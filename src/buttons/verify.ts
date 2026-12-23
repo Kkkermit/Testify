@@ -10,6 +10,7 @@ import {
 	markVerified,
 } from "@database/repositories/verificationRepository";
 import { successEmbed } from "@lib/discord";
+import { escapeMarkdown } from "@lib/format";
 import { pickProblem } from "@lib/roles";
 
 export default defineButton({
@@ -72,7 +73,8 @@ export default defineButton({
 
 		// Asked on every pass, because the role can be moved above the bot or given moderation permissions after setup.
 		const problem = pickProblem(guild.roles.cache.get(config.roleId), guild);
-		if (problem !== null) throw new UserFacingError(`${problem} Ask the staff to choose another role for verifying.`);
+		if (problem !== null)
+			throw new UserFacingError(`${escapeMarkdown(problem)} Ask the staff to choose another role for verifying.`);
 
 		await member.roles.add(config.roleId, "Verification passed");
 		await markVerified(guild.id, interaction.user.id);

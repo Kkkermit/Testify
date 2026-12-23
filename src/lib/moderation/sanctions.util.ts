@@ -81,7 +81,7 @@ export async function banUser(
 	if (member !== null && !member.bannable) throw new UserFacingError(strings.moderation.notModeratable);
 
 	if ((await standingBan(guild, user.id)) === "permanent") {
-		throw new UserFacingError(`${user.username} is already banned.`);
+		throw new UserFacingError("That user is already banned.");
 	}
 
 	const notified =
@@ -130,9 +130,7 @@ export async function softbanUser(
 	if (member !== null && !member.bannable) throw new UserFacingError(strings.moderation.notModeratable);
 	const standing = await standingBan(guild, user.id);
 	if (standing === "permanent") {
-		throw new UserFacingError(
-			`${escapeMarkdown(user.username)} is already banned for good. Lift that with \`/unban\` first.`,
-		);
+		throw new UserFacingError("That user is already banned for good. Lift that with `/unban` first.");
 	}
 
 	const expiresAt = new Date(Date.now() + durationMs);
@@ -214,7 +212,7 @@ export async function removeTimeout(
 ): Promise<Sanctioned> {
 	// Discord leaves a timeout that has run out in the past rather than clearing it.
 	if ((member.communicationDisabledUntilTimestamp ?? 0) <= Date.now()) {
-		throw new UserFacingError(`${member.user.username} is not currently timed out.`);
+		throw new UserFacingError("That member is not currently timed out.");
 	}
 	if (!member.moderatable) throw new UserFacingError(strings.moderation.notModeratable);
 

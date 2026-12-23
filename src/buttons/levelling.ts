@@ -3,6 +3,7 @@ import { defineButton } from "@core/button";
 import { UserFacingError } from "@core/errors";
 import { deleteLevelSettings, getLevelSettings, saveLevelSettings } from "@database/repositories/levelRepository";
 import { modalForm, pickedChannelId, redrawPanel } from "@lib/discord";
+import { escapeMarkdown } from "@lib/format";
 import {
 	canAnnounce,
 	isLevelTab,
@@ -63,7 +64,7 @@ export default recordsSettings(
 				const member = await guild.members.fetch(ownerId).catch(() => null);
 				if (member === null) throw new UserFacingError("I could not find you in this server.");
 				const problem = chooserProblem(member, roleId, guild);
-				if (problem !== null) throw new UserFacingError(problem);
+				if (problem !== null) throw new UserFacingError(escapeMarkdown(problem));
 			};
 
 			const show = async (next: LevelConfig, note?: string): Promise<void> => {

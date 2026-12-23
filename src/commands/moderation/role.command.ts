@@ -3,6 +3,7 @@ import { strings } from "@config/strings";
 import { asMember, defineCommand, inGuild, roleOption, type CommandInput } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import { reply, successEmbed } from "@lib/discord";
+import { escapeMarkdown } from "@lib/format";
 import { grantProblem } from "@lib/roles";
 
 export default defineCommand({
@@ -42,7 +43,7 @@ async function apply(interaction: CommandInput, mode: "add" | "remove"): Promise
 	const role = roleOption(interaction, "role");
 
 	const problem = grantProblem(moderator, role.id, guild);
-	if (problem !== null) throw new UserFacingError(problem);
+	if (problem !== null) throw new UserFacingError(escapeMarkdown(problem));
 
 	const member = await guild.members.fetch(target.id).catch(() => null);
 	if (!member) throw new UserFacingError(strings.moderation.memberNotFound);

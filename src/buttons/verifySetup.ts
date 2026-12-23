@@ -4,6 +4,7 @@ import { UserFacingError } from "@core/errors";
 import { readerLanguage } from "@core/language";
 import { deleteVerifyConfig, getVerifyConfig, saveVerifyConfig } from "@database/repositories/verificationRepository";
 import { modalForm, pickedChannelId, redrawPanel } from "@lib/discord";
+import { escapeMarkdown } from "@lib/format";
 import { chooserProblem, offerProblem } from "@lib/roles";
 import {
 	isReady,
@@ -69,7 +70,7 @@ export default recordsSettings(
 					if (member === null) throw new UserFacingError("I could not find you in this server.");
 					const problem = chooserProblem(member, roleId, guild, offerProblem);
 					if (problem !== null) {
-						await show(config, problem);
+						await show(config, escapeMarkdown(problem));
 						return;
 					}
 

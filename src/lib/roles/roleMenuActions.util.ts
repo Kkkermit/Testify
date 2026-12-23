@@ -9,6 +9,7 @@ import {
 	updateRoleMenu,
 } from "@database/repositories/roleMenuRepository";
 import { canPostIn } from "@lib/discord/channels.util";
+import { escapeMarkdown } from "@lib/format/format.util";
 import { inOrder } from "@lib/infra/inOrder.util";
 import { type OfferedRole, roleMenuPost } from "@lib/roles/roleMenuPanel.util";
 import { pickProblem } from "@lib/roles/roleReach.util";
@@ -174,7 +175,7 @@ export function splitOffer(
 	for (const roleId of roleIds) {
 		const problem = problemOf(roleId);
 		if (problem === null) kept.push(roleId);
-		else refused.push(problem);
+		else refused.push(escapeMarkdown(problem));
 	}
 
 	return { kept: kept.slice(0, ROLE_MENU_LIMITS.maxRoles), refused };
