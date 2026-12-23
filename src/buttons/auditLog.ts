@@ -55,7 +55,7 @@ export default defineButton({
 
 		switch (context.action) {
 			case "channel": {
-				const channelId = await pickedChannelId(interaction, guild);
+				const channelId = await pickedChannelId(interaction, guild, [PermissionFlagsBits.EmbedLinks]);
 				if (channelId === null) return;
 
 				const fresh = saved.channelId === null && saved.enabled.length === 0 && draft.events.length === 0;
@@ -87,7 +87,7 @@ export default defineButton({
 
 			case "save": {
 				if (draft.channelId === null) throw new UserFacingError("Choose a log channel first.");
-				await requireSendable(guild, draft.channelId, readerLanguage(interaction));
+				await requireSendable(guild, draft.channelId, readerLanguage(interaction), [PermissionFlagsBits.EmbedLinks]);
 
 				const enabled = collapseEnabled(draft.events);
 				await setAuditLogConfig(guild.id, draft.channelId, enabled);

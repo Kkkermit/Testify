@@ -2,7 +2,7 @@ import { type Server } from "node:http";
 import { serve } from "@hono/node-server";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
-import { type ApiBindings } from "@api/context";
+import { type ApiBindings, readerOf } from "@api/context";
 import { ApiProblem, asProblem, badRequest, notFound, problemBody, UpstreamProblem } from "@api/errors";
 import { refuseBlacklisted } from "@api/middleware/blacklist";
 import { verifyCsrf } from "@api/middleware/csrf";
@@ -129,7 +129,7 @@ export function createApi(client: TestifyClient, env: Env): Hono<ApiBindings> {
 	app.use("/api/*", refuseSwitchedOff);
 
 	app.onError((error, context) => {
-		const problem = asProblem(error, context.get("guild"));
+		const problem = asProblem(error, context.get("guild"), readerOf(context));
 
 		if (problem instanceof UpstreamProblem) {
 			client.logger.warn(

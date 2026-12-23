@@ -1,3 +1,4 @@
+import { PermissionFlagsBits } from "discord.js";
 import { Hono } from "hono";
 import { auditChange } from "@api/audit";
 import { type ApiBindings, guildIdOf, guildOf } from "@api/context";
@@ -43,7 +44,9 @@ auditLog.put("/", async (context) => {
 	if (next.enabled) {
 		// There is nowhere to post without one, and the stored record requires it.
 		if (next.channelId === null) throw badRequest("Choose a channel for the log before turning it on.");
-		if (next.channelId !== before.channelId) await requireSendable(guildOf(context), next.channelId);
+		if (next.channelId !== before.channelId) {
+			await requireSendable(guildOf(context), next.channelId, "en", [PermissionFlagsBits.EmbedLinks]);
+		}
 
 		await setAuditLogConfig(guildId, next.channelId, collapseEnabled(next.events));
 	} else {
