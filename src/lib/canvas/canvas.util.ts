@@ -74,7 +74,6 @@ export async function fetchPicture(url: string, timeoutMs = PICTURE_TIMEOUT_MS):
 	}
 }
 
-/** The description is what a screen reader says instead of the picture. */
 export function toAttachment(canvas: Canvas, name: string, description?: string): AttachmentBuilder {
 	return new AttachmentBuilder(canvas.toBuffer("image/png"), {
 		name,

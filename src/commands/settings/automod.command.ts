@@ -101,8 +101,9 @@ export default defineCommand({
 							category: "settings",
 							title: `AutoMod rules (${String(rules.length)})`,
 							description:
-								rules.map((rule) => `${rule.enabled ? "🟢" : "⚪"} **${rule.name}** — ${rule.trigger}`).join("\n") ||
-								"No rules configured.",
+								rules
+									.map((rule) => `${rule.enabled ? "🟢 On" : "🔴 Off"} · **${rule.name}** — ${rule.trigger}`)
+									.join("\n") || "No rules configured.",
 						}),
 					],
 				});
