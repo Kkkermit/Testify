@@ -1,3 +1,4 @@
+import { runInNewContext } from "node:vm";
 import { type APIEmbed, MessageFlags } from "discord.js";
 import { isCategory } from "@config/categories";
 import { type TestifyClient } from "@core/client";
@@ -226,6 +227,11 @@ describe("toError", () => {
 			"[object Object]",
 			"[object Object]",
 		]);
+	});
+
+	/** `/eval` runs in a context of its own, whose errors all read as "{}". */
+	it("keeps an error thrown in another context", () => {
+		expect(toError(runInNewContext("new TypeError('not a function')")).message).toBe("not a function");
 	});
 });
 

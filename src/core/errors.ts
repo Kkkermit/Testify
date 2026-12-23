@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import { isNativeError } from "node:util/types";
 import { type ContextMenuCommandInteraction, EmbedBuilder, MessageFlags } from "discord.js";
 import { theme } from "@config/theme";
 import { type ComponentInteraction } from "@core/button";
@@ -45,7 +46,8 @@ export class SetupError extends Error {
 
 /** Never throws itself, since it runs inside the handlers that catch everything else. */
 export function toError(value: unknown): Error {
-	if (value instanceof Error) return value;
+	// `isNativeError` knows one thrown inside `/eval`'s own context, whose `Error` is another class.
+	if (value instanceof Error || isNativeError(value)) return value;
 	if (typeof value !== "object" || value === null) return new Error(String(value));
 
 	try {
