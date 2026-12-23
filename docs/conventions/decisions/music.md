@@ -127,7 +127,8 @@ it says itself ("--paths is ignored when an outputting to stdout", read out of `
 `USER node` in a `/app` that root owns, so every such track failed with `[Errno 13] Permission denied: '--Frag1.part'`
 and then "The downloaded file is empty", reproduced with the real yt-dlp against a local HLS stream. `openStream` now
 spawns it in a fresh `mkdtemp` folder, removed when the process closes, so two downloads at once never write pieces
-with the same names either. Without a temporary folder a stream that arrives whole still plays, and a write that fails
+with the same names either. The same folder is its temporary one, because yt-dlp's one-file builds unpack themselves
+there and a killed one, which is every skipped song, never clears that up. Without a temporary folder a stream that arrives whole still plays, and a write that fails
 anyway is the `disk` problem, which gets no retry because every try would fail alike. Only one piece is on disk at a
 time — `--concurrent-fragments` defaults to 1 and each is deleted once appended — and a song is never a file. A bot
 that dies mid-track cannot clear its folders, so each is named with the process id that made it and

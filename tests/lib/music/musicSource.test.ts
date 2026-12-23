@@ -217,7 +217,7 @@ describe("openStream", () => {
 		const piecewise = fakeBinary(
 			directory,
 			"piecewise-yt-dlp",
-			`const fs = require("node:fs"); fs.writeFileSync("--Frag1.part", "piece"); fs.appendFileSync(${JSON.stringify(record)}, process.cwd() + "\\n"); ${print("OPUS")}`,
+			`const fs = require("node:fs"); fs.writeFileSync("--Frag1.part", "piece"); fs.writeFileSync(require("node:path").join(require("node:os").tmpdir(), "unpacked"), ""); fs.appendFileSync(${JSON.stringify(record)}, (fs.existsSync("unpacked") ? process.cwd() : "elsewhere") + "\\n"); ${print("OPUS")}`,
 		);
 		const problems: string[] = [];
 		const binaries = { ytDlp: piecewise, ffmpeg: null };
@@ -259,8 +259,6 @@ describe("openStream", () => {
 		}
 	});
 
-	/** Refused only after yt-dlp had started, which left a downloader running with nothing to read it. */
-	/** With nothing listening, the failure was thrown at the whole process and the folder stayed behind. */
 	it("reports a downloader that will not start, and clears its folder", async () => {
 		const own = `testify-music-${String(process.pid)}-`;
 		const folders = (): number => readdirSync(tmpdir()).filter((name) => name.startsWith(own)).length;

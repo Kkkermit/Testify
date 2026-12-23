@@ -151,7 +151,7 @@ async function runYtDlp(binary: string, args: string[], timeoutMs = RESOLVE_TIME
 	return new Promise((resolve, reject) => {
 		const child = spawn(binary, args, { stdio: ["ignore", "pipe", "pipe"], windowsHide: true });
 		const timer = setTimeout(() => {
-			child.kill("SIGKILL");
+			child.kill();
 			reject(new Error(`yt-dlp timed out after ${String(timeoutMs)}ms`));
 		}, timeoutMs);
 
@@ -478,6 +478,8 @@ export function openStream(
 	const scratch = scratchFolder();
 	const source = spawn(binaries.ytDlp, ytDlpStreamArgs(plan.formatId, url), {
 		cwd: scratch,
+		// yt-dlp's one-file build unpacks itself here, and a killed one never clears that up.
+		env: scratch === undefined ? undefined : { ...process.env, TMPDIR: scratch, TEMP: scratch, TMP: scratch },
 		stdio: ["ignore", "pipe", "pipe"],
 		windowsHide: true,
 	});
