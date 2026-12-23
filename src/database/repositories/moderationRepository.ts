@@ -184,11 +184,12 @@ export async function createSoftban(entry: {
 		isActive: true,
 	});
 
-	// Only older ones, so of two given at once exactly one is left and its end is the one that counts.
-	await Softban.updateMany(
-		{ guildId, userId, isActive: true, _id: { $lt: softban._id } },
-		{ $set: { isActive: false } },
-	).exec();
+	// Two given at once can be saved in either order, so each keeps the newest it finds rather than its own.
+	const active = { guildId, userId, isActive: true };
+	const newest = await Softban.findOne(active).sort({ _id: -1 }).select("_id").lean().exec();
+	if (newest !== null) {
+		await Softban.updateMany({ ...active, _id: { $lt: newest._id } }, { $set: { isActive: false } }).exec();
+	}
 
 	return softban.toObject<SoftbanEntry>();
 }

@@ -41,11 +41,11 @@ describeWithMongo("moderationRepository", () => {
 		expect(await removeWarning(GUILD, ALICE, entry.warnId)).toBe(false);
 	});
 
-	it("keeps one end for somebody two moderators softban at once", async () => {
+	it("keeps one end for somebody several moderators softban at once", async () => {
 		const softban = (reason: string) =>
 			createSoftban({ guildId: GUILD, userId: ALICE, moderatorId: MODERATOR.id, reason, expiresAt: new Date() });
 
-		await Promise.all([softban("spam"), softban("more spam")]);
+		await Promise.all(Array.from({ length: 20 }, () => softban("spam")));
 
 		expect(await listActiveSoftbans(GUILD)).toHaveLength(1);
 	});
