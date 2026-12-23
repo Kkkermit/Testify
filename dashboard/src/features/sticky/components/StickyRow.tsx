@@ -92,6 +92,7 @@ export function StickyRow({
 					aria-label={t("sticky.removeIn", { channel: name })}
 					onClick={onRemove}
 					disabled={saving}
+					className="ml-auto"
 				>
 					<Trash2 size={16} aria-hidden="true" />
 				</Button>

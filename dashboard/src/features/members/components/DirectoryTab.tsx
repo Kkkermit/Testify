@@ -244,7 +244,7 @@ export function DirectoryTab({ guildId }: { guildId: string }): React.JSX.Elemen
 				<EmptyState icon={<Users size={28} />} title={t("directory.noneTitle")} body={t("directory.noneBody")} />
 			) : (
 				<Card padding="none">
-					<DividedList aria-label={t("directory.listLabel")}>
+					<DividedList aria-label={t("directory.listLabel")} className="rounded-card border-0">
 						{results.rows.map((row) => (
 							<MemberRow
 								key={row.userId}

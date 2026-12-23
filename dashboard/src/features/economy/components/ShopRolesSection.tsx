@@ -153,7 +153,7 @@ function ShopRoleRow({
 
 	return (
 		<li
-			className="flex flex-wrap items-center gap-x-4 gap-y-2 px-6 py-3"
+			className="flex flex-wrap items-center gap-x-4 gap-y-2 px-6 py-3 text-sm"
 			{...savesOnLeave(() => {
 				if (amount !== null && amount !== entry.price) onPrice(amount);
 			})}

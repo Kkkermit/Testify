@@ -56,6 +56,7 @@ export function ResponderRow({
 					aria-label={t("autoResponders.removeFor", { trigger: responder.trigger })}
 					onClick={onRemove}
 					disabled={saving}
+					className="ml-auto"
 				>
 					<Trash2 size={16} aria-hidden="true" />
 				</Button>

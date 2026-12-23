@@ -91,7 +91,13 @@ export function ScheduleRow({
 						{t("common.save")}
 					</Button>
 				)}
-				<Button variant="ghost" aria-label={t("scheduled.removeIn", { channel })} onClick={onRemove} disabled={saving}>
+				<Button
+					variant="ghost"
+					aria-label={t("scheduled.removeIn", { channel })}
+					onClick={onRemove}
+					disabled={saving}
+					className="ml-auto"
+				>
 					<Trash2 size={16} aria-hidden="true" />
 				</Button>
 			</div>

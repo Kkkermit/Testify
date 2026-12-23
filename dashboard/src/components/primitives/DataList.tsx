@@ -19,7 +19,7 @@ export function DataList({
 	className?: string;
 }): React.JSX.Element {
 	return (
-		<dl className={cn(dense ? "flex flex-col gap-1" : "divide-border divide-y", className)}>
+		<dl className={cn(dense ? "flex flex-col gap-3 sm:gap-1" : "divide-border divide-y", className)}>
 			{rows.map((row) => (
 				<div
 					key={row.label}

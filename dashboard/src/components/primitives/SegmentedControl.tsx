@@ -25,7 +25,7 @@ export function SegmentedControl<Value extends string | number>({
 		<div
 			role="group"
 			aria-label={label}
-			className={cn("border-border flex max-w-full flex-wrap rounded-field border p-0.5", className)}
+			className={cn("border-border flex w-fit max-w-full flex-wrap rounded-field border p-0.5", className)}
 		>
 			{segments.map((segment) => {
 				const control = (

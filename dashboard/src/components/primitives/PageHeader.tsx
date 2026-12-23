@@ -6,6 +6,10 @@ import { INLINE_TARGET } from "@/components/primitives/targetStyles";
 import { PAGE_TITLE } from "@/components/primitives/textStyles";
 import { cn } from "@/lib/cn";
 
+/** On a phone a saving notice has no room beside the title, so it sits in the gap below rather than moving the page. */
+const STATUS_IN_THE_GAP =
+	"max-sm:[&>[role=status]]:absolute max-sm:[&>[role=status]]:top-full max-sm:[&>[role=status]]:right-0 max-sm:[&>[role=status]]:pt-1";
+
 export function PageHeader({
 	title,
 	subtitle,
@@ -23,7 +27,7 @@ export function PageHeader({
 	const { t } = useTranslation();
 
 	return (
-		<header className="flex flex-wrap items-start justify-between gap-4">
+		<header className={cn("relative flex flex-wrap items-start justify-between gap-4", STATUS_IN_THE_GAP)}>
 			<div className="flex min-w-0 flex-col gap-2 wrap-anywhere">
 				{server !== undefined && (
 					<nav aria-label={t("nav.breadcrumb")} className="text-muted-foreground text-sm">

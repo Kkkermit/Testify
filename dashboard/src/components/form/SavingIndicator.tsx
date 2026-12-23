@@ -9,9 +9,10 @@ export function SavingIndicator({ state }: { state: SavingState }): React.JSX.El
 	return (
 		<span
 			className={cn(
-				"flex items-center gap-2 text-xs transition-opacity duration-150",
+				"flex items-center gap-2 text-xs",
 				state === "saved" ? "text-success" : "text-muted-foreground",
-				state === "idle" && "opacity-0",
+				// Out of the layout, or the empty box takes a line and a gap of its own on a phone.
+				state === "idle" && "sr-only",
 			)}
 			role="status"
 			aria-live="polite"
