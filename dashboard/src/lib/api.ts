@@ -26,7 +26,6 @@ export function isRefusal(error: unknown): boolean {
 	return error instanceof ApiError && [401, 403, 404].includes(error.status);
 }
 
-/** The sign-in is over, which the sign-in page answers rather than the screen that ran into it. */
 export function isSignedOut(error: unknown): boolean {
 	return error instanceof ApiError && error.status === 401;
 }

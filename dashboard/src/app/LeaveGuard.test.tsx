@@ -67,7 +67,6 @@ describe("LeaveGuard", () => {
 		expect(screen.getByTestId("where")).toHaveTextContent("/draft");
 	});
 
-	/** The router warns in the console, and asks only the last, when two parts of a page each block it. */
 	it("asks once with two drafts unsaved, and still asks when the first is saved", async () => {
 		const user = userEvent.setup();
 		const warned = jest.spyOn(console, "warn").mockImplementation();

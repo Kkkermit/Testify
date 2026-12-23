@@ -4,7 +4,6 @@ import { useLocation } from "react-router";
 /** Long enough for a title given in two steps, the screen's name and then its server's, to be read once. */
 const SETTLE_MS = 100;
 
-/** Reads a new page's title once that page has set it, however long its code takes to arrive. */
 export function RouteAnnouncer(): React.JSX.Element {
 	const { pathname } = useLocation();
 	const [message, setMessage] = useState("");

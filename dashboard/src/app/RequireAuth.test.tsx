@@ -26,7 +26,6 @@ it("offers a retry when who is signed in cannot be read, rather than the sign-in
 	expect(screen.queryByRole("button", { name: /try again/i })).toBeNull();
 });
 
-/** An expired session was sent to the server list and told it lacked Manage Server, on a page that still looked signed in. */
 it("sends somebody signed out mid-visit to sign in again, saying why and coming back to the same screen", async () => {
 	const page = renderWithProviders(<RequireAuth />, { path: "/guilds/1/welcome", route: "/guilds/1/welcome?tab=a" });
 	await page.settled();

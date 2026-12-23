@@ -118,7 +118,6 @@ describe("reaching a server's screens", () => {
 		expect(asked).toEqual([]);
 	});
 
-	/** Dashboard access is in nobody's navigation but an admin's, and `/guilds` starts its address, so it was titled Servers. */
 	it("does not title a screen left out of the navigation as the server list", async () => {
 		overviewAnswers(() => HttpResponse.json({ ...overview, yourAreas: ["bans", "cases"] }));
 		visit("access");

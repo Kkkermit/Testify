@@ -33,7 +33,6 @@ describe("the docs", () => {
 		expect(screen.getByRole("link", { name: "docs/setup.md" })).toHaveAttribute("href", "/source-code/docs/setup.md");
 	});
 
-	/** The text arrives after the router has looked for the heading, so a shared link opened at the top of the page. */
 	it("goes to the heading its address names once the text has arrived", async () => {
 		const scrolled = jest.spyOn(Element.prototype, "scrollIntoView");
 		open("/docs/setup#nodejs");

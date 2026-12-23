@@ -80,7 +80,6 @@ describe("prerenderSite", () => {
 		expect(site.llmsFull).toContain("DISCORD_TOKEN");
 	});
 
-	/** A page's Markdown is fetched on its own, where a path relative to the repository leads to a page that is not there. */
 	it("links from each page's Markdown only to other pages' Markdown, their own headings and the web, leaving code alone", async () => {
 		const site = await prerenderSite(REPOSITORY, VERSION);
 		const pages = new Set(DOC_PAGES.map((page) => `/docs/${page.slug}.md`));

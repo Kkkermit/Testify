@@ -34,7 +34,6 @@ describe("AskCard", () => {
 		expect(box()).toHaveAttribute("aria-expanded", "true");
 	});
 
-	/** Every article may say the bot's name, so counting it offered "Adding Testify" whatever else was typed. */
 	it("does not count the bot's own name as a word to look for", async () => {
 		renderCard();
 		await screen.findByRole("list", { name: "Where most people start" });
@@ -46,7 +45,6 @@ describe("AskCard", () => {
 		expect(options.map((option) => option.textContent)).toEqual([expect.stringContaining("Setting up tickets")]);
 	});
 
-	/** Picking characters in Japanese uses the same keys, and opened an article halfway through a word. */
 	it("leaves the arrows and Enter to an input method that is still composing", async () => {
 		renderCard();
 		await screen.findByRole("list", { name: "Where most people start" });

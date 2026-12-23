@@ -14,7 +14,6 @@ import { usePageTitle } from "@/hooks/usePageTitle";
 import { type TranslationKey } from "@/i18n";
 import { hardRedirect } from "@/lib/redirect";
 
-/** Why the reader is back here, as `RequireAuth`, `routes/auth.ts` and the API's error boundary say it in the address. */
 function outcomeOf(params: URLSearchParams): TranslationKey | null {
 	if (params.get("denied") !== null) return "auth.cancelled";
 	const error = params.get("error");

@@ -14,7 +14,6 @@ export function usePicture(url: string | null): string | null {
 	return pictureSource(url, useContext(Pictures), SHOWN_FROM);
 }
 
-/** For what replaces a spoiler's button, which would otherwise take the focus with it. */
 export function takeFocus(element: HTMLElement | null): void {
 	element?.focus();
 }

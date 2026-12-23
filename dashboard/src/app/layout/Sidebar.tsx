@@ -244,7 +244,7 @@ function SearchRow({
 	);
 }
 
-/** Only where this copy's config names a host. The icon-only rail has no room for the badge, so it gets a row like the others. */
+/** The icon-only rail has no room for the badge, so it gets a row like the others. */
 function SidebarPartner({ expanded }: { expanded: boolean }): React.JSX.Element | null {
 	const { t } = useTranslation();
 	const partner = useSite().data?.hostingPartner ?? null;

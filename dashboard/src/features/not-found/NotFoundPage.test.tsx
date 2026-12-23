@@ -11,7 +11,6 @@ describe("the not-found page", () => {
 		expect(screen.getByText("/guilds/123/typo")).toBeInTheDocument();
 	});
 
-	/** Every link led to the servers, so a visitor who mistyped an address could only be asked to sign in. */
 	it("leads a visitor back to the home page", () => {
 		renderWithProviders(<NotFoundPage />, { path: "/nope", route: "/nope" });
 

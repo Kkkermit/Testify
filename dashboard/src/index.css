@@ -453,7 +453,6 @@
 	}
 }
 
-/** Marks trouble on a status strip by more than its colour. */
 @utility bar-gapped {
 	background-image: repeating-linear-gradient(to top, transparent 0 4px, var(--color-card) 4px 6px);
 }

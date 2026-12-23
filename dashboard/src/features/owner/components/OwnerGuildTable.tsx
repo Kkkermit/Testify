@@ -33,7 +33,6 @@ export function OwnerGuildTable({
 	onSelect?: (guildId: string) => void;
 }): React.JSX.Element {
 	const { t } = useTranslation();
-	// Beside the name a small screen has room for one figure, the one the list is ordered by.
 	const figure = SORT_FIGURES[sort] ?? (filter === "inactive" ? "joined" : "members");
 	const shown = (column: Figure): string | false => column !== figure && LARGE_ONLY;
 	const members = figure !== "members" && WIDE_ONLY;

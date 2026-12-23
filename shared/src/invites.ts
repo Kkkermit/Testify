@@ -55,7 +55,6 @@ export interface InviteSnapshot {
 	inviterName: string | null;
 }
 
-/** How many more times each invite was used between two looks at a server's list. */
 export function newUses(
 	before: ReadonlyMap<string, InviteSnapshot>,
 	after: ReadonlyMap<string, InviteSnapshot>,

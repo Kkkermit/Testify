@@ -4,7 +4,6 @@ import { useDebounced } from "@/hooks/useDebounced";
 
 const SLOW_MS = 1000;
 
-/** Says what a skeleton shows, and only for a wait long enough to wonder about. */
 export function LoadingAnnouncer(): React.JSX.Element {
 	const { t } = useTranslation();
 	const waiting = useIsFetching({ predicate: ({ state }) => state.status === "pending" }) > 0;

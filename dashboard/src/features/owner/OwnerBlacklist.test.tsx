@@ -61,7 +61,6 @@ describe("the blacklist tab", () => {
 		expect(screen.getByText(/17 to 20 digits/)).toBeInTheDocument();
 	});
 
-	/** One slip once lifted a bot-wide block at once, and its reason and date were gone with it. */
 	it("unblocks somebody only once the undo window has passed", async () => {
 		const user = userEvent.setup();
 		const lifted: unknown[] = [];

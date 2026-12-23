@@ -7,7 +7,6 @@ export const VERIFY_LIMITS = {
 } as const;
 
 export interface VerificationConfigResponse {
-	/** False until both a channel and a role are chosen. */
 	enabled: boolean;
 	channelId: string | null;
 	roleId: string | null;

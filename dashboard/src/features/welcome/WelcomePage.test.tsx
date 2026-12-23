@@ -94,7 +94,6 @@ describe("the welcome page", () => {
 		expect(captured.sent).toBe(0);
 	});
 
-	/** Trying a draft left the field, which put the untried words in front of the next person to join. */
 	it("tries a draft without putting it live", async () => {
 		const user = userEvent.setup();
 		const captured = capturePatch();

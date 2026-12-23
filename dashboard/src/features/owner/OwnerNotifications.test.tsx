@@ -66,7 +66,6 @@ describe("the notifications card", () => {
 		});
 	});
 
-	/** The button once went dead at the first tag, with nothing to say why. */
 	it("says HTML will be removed, and posts without it", async () => {
 		const user = userEvent.setup();
 		const sent = capture("post");
