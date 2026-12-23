@@ -79,6 +79,7 @@ export class SupportDesk {
 	readonly #cache = new Map<string, { at: number; id: string | null; by: ChosenBy }>();
 	/** The last catalogue built, since checking every entry for secrets again held up each guide page and sitemap. */
 	#catalogue: { key: string; entries: readonly SupportCatalogueEntry[] } | null = null;
+	#modelFailing = false;
 
 	constructor(options: DeskOptions) {
 		this.#entries = new Map(options.entries.map((entry) => [entry.id, entry]));
@@ -164,12 +165,14 @@ export class SupportDesk {
 			try {
 				const pick = await this.#picker.pick(question);
 				chosen = pick.kind === "none" ? null : this.#entries.get(pick.id);
+				this.#modelFailing = false;
 			} catch (error) {
 				// The question itself is never logged: it is somebody's words, and the log is shown in the owner console.
-				this.#logger.debug(
+				this.#logger[this.#modelFailing ? "debug" : "warn"](
 					{ err: toError(error) },
 					"[SUPPORT] The model could not pick an article, so search answered.",
 				);
+				this.#modelFailing = true;
 			}
 		}
 
