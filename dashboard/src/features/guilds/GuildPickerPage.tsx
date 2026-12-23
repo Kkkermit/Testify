@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import { GUILD_REFUSED_NOTICE } from "@/app/RequireGuild";
 import { OWNER_ONLY_NOTICE } from "@/app/RequireOwner";
-import { FIELD, Warning } from "@/components/form";
+import { FIELD, MatchCount, Warning } from "@/components/form";
 import { EmptyState, SectionHeading, PageHeader, Pager, Skeleton } from "@/components/primitives";
 import { INLINE_TARGET } from "@/components/primitives/targetStyles";
 import { useBot } from "@/features/auth/useBot";
@@ -91,6 +91,7 @@ export function GuildPickerPage(): React.JSX.Element {
 					className={cn(FIELD, "py-3 pr-4 pl-12 text-base")}
 				/>
 			</label>
+			<MatchCount query={search} count={found} />
 
 			{comparable(me.data?.guilds ?? []).length >= 2 && (
 				<Link

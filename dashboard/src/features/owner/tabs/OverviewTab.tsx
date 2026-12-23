@@ -3,7 +3,7 @@ import { Clock, Cpu, Database, Server, Terminal, Users } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router";
 import { ErrorState } from "@/app/ErrorState";
-import { LABEL, SearchField, SELECT } from "@/components/form";
+import { LABEL, MatchCount, SearchField, SELECT } from "@/components/form";
 import { Card, SectionHeading, Pager, Skeleton, StatTile } from "@/components/primitives";
 import { CountsUnavailable } from "@/features/owner/components/AnalyticsNotice";
 import { GuildDetail } from "@/features/owner/components/GuildDetail";
@@ -75,6 +75,7 @@ export function OverviewTab(): React.JSX.Element {
 							put({ search: next === "" ? null : next, page: null }, true);
 						}}
 					/>
+					<MatchCount query={search} count={results?.total} />
 					<label className="flex w-full flex-col gap-1 sm:w-64">
 						<span className={LABEL}>{t("owner.sortBy")}</span>
 						<select

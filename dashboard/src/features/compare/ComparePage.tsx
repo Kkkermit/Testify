@@ -83,7 +83,7 @@ export function ComparePage(): React.JSX.Element {
 			{chosen.length < 2 ? (
 				<p className="text-muted-foreground text-sm">{t("compare.chooseTwo")}</p>
 			) : (
-				<div className="bg-card border-border rounded-card overflow-x-auto border">
+				<div className="bg-card border-border rounded-card scroll-pl-40 overflow-x-auto border">
 					<table className="w-full border-collapse text-sm">
 						<caption className="sr-only">{t("compare.caption")}</caption>
 						<thead>

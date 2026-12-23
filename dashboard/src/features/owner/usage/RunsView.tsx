@@ -172,7 +172,7 @@ function RunFilters({
 				</form>
 			</div>
 
-			{wrong && <Warning>{t("owner.runs.notAnId")}</Warning>}
+			{wrong && <Warning urgent>{t("owner.runs.notAnId")}</Warning>}
 
 			{(filters.userId !== undefined || filters.guildId !== undefined) && (
 				<ul className="flex flex-wrap gap-2" aria-label={t("owner.runs.narrowedBy")}>

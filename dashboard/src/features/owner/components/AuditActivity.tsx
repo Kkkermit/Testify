@@ -217,7 +217,7 @@ function Filters({
 				}}
 			/>
 
-			{wrong && <Warning>{t("owner.audit.notAnId")}</Warning>}
+			{wrong && <Warning urgent>{t("owner.audit.notAnId")}</Warning>}
 
 			{(filters.user !== undefined || filters.guild !== undefined) && (
 				<ul className="flex flex-wrap gap-2" aria-label={t("owner.audit.narrowedBy")}>

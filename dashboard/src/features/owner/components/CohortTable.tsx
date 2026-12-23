@@ -32,7 +32,7 @@ export function CohortTable({
 	if (rows.length === 0) return <p className="text-muted-foreground text-sm">{empty}</p>;
 
 	return (
-		<div className="overflow-x-auto">
+		<div role="group" aria-label={caption} tabIndex={0} className="overflow-x-auto">
 			<table className="w-full min-w-[32rem] text-sm tabular-nums">
 				<caption className="sr-only">{caption}</caption>
 				<thead className="text-muted-foreground text-xs">

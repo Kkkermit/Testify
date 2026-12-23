@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams, useSearchParams } from "react-router";
 import { ErrorState } from "@/app/ErrorState";
-import { Refusal, SearchField } from "@/components/form";
+import { MatchCount, Refusal, SearchField } from "@/components/form";
 import {
 	Card,
 	EmptyState,
@@ -107,6 +107,7 @@ export function CommandsPage({ scope }: { scope?: "global" } = {}): React.JSX.El
 					value={search}
 					onChange={setSearch}
 				/>
+				<MatchCount query={search} count={shown.length} />
 
 				<div className="flex flex-wrap gap-2 py-1" role="group" aria-label={t("commands.filterByCategory")}>
 					<CategoryChip label={t("commands.all")} active={category === null} onSelect={() => setCategory(null)} />
