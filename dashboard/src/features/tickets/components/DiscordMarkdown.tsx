@@ -1,12 +1,10 @@
-import { isOnlyEmoji, type MarkdownNode, parseDiscordMarkdown, safeHref, type TicketTranscript } from "@testify/shared";
+import { isOnlyEmoji, type MarkdownNames, type MarkdownNode, parseDiscordMarkdown, safeHref } from "@testify/shared";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Emoji } from "@/features/tickets/components/TranscriptPictures";
 import { dateAndTime } from "@/lib/datetime";
 
 /** Discord's markdown as React children, so nothing anybody wrote reaches the page as markup and a link is only ever http or https. */
-
-type Names = Pick<TicketTranscript, "people" | "roles" | "channels">;
 
 /** `jumbo` draws a message of nothing but emoji large, as Discord does. */
 export function DiscordMarkdown({
@@ -15,20 +13,20 @@ export function DiscordMarkdown({
 	jumbo = false,
 }: {
 	text: string;
-	names: Names;
+	names: MarkdownNames;
 	jumbo?: boolean;
 }): React.JSX.Element {
 	const nodes = parseDiscordMarkdown(text);
 	return <>{renderNodes(nodes, names, jumbo && isOnlyEmoji(nodes))}</>;
 }
 
-function renderNodes(nodes: MarkdownNode[], names: Names, big = false): React.ReactNode[] {
+function renderNodes(nodes: MarkdownNode[], names: MarkdownNames, big = false): React.ReactNode[] {
 	return nodes.map((node, index) => <Node key={index} node={node} names={names} big={big} />);
 }
 
 const MENTION = "bg-accent-wash text-accent rounded-chip px-0.5 font-medium";
 
-function Node({ node, names, big }: { node: MarkdownNode; names: Names; big: boolean }): React.JSX.Element {
+function Node({ node, names, big }: { node: MarkdownNode; names: MarkdownNames; big: boolean }): React.JSX.Element {
 	const { t } = useTranslation();
 
 	switch (node.type) {
