@@ -89,7 +89,7 @@ function Guide({ id }: { id: string }): React.JSX.Element {
 					<h2 lang="en" className="font-display text-xl font-bold tracking-tight">
 						{article.title}
 					</h2>
-					<ArticleBody body={article.body} />
+					<ArticleBody body={article.body} heading="h3" />
 					{(reply.data?.related.length ?? 0) > 0 && (
 						<div className="border-border flex flex-col gap-2 border-t pt-4">
 							<h3 className="text-muted-foreground text-sm font-medium">{t("docs.guides.related")}</h3>
