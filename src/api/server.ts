@@ -116,8 +116,12 @@ export function createApi(client: TestifyClient, env: Env): Hono<ApiBindings> {
 	if (env.DASHBOARD_ENABLED) {
 		app.on("POST", "/api/appeals/*", rateLimit(appealing, { name: "appeal", trustProxy: env.DASHBOARD_TRUST_PROXY }));
 	}
-	// Before the session, so it still answers while the database is away.
+	// Before the session, so the website and its status page still open while the database is away.
 	app.route("/api/health", health);
+	app.route("/api/bot", bot);
+	app.route("/api/site", siteRoutes(github));
+	app.route("/api/support", supportArticles);
+	app.route("/api/status", status);
 	// Before `verifyCsrf`, which compares against the session's stored secret when there is one.
 	app.use("/api/*", loadSession);
 	app.use("*", verifyCsrf);
@@ -169,10 +173,6 @@ export function createApi(client: TestifyClient, env: Env): Hono<ApiBindings> {
 
 	app.notFound((context) => context.json(problemBody(notFound()), 404));
 
-	app.route("/api/bot", bot);
-	app.route("/api/site", siteRoutes(github));
-	app.route("/api/support", supportArticles);
-	app.route("/api/status", status);
 	app.route(PARTNER_PATH, partner);
 
 	// IndexNow reads the key back from the site, which is how it knows the pages it was sent came from the owner.
