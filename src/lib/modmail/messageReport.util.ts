@@ -44,6 +44,11 @@ function noteReport(guildId: string, userId: string, messageId: string, now: num
 	sent.set(keyOf(guildId, userId), [...recent(guildId, userId, now), { at: now, messageId }]);
 }
 
+function forgetReport(guildId: string, userId: string, messageId: string): void {
+	const kept = (sent.get(keyOf(guildId, userId)) ?? []).filter((report) => report.messageId !== messageId);
+	sent.set(keyOf(guildId, userId), kept);
+}
+
 export function clearReports(): void {
 	sent.clear();
 }
@@ -141,6 +146,15 @@ export async function sendReport(
 		throw new UserFacingError("This server's mod mail channel is gone. Tell a moderator.");
 	}
 
-	await destination.send(reportPost({ reporter: reporter.user, message, reason, pingRoleId }));
+	// Counted before it is sent, so two forms open at once cannot both be posted.
+	const problem = reportLimitProblem(guild.id, reporter.id, message.id);
+	if (problem !== null) throw new UserFacingError(problem);
 	noteReport(guild.id, reporter.id, message.id, Date.now());
+
+	try {
+		await destination.send(reportPost({ reporter: reporter.user, message, reason, pingRoleId }));
+	} catch (error) {
+		forgetReport(guild.id, reporter.id, message.id);
+		throw error;
+	}
 }
