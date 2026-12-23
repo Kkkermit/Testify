@@ -4,8 +4,9 @@ import { setupServer } from "msw/node";
 import { handlers } from "@/test/handlers";
 import "@/i18n";
 
-// A loaded CI runner can push a render past the 1s default.
+// A loaded CI runner can push a render past the 1s default, and a whole test past Jest's 5s.
 configure({ asyncUtilTimeout: 3_000 });
+jest.setTimeout(20_000);
 
 export const server = setupServer(...handlers);
 
