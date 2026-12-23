@@ -55,7 +55,6 @@ function pairsOf(tokens: readonly string[]): string[] {
 	return tokens.slice(1).map((token, index) => `${tokens[index] ?? ""}_${token}`);
 }
 
-/** A name as `ignore` takes it: split into words the way a question is. */
 export const nameWords = (name: string): string[] => wordsOf(name);
 
 export class SupportSearch<T extends SearchableEntry> {

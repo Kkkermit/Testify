@@ -50,12 +50,11 @@ const TYPES: Record<string, string> = {
 	".woff2": "font/woff2",
 };
 
-/** The types gzip shrinks; a picture or a font is compressed already. */
+/** Not a picture or a font, which are compressed already. */
 const SHRINKS = /^(?:text\/|application\/(?!octet-stream)|image\/svg)/;
 
 const gzipped = promisify(gzip);
 
-/** Marks the answer as gzip when the caller takes it, as every browser does, and says so to a cache in between. */
 function asGzip(context: Context<ApiBindings>): boolean {
 	context.header("Vary", "Accept-Encoding");
 	if (context.req.header("Accept-Encoding")?.includes("gzip") !== true) return false;
@@ -265,7 +264,7 @@ export function serveDashboard(
 	// Each help article is drawn inside the guides page the build wrote, so a build without it serves the app alone.
 	const guideShell = pages.get(GUIDES_PATH);
 	const guided = guides === undefined || guideShell === undefined ? null : { source: guides, shell: guideShell };
-	// Each file is squeezed once, when it is first asked for: the build does not change while the bot runs.
+	// Kept for good, since the build does not change while the bot runs.
 	const squeezed = new TimedCache<Buffer>(Number.POSITIVE_INFINITY);
 	// What the sitemap and IndexNow both announce, read on each call because which guides exist depends on what is on.
 	const published = (): string[] => [...pages.keys(), ...(guided === null ? [] : guidePaths(guided.source))];

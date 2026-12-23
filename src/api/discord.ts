@@ -74,7 +74,6 @@ interface TokenResponse {
 	expires_in: number;
 }
 
-/** One way out to Discord, so a connection that drops or hangs is Discord's trouble as much as a 5xx is. */
 async function ask(path: string, init: RequestInit): Promise<Response> {
 	try {
 		return await fetch(`${API}${path}`, { ...init, signal: AbortSignal.timeout(LIMITS.externalApiTimeoutMs) });

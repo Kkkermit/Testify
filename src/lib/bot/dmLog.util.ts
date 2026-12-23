@@ -49,7 +49,7 @@ export function dmLogRow(authorId: string, view: DmLogView): ReturnType<typeof r
 export function dmLogMessage(author: LoggedUser, dm: LoggedDirectMessage): BaseMessageOptions {
 	const image = dm.attachmentUrls.find(isImage);
 	const links = dm.attachmentUrls.map((url) => `[${escapeMarkdown(attachmentName(url))}](${url})`);
-	// Whole links only, since half of one is an address that opens nothing; the field's name still counts them all.
+	// Whole links only, since half of one opens nothing.
 	while (links.join("\n").length > LIMITS.embedFieldValue) links.pop();
 
 	return {

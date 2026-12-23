@@ -43,7 +43,6 @@ export async function bumpSticky(guildId: string, channelId: string): Promise<St
 		.exec();
 }
 
-/** Returns the sticky as it was before the swap. */
 export async function swapStickyMessageId(
 	guildId: string,
 	channelId: string,

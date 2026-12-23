@@ -20,7 +20,6 @@ function setEnv(values: Record<string, string | undefined>): void {
 	resetEnv();
 }
 
-/** What the start-up box lists, or nothing when the settings are good. */
 function problems(): string[] {
 	try {
 		loadEnv();
@@ -85,7 +84,6 @@ describe("loadEnv", () => {
 		}
 	});
 
-	/** Zod's "expected one of" and "Too small" went to the person setting the bot up, and a bad address ended in a stack. */
 	it("says in plain words what each kind of value should be", () => {
 		setEnv({
 			...VALID,

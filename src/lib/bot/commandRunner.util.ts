@@ -280,7 +280,6 @@ export function serialiseReply(reply: InteractionReplyOptions | InteractionEditR
 	return outputs;
 }
 
-/** Read from the bot's caches, since a mention is only a number to a browser. */
 export function namesIn(outputs: readonly RunOutput[], client: TestifyClient, guild: Guild | null): MarkdownNames {
 	const names: MarkdownNames = { people: {}, roles: {}, channels: {} };
 	for (const [, kind = "", id = ""] of JSON.stringify(outputs).matchAll(/<(@!?|@&|#)(\d{17,20})>/g)) {

@@ -4,7 +4,6 @@ import { inTurn } from "@api/middleware/turns";
 
 const pause = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
 
-/** A screen as most are kept: the record is read, what was sent is laid over it, and the whole is saved. */
 function screen(): { app: Hono<ApiBindings>; saved: () => Record<string, unknown> } {
 	let record: Record<string, unknown> = {};
 	const app = new Hono<ApiBindings>();

@@ -78,7 +78,6 @@ export class SupportDesk {
 	readonly #now: () => number;
 	/** Keyed by the question, holding only which article was chosen and how; nothing here names who asked. */
 	readonly #cache = new Map<string, { at: number; id: string | null; by: ChosenBy }>();
-	/** The last catalogue built, since checking every entry for secrets again held up each guide page and sitemap. */
 	#catalogue: { key: string; entries: readonly SupportCatalogueEntry[] } | null = null;
 	#modelFailing = false;
 

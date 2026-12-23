@@ -137,7 +137,6 @@ describe("planBackup", () => {
 		expect(plan.steps.map((step) => step.body)).toEqual([{ enabled: true }]);
 	});
 
-	/** `toString` is on every object, so it once came back as a name and took the page down. */
 	it("reads a channel called after a built-in property as one it could not find", () => {
 		const edited = { ...document, sections: { "ideas.update": { channelId: "toString" } } };
 

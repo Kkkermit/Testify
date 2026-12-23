@@ -45,7 +45,6 @@ describe("SupportDesk, answering by search", () => {
 		expect(JSON.stringify(catalogue)).not.toContain("### ");
 	});
 
-	/** Every guide page and the sitemap ask for it, and one address could keep the bot busy building it again. */
 	it("builds the list once for a server's prefix", () => {
 		const one = desk();
 
@@ -134,7 +133,6 @@ describe("SupportDesk, with a model", () => {
 		expect(model.pick).toHaveBeenCalledTimes(2);
 	});
 
-	/** A mistyped key failed on every question, and nothing the owner reads said so. */
 	it("warns once when the model starts failing, not at every question", async () => {
 		const logger = quietLogger();
 		const help = desk(

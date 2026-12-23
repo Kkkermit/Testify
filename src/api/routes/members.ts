@@ -64,7 +64,6 @@ async function memberAndModerator(
 	guild: Guild;
 	userId: string;
 	member: GuildMember | null;
-	/** Somebody who has left is still an account with a name. */
 	user: User | null;
 	moderator: GuildMember | null;
 }> {

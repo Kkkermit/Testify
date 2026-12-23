@@ -204,7 +204,6 @@ auth.get("/me", requireAuth, async (context) => {
 	return context.json(body);
 });
 
-/** The sign-in page, still knowing where the person was going when they began. */
 function signInAgain(why: string, pending: Pending | null): string {
 	return `/sign-in?${why}${pending === null ? "" : `&returnTo=${encodeURIComponent(pending.returnTo)}`}`;
 }

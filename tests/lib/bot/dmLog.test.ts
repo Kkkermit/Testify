@@ -30,7 +30,6 @@ function labelsOf(rows: ReturnType<typeof dmLogRow>): { label: string | undefine
 }
 
 describe("the DM log post", () => {
-	/** Ten signed links outgrow the field, and one cut in half opens nothing. */
 	it("lists as many whole links as the field holds, and counts the rest", () => {
 		const attachmentUrls = Array.from(
 			{ length: 10 },

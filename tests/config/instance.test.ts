@@ -106,7 +106,6 @@ describe("the instance config file", () => {
 		expect(problemsIn(fileWith("{ repository: oops }"))).toEqual([expect.stringMatching(/is not valid JSON/)]);
 	});
 
-	/** Notepad and PowerShell can start a file with an invisible byte order mark, which failed as invalid JSON. */
 	it("reads a file that starts with a byte order mark", () => {
 		expect(readInstance(fileWith('\uFEFF{ "defaultPrefix": "!" }')).defaultPrefix).toBe("!");
 	});

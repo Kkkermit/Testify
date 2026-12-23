@@ -464,7 +464,6 @@ describe("GET /auth/me", () => {
 		expect(((await response.json()) as { guilds: { id: string }[] }).guilds.map((g) => g.id)).toEqual([guild.id]);
 	});
 
-	/** Any failed refresh was read as Discord ending the sign-in, so an outage told people their session had expired. */
 	it("keeps somebody signed in when their token falls due while Discord is down", async () => {
 		const userId = "100000000000000014";
 		guildLists.set(userId, [guild], Date.now() - 60_000);

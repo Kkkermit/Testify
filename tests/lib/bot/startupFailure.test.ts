@@ -31,7 +31,6 @@ describe("explainStartupFailure", () => {
 		expect(text).toContain("npm run setup");
 	});
 
-	/** In Docker the variables arrive without a file, and one wrong value was reported as having no settings at all. */
 	it("does not ask for a file when the host sets the variables itself", () => {
 		const wrong = new EnvError(noFile, [
 			{ key: "DISCORD_CLIENT_ID", missing: false, message: "should be a Discord ID (17-20 digits)" },

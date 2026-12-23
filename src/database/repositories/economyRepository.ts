@@ -28,7 +28,6 @@ export async function requireAccount(guildId: string, userId: string): Promise<E
 	return account;
 }
 
-/** The account of whoever is being looked at, whose refusal says whose account is missing. */
 export async function requireAccountOf(
 	guildId: string,
 	target: { id: string; username: string },
