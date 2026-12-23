@@ -23,7 +23,6 @@ import {
 	autoRolePut,
 	type CountingPatch,
 	countingPatch,
-	DEFAULT_BYPASS,
 	type GuildNickname,
 	nicknamePatch,
 	type PrefixPatch,
@@ -99,6 +98,11 @@ settings.patch("/anti-link", async (context) => {
 	const guildId = guildIdOf(context);
 	const patch = await parseBody(context, antiLinkPatch);
 	const before = await readServerSettings(guildId);
+
+	// Who may post links is kept only while links are removed, so choosing it alone would have turned removal on.
+	if (patch.enabled === undefined && !before.antiLink.enabled) {
+		throw badRequest("Turn link removal on before choosing who may still post links.");
+	}
 
 	if (patch.enabled === false) {
 		await disableAntiLink(guildId);
@@ -199,9 +203,11 @@ function summarisePrefix(patch: PrefixPatch): string {
 
 function summariseAntiLink(patch: AntiLinkPatch): string {
 	if (patch.enabled === false) return "Turned link filtering off";
-	if (patch.enabled === true) return "Turned link filtering on";
 
-	return `Only ${patch.bypassPermission ?? DEFAULT_BYPASS} may post links`;
+	const parts = patch.enabled === true ? ["Turned link filtering on"] : [];
+	if (patch.bypassPermission !== undefined) parts.push(`Only ${patch.bypassPermission} may post links`);
+
+	return parts.join(", ");
 }
 
 function summariseCounting(patch: CountingPatch): string {
