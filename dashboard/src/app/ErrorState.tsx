@@ -2,6 +2,7 @@ import { type TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { Button, Card } from "@/components/primitives";
+import { usePageTitle } from "@/hooks/usePageTitle";
 import { ApiError } from "@/lib/api";
 
 /** A 404 means the bot is not in the server, which is neither a refusal nor a bug. */
@@ -36,6 +37,14 @@ export function ErrorState({
 			</div>
 		</Card>
 	);
+}
+
+/** For a guard that fails before any page has set a title of its own. */
+export function ErrorPage({ error, onRetry }: { error: unknown; onRetry: () => void }): React.JSX.Element {
+	const { t } = useTranslation();
+	usePageTitle(describe(error, t).title);
+
+	return <ErrorState error={error} onRetry={onRetry} />;
 }
 
 export function describe(error: unknown, t: TFunction): { title: string; body: string; retryable: boolean } {

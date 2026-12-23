@@ -1,7 +1,7 @@
 import { type GuildOverview, screenIsOff } from "@testify/shared";
 import { useTranslation } from "react-i18next";
 import { Navigate, Outlet, useLocation, useParams } from "react-router";
-import { ErrorState } from "@/app/ErrorState";
+import { ErrorPage } from "@/app/ErrorState";
 import { useRecheckOnRefusal } from "@/app/useRecheckOnRefusal";
 import { Warning } from "@/components/form";
 import { PageHeader, PageSkeleton } from "@/components/primitives";
@@ -36,7 +36,7 @@ export function RequireGuild(): React.JSX.Element {
 
 	if (overview.isPending || !site.isFetched) return <PageSkeleton />;
 	if (deniesAccess(overview.error)) return <Navigate to="/guilds" replace state={{ notice: GUILD_REFUSED_NOTICE }} />;
-	if (overview.isLoadingError) return <ErrorState error={overview.error} onRetry={() => void overview.refetch()} />;
+	if (overview.isLoadingError) return <ErrorPage error={overview.error} onRetry={() => void overview.refetch()} />;
 	if (screenIsOff(featuresOff, pathname) !== null) {
 		return <Withheld guild={overview.data} pathname={pathname} why="switchedOff" />;
 	}

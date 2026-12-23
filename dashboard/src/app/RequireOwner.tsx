@@ -1,5 +1,5 @@
 import { Navigate, Outlet } from "react-router";
-import { ErrorState } from "@/app/ErrorState";
+import { ErrorPage } from "@/app/ErrorState";
 import { useOwnerAccess } from "@/app/useOwnerAccess";
 import { useRecheckOnRefusal } from "@/app/useRecheckOnRefusal";
 import { PageSkeleton } from "@/components/primitives";
@@ -20,7 +20,7 @@ export function RequireOwner(): React.JSX.Element {
 	if (!claimsOwner || isRefusal(access.error)) {
 		return <Navigate to="/guilds" replace state={{ notice: OWNER_ONLY_NOTICE }} />;
 	}
-	if (access.isError) return <ErrorState error={access.error} onRetry={() => void access.refetch()} />;
+	if (access.isError) return <ErrorPage error={access.error} onRetry={() => void access.refetch()} />;
 
 	return <Outlet />;
 }

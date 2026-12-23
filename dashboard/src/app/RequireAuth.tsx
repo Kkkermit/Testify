@@ -1,5 +1,5 @@
 import { Navigate, Outlet, useLocation } from "react-router";
-import { ErrorState } from "@/app/ErrorState";
+import { ErrorPage } from "@/app/ErrorState";
 import { PageSkeleton } from "@/components/primitives";
 import { BlockedPage } from "@/features/account/BlockedPage";
 import { useMe } from "@/features/auth/useMe";
@@ -13,7 +13,7 @@ export function RequireAuth(): React.JSX.Element {
 	if (me.isLoadingError) {
 		return (
 			<main className="mx-auto w-full max-w-3xl p-4 sm:p-6">
-				<ErrorState error={me.error} onRetry={() => void me.refetch()} />
+				<ErrorPage error={me.error} onRetry={() => void me.refetch()} />
 			</main>
 		);
 	}

@@ -96,6 +96,7 @@ describe("reaching a server's screens", () => {
 		const { router } = visit();
 
 		expect(await screen.findByRole("heading", { level: 1, name: title })).toBeInTheDocument();
+		expect(document.title).toMatch(title);
 		expect(router.state.location.pathname).toBe(`/guilds/${GUILD}/settings`);
 		expect(asked).toBe(1);
 	});
