@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { Refusal, Warning } from "@/components/form";
 import { Button } from "@/components/primitives";
+import { RestoreLines } from "@/features/changes/components/RestoreLines";
 import { RESTORE_SCREENS } from "@/features/changes/restore.labels";
 import { restoreLines } from "@/features/changes/restore.utils";
 import { useCurrentSetting, usePutBack } from "@/features/changes/useRestore";
@@ -65,17 +66,7 @@ export function RestorePanel({
 	return (
 		<div id={id} className={frame}>
 			<p>{t("restore.explain")}</p>
-			<dl className="grid w-full gap-x-6 gap-y-3 sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)]">
-				{lines.map((line) => (
-					<div key={line.field} className="contents">
-						<dt className="font-medium">{line.label}</dt>
-						<dd className="flex min-w-0 flex-col gap-1 break-words">
-							<span className="text-muted-foreground">{t("restore.now", { value: line.now })}</span>
-							<span>{t("restore.backTo", { value: line.back })}</span>
-						</dd>
-					</div>
-				))}
-			</dl>
+			<RestoreLines lines={lines} next="restore.backTo" />
 			<Refusal error={putBack.error} />
 			<div className="flex flex-wrap gap-3">
 				<Button

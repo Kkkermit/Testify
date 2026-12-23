@@ -230,6 +230,8 @@ export function planBackup(
 	for (const action of BACKUP_SECTIONS) {
 		const section = document.sections[action];
 		if (!isPlain(section)) continue;
+		// A lottery with nowhere to announce was never set up there, and bringing it in would start one here.
+		if (action === "lottery.update" && section.announcementChannelId === null) continue;
 		const entry: Restorable = RESTORABLE[action];
 		const missing: BackupStep["missing"] = [];
 

@@ -3600,7 +3600,7 @@
 		"previewBody": "{{time}} に保存。そのままにしたい項目はチェックを外してください。",
 		"nothing": "このサーバーで使えるものは含まれていません。",
 		"same": "ここではすでに同じです",
-		"changes_other": "取り込む設定 {{count, number}} 件",
+		"after": "適用後: {{value}}",
 		"missingChannel": "ここには #{{name}} というチャンネルがないため、その部分はそのままです。",
 		"missingRole": "ここには @{{name}} というロールがないため、その部分はそのままです。",
 		"missingChannelUnnamed": "指定されたチャンネルに該当するものがここにないため、その部分はそのままです。",
