@@ -27,7 +27,7 @@ const en = {
 	failure:
 		"Something broke on our side while {what} — nothing you did caused it. It has been reported, so try again in a moment.\n-# Still happening? Use `/bug-report` and quote **{reference}**.",
 	serviceDown: "{service} is not answering right now, so that could not finish. Try again in a minute or two.",
-	databaseDown: "I cannot reach my database right now, so nothing was done. Try again in a few minutes.",
+	databaseDown: "I cannot reach my database right now, so that could not finish. Try again in a few minutes.",
 	storageFull:
 		"That could not be saved because the bot's database is full. The bot's owner has been told, so try again later.",
 	blockedTitle: "You are blocked from {bot}",
@@ -79,7 +79,7 @@ export const REPLIES: Record<BotLanguage, Record<ReplyKey, string>> = {
 		serviceDown:
 			"{service} antwortet gerade nicht, darum ließ sich das nicht abschließen. Versuch es in ein, zwei Minuten noch einmal.",
 		databaseDown:
-			"Ich erreiche meine Datenbank gerade nicht, deshalb ist nichts passiert. Versuch es in ein paar Minuten noch einmal.",
+			"Ich erreiche meine Datenbank gerade nicht, darum ließ sich das nicht abschließen. Versuch es in ein paar Minuten noch einmal.",
 		storageFull:
 			"Das ließ sich nicht speichern, weil die Datenbank des Bots voll ist. Der Betreiber des Bots weiß Bescheid, also versuch es später noch einmal.",
 		blockedTitle: "Du bist für {bot} gesperrt",
@@ -124,7 +124,7 @@ export const REPLIES: Record<BotLanguage, Record<ReplyKey, string>> = {
 		serviceDown:
 			"{service} no responde ahora mismo, así que no se pudo terminar. Inténtalo de nuevo en un par de minutos.",
 		databaseDown:
-			"Ahora mismo no puedo acceder a mi base de datos, así que no se ha hecho nada. Inténtalo de nuevo en unos minutos.",
+			"Ahora mismo no puedo acceder a mi base de datos, así que no se pudo terminar. Inténtalo de nuevo en unos minutos.",
 		storageFull:
 			"No se pudo guardar porque la base de datos del bot está llena. El dueño del bot ya está avisado, así que inténtalo de nuevo más tarde.",
 		blockedTitle: "Estás bloqueado en {bot}",
@@ -169,7 +169,7 @@ export const REPLIES: Record<BotLanguage, Record<ReplyKey, string>> = {
 		serviceDown:
 			"{service} ne répond pas pour le moment, donc cela n’a pas pu aboutir. Réessayez dans une minute ou deux.",
 		databaseDown:
-			"Je n’arrive pas à joindre ma base de données pour le moment, donc rien n’a été fait. Réessayez dans quelques minutes.",
+			"Je n’arrive pas à joindre ma base de données pour le moment, donc cela n’a pas pu aboutir. Réessayez dans quelques minutes.",
 		storageFull:
 			"Cela n’a pas pu être enregistré, car la base de données du bot est pleine. Le propriétaire du bot a été prévenu, alors réessayez plus tard.",
 		blockedTitle: "Vous êtes bloqué sur {bot}",
@@ -214,7 +214,7 @@ export const REPLIES: Record<BotLanguage, Record<ReplyKey, string>> = {
 		serviceDown:
 			"{service} non risponde al momento, quindi non è stato possibile finire. Riprova tra un paio di minuti.",
 		databaseDown:
-			"In questo momento non riesco a raggiungere il mio database, quindi non è stato fatto nulla. Riprova tra qualche minuto.",
+			"In questo momento non riesco a raggiungere il mio database, quindi non è stato possibile finire. Riprova tra qualche minuto.",
 		storageFull:
 			"Non è stato possibile salvarlo perché il database del bot è pieno. Il proprietario del bot è stato avvisato, quindi riprova più tardi.",
 		blockedTitle: "Sei bloccato su {bot}",
@@ -257,7 +257,7 @@ export const REPLIES: Record<BotLanguage, Record<ReplyKey, string>> = {
 			"У нас что-то сломалось {what} — вы здесь ни при чём. Об этом уже сообщено, так что попробуйте ещё раз чуть позже.\n-# Повторяется? Используйте `/bug-report` и укажите **{reference}**.",
 		serviceDown: "{service} сейчас не отвечает, поэтому это не удалось завершить. Попробуйте через пару минут.",
 		databaseDown:
-			"Сейчас у меня нет связи с базой данных, поэтому ничего не выполнено. Попробуйте через несколько минут.",
+			"Сейчас у меня нет связи с базой данных, поэтому это не удалось завершить. Попробуйте через несколько минут.",
 		storageFull:
 			"Не удалось сохранить: база данных бота заполнена. Владелец бота уже знает об этом, так что попробуйте позже.",
 		blockedTitle: "Вы заблокированы в {bot}",
@@ -301,7 +301,7 @@ export const REPLIES: Record<BotLanguage, Record<ReplyKey, string>> = {
 		serviceDown:
 			"{service} antwoordt nu niet, dus dat kon niet worden afgerond. Probeer het over een paar minuten opnieuw.",
 		databaseDown:
-			"Ik kan mijn database nu niet bereiken, dus er is niets gedaan. Probeer het over een paar minuten opnieuw.",
+			"Ik kan mijn database nu niet bereiken, dus dat kon niet worden afgerond. Probeer het over een paar minuten opnieuw.",
 		storageFull:
 			"Dat kon niet worden opgeslagen, omdat de database van de bot vol is. De eigenaar van de bot weet ervan, dus probeer het later opnieuw.",
 		blockedTitle: "Je bent geblokkeerd voor {bot}",
@@ -343,7 +343,7 @@ export const REPLIES: Record<BotLanguage, Record<ReplyKey, string>> = {
 		failure:
 			"{what}こちら側で問題が起きました。あなたの操作が原因ではありません。報告済みなので、少し待ってからもう一度お試しください。\n-# まだ起きる場合は `/bug-report` で **{reference}** を伝えてください。",
 		serviceDown: "{service} が現在応答していないため、完了できませんでした。1〜2 分後にもう一度お試しください。",
-		databaseDown: "現在データベースに接続できないため、何も実行されていません。数分後にもう一度お試しください。",
+		databaseDown: "現在データベースに接続できないため、完了できませんでした。数分後にもう一度お試しください。",
 		storageFull:
 			"ボットのデータベースがいっぱいのため、保存できませんでした。ボットのオーナーには伝わっているので、後でもう一度お試しください。",
 		blockedTitle: "{bot} の利用がブロックされています",

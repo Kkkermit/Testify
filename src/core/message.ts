@@ -3,7 +3,7 @@ import { type TestifyClient } from "@core/client";
 import { reportDatabaseTrouble } from "@core/databaseDown";
 import { toError } from "@core/errors";
 import { ErrorThrottle } from "@core/resilience";
-import { databaseLost } from "@database/connection";
+import { databaseBack } from "@database/connection";
 
 export interface MessageHandler {
 	name: string;
@@ -34,7 +34,7 @@ const throttle = new ErrorThrottle();
 export async function runMessageHandlers(message: Message, client: TestifyClient): Promise<void> {
 	// A paused bot runs no handler: no XP, no counting, no automod, no prefix commands.
 	if (client.paused) return;
-	const lost = databaseLost();
+	const lost = !(await databaseBack());
 
 	for (const handler of client.messageHandlers) {
 		if (message.author.bot && !handler.allowBots) continue;
