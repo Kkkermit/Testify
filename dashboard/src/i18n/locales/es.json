@@ -3175,7 +3175,7 @@
 		"created": "Creado",
 		"owner": "Propietario",
 		"members": "Miembros",
-		"membersValue": "{{count, number}} ({{people, number}} personas, {{bots, number}} bots)",
+		"membersValue": "{{count, number}} (personas: {{people, number}}, bots: {{bots, number}})",
 		"channels": "Canales",
 		"channelsValue": "{{text, number}} de texto, {{voice, number}} de voz, {{categories, number}} categorías",
 		"roles": "Roles",

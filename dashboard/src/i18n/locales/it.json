@@ -3175,7 +3175,7 @@
 		"created": "Creato",
 		"owner": "Proprietario",
 		"members": "Membri",
-		"membersValue": "{{count, number}} ({{people, number}} persone, {{bots, number}} bot)",
+		"membersValue": "{{count, number}} (persone: {{people, number}}, bot: {{bots, number}})",
 		"channels": "Canali",
 		"channelsValue": "{{text, number}} testuali, {{voice, number}} vocali, {{categories, number}} categorie",
 		"roles": "Ruoli",

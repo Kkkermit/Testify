@@ -3090,7 +3090,7 @@
 		"created": "Gemaakt",
 		"owner": "Eigenaar",
 		"members": "Leden",
-		"membersValue": "{{count, number}} ({{people, number}} mensen, {{bots, number}} bots)",
+		"membersValue": "{{count, number}} (mensen: {{people, number}}, bots: {{bots, number}})",
 		"channels": "Kanalen",
 		"channelsValue": "{{text, number}} tekst, {{voice, number}} spraak, {{categories, number}} categorieën",
 		"roles": "Rollen",

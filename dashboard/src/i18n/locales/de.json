@@ -3090,7 +3090,7 @@
 		"created": "Erstellt",
 		"owner": "Eigentümer",
 		"members": "Mitglieder",
-		"membersValue": "{{count, number}} ({{people, number}} Personen, {{bots, number}} Bots)",
+		"membersValue": "{{count, number}} (Personen: {{people, number}}, Bots: {{bots, number}})",
 		"channels": "Kanäle",
 		"channelsValue": "{{text, number}} Text, {{voice, number}} Sprache, {{categories, number}} Kategorien",
 		"roles": "Rollen",

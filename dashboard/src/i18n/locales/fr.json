@@ -3175,7 +3175,7 @@
 		"created": "Créé",
 		"owner": "Propriétaire",
 		"members": "Membres",
-		"membersValue": "{{count, number}} ({{people, number}} personnes, {{bots, number}} bots)",
+		"membersValue": "{{count, number}} (personnes : {{people, number}}, bots : {{bots, number}})",
 		"channels": "Salons",
 		"channelsValue": "{{text, number}} textuels, {{voice, number}} vocaux, {{categories, number}} catégories",
 		"roles": "Rôles",
