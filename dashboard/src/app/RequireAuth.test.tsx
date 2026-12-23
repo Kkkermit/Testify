@@ -24,3 +24,16 @@ it("offers a retry when who is signed in cannot be read, rather than the sign-in
 	await page.settled();
 	expect(screen.queryByRole("button", { name: /try again/i })).toBeNull();
 });
+
+/** An old bookmark showed "No such endpoint", with a link that led back to the same page. */
+it("says the dashboard is off on a copy that serves only the website", async () => {
+	server.use(
+		http.get("/api/auth/me", () =>
+			HttpResponse.json({ error: { code: "not_found", message: "No such endpoint." } }, { status: 404 }),
+		),
+	);
+	renderWithProviders(<RequireAuth />, { path: "/guilds" });
+
+	expect(await screen.findByRole("heading", { name: /the dashboard is off/i })).toBeInTheDocument();
+	expect(screen.getByRole("link", { name: /home page/i })).toHaveAttribute("href", "/");
+});
