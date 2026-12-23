@@ -7,7 +7,6 @@ import {
 	getPendingCode,
 	getVerifyConfig,
 	issueCode,
-	isVerified,
 	markVerified,
 } from "@database/repositories/verificationRepository";
 import { successEmbed } from "@lib/discord";
@@ -34,7 +33,8 @@ export default defineButton({
 		if (context.action === "start") {
 			if (!interaction.isButton()) return;
 
-			if (await isVerified(guild.id, interaction.user.id)) {
+			const member = await guild.members.fetch(interaction.user.id).catch(() => null);
+			if (member?.roles.cache.has(config.roleId) === true) {
 				throw new UserFacingError(strings.verification.alreadyVerified);
 			}
 

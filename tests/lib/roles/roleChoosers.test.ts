@@ -20,7 +20,6 @@ jest.mock("@database/repositories/verificationRepository", () => ({
 	deleteVerifyConfig: jest.fn(() => Promise.resolve()),
 	getPendingCode: jest.fn(),
 	issueCode: jest.fn(() => Promise.resolve("ABC123")),
-	isVerified: jest.fn(() => Promise.resolve(false)),
 	markVerified: jest.fn(() => Promise.resolve()),
 }));
 jest.mock("@database/repositories/levelRepository", () => ({
@@ -137,6 +136,19 @@ describe("pressing Verify", () => {
 
 		await expect(verify.run(submitted(guild) as never, context("submit", []))).rejects.toThrow(UserFacingError);
 		expect(add).not.toHaveBeenCalled();
+	});
+
+	it("lets somebody who lost the role verify again, and refuses only somebody holding it", async () => {
+		const { guild } = server(MANAGE_SERVER);
+		jest.mocked(getVerifyConfig).mockResolvedValue({ guildId: guild.id, roleId: "plain" } as never);
+		const pressed = { ...picked(guild, [], MANAGE_SERVER), isButton: () => true };
+
+		await verify.run(pressed as never, context("start", []));
+		expect(pressed.showModal).toHaveBeenCalled();
+
+		const { member } = fakeMember(guild, CHOOSER, ["plain"]);
+		Object.assign(guild.members, { fetch: jest.fn(() => Promise.resolve(member)) });
+		await expect(verify.run(pressed as never, context("start", []))).rejects.toThrow(/already verified/);
 	});
 
 	it("refuses a blacklisted account, as every control anybody may press does", async () => {
