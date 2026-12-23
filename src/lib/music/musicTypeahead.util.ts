@@ -11,10 +11,12 @@ import {
 	interactionAge,
 	interleave,
 	Keystrokes,
+	SEARCHES_BEFORE_WAITING,
 	searchBudget,
 	shouldSearch,
 	stillOpen,
 	Suggester,
+	TYPING_PAUSE_MS,
 } from "@lib/music/musicSearch.util";
 import { resolveTracks } from "@lib/music/musicSource.util";
 import { fallsBackToSoundCloud, readMusicSources, withinSources } from "@lib/music/musicSources.util";
@@ -92,7 +94,13 @@ export class TrackTypeahead {
 		this.#keystrokes.begin(typist, interaction.id);
 
 		try {
-			const choices = await this.#suggesterFor(targets.join("+")).suggest(
+			const suggester = this.#suggesterFor(targets.join("+"));
+			if (suggester.pending >= SEARCHES_BEFORE_WAITING) {
+				await new Promise((done) => setTimeout(done, TYPING_PAUSE_MS));
+				if (!this.#keystrokes.isLatest(typist, interaction.id)) return;
+			}
+
+			const choices = await suggester.suggest(
 				typed,
 				() => searchAll(query, targets, interaction.user.id, musicBinaries(client)),
 				searchBudget(age()),
