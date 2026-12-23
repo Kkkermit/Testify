@@ -260,7 +260,7 @@ function List({ list, scope }: { list: Tokens.List; scope: Scope }): React.JSX.E
 }
 
 /** The longest cell a column may hold before it keeps a minimum width, so the table scrolls rather than squeezing it. */
-const WORDY = 40;
+const WORDY = 24;
 
 const ALIGN = { left: "text-left", center: "text-center", right: "text-right" } as const;
 

@@ -60,7 +60,7 @@ export function OwnerGuildTable({
 		>
 			{guilds.length === 0 && (
 				<tr>
-					<td colSpan={6} className={cn(CELL, "text-muted-foreground")}>
+					<td colSpan={2} className={cn(CELL, "text-muted-foreground")}>
 						{empty}
 					</td>
 				</tr>

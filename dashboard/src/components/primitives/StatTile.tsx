@@ -18,7 +18,7 @@ export function StatTile({
 	hint?: string;
 }): React.JSX.Element {
 	const tile = (
-		<Card padding="compact" className="flex flex-col gap-1">
+		<Card padding="compact" className="flex h-full flex-col gap-1">
 			<p className="text-muted-foreground flex items-center gap-2 text-xs">
 				{Icon !== undefined && <Icon size={14} aria-hidden="true" className={cn("shrink-0", tint)} />}
 				{label}

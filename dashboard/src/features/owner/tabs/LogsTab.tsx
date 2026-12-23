@@ -119,7 +119,7 @@ export function LogsTab({
 
 				{/* Six levels do not fit one row on a phone, so they sit as two even rows of three there. */}
 				<SegmentedControl
-					className="grid w-full grid-cols-3 sm:flex sm:w-auto"
+					className="grid w-full grid-cols-[repeat(3,auto)] sm:flex sm:w-auto"
 					label={t("owner.minimumLevel")}
 					segments={levelSegments}
 					value={level}
