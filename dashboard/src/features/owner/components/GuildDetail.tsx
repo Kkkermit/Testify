@@ -42,7 +42,7 @@ export function GuildDetail({ guildId, onClose }: { guildId: string; onClose: ()
 					<h3 className="truncate text-base font-semibold">{guild.name}</h3>
 					<p className="text-muted-foreground font-mono text-xs">{guild.id}</p>
 				</div>
-				<Button variant="ghost" onClick={onClose} aria-label={t("owner.closeGuild", { name: guild.name })}>
+				<Button variant="ghost" autoFocus onClick={onClose} aria-label={t("owner.closeGuild", { name: guild.name })}>
 					<X size={15} aria-hidden="true" />
 				</Button>
 			</div>

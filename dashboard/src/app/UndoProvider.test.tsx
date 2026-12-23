@@ -51,7 +51,9 @@ function setup(commit: (id: string) => Promise<unknown> = () => Promise.resolve(
 	const user = userEvent.setup({ advanceTimers: (ms) => jest.advanceTimersByTime(ms) });
 	const view = render(
 		<UndoProvider>
-			<Rows commit={spy} />
+			<main tabIndex={-1}>
+				<Rows commit={spy} />
+			</main>
 		</UndoProvider>,
 	);
 	return { spy, user, ...view };
@@ -166,6 +168,17 @@ describe("undoable deletes", () => {
 
 		await user.click(screen.getByRole("button", { name: "Delete b" }));
 		expect(screen.getByRole("button", { name: "Undo" })).not.toHaveFocus();
+	});
+
+	it("leaves a keyboard reader at the start of the page once the bar has gone", async () => {
+		const { user } = setup();
+
+		screen.getByRole("button", { name: "Delete a" }).focus();
+		await user.keyboard("{Enter}");
+		await user.keyboard("{Enter}");
+
+		expect(screen.getByRole("button", { name: "Delete a" })).toBeInTheDocument();
+		expect(screen.getByRole("main")).toHaveFocus();
 	});
 
 	it("sends it now on Escape", async () => {

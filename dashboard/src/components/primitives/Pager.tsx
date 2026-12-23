@@ -1,7 +1,6 @@
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/primitives/Button";
-import { cn } from "@/lib/cn";
 import { pageWindow } from "@/lib/paging";
 
 const STEP = "min-w-11 px-3";
@@ -62,29 +61,18 @@ export function Pager({
 				<ol className="order-first flex w-full justify-center gap-1 sm:order-none sm:w-auto">
 					{pageWindow(page, pages).map((number) => (
 						<li key={number}>
-							{number === page ? (
-								<span
-									aria-current="page"
-									className={cn(
-										"bg-primary text-primary-foreground rounded-card inline-flex min-h-11 items-center justify-center text-sm font-medium",
-										NUMBER,
-									)}
-								>
-									<span className="sr-only">{t("common.pageNumber", { page: number })}</span>
-									<span aria-hidden="true">{number}</span>
-								</span>
-							) : (
-								<Button
-									variant="ghost"
-									className={NUMBER}
-									aria-label={t("common.pageNumber", { page: number })}
-									onClick={() => {
-										onChange(number);
-									}}
-								>
-									{number}
-								</Button>
-							)}
+							{/* The page being read is a button too, or choosing one would take away the button that has focus. */}
+							<Button
+								variant={number === page ? "primary" : "ghost"}
+								className={NUMBER}
+								aria-current={number === page ? "page" : undefined}
+								aria-label={t("common.pageNumber", { page: number })}
+								onClick={() => {
+									if (number !== page) onChange(number);
+								}}
+							>
+								{number}
+							</Button>
 						</li>
 					))}
 				</ol>

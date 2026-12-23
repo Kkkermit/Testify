@@ -8,7 +8,13 @@ import { Card, SectionHeading, Pager, Skeleton, StatTile } from "@/components/pr
 import { CountsUnavailable } from "@/features/owner/components/AnalyticsNotice";
 import { GuildDetail } from "@/features/owner/components/GuildDetail";
 import { OwnerGuildTable } from "@/features/owner/components/OwnerGuildTable";
-import { guildFilterFrom, GUILD_SORT_LABELS, guildSortFrom, snowflakeFrom } from "@/features/owner/owner.utils";
+import {
+	guildFilterFrom,
+	GUILD_SORT_LABELS,
+	guildSortFrom,
+	serverButtonId,
+	snowflakeFrom,
+} from "@/features/owner/owner.utils";
 import { PER_PAGE, useOwnerGuilds, useOwnerStats } from "@/features/owner/useOwner";
 import { useDebounced } from "@/hooks/useDebounced";
 import { formatUptime } from "@/lib/datetime";
@@ -109,6 +115,7 @@ export function OverviewTab(): React.JSX.Element {
 						guildId={selected}
 						onClose={() => {
 							put({ server: null });
+							document.getElementById(serverButtonId(selected))?.focus();
 						}}
 					/>
 				)}

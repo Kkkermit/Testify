@@ -145,3 +145,6 @@ export function analyticsProblemOf(error: unknown): AnalyticsProblem | null {
 export function collectorPage(collector: string, path = ""): string | null {
 	return /^https?:\/\/[^/\s]+$/.test(collector) ? `${collector}${path}` : null;
 }
+
+/** The row a server's detail was opened from, where focus goes back to when the detail is closed. */
+export const serverButtonId = (guildId: string): string => `server-${guildId}`;

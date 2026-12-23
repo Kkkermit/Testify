@@ -81,7 +81,10 @@ export function UndoProvider({ children }: { children: ReactNode }): React.JSX.E
 	}, [stopClock]);
 
 	useEffect(() => {
-		if (waiting !== null && focusUndo.current) undoButton.current?.focus();
+		if (!focusUndo.current) return;
+		if (waiting !== null) undoButton.current?.focus();
+		// The bar took focus with it, and the page's own start is the nearest place that is sure to be there.
+		else if (document.activeElement === document.body) document.querySelector("main")?.focus({ preventScroll: true });
 	}, [waiting]);
 
 	useEffect(() => {
