@@ -48,6 +48,8 @@ const GENERAL_LIMIT = { limit: 300, windowMs: MINUTE_MS };
 /** Tighter, and counted separately so a spent sign-in allowance does not also block reading a page. */
 const SIGN_IN_LIMIT = { limit: 20, windowMs: MINUTE_MS };
 
+const SIGN_IN_PAGES: ReadonlySet<string> = new Set(["/api/auth/login", "/api/auth/callback"]);
+
 /** A question may cost the owner a model call, so it is counted apart and far tighter than reading a page. */
 const SUPPORT_LIMIT = { limit: 10, windowMs: MINUTE_MS };
 
@@ -154,6 +156,8 @@ export function createApi(client: TestifyClient, env: Env): Hono<ApiBindings> {
 		}
 
 		for (const [name, value] of Object.entries(problem.headers)) context.header(name, value);
+		// The browser itself is on these, so a refusal goes to the page that offers another try, never to raw JSON.
+		if (SIGN_IN_PAGES.has(context.req.path)) return context.redirect("/sign-in?error=failed", 302);
 		return context.json(problemBody(problem), problem.status);
 	});
 

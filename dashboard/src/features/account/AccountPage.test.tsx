@@ -58,6 +58,16 @@ describe("the account page", () => {
 		});
 	});
 
+	it("says HTML is not allowed before saving, rather than asking to try again", async () => {
+		const user = userEvent.setup();
+		renderWithProviders(<AccountPage />, { path: "*", route: "/account" });
+
+		await user.type(await screen.findByLabelText("About you"), " <b>loudly</b>");
+
+		expect(screen.getByText(/HTML is not allowed here/)).toBeInTheDocument();
+		expect(screen.getByRole("button", { name: "Save profile" })).toBeDisabled();
+	});
+
 	it("deletes the profile only once the undo window has passed", async () => {
 		const deleted: string[] = [];
 		server.use(

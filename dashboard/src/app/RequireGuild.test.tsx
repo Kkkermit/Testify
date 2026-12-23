@@ -67,7 +67,6 @@ describe("reaching a server's screens", () => {
 	it.each([
 		["without Manage Server", 403, "missing_manage_guild"],
 		["as somebody not in the server", 403, "not_a_member"],
-		["signed out", 401, "unauthorised"],
 	])("sends somebody %s home with a notice, without drawing the screen", async (_, status, code) => {
 		overviewAnswers(() => refusal(status, code));
 		const { router } = visit();

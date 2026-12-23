@@ -48,7 +48,11 @@ export function useDecideIdea(
 
 	return useMutation({
 		mutationFn: ({ ideaId, decision }) => api.post<IdeaRow>(`/guilds/${guildId}/ideas/${ideaId}/decision`, decision),
-		onSettled: () => client.invalidateQueries({ queryKey: keys.guild(guildId).allIdeas() }),
+		onSettled: () =>
+			Promise.all([
+				client.invalidateQueries({ queryKey: keys.guild(guildId).allIdeas() }),
+				client.invalidateQueries({ queryKey: keys.guild(guildId).inbox() }),
+			]),
 	});
 }
 
@@ -57,6 +61,10 @@ export function useRemoveIdea(guildId: string): UseMutationResult<undefined, Err
 
 	return useMutation({
 		mutationFn: ({ ideaId }) => api.delete<undefined>(`/guilds/${guildId}/ideas/${ideaId}`),
-		onSettled: () => client.invalidateQueries({ queryKey: keys.guild(guildId).allIdeas() }),
+		onSettled: () =>
+			Promise.all([
+				client.invalidateQueries({ queryKey: keys.guild(guildId).allIdeas() }),
+				client.invalidateQueries({ queryKey: keys.guild(guildId).inbox() }),
+			]),
 	});
 }

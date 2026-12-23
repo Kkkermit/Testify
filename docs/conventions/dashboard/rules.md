@@ -44,6 +44,8 @@
   caused it, matched on `mutation.variables`, never at the foot of the page or beside every row.
 - **A draft that edits a saved value is `useDraft(saved)`**, never `useState` copied from the answer in a
   `useEffect`, which overwrote what was being typed whenever another setting on the page saved and the page refetched.
+- **A screen with anything to type gives way to `ErrorState` on `isLoadingError`, never `isError`**, which is also true
+  when a re-read fails: a laptop waking before its network took the form, and what was typed in it, off the screen.
 - **A control that is typed into does not write the URL per keystroke.** `?q=` is written with `replace: true`,
   or Back walks the user back through every character, and the request behind it is debounced (`useDebounced`) so
   a five-character search is one query rather than five. Confirmed in a real browser, not in jsdom.

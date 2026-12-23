@@ -20,6 +20,7 @@ import {
 import { useAccountProfile, useDeleteProfile, useSaveProfile } from "@/features/account/useAccount";
 import { toLocalInput } from "@/features/scheduled-messages/scheduledMessages.utils";
 import { cn } from "@/lib/cn";
+import { markupWarning } from "@/lib/sanitise";
 
 const PROFILE_KEY = "profile";
 
@@ -32,7 +33,8 @@ export function ProfileTab(): React.JSX.Element {
 	const remove = useDeleteProfile();
 	const undo = useUndo();
 
-	if (profile.isError) return <ErrorState as="h2" error={profile.error} onRetry={() => void profile.refetch()} />;
+	if (profile.isLoadingError)
+		return <ErrorState as="h2" error={profile.error} onRetry={() => void profile.refetch()} />;
 	if (profile.isPending) return <Skeleton className="h-96 w-full" />;
 
 	const current = undo.isHidden(PROFILE_KEY) ? null : profile.data.profile;
@@ -73,6 +75,7 @@ function ProfileForm({
 	const { t } = useTranslation();
 	const [draft, setDraft] = useState<ProfileDraft>(() => profileDraft(profile));
 	const dirty = !sameProfile(draft, profileDraft(profile));
+	const markup = markupWarning(Object.values(draft).join("\n"));
 	const today = toLocalInput(new Date()).slice(0, 10);
 	const set = (field: keyof ProfileDraft) => (event: { target: { value: string } }) => {
 		setDraft((was) => ({ ...was, [field]: event.target.value }));
@@ -145,6 +148,7 @@ function ProfileForm({
 						className={FIELD}
 					/>
 				</Field>
+				{markup !== null && <Warning>{markup}</Warning>}
 				{save.error !== null && <Warning>{t(profileRefusal(save.error))}</Warning>}
 				{save.isSuccess && !dirty && (
 					<p role="status" className="text-success text-sm">
@@ -152,7 +156,7 @@ function ProfileForm({
 					</p>
 				)}
 				<RowActions>
-					<Button type="submit" disabled={!dirty || !profileReady(draft) || save.isPending}>
+					<Button type="submit" disabled={!dirty || !profileReady(draft) || markup !== null || save.isPending}>
 						{t("account.profileSave")}
 					</Button>
 					{onDelete !== undefined && (

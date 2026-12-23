@@ -44,9 +44,12 @@ describe("automodCreate", () => {
 });
 
 describe("automodBlocked", () => {
-	it("asks for a number before a mention rule can be added", () => {
-		expect(problemText(automodBlocked({ preset: "mention-spam", word: "", limit: Number.NaN }))).toMatch(
-			/how many mentions/i,
-		);
+	it("asks for a number Discord accepts before a mention rule can be added", () => {
+		const at = (limit: number): string | null =>
+			problemText(automodBlocked({ preset: "mention-spam", word: "", limit }));
+
+		expect(at(Number.NaN)).toMatch(/how many mentions/i);
+		expect(at(AUTOMOD_LIMITS.maxMentions + 1)).toMatch(/from 1 to 50/);
+		expect(at(AUTOMOD_LIMITS.maxMentions)).toBeNull();
 	});
 });

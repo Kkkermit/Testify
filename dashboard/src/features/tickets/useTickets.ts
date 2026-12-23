@@ -56,6 +56,8 @@ export function useCloseTicket(guildId: string): UseMutationResult<OpenTicketLis
 		},
 		onSettled: () => {
 			void client.invalidateQueries({ queryKey: keys.guild(guildId).tickets() });
+			void client.invalidateQueries({ queryKey: keys.guild(guildId).transcripts() });
+			void client.invalidateQueries({ queryKey: keys.guild(guildId).inbox() });
 		},
 	});
 }

@@ -5,7 +5,7 @@ import { useMemo } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { Link, useLocation } from "react-router";
 import { Button, Card, CARD_HEADING, DividedList, SectionHeading, Skeleton } from "@/components/primitives";
-import { INLINE_TARGET } from "@/components/primitives/targetStyles";
+import { INLINE_TARGET, PRIMARY_LINK } from "@/components/primitives/targetStyles";
 import { featureLook } from "@/config/features";
 import { useBot } from "@/features/auth/useBot";
 import { useMe } from "@/features/auth/useMe";
@@ -28,11 +28,6 @@ import { hardRedirect } from "@/lib/redirect";
 const SECONDARY = cn(
 	"bg-muted text-foreground hover:bg-muted/70 border-border rounded-card inline-flex min-h-11 items-center",
 	"justify-center gap-2 border px-4 py-2 text-sm font-medium transition-colors duration-150",
-	"focus-visible:outline-ring focus-visible:outline-2 focus-visible:outline-offset-2",
-);
-const PRIMARY_LINK = cn(
-	"bg-primary text-primary-foreground hover:bg-primary/90 rounded-card inline-flex min-h-11 items-center",
-	"justify-center gap-2 px-4 py-2 text-sm font-medium transition-colors duration-150",
 	"focus-visible:outline-ring focus-visible:outline-2 focus-visible:outline-offset-2",
 );
 const SECTION_TITLE = "font-display text-2xl leading-tight font-bold tracking-tight";

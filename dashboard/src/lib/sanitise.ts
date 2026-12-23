@@ -43,5 +43,5 @@ function strip(value: string): string {
 
 /** In the page's language, looked up on every call, which each caller makes while rendering. */
 export function markupWarning(value: string): string | null {
-	return containsMarkup(value) ? i18next.t("common.markupRemoved") : null;
+	return containsMarkup(value) ? i18next.t("common.markupRefused") : null;
 }

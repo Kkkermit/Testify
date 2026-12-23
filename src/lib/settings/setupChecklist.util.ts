@@ -14,12 +14,12 @@ import { getLevelSettings, saveLevelSettings } from "@database/repositories/leve
 import { getWelcome, saveWelcome } from "@database/repositories/welcomeRepository";
 import { canPostInChannel } from "@lib/discord/channels.util";
 import { normaliseSettings } from "@lib/levelling/levelling.util";
+import { readWelcomeConfig } from "@lib/settings/settingsReaders.util";
 import {
 	AUDIT_EVENTS,
 	AUDIT_LOG_CHANNEL_NAME,
 	type BotFeature,
 	collapseEnabled,
-	DEFAULT_WELCOME_MESSAGE,
 	NONE_OFF,
 	type SetupChecklist,
 	type SetupStep,
@@ -181,7 +181,8 @@ export async function runSetupStep(
 	} else if (step === "welcome") {
 		channelId = before.channelId;
 		if (channelId === null) throw new UserFacingError(BLOCKED.no_channel);
-		await saveWelcome(guild.id, { channelId, message: DEFAULT_WELCOME_MESSAGE, style: "card" });
+		const { message, style } = await readWelcomeConfig(guild.id);
+		await saveWelcome(guild.id, { channelId, message, style });
 	} else {
 		channelId = before.channelId ?? (await createLogChannel(guild, actor)).id;
 		await setAuditLogConfig(guild.id, channelId, collapseEnabled([...AUDIT_EVENTS]));

@@ -11,7 +11,17 @@ import { useSetup } from "@/features/auth/useMe";
 import { DashboardOff } from "@/features/site/components/DashboardOff";
 import { useSite } from "@/features/site/useSite";
 import { usePageTitle } from "@/hooks/usePageTitle";
+import { type TranslationKey } from "@/i18n";
 import { hardRedirect } from "@/lib/redirect";
+
+/** Why the reader is back here, as `RequireAuth`, `routes/auth.ts` and the API's error boundary say it in the address. */
+function outcomeOf(params: URLSearchParams): TranslationKey | null {
+	if (params.get("denied") !== null) return "auth.cancelled";
+	const error = params.get("error");
+	if (error === "ended") return "auth.sessionEnded";
+	if (error === "state") return "auth.signInStale";
+	return error === null ? null : "auth.signInFailed";
+}
 
 export function SignInPage(): React.JSX.Element {
 	const { t } = useTranslation();
@@ -24,6 +34,7 @@ export function SignInPage(): React.JSX.Element {
 	const asked = params.get("returnTo");
 	const returnTo = asked !== null && returnToSchema.safeParse(asked).success ? asked : "/guilds";
 	const name = bot.name;
+	const outcome = outcomeOf(params);
 
 	if (site.data?.dashboard === false) return <DashboardOff />;
 	if (setup.data?.configured === false)
@@ -60,9 +71,9 @@ export function SignInPage(): React.JSX.Element {
 						<p className="text-muted-foreground text-sm">{t("auth.configureBody", { name })}</p>
 					)}
 
-					{params.get("denied") !== null && (
+					{outcome !== null && (
 						<p className="text-warning text-sm" role="status">
-							{t("auth.cancelled")}
+							{t(outcome)}
 						</p>
 					)}
 

@@ -4,7 +4,7 @@ import { type ApiBindings, guildIdOf, guildOf } from "@api/context";
 import { badRequest } from "@api/errors";
 import { requireGuild } from "@api/middleware/session";
 import { parseBody } from "@api/validate";
-import { disableWelcome, saveWelcome } from "@database/repositories/welcomeRepository";
+import { saveWelcome } from "@database/repositories/welcomeRepository";
 import { requireSendable } from "@lib/discord";
 import { readWelcomeConfig } from "@lib/settings";
 import { type WelcomePatch, welcomePatchSchema } from "@testify/shared";
@@ -20,15 +20,16 @@ welcome.patch("/", async (context) => {
 	const patch = await parseBody(context, welcomePatchSchema);
 	const before = await readWelcomeConfig(guildId);
 
-	if (patch.enabled === false) {
-		await disableWelcome(guildId);
-	} else {
-		const channelId = patch.channelId ?? before.channelId;
+	const channelId = patch.channelId ?? before.channelId;
 
-		if (channelId === null) throw badRequest("Choose a channel for the greeting before turning it on.");
+	if (channelId === null) {
+		if (patch.enabled !== false) throw badRequest("Choose a channel for the greeting before turning it on.");
+	} else {
 		if (channelId !== before.channelId) await requireSendable(guildOf(context), channelId);
 
 		await saveWelcome(guildId, {
+			// Choosing the first channel starts the greeting; after that only the switch does.
+			enabled: patch.enabled ?? (before.enabled || before.channelId === null),
 			channelId,
 			message: patch.message ?? before.message,
 			style: patch.style ?? before.style,

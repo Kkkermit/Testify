@@ -40,6 +40,7 @@ setup, all over the eighteen sections `RESTORABLE` already lists for Put back. F
   channel inside it. A list where nothing matched is left alone rather than emptied, and a section with nothing
   left to send is reported as left as it is. A lottery nobody set up has no channel, which its route refuses, so it
   brings nothing at all (`neverSetUp`).
-- **Nothing is written before the plan is shown**, and only what is ticked. A section already the same here starts
-  unticked, so copying from a server set up alike does nothing until somebody chooses otherwise.
+- **Nothing is written before the plan is shown**, each setting as it is now and as it would be, and only what is
+  ticked. A section already the same here starts unticked, so copying from a server set up alike does nothing until
+  somebody chooses otherwise.
 - **Every section saved is an ordinary change**, recorded by its route, so the Changes page can put each one back.

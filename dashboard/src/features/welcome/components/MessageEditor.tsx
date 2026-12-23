@@ -50,7 +50,7 @@ export function MessageEditor({
 
 	return (
 		<Field label={label} htmlFor={id}>
-			{/* The tokens, Save and Discard are part of the field, so moving to one of them is not leaving it. */}
+			{/* The tokens, Save, Discard and Send me a test are part of the field, so moving to one of them is not leaving it. */}
 			<div className="contents" {...savesOnLeave(save)}>
 				<textarea
 					id={id}
@@ -94,8 +94,8 @@ export function MessageEditor({
 						</Button>
 					</div>
 				)}
+				{children}
 			</div>
-			{children}
 		</Field>
 	);
 }

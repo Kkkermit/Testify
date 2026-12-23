@@ -3,9 +3,8 @@ import { defineButton } from "@core/button";
 import { UserFacingError } from "@core/errors";
 import { disableWelcome, getWelcome, saveWelcome } from "@database/repositories/welcomeRepository";
 import { modalForm, pickedChannelId, redrawPanel } from "@lib/discord";
-import { recordsSettings } from "@lib/settings";
+import { readWelcomeConfig, recordsSettings } from "@lib/settings";
 import {
-	DEFAULT_WELCOME_MESSAGE,
 	greetingFor,
 	isWelcomeStyle,
 	normaliseWelcome,
@@ -48,10 +47,8 @@ export default recordsSettings(
 					const channelId = await pickedChannelId(interaction, guild);
 					if (channelId === null) return;
 
-					const saved = await saveWelcome(guild.id, {
-						channelId,
-						...(config === null ? { message: DEFAULT_WELCOME_MESSAGE, style: "card" as const } : {}),
-					});
+					const { message, style } = await readWelcomeConfig(guild.id);
+					const saved = await saveWelcome(guild.id, { channelId, message, style });
 
 					await show(normaliseWelcome(saved), config === null ? "Set up. Press Preview to see it." : undefined);
 					return;

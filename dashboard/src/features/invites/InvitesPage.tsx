@@ -45,7 +45,7 @@ export function InvitesPage(): React.JSX.Element {
 
 	usePageTitle(t("invites.title"), overview.data?.name);
 
-	if (invites.isError) return <ErrorState error={invites.error} onRetry={() => void invites.refetch()} />;
+	if (invites.isLoadingError) return <ErrorState error={invites.error} onRetry={() => void invites.refetch()} />;
 	if (channels.isLoadingError) return <ErrorState error={channels.error} onRetry={() => void channels.refetch()} />;
 	if (invites.isPending || channels.isPending) return <Skeleton className="h-96 w-full" />;
 

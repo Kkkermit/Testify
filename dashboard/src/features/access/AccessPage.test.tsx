@@ -1,9 +1,10 @@
 import { screen, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { AccessPage } from "@/features/access/AccessPage";
 import { expectNoViolations } from "@/test/axe";
 import { helper } from "@/test/fixtures/access";
+import { memberMatches } from "@/test/fixtures/moderation";
 import { aGuild } from "@/test/fixtures/session";
 import { renderWithProviders } from "@/test/renderWithProviders";
 import { server } from "@/test/setup";
@@ -13,6 +14,12 @@ function renderPage() {
 		path: "/guilds/:guildId/access",
 		route: `/guilds/${aGuild.id}/access`,
 	});
+}
+
+async function choose(user: UserEvent): Promise<void> {
+	const [member] = memberMatches;
+	await user.type(await screen.findByLabelText(/find a member/i), member?.displayName ?? "");
+	await user.click(await screen.findByRole("button", { name: new RegExp(member?.displayName ?? "") }));
 }
 
 describe("the dashboard access screen", () => {
@@ -27,7 +34,7 @@ describe("the dashboard access screen", () => {
 	});
 
 	/** A section's box ticks every screen under it, so giving somebody all of moderation is one tick. */
-	it("gives a member a whole section by ID, in the order the screens are listed", async () => {
+	it("gives a member a whole section, in the order the screens are listed", async () => {
 		const user = userEvent.setup();
 		let sent: unknown = null;
 		server.use(
@@ -38,13 +45,13 @@ describe("the dashboard access screen", () => {
 		);
 		renderPage();
 
-		await user.type(await screen.findByLabelText(/their user id/i), `<@${helper.userId}>`);
+		await choose(user);
 		await user.click(screen.getByRole("checkbox", { name: "Moderation" }));
 		await user.click(screen.getByRole("checkbox", { name: "AutoMod" }));
 		await user.click(screen.getByRole("button", { name: /give access to 10 screens/i }));
 
 		expect(sent).toEqual({
-			userId: helper.userId,
+			userId: memberMatches[0]?.userId,
 			areas: [
 				"raid-protection",
 				"warnings",
@@ -58,10 +65,10 @@ describe("the dashboard access screen", () => {
 				"changes",
 			],
 		});
-		expect(await screen.findByLabelText(/their user id/i)).toHaveValue("");
+		expect(await screen.findByLabelText(/find a member/i)).toHaveValue("");
 	});
 
-	it("will not send something that is not an ID or with no screen chosen, and words the server's refusal", async () => {
+	it("will not send with no member or no screen chosen, and words the server's refusal", async () => {
 		const user = userEvent.setup();
 		server.use(
 			http.post("/api/guilds/:guildId/access", () =>
@@ -70,13 +77,7 @@ describe("the dashboard access screen", () => {
 		);
 		renderPage();
 
-		const field = await screen.findByLabelText(/their user id/i);
-		await user.type(field, "somebody");
-		expect(screen.getByText(/that isn’t a user id/i)).toBeInTheDocument();
-		expect(screen.getByRole("button", { name: /give access/i })).toBeDisabled();
-
-		await user.clear(field);
-		await user.type(field, helper.userId);
+		await choose(user);
 		expect(screen.getByRole("button", { name: /give access/i })).toBeDisabled();
 		await user.click(screen.getByRole("checkbox", { name: "Bans" }));
 		await user.click(screen.getByRole("button", { name: /give access to 1 screen/i }));

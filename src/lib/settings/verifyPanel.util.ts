@@ -12,7 +12,10 @@ import { type VerifyConfig } from "@lib/settings/settings.types";
 
 export const DEFAULT_VERIFY_MESSAGE = "Press the button below to verify yourself and unlock the rest of the server.";
 
-export type StoredVerifySettings = Omit<VerifySettings, "message"> & Partial<Pick<VerifySettings, "message">>;
+/** A record made by the first pick on the panel holds only that pick. */
+type NotAlwaysStored = "message" | "channelId" | "roleId" | "messageId";
+export type StoredVerifySettings = Omit<VerifySettings, NotAlwaysStored> &
+	Partial<Pick<VerifySettings, NotAlwaysStored>>;
 
 export function normaliseVerify(settings: StoredVerifySettings | null): VerifyConfig {
 	if (settings === null) {
@@ -20,9 +23,9 @@ export function normaliseVerify(settings: StoredVerifySettings | null): VerifyCo
 	}
 
 	return {
-		channelId: settings.channelId,
-		roleId: settings.roleId,
-		messageId: settings.messageId,
+		channelId: settings.channelId ?? null,
+		roleId: settings.roleId ?? null,
+		messageId: settings.messageId ?? null,
 		// `?? ""` would render an empty panel, so a blank stored value falls back too.
 		message: settings.message === undefined || settings.message === "" ? DEFAULT_VERIFY_MESSAGE : settings.message,
 		verifiedCount: settings.verifiedIds.length,
