@@ -83,7 +83,7 @@ export function helpHome(client: TestifyClient, surface: Surface, prefix: string
 			},
 			{
 				name: "🔤 Prefix here",
-				value: `> \`${prefix}\` — change it with \`/prefix set\`. Mentioning me works too.`,
+				value: `> \`${prefix}\` — change it with \`/prefix\`. Mentioning me works too.`,
 			},
 			{
 				name: "📂 Categories",
