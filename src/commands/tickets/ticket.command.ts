@@ -38,7 +38,8 @@ export default defineCommand({
 
 				const staffRole = roleOption(interaction, "staff-role", true);
 				if (!staffRole) throw new UserFacingError("Pick the role that should handle tickets.");
-				if (staffRole.id !== (await getTicketSetup(guild.id))?.handlerRoleId) {
+				const previous = await getTicketSetup(guild.id);
+				if (staffRole.id !== previous?.handlerRoleId) {
 					const mentionsEveryRole = interaction.memberPermissions?.has(PermissionFlagsBits.MentionEveryone) === true;
 					const problem = staffRoleProblem(guild, staffRole.id, mentionsEveryRole);
 					if (problem !== null) throw new UserFacingError(problem);
@@ -62,12 +63,11 @@ export default defineCommand({
 					interaction.options.getString("message") ?? "Press the button below and we will be with you shortly.";
 				const buttonLabel = interaction.options.getString("button-label") ?? "Create ticket";
 
-				const messageId = await publishTicketPanel(guild, {
-					...normaliseTicketSetup(null),
-					panelChannelId: panelChannel.id,
-					description,
-					buttonLabel,
-				});
+				const messageId = await publishTicketPanel(
+					guild,
+					{ ...normaliseTicketSetup(null), panelChannelId: panelChannel.id, description, buttonLabel },
+					previous?.channelId === panelChannel.id ? previous.messageId : null,
+				);
 
 				await saveTicketSetup(guild.id, {
 					channelId: panelChannel.id,

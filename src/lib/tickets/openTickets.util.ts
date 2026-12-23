@@ -2,9 +2,14 @@ import { ChannelType, type Guild, type GuildMember, type User } from "discord.js
 import { strings } from "@config/strings";
 import { type TestifyClient } from "@core/client";
 import { UserFacingError } from "@core/errors";
-import { getTicketByChannel, getTicketSetup, listOpenTickets } from "@database/repositories/ticketRepository";
+import {
+	deleteTicket,
+	getTicketByChannel,
+	getTicketSetup,
+	listOpenTickets,
+} from "@database/repositories/ticketRepository";
 import { embed } from "@lib/discord/embeds.util";
-import { closeTicket, ticketClosing } from "@lib/tickets/ticketFlow.util";
+import { closeTicket, requireTranscriptPostable, ticketClosing } from "@lib/tickets/ticketFlow.util";
 import { type OpenTicketList } from "@testify/shared";
 
 /** The tickets still open in a server, for the dashboard, and closing one the way its Close button does. */
@@ -64,10 +69,12 @@ export async function closeTicketFrom(
 
 	const channel = guild.channels.cache.get(channelId);
 	if (channel?.type !== ChannelType.GuildText) {
-		throw new UserFacingError("That ticket's channel is gone, so there is nothing to close.");
+		await deleteTicket(channelId);
+		return;
 	}
 
 	if (ticketClosing(channelId)) throw new UserFacingError(strings.ticket.alreadyClosing);
+	await requireTranscriptPostable(client, setup);
 	await channel
 		.send({
 			embeds: [
