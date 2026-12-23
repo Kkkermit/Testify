@@ -21,7 +21,7 @@ const TONES = {
 
 type AuditTone = keyof typeof TONES;
 
-interface AuditEntry {
+export interface AuditEntry {
 	event: AuditEvent;
 	title: string;
 	description?: string;
@@ -34,8 +34,10 @@ function isEnabled(enabled: string[], event: AuditEvent): boolean {
 	return enabled.includes("all") || enabled.includes(event);
 }
 
-/** Posts one audit entry, silently doing nothing when the guild has not opted in. */
-export async function writeAuditLog(client: TestifyClient, guild: Guild, entry: AuditEntry): Promise<void> {
+/** Posts one audit entry, silently doing nothing when the guild has not opted in or there is nothing to report. */
+export async function writeAuditLog(client: TestifyClient, guild: Guild, entry: AuditEntry | null): Promise<void> {
+	if (entry === null) return;
+
 	try {
 		const config = await getAuditLogConfig(guild.id);
 		if (!config || !isEnabled(config.enabledLogs, entry.event)) return;

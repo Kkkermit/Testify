@@ -12,7 +12,7 @@ function message(content: string | null): never {
 }
 
 function fieldValues(): string[] {
-	return (written.mock.calls[0]?.[2].fields ?? []).map((field) => field.value);
+	return (written.mock.calls[0]?.[2]?.fields ?? []).map((field) => field.value);
 }
 
 beforeEach(() => jest.clearAllMocks());
@@ -25,7 +25,7 @@ describe("the message audit entries", () => {
 
 		expect(fieldValues()).toContain("*No text.*");
 		expect(fieldValues().every((value) => value !== "")).toBe(true);
-		expect(written.mock.calls[1]?.[2].fields?.map((field) => field.value)).toContain("*Not cached.*");
+		expect(written.mock.calls[1]?.[2]?.fields?.map((field) => field.value)).toContain("*Not cached.*");
 	});
 
 	it("gives an edit that added text to a picture a Before that is not empty", async () => {
