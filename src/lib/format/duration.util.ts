@@ -25,6 +25,7 @@ const UNITS: Record<string, number> = {
 };
 
 const PATTERN = /(\d+(?:\.\d+)?)\s*([a-z]+)/gi;
+const BETWEEN = /\b(?:in|for|and)\b|[\s,.]/g;
 
 /** Longer than any real length; reading a longer one costs time that grows with the square of its length. */
 const MAX_INPUT = 100;
@@ -51,6 +52,6 @@ export function parseDuration(input: string): number | null {
 		matched = true;
 	}
 
-	const unread = /\d/.test(trimmed.replace(PATTERN, ""));
-	return matched && !unread ? withinReach(Math.round(total)) : null;
+	const unread = trimmed.replace(PATTERN, "").replace(BETWEEN, "");
+	return matched && unread === "" ? withinReach(Math.round(total)) : null;
 }
