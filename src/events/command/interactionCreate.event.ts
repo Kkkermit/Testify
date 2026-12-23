@@ -11,7 +11,7 @@ import {
 } from "discord.js";
 import { botName } from "@core/brand";
 import { parseCustomId } from "@core/button";
-import { checkCommand, checkContextMenu } from "@core/checks";
+import { checkCommand, checkContextMenu, missingPermissions } from "@core/checks";
 import { type TestifyClient } from "@core/client";
 import { runButton, runCommand, toError } from "@core/errors";
 import { defineEvent } from "@core/event";
@@ -76,6 +76,14 @@ export default defineEvent({
 			if (!command?.autocomplete) return;
 
 			try {
+				// A suggestion shows what the command would, such as a member's warnings, so it asks the same permission.
+				const chosen = interaction.options.getSubcommand(false);
+				const subcommand = command.subcommands?.find((candidate) => candidate.name === chosen);
+				if (missingPermissions(interaction, command, subcommand).length > 0) {
+					await interaction.respond([]);
+					return;
+				}
+
 				await measured(client, interaction, async () => {
 					await command.autocomplete?.(interaction, client);
 				});

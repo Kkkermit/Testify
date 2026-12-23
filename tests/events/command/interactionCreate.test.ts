@@ -1,4 +1,4 @@
-import { Collection, DiscordAPIError, type Interaction } from "discord.js";
+import { Collection, DiscordAPIError, type Interaction, PermissionFlagsBits } from "discord.js";
 import { type TestifyClient } from "@core/client";
 import { type Command } from "@core/command";
 import { type ContextMenu } from "@core/contextMenu";
@@ -36,6 +36,8 @@ function typing(): Interaction {
 		isAutocomplete: () => true,
 		commandName: "play",
 		createdTimestamp: Date.now() - 2_500,
+		member: null,
+		options: { getSubcommand: () => null },
 	} as unknown as Interaction;
 }
 
@@ -83,6 +85,19 @@ it("still reports anything else as a failure, with its stack", async () => {
 		expect.objectContaining({ err: expect.any(TypeError) }),
 		"[AUTOCOMPLETE_ERROR] An autocomplete failed.",
 	);
+});
+
+/** A server can show `/warn` to everybody in its own settings, and its suggestions then read out any member's warnings. */
+it("suggests nothing to somebody who may not run the command", async () => {
+	const autocomplete = jest.fn(() => Promise.resolve());
+	const client = clientWith(autocomplete);
+	Object.assign(client.commands.get("play")!, { permissions: [PermissionFlagsBits.ModerateMembers] });
+	const respond = jest.fn(() => Promise.resolve());
+
+	await interactionCreate.run(client, { ...typing(), member: { permissions: "0" }, respond } as never);
+
+	expect(respond).toHaveBeenCalledWith([]);
+	expect(autocomplete).not.toHaveBeenCalled();
 });
 
 it("says nothing at all when the autocomplete answers", async () => {

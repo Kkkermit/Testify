@@ -101,15 +101,8 @@ export async function checkCommand(
 		if (!ageRestricted(interaction.channel)) return refused("nsfw_only", say(language, "nsfwOnly"));
 	}
 
-	const member = interaction.member;
-	const needed = [...(command.permissions ?? []), ...(subcommand?.permissions ?? [])];
-
-	if (needed.length > 0 && member !== null) {
-		const missing = missingFor(needed, interaction.memberPermissions ?? permissionsOf(member), permissionsOf(member));
-		if (missing.length > 0) {
-			return refused("you_lack", lacking(language, "youNeed", missing));
-		}
-	}
+	const missingHere = missingPermissions(interaction, command, subcommand);
+	if (missingHere.length > 0) return refused("you_lack", lacking(language, "youNeed", missingHere));
 
 	if (command.botPermissions?.length && interaction.guild?.members.me) {
 		const missing = interaction.guild.members.me.permissions.missing(new PermissionsBitField(command.botPermissions));
@@ -119,6 +112,24 @@ export async function checkCommand(
 	}
 
 	return refused("cooldown", checkCooldown(interaction, command, client, language));
+}
+
+/**
+ * The channel's overrides count, as they do in Discord, so a role's permission is not enough where it is taken away. Nor
+ * is an override enough for what reaches the whole server: Manage Permissions in one channel is not Manage Roles.
+ */
+export function missingPermissions(
+	interaction: Pick<CommandInput, "member" | "memberPermissions">,
+	command: Pick<Command, "permissions">,
+	subcommand: Pick<Subcommand, "permissions"> | null | undefined,
+): string[] {
+	const needed = new PermissionsBitField([...(command.permissions ?? []), ...(subcommand?.permissions ?? [])]);
+	if (needed.bitfield === 0n || interaction.member === null) return [];
+
+	const serverWide = new PermissionsBitField(needed).remove(HELD_PER_CHANNEL);
+	const everywhere = permissionsOf(interaction.member);
+	const here = interaction.memberPermissions ?? everywhere;
+	return [...new Set([...here.missing(needed), ...everywhere.missing(serverWide)])];
 }
 
 function lacking(language: BotLanguage, who: "youNeed" | "iNeed", missing: string[]): string {
@@ -265,19 +276,6 @@ function subcommandRun(interaction: CommandInput, command: Command): Subcommand 
 	}
 
 	return command.subcommands.find((subcommand) => subcommand.name === chosen) ?? null;
-}
-
-/**
- * The channel's overrides count, as they do in Discord, so a role's permission is not enough where it is taken away. Nor
- * is an override enough for what reaches the whole server: Manage Permissions in one channel is not Manage Roles.
- */
-function missingFor(
-	needed: PermissionResolvable[],
-	here: Readonly<PermissionsBitField>,
-	everywhere: Readonly<PermissionsBitField>,
-): string[] {
-	const serverWide = new PermissionsBitField(needed).remove(HELD_PER_CHANNEL);
-	return [...new Set([...here.missing(new PermissionsBitField(needed)), ...everywhere.missing(serverWide)])];
 }
 
 /** Both shapes a member arrives in carry permissions, and only one of them is already a bitfield. */
