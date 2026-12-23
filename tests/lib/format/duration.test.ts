@@ -17,7 +17,7 @@ describe("parseDuration", () => {
 	});
 
 	it("returns null for something it cannot read", () => {
-		for (const input of ["", "soon", "m10", "10x"]) {
+		for (const input of ["", "soon", "m10", "10x", "-1h"]) {
 			expect(parseDuration(input)).toBeNull();
 		}
 	});

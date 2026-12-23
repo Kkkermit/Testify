@@ -21,12 +21,16 @@ import {
 
 jest.mock("@database/repositories/moderationRepository", () => ({
 	createSoftban: jest.fn(() => Promise.resolve()),
+	getActiveSoftban: jest.fn(() => Promise.resolve(null)),
 	listActiveSoftbans: jest.fn(() => Promise.resolve([])),
+}));
+jest.mock("@lib/moderation/caseActions.util", () => ({
+	...jest.requireActual<object>("@lib/moderation/caseActions.util"),
+	recordCase: jest.fn(() => Promise.resolve(null)),
 }));
 jest.mock("@lib/moderation", () => ({
 	...jest.requireActual<object>("@lib/moderation"),
 	notifyTarget: jest.fn(() => Promise.resolve(false)),
-	recordCase: jest.fn(() => Promise.resolve(null)),
 	removeTimeout: jest.fn(() => Promise.resolve({ notified: false })),
 	listAutomodRules: jest.fn(() =>
 		Promise.resolve([

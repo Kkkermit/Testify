@@ -1,7 +1,20 @@
 import { UserFacingError } from "@core/errors";
+import { createSoftban, deactivateSoftban, getActiveSoftban } from "@database/repositories/moderationRepository";
 import { recordCase } from "@lib/moderation/caseActions.util";
-import { banUser, kickMember, removeTimeout, timeoutMember } from "@lib/moderation/sanctions.util";
+import {
+	banUser,
+	kickMember,
+	removeTimeout,
+	softbanUser,
+	timeoutMember,
+	unbanUser,
+} from "@lib/moderation/sanctions.util";
 
+jest.mock("@database/repositories/moderationRepository", () => ({
+	createSoftban: jest.fn(() => Promise.resolve()),
+	deactivateSoftban: jest.fn(() => Promise.resolve(true)),
+	getActiveSoftban: jest.fn(() => Promise.resolve(null)),
+}));
 jest.mock("@lib/moderation/caseActions.util", () => ({ recordCase: jest.fn(() => Promise.resolve(null)) }));
 
 const MOD = { id: "100000000000000001", name: "mod" };
@@ -19,6 +32,7 @@ function world(options: { reachable?: boolean; alreadyBanned?: boolean } = {}) {
 		timeout: jest.fn(() => Promise.resolve()),
 	};
 	const guild = {
+		id: "400000000000000004",
 		name: "Test Server",
 		bans: {
 			fetch: jest.fn(() =>
@@ -74,6 +88,40 @@ describe("banUser", () => {
 		await expect(banUser(guild as never, user as never, member as never, MOD, "spam")).rejects.toBeInstanceOf(
 			UserFacingError,
 		);
+	});
+});
+
+describe("softbans beside bans", () => {
+	/** The softban's expiry unbanned whoever it named, so softbanning somebody banned for good let them back in. */
+	it("refuses to put an end on a permanent ban", async () => {
+		const { user, guild } = world({ alreadyBanned: true });
+
+		await expect(softbanUser(guild as never, user as never, null, MOD, 1_000, "spam")).rejects.toThrow(/for good/);
+		expect(createSoftban).not.toHaveBeenCalled();
+	});
+
+	/** A softban lifted with `/unban`, or made permanent with `/ban`, still expired and lifted the ban that followed. */
+	it("ends the softban when the ban is lifted or made permanent", async () => {
+		const { user, guild } = world({ alreadyBanned: true });
+		jest.mocked(getActiveSoftban).mockResolvedValueOnce({} as never);
+
+		await banUser(guild as never, user as never, null, MOD, "for good");
+		await unbanUser(guild as never, user.id, MOD, "sorry");
+
+		expect(jest.mocked(deactivateSoftban).mock.calls).toEqual([
+			[guild.id, user.id],
+			[guild.id, user.id],
+		]);
+	});
+
+	/** A length past any date was only refused by the database, after the ban had been made with nothing to lift it. */
+	it("bans nobody when the softban cannot be recorded", async () => {
+		const { user, guild } = world();
+		jest.mocked(createSoftban).mockRejectedValueOnce(new Error("down"));
+
+		await expect(softbanUser(guild as never, user as never, null, MOD, 1e15, "spam")).rejects.toThrow(/five years/);
+		await expect(softbanUser(guild as never, user as never, null, MOD, 1_000, "spam")).rejects.toThrow("down");
+		expect(guild.members.ban).not.toHaveBeenCalled();
 	});
 });
 

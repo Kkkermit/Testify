@@ -4,9 +4,9 @@ import { strings } from "@config/strings";
 import { theme } from "@config/theme";
 import { type TestifyClient } from "@core/client";
 import { UserFacingError } from "@core/errors";
-import { deactivateSoftban, getActiveSoftban } from "@database/repositories/moderationRepository";
+import { createSoftban, deactivateSoftban, getActiveSoftban } from "@database/repositories/moderationRepository";
 import { appealLink } from "@lib/appeals/appealLink.util";
-import { formatDurationLong } from "@lib/format/format.util";
+import { discordTime, formatDurationLong } from "@lib/format/format.util";
 import { recordCase } from "@lib/moderation/caseActions.util";
 import { auditReason, dmEmbed, notifyTarget } from "@lib/moderation/moderationActions.util";
 
@@ -27,6 +27,8 @@ export function moderatorOf(user: { id: string; username: string }): Moderator {
 
 /** Discord's ceiling on a timeout. */
 const MAX_TIMEOUT_MS = 28 * DAY_MS;
+
+const MAX_SOFTBAN_MS = 5 * 365 * DAY_MS;
 
 /** The DM goes first, because once they are out of the server the bot can no longer reach them. */
 export async function kickMember(
@@ -54,7 +56,7 @@ export async function kickMember(
 	return { notified };
 }
 
-/** Works on somebody who has already left, which is the one case a kick cannot cover. */
+/** Works on somebody who has already left, which a kick cannot cover, and makes a softban permanent. */
 export async function banUser(
 	guild: Guild,
 	user: User,
@@ -65,8 +67,9 @@ export async function banUser(
 ): Promise<Sanctioned> {
 	if (member !== null && !member.bannable) throw new UserFacingError(strings.moderation.notModeratable);
 
-	const existing = await guild.bans.fetch(user.id).catch(() => null);
-	if (existing !== null) throw new UserFacingError(`${user.username} is already banned.`);
+	if ((await standingBan(guild, user.id)) === "permanent") {
+		throw new UserFacingError(`${user.username} is already banned.`);
+	}
 
 	const appeal = member === null ? null : await appealLink(guild.client as TestifyClient, guild.id);
 	const notified =
@@ -90,9 +93,65 @@ export async function banUser(
 		reason: auditReason(`${moderator.name}: ${reason}`),
 		deleteMessageSeconds: (deleteDays * DAY_MS) / SECOND_MS,
 	});
+	await deactivateSoftban(guild.id, user.id);
 	await recordCase(guild, { action: "ban", user, moderator, reason });
 
 	return { notified };
+}
+
+async function standingBan(guild: Guild, userId: string): Promise<"permanent" | "softban" | null> {
+	if ((await guild.bans.fetch(userId).catch(() => null)) === null) return null;
+	return (await getActiveSoftban(guild.id, userId)) === null ? "permanent" : "softban";
+}
+
+/** Recorded before the ban, so one that cannot be saved bans nobody rather than banning them with no end. */
+export async function softbanUser(
+	guild: Guild,
+	user: User,
+	member: GuildMember | null,
+	moderator: Moderator,
+	durationMs: number,
+	reason: string,
+): Promise<{ expiresAt: Date }> {
+	if (durationMs <= 0) throw new UserFacingError("That duration is not valid. Try something like `12h` or `7d`.");
+	if (durationMs > MAX_SOFTBAN_MS) {
+		throw new UserFacingError("A softban can last five years at most. Use `/ban` for longer.");
+	}
+	if (member !== null && !member.bannable) throw new UserFacingError(strings.moderation.notModeratable);
+	const standing = await standingBan(guild, user.id);
+	if (standing === "permanent") {
+		throw new UserFacingError(`${user.username} is already banned for good. Lift that with \`/unban\` first.`);
+	}
+
+	const expiresAt = new Date(Date.now() + durationMs);
+	await createSoftban({ guildId: guild.id, userId: user.id, moderatorId: moderator.id, reason, expiresAt });
+
+	if (member !== null) {
+		await notifyTarget(
+			user,
+			dmEmbed({
+				action: `temporarily banned from ${guild.name}`,
+				emoji: theme.emoji.moderation,
+				guild,
+				moderator: { username: moderator.name },
+				reason,
+				extra: [{ name: "Expires", value: discordTime(expiresAt, "R"), inline: true }],
+			}),
+		);
+	}
+
+	if (standing === null) {
+		const readable = formatDurationLong(durationMs);
+		try {
+			await guild.members.ban(user.id, { reason: auditReason(`${moderator.name} (softban ${readable}): ${reason}`) });
+		} catch (error) {
+			await deactivateSoftban(guild.id, user.id);
+			throw error;
+		}
+	}
+	await recordCase(guild, { action: "softban", user, moderator, reason, durationMs });
+
+	return { expiresAt };
 }
 
 /** The user the ban was on, which a lookup by id is the only way to name once they are gone. */
@@ -101,6 +160,7 @@ export async function unbanUser(guild: Guild, userId: string, moderator: Moderat
 	if (ban === null) throw new UserFacingError("That user is not banned in this server.");
 
 	await guild.bans.remove(userId, auditReason(`${moderator.name}: ${reason}`));
+	await deactivateSoftban(guild.id, userId);
 	await recordCase(guild, { action: "unban", user: ban.user, moderator, reason });
 
 	return ban.user;
