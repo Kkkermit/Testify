@@ -1,4 +1,5 @@
 import { randomInt } from "node:crypto";
+import { type User } from "discord.js";
 import { defineCommand, inTextChannel } from "@core/command";
 import { embed, reply } from "@lib/discord";
 
@@ -31,40 +32,32 @@ export default defineCommand({
 			max: 6,
 		});
 
-		await new Promise<void>((resolve) => {
+		const winner = await new Promise<User | null>((resolve) => {
 			collector.on("collect", (message) => {
 				const guess = Number.parseInt(message.content.trim(), 10);
 				if (guess === target) {
-					collector.stop("won");
-					void message.reply({
-						embeds: [
-							embed({
-								category: "games",
-								title: "Correct",
-								description: `${message.author} got it \u2014 the number was **${target}**.`,
-							}),
-						],
-					});
+					resolve(message.author);
+					collector.stop();
 					return;
 				}
 
 				void message.react(guess < target ? "\u2b06\ufe0f" : "\u2b07\ufe0f").catch(() => null);
 			});
-
-			collector.on("end", (_collected, reason) => {
-				if (reason !== "won" && channel.isSendable()) {
-					void channel.send({
-						embeds: [
-							embed({
-								category: "games",
-								title: "Game over",
-								description: `Nobody guessed it. The number was **${target}**.`,
-							}),
-						],
-					});
-				}
-				resolve();
+			collector.on("end", () => {
+				resolve(null);
 			});
+		});
+
+		await interaction.followUp({
+			embeds: [
+				embed({
+					category: "games",
+					title: winner ? "Correct" : "Game over",
+					description: winner
+						? `${winner} got it \u2014 the number was **${target}**.`
+						: `Nobody guessed it. The number was **${target}**.`,
+				}),
+			],
 		});
 	},
 });
