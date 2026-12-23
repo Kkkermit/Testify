@@ -3,6 +3,7 @@ import { defineButton } from "@core/button";
 import { checkOpenControl, refusalText } from "@core/checks";
 import { UserFacingError } from "@core/errors";
 import { findRoleMenu } from "@database/repositories/roleMenuRepository";
+import { escapeMarkdown } from "@lib/format";
 import { applyRolePicks, offeredRoles, pickNote, ROLE_MENU_ID, roleMenuPicker } from "@lib/roles";
 
 export default defineButton({
@@ -40,7 +41,8 @@ export default defineButton({
 		const shown = new Set(interaction.component.options.map((choice) => choice.value));
 		const onScreen = { ...menu, roleIds: menu.roleIds.filter((roleId) => shown.has(roleId)) };
 		const outcome = await applyRolePicks(guild, onScreen, member, interaction.values);
-		const names = (ids: string[]): string[] => ids.map((id) => guild.roles.cache.get(id)?.name ?? "a deleted role");
+		const names = (ids: string[]): string[] =>
+			ids.map((id) => escapeMarkdown(guild.roles.cache.get(id)?.name ?? "a deleted role"));
 		const refreshed = await guild.members.fetch({ user: member.id, force: true }).catch(() => member);
 
 		await interaction.update(
