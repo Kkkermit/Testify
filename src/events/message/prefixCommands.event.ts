@@ -1,17 +1,41 @@
+import { type Message } from "discord.js";
+import { MINUTE_MS } from "@config/constants";
 import { instanceConfig } from "@config/instance";
 import { botName } from "@core/brand";
 import { checkCommand } from "@core/checks";
+import { type TestifyClient } from "@core/client";
 import { chosenSubcommand, givenOptions } from "@core/command";
-import { answerFailure, runCommand } from "@core/errors";
-import { readerLanguage, say } from "@core/language";
+import { answerFailure, runCommand, toError } from "@core/errors";
+import { permissionList, readerLanguage, say } from "@core/language";
 import { defineMessageHandler } from "@core/message";
 import { parseMessage, PrefixInteraction } from "@core/prefix";
 import { databaseBack } from "@database/connection";
 import { getPrefixConfig } from "@database/repositories/prefixRepository";
 import { logCommandUse, recordCommandActivity, recordCommandTime, recordPrefixRun, recordRefusal } from "@lib/bot";
-import { canReplyWithEmbed, refusalEmbed, replyTemporarily } from "@lib/discord";
+import { canReplyWithEmbed, missingToReply, refusalEmbed, replyTemporarily } from "@lib/discord";
+import { TimedCache } from "@lib/infra";
 import { mentionNoticesAfterCommand, NOTICE_COMMAND, noticeHint } from "@lib/notices";
 import { commandIsOff } from "@testify/shared";
+
+/** One direct message a minute for each person and channel, however many commands they type there. */
+const told = new TimedCache<unknown>(MINUTE_MS, 1_000);
+
+/** Run where its answer cannot land, a command would act on somebody and say nothing, so whoever typed it is told instead. */
+async function explainPrivately(client: TestifyClient, message: Message): Promise<void> {
+	if (!message.inGuild()) return;
+	const { author, channel } = message;
+	const missing = missingToReply(channel);
+	if (missing.length === 0) return;
+
+	const language = readerLanguage({ guild: message.guild });
+	const permissions = permissionList(language, missing);
+	const reason = say(language, "cannotAnswerIn", { channel: channel.toString(), permissions });
+	await told.get(`${channel.id}:${author.id}`, () =>
+		author.send({ embeds: [refusalEmbed(reason)] }).catch((error: unknown) => {
+			client.logger.debug({ err: toError(error) }, "[PREFIX] Could not say why a command did not run.");
+		}),
+	);
+}
 
 export default defineMessageHandler({
 	name: "prefixCommands",
@@ -68,17 +92,21 @@ export default defineMessageHandler({
 			await answerFailure(interaction, error, client, command.name, command);
 			return true;
 		}
-		if (refusal !== null) {
-			recordRefusal(client, command.name, refusal.reason, "prefix", message.guildId);
+		// Asked last, so an attempt at an owner-only command is still refused and kept as one.
+		const unanswerable = refusal === null && !canReplyWithEmbed(message);
+		if (refusal !== null || unanswerable) {
+			const reason = refusal?.reason ?? "bot_lacks";
+			recordRefusal(client, command.name, reason, "prefix", message.guildId);
 			// Before the answer, which a channel the bot cannot write in refuses, so the attempt is kept whatever Discord says.
 			recordCommandActivity(interaction, command, {
 				surface: "prefix",
 				outcome: "refused",
-				reason: refusal.reason,
+				reason,
 				channelId: message.guild === null ? null : message.channelId,
 			});
 			// A message cannot be private, so the refusal clears itself rather than staying in the channel.
-			await replyTemporarily(client, message, refusalEmbed(refusal.failure));
+			if (refusal === null) await explainPrivately(client, message);
+			else await replyTemporarily(client, message, refusalEmbed(refusal.failure));
 			return true;
 		}
 
@@ -108,13 +136,10 @@ export default defineMessageHandler({
 			ok,
 			error,
 		});
-		// A message cannot be private, so the hint clears itself like a refusal. One nobody could see is not given, or it
-		// would be marked as given.
-		if (canReplyWithEmbed(message)) {
-			mentionNoticesAfterCommand(message.author.id, client.logger, (unread) =>
-				replyTemporarily(client, message, noticeHint(unread, `${prefix}${NOTICE_COMMAND}`)),
-			);
-		}
+		// A message cannot be private, so the hint clears itself like a refusal.
+		mentionNoticesAfterCommand(message.author.id, client.logger, (unread) =>
+			replyTemporarily(client, message, noticeHint(unread, `${prefix}${NOTICE_COMMAND}`)),
+		);
 		return true;
 	},
 });

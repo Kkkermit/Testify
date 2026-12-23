@@ -1,10 +1,11 @@
-import { Collection, type Message } from "discord.js";
+import { Collection, type Message, PermissionFlagsBits, PermissionsBitField } from "discord.js";
 import { checkCommand } from "@core/checks";
 import { type TestifyClient } from "@core/client";
 import { defineCommand } from "@core/command";
 import { createLogger } from "@core/logger";
 import { runMessageHandlers } from "@core/message";
 import { activityRecorder } from "@lib/bot/activityLog.util";
+import { createMockChannel } from "@tests/helpers/mocks";
 
 const prefixConfig = { prefix: "t?", isEnabled: true };
 
@@ -63,7 +64,7 @@ function fakeMessage(content: string, inGuild = true): Message & { sent: unknown
 		member: { id: "222" },
 		guild: inGuild ? { id: "444" } : null,
 		guildId: inGuild ? "444" : null,
-		channel: { sendTyping: jest.fn() },
+		channel: createMockChannel({ isDMBased: () => !inGuild } as never),
 		client: { users: { cache: new Collection() } },
 		mentions: { users: new Collection() },
 		attachments: new Collection(),
@@ -184,6 +185,24 @@ describe("the prefix handler", () => {
 		expect(activityRecorder.pending()).toContainEqual(
 			expect.objectContaining({ name: "eval", developer: true, outcome: "refused", reason: "owner_only" }),
 		);
+	});
+
+	/** `t?warn` where the bot could not write recorded the warning and told the moderator nothing. */
+	it("runs nothing where it cannot answer, and says so in a direct message", async () => {
+		const client = fakeClient();
+		const message = fakeMessage("t?ping");
+		const send = jest.fn(() => Promise.resolve());
+		const readOnly = new PermissionsBitField(PermissionFlagsBits.ViewChannel);
+		const channel = createMockChannel({ permissionsFor: () => readOnly, toString: () => "<#555>" } as never);
+		Object.assign(message, { channel, inGuild: () => true });
+		Object.assign(message.author, { send });
+
+		await runMessageHandlers(message, client);
+		await runMessageHandlers(message, client);
+
+		expect(ping).not.toHaveBeenCalled();
+		expect(send).toHaveBeenCalledTimes(1);
+		expect(JSON.stringify(send.mock.calls)).toContain("<#555>");
 	});
 
 	/** `/help` declares autocomplete, and refusing those made `t?help` fail. */
