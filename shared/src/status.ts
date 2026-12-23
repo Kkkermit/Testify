@@ -87,6 +87,7 @@ export interface StatusBucket {
 	gatewayPingMs: number | null;
 }
 
+/** What anybody may read: whether the bot is up, how fast Discord answers it, and how it has been. */
 export interface StatusResponse {
 	level: StatusLevel;
 	version: string;
@@ -94,12 +95,17 @@ export interface StatusResponse {
 	startedAt: string;
 	uptimeMs: number;
 	paused: boolean;
+	gatewayPingMs: number | null;
+	days: StatusDay[];
+	recent: StatusBucket[];
+}
+
+/** How the inside of the bot is doing, which is only for somebody signed in. */
+export interface StatusDetails {
 	gateway: GatewayCheck;
 	database: DatabaseCheck;
 	eventLoop: EventLoopCheck;
 	memory: MemoryCheck;
 	commands: CommandCheck;
 	services: ServiceCheck[];
-	days: StatusDay[];
-	recent: StatusBucket[];
 }

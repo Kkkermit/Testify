@@ -189,8 +189,26 @@ describe("statusReport", () => {
 
 		const report = await statusReport(client(), { now: NOON });
 
-		expect(report.level).toBe("operational");
-		expect(report.days.every((day) => day.uptime === null)).toBe(true);
+		expect(report.summary.level).toBe("operational");
+		expect(report.summary.days.every((day) => day.uptime === null)).toBe(true);
+	});
+
+	/** The summary is sent to anybody, so a field added to the live checks must not reach it by being spread in. */
+	it("keeps the bot's insides out of what a visitor is sent", async () => {
+		const { summary, details } = await statusReport(client(), { now: NOON });
+
+		expect(Object.keys(summary).sort()).toEqual([
+			"checkedAt",
+			"days",
+			"gatewayPingMs",
+			"level",
+			"paused",
+			"recent",
+			"startedAt",
+			"uptimeMs",
+			"version",
+		]);
+		expect(details.memory.heapLimitMb).toBeGreaterThan(0);
 	});
 });
 

@@ -145,21 +145,24 @@ language. Five things about it are load-bearing:
 page, or arrives at `/de`, signs in to a dashboard already in German. Everything the site draws is translated; the docs'
 bodies are the repository's English, and a page read in another language says so (`docs.englishOnly`).
 
-**Appearance belongs to the reader, so it needs no account.** `/appearance` sits outside `RequireAuth` under
-`ReaderShell`, which draws it in the website for somebody signed out, or on a host with no dashboard, and in the
-dashboard for somebody signed in; on a host with no dashboard it never asks `/auth/me`, which would only refuse. The
-site's header links it with a palette icon and the footer by name. Below 640px the header holds only the links and that
-icon, with the language reached through Appearance: measured at 320px in every language, the select did not fit
-beside Spanish, Italian or Russian, and a link label that wraps reads as two links. Header links never wrap.
+**Status and Appearance are the website's, signed in or not.** Both routes sit under `SiteShell` with its `column`
+margins, and the dashboard's sidebar links to them as it links to the docs. Appearance keeps everything in the browser,
+so nothing on it needs an account; Status shows its inner half to somebody signed in ([status.md](status.md)), which it
+learns from `useReader`, and that never asks `/auth/me` on a host with no dashboard, which would only refuse. The
+header links Status by name and Appearance with a palette icon, and the footer links both by name. Below 640px the
+header holds only the links and that icon, with the language reached through Appearance: measured at 320px in every
+language, the select did not fit beside Spanish, Italian or Russian. A label never wraps, since one that does reads as
+two links; the row itself takes a second line in the longest languages under 400px.
 
-**A link followed out of the docs or the source leaves a way back.** `followTrails` in `lib/trail.ts` subscribes to
-the router, so the page a link was followed from is recorded before React renders the page it leads to and
-`TrailBack` can show "Back to …" on that page's first render; a trail recorded in an effect would arrive one render
-late. Three things about it are load-bearing:
+**A link followed out of the docs, the source or the dashboard leaves a way back.** `followTrails` in `lib/trail.ts`
+subscribes to the router, so the page a link was followed from is recorded before React renders the page it leads to
+and `TrailBack` can show "Back to …" on that page's first render; a trail recorded in an effect would arrive one
+render late. From the dashboard it is recorded only for a page outside it, so Status or Appearance opened from a
+server's screen returns there. Three things about it are load-bearing:
 
 - **The trail belongs to the history entry**, keyed by `location.key` and kept in `sessionStorage`, so Back,
-  Forward and a reload all find it again. What is read back must name a docs or source page, so nothing written into
-  storage by hand becomes a link off the site.
+  Forward and a reload all find it again. What is read back must name a docs, source or dashboard page, so nothing
+  written into storage by hand becomes a link off the site.
 - **The button goes back through history, not forward to the address** (`navigate(-1)`), which is what returns the
   reader to their place on the page — measured in a browser, a link followed from 7,694px down a docs page comes back
   to 7,694px. A modified click is left alone, so it opens the page afresh as any link would.

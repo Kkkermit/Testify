@@ -54,7 +54,7 @@ A few screens worth knowing first:
 | [Notifications](https://testify.lol/notifications) | What the bot's owners want everybody to know, each with a thumbs up to give |
 | [Your account](https://testify.lol/account)        | Your profile, reminders, sign-ins, what you've changed, and Delete my data  |
 | [Appeals](https://testify.lol/appeals)             | Appealing a ban from a server that takes appeals                            |
-| [Status](https://testify.lol/status)               | Whether the bot is up, with 30 days of history. Public                      |
+| [Status](https://testify.lol/status)               | Whether the bot is up, with 30 days of history. Public; more when signed in |
 | [Appearance](https://testify.lol/appearance)       | Theme, accent colour, motion and language. Public, and kept in your browser |
 
 ## Handy to know

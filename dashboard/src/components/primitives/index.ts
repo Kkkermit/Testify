@@ -20,7 +20,7 @@ export { type Segment, SegmentedControl } from "@/components/primitives/Segmente
 export { Skeleton } from "@/components/primitives/Skeleton";
 export { Summary } from "@/components/primitives/Summary";
 export { SELECTED, UNSELECTED } from "@/components/primitives/stateStyles";
-export { StatTile, TILE_ROW } from "@/components/primitives/StatTile";
+export { StatTile, TILE_ROW, TILE_SKELETON } from "@/components/primitives/StatTile";
 export { TabBar, TabContent, type TabDefinition } from "@/components/primitives/TabBar";
 export { CARD_HEADING, PAGE_TITLE } from "@/components/primitives/textStyles";
 export { Tooltip } from "@/components/primitives/Tooltip";

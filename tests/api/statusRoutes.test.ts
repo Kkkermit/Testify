@@ -1,14 +1,15 @@
 import { Hono } from "hono";
 import { type ApiBindings } from "@api/context";
-import { forgetStatus, status } from "@api/routes/status";
+import { forgetStatus, status, statusDetails } from "@api/routes/status";
 import { type TestifyClient } from "@core/client";
 import { statusReport } from "@lib/bot";
-import { type StatusResponse } from "@testify/shared";
 import { answerLikeTheApp } from "@tests/helpers/apiHarness";
 
 jest.mock("@lib/bot", () => ({ statusReport: jest.fn() }));
 
-const REPORT = { level: "operational" } as StatusResponse;
+type Report = Awaited<ReturnType<typeof statusReport>>;
+
+const REPORT = { summary: { level: "operational" }, details: { services: [] } } as unknown as Report;
 
 function appFor(signedIn: boolean): Hono<ApiBindings> {
 	const app = new Hono<ApiBindings>();
@@ -18,6 +19,7 @@ function appFor(signedIn: boolean): Hono<ApiBindings> {
 		await next();
 	});
 	app.route("/status", status);
+	app.route("/status/details", statusDetails);
 	answerLikeTheApp(app);
 
 	return app;
@@ -35,7 +37,16 @@ describe("GET /status", () => {
 		const answer = await appFor(false).request("/status");
 
 		expect(answer.status).toBe(200);
-		expect(await answer.json()).toEqual(REPORT);
+		expect(await answer.json()).toEqual(REPORT.summary);
+	});
+
+	it("keeps the details for somebody signed in, out of the same report", async () => {
+		expect((await appFor(false).request("/status/details")).status).toBe(401);
+
+		const app = appFor(true);
+		await app.request("/status");
+		expect(await (await app.request("/status/details")).json()).toEqual(REPORT.details);
+		expect(statusReport).toHaveBeenCalledTimes(1);
 	});
 
 	/** Every open tab polls, and each report pings the database. */
@@ -51,7 +62,7 @@ describe("GET /status", () => {
 	/** The page is public, so anybody could send a burst while a report was being built and have each build its own. */
 	it("builds one report for requests that arrive together, and keeps no failure", async () => {
 		const app = appFor(false);
-		let finish: (report: StatusResponse) => void = () => undefined;
+		let finish: (report: Report) => void = () => undefined;
 		jest.mocked(statusReport).mockReturnValueOnce(new Promise((resolve) => (finish = resolve)));
 
 		const burst = Array.from({ length: 10 }, () => Promise.resolve(app.request("/status")));

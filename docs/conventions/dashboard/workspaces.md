@@ -86,13 +86,13 @@ four tabs, three shared components and two testable modules.
 | `/guilds/:id/access`              | Who else may use the dashboard and which screens; one person's page shows what they did     |
 | `/guilds/:id/commands`            | Per-command switches for this server                                                        |
 | `/commands`                       | Every command, searchable, with the coverage tile                                           |
-| `/status`                         | Online or not, uptime, speed and outside services, 30 days back. Public                     |
+| `/status`                         | Online or not, uptime and 30 days back. Public; its checks and services need a session      |
 | `/notifications`                  | What the bot's owners want everybody to know; opening it reads them                         |
 | `/account`                        | The reader's own: profile, changes, reminders, sign-ins and Delete my data                  |
 | `/appeals`                        | Appeal a ban: every server that banned the reader and takes appeals, and past appeals       |
 | `/help`                           | Getting started, and the support assistant that answers from help articles                  |
 | `/terms`, `/privacy`              | Public — outside the sign-in gate, deliberately                                             |
-| `/appearance`                     | Theme, an accent or a colour of your own, motion and language; public, in any frame         |
+| `/appearance`                     | Theme, an accent or a colour of your own, motion and language. Public                       |
 | `/owner`                          | Nine tabs: fleet, usage, commands, logs, run, blacklist, notifications, runtime, control    |
 
 | Command                      | What it does                                                     |

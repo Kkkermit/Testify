@@ -20,7 +20,6 @@ function signedOutPaths(tree: readonly RouteObject[], gated = false): string[] {
 }
 
 describe("the pages outside the sign-in gate", () => {
-	/** The status page names no server and no member, so a host's users can check on the bot without an account. */
 	it("are the website's, the legal pages, appearance and status", () => {
 		expect(signedOutPaths(routes).sort()).toEqual(
 			[
@@ -44,6 +43,20 @@ describe("the pages outside the sign-in gate", () => {
 				"/terms",
 			].sort(),
 		);
+	});
+});
+
+describe("the status and appearance pages", () => {
+	/** They used to open in the dashboard for somebody signed in, so the two looked like pages that needed an account. */
+	it.each(["/status", "/appearance"])("open %s in the website, signed in or not", async (path) => {
+		render(
+			<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+				<RouterProvider router={createMemoryRouter(routes, { initialEntries: [path] })} />
+			</QueryClientProvider>,
+		);
+
+		expect(await screen.findByRole("navigation", { name: "Website" })).toBeInTheDocument();
+		expect(await screen.findByRole("link", { name: "Open your servers" })).toBeInTheDocument();
 	});
 });
 

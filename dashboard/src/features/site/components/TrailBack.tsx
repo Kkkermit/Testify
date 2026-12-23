@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router";
 import { BackLink } from "@/components/primitives";
 import { trailLabel } from "@/features/site/trail.utils";
-import { trailFor } from "@/lib/trail";
+import { inDashboard, trailFor } from "@/lib/trail";
 
 export function TrailBack({ fallback = null }: { fallback?: ReactNode }): ReactNode {
 	const { t } = useTranslation();
@@ -24,7 +24,9 @@ export function TrailBack({ fallback = null }: { fallback?: ReactNode }): ReactN
 				void navigate(-1);
 			}}
 		>
-			{t("site.backTo", { page: trailLabel(trail.pathname, t) })}
+			{inDashboard(trail.pathname)
+				? t("legal.backToDashboard")
+				: t("site.backTo", { page: trailLabel(trail.pathname, t) })}
 		</BackLink>
 	);
 }

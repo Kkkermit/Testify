@@ -86,7 +86,7 @@ export function RewardsTab({
 								className={FIELD}
 							/>
 						</Field>
-						<Field label={t("levelling.role")} className="min-w-48 flex-1">
+						<Field label={t("levelling.role")} className="min-w-[min(12rem,100%)] flex-1">
 							<select
 								value={roleId}
 								onChange={(event) => {

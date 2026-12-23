@@ -14,6 +14,7 @@ export const keys = {
 	},
 	commands: () => ["commands"] as const,
 	status: () => ["status"] as const,
+	statusDetails: () => ["status", "details"] as const,
 	notices: () => ["notices"] as const,
 	ownAppeals: () => ["own-appeals"] as const,
 	account: {

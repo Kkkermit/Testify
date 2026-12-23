@@ -11,6 +11,7 @@ import {
 	Skeleton,
 	StatTile,
 	TILE_ROW,
+	TILE_SKELETON,
 } from "@/components/primitives";
 import { INLINE_TARGET } from "@/components/primitives/targetStyles";
 import { allNavItems, navigationFor } from "@/config/navigation";
@@ -134,7 +135,7 @@ function OverviewSkeleton(): React.JSX.Element {
 			<Skeleton className="h-8 w-56" />
 			<div className={TILE_ROW}>
 				{[0, 1, 2, 3].map((index) => (
-					<Skeleton key={index} className="h-[86px]" />
+					<Skeleton key={index} className={TILE_SKELETON} />
 				))}
 			</div>
 			<Skeleton className="h-56 w-full" />

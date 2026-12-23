@@ -80,9 +80,7 @@ export function LandingPage({ locale }: { locale?: Locale }): React.JSX.Element 
 					</h1>
 					<p className="text-muted-foreground max-w-xl text-lg text-pretty">{t("landing.lede")}</p>
 
-					{site.isPending ? (
-						<Skeleton className="h-11 w-48" />
-					) : site.data?.dashboard === true ? (
+					{site.isPending || site.data?.dashboard === true ? (
 						<SignedInAware invite={invite} name={name} />
 					) : (
 						<div className="flex flex-wrap gap-3">
@@ -153,7 +151,7 @@ export function LandingPage({ locale }: { locale?: Locale }): React.JSX.Element 
 									className={cn(INLINE_TARGET, "hover:text-accent group gap-3 text-sm font-medium")}
 								>
 									<span className="text-muted-foreground font-mono text-xs tabular-nums">{index + 1}</span>
-									{t(step.labelKey)}
+									<span className="min-w-0 wrap-anywhere">{t(step.labelKey)}</span>
 									<ArrowRight size={14} aria-hidden="true" className={ARROW} />
 								</Link>
 							</li>
@@ -343,8 +341,8 @@ function SignedInAware({ invite, name }: { invite: string | null; name: string }
 					</a>
 				)}
 			</div>
-			{!me.isPending && !signedIn && (
-				<p className="text-muted-foreground text-xs">
+			{!signedIn && (
+				<p className={cn("text-muted-foreground text-xs", me.isPending && "invisible")}>
 					<Trans
 						i18nKey="auth.agree"
 						values={{ name }}

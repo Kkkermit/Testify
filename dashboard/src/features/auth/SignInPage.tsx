@@ -12,7 +12,11 @@ import { DashboardOff } from "@/features/site/components/DashboardOff";
 import { useSite } from "@/features/site/useSite";
 import { usePageTitle } from "@/hooks/usePageTitle";
 import { type TranslationKey } from "@/i18n";
+import { cn } from "@/lib/cn";
 import { hardRedirect } from "@/lib/redirect";
+
+/** About as wide as a bot's name, standing in for it until it is known. */
+const NAME_SPACE = "\u00a0".repeat(12);
 
 function outcomeOf(params: URLSearchParams): TranslationKey | null {
 	if (params.get("denied") !== null) return "auth.cancelled";
@@ -32,7 +36,9 @@ export function SignInPage(): React.JSX.Element {
 	// The server refuses any other address, which would end the sign-in on an error rather than on a page.
 	const asked = params.get("returnTo");
 	const returnTo = asked !== null && returnToSchema.safeParse(asked).success ? asked : "/guilds";
-	const name = bot.name;
+	const name = bot.name ?? NAME_SPACE;
+	// The sentences naming the bot hold their place until its name is known, so nothing moves when it arrives.
+	const waiting = bot.name === null;
 	const outcome = outcomeOf(params);
 
 	if (site.data?.dashboard === false) return <DashboardOff />;
@@ -51,24 +57,28 @@ export function SignInPage(): React.JSX.Element {
 					{/* Only the picture is lifted into the banner: the banner is any image, so no text is drawn over it. */}
 					<BotMark
 						src={bot.avatarUrl}
-						name={name}
+						name={bot.name}
 						size={64}
 						className="ring-card rounded-tile -mt-12 self-start ring-4"
 					/>
-					{name === null ? (
+					{waiting ? (
 						<>
 							<h1 className="sr-only">{t("auth.signIn")}</h1>
-							<Skeleton className="h-8 w-40" />
+							<Skeleton className="h-[35px] w-40" />
 						</>
 					) : (
 						<h1 className={PAGE_TITLE}>{name}</h1>
 					)}
 
-					{name === null ? (
-						<Skeleton className="h-10 w-full" />
-					) : (
-						<p className="text-muted-foreground text-sm">{t("auth.configureBody", { name })}</p>
-					)}
+					<p
+						aria-hidden={waiting}
+						className={cn(
+							"text-muted-foreground text-sm",
+							waiting && "bg-muted skeleton-sheen rounded-card text-transparent",
+						)}
+					>
+						{t("auth.configureBody", { name })}
+					</p>
 
 					{outcome !== null && (
 						<p className="text-warning text-sm" role="status">
@@ -85,7 +95,7 @@ export function SignInPage(): React.JSX.Element {
 						{t("auth.signInWith")}
 					</Button>
 
-					<p className="text-muted-foreground text-xs">
+					<p className={cn("text-muted-foreground text-xs", waiting && "invisible")}>
 						<Trans
 							i18nKey="auth.scopes"
 							values={{ name }}
@@ -95,7 +105,7 @@ export function SignInPage(): React.JSX.Element {
 				</div>
 			</Card>
 
-			<p className="text-muted-foreground text-xs">
+			<p className={cn("text-muted-foreground text-xs", waiting && "invisible")}>
 				<Trans
 					i18nKey="auth.agree"
 					values={{ name }}
