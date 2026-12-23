@@ -33,8 +33,8 @@ import { MINUTE_MS, SECOND_MS } from "@config/constants";
 import { type Env } from "@config/env";
 import { instanceConfig } from "@config/instance";
 import { type TestifyClient } from "@core/client";
+import { reportDatabaseTrouble } from "@core/databaseDown";
 import { toError } from "@core/errors";
-import { reportStorageFull } from "@core/storageFull";
 import { botVersion, siteUrl } from "@lib/bot";
 import { announcePages, GitHubReader, guidesOf, readLinkPreview } from "@lib/site";
 import { APPEAL_LIMITS, PARTNER_PATH } from "@testify/shared";
@@ -114,6 +114,8 @@ export function createApi(client: TestifyClient, env: Env): Hono<ApiBindings> {
 	if (env.DASHBOARD_ENABLED) {
 		app.on("POST", "/api/appeals/*", rateLimit(appealing, { name: "appeal", trustProxy: env.DASHBOARD_TRUST_PROXY }));
 	}
+	// Before the session, which is read from the database this route has to be able to report as away.
+	app.route("/api/health", health);
 	// Before `verifyCsrf`, which compares against the session's stored secret when there is one.
 	app.use("/api/*", loadSession);
 	app.use("*", verifyCsrf);
@@ -130,7 +132,7 @@ export function createApi(client: TestifyClient, env: Env): Hono<ApiBindings> {
 					? `[API] ${error.service} did not answer a request. The page offers a retry; nothing in the bot failed.`
 					: `[API] ${error.service} refused a request. ${error.advice}`,
 			);
-		} else if (problem.status >= 500 && !reportStorageFull(client.logger, "API", error)) {
+		} else if (problem.status >= 500 && error !== problem && !reportDatabaseTrouble(client.logger, "API", error)) {
 			client.logger.error(
 				{ err: toError(error), path: context.req.path, method: context.req.method },
 				"[API_ERROR] A dashboard request failed",
@@ -154,7 +156,6 @@ export function createApi(client: TestifyClient, env: Env): Hono<ApiBindings> {
 
 	app.notFound((context) => context.json(problemBody(notFound()), 404));
 
-	app.route("/api/health", health);
 	app.route("/api/bot", bot);
 	app.route("/api/site", siteRoutes(github));
 	app.route("/api/support", supportArticles);

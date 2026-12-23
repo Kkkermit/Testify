@@ -1,6 +1,6 @@
+import { reportDatabaseTrouble } from "@core/databaseDown";
 import { toError } from "@core/errors";
 import { type Logger } from "@core/logger";
-import { reportStorageFull } from "@core/storageFull";
 
 /**
  * Every failure nothing else handled lands here instead of ending the process; a repeated one is logged once, then
@@ -44,6 +44,13 @@ export class ErrorThrottle {
 		return { suppressed };
 	}
 
+	/** What to add to a line about this failure, or null when it was logged too recently to log again. */
+	repeats(signature: string): { repeatedSince?: number } | null {
+		const verdict = this.consider(signature);
+		if (verdict === null) return null;
+		return verdict.suppressed > 0 ? { repeatedSince: verdict.suppressed } : {};
+	}
+
 	private sweep(now: number): void {
 		for (const [signature, entry] of this.seen) {
 			if (now - entry.lastLoggedAt >= SUMMARY_INTERVAL_MS) this.seen.delete(signature);
@@ -81,7 +88,7 @@ export function reportSurvivable(
 	reason: unknown,
 	now = Date.now(),
 ): void {
-	if (reportStorageFull(logger, scope, reason)) return;
+	if (reportDatabaseTrouble(logger, scope, reason)) return;
 
 	const error = toError(reason);
 	const verdict = throttle.consider(signatureOf(error, scope), now);

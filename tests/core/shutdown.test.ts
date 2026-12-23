@@ -176,6 +176,27 @@ describe("shutdown", () => {
 		}
 	});
 
+	/** With the database away several steps each waited their full limit, and Docker killed the bot before it closed. */
+	it("finishes inside Docker's ten seconds however many steps hang", async () => {
+		const { shutdown } = loadShutdown();
+		jest.useFakeTimers();
+		try {
+			const client = clientFor();
+			const hang = (): Promise<never> => new Promise(() => undefined);
+			client.api = { close: hang };
+			client.shardlens = { shutdown: hang } as never;
+			jest.mocked(client.destroy).mockImplementation(hang);
+			client.lensTarget = { ...client.lensTarget, inBot: { send: hang, close: hang } };
+
+			void shutdown(client, "SIGTERM");
+			await jest.advanceTimersByTimeAsync(9_000);
+
+			expect(exitSpy).toHaveBeenCalled();
+		} finally {
+			jest.useRealTimers();
+		}
+	});
+
 	/** Two signals in quick succession must not race two teardowns. */
 	it("ignores a second call", async () => {
 		const { shutdown, disconnectDatabase } = loadShutdown();

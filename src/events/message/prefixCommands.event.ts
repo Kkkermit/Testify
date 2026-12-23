@@ -2,10 +2,11 @@ import { instanceConfig } from "@config/instance";
 import { botName } from "@core/brand";
 import { checkCommand } from "@core/checks";
 import { chosenSubcommand, givenOptions } from "@core/command";
-import { runCommand } from "@core/errors";
+import { answerFailure, runCommand } from "@core/errors";
 import { readerLanguage, say } from "@core/language";
 import { defineMessageHandler } from "@core/message";
 import { parseMessage, PrefixInteraction } from "@core/prefix";
+import { databaseBack } from "@database/connection";
 import { getPrefixConfig } from "@database/repositories/prefixRepository";
 import { logCommandUse, recordCommandActivity, recordCommandTime, recordPrefixRun, recordRefusal } from "@lib/bot";
 import { canReplyWithEmbed, refusalEmbed, replyTemporarily } from "@lib/discord";
@@ -15,6 +16,8 @@ import { commandIsOff } from "@testify/shared";
 export default defineMessageHandler({
 	name: "prefixCommands",
 	order: 10,
+	// The one handler with somebody waiting on it, who is told the database is away.
+	withoutDatabase: true,
 	async run(message, client) {
 		const botId = client.user?.id;
 		if (botId === undefined) return;
@@ -52,7 +55,19 @@ export default defineMessageHandler({
 		const interaction = new PrefixInteraction(message, command, args);
 		await interaction.options.prepare();
 
-		const refusal = await checkCommand(interaction, command, client);
+		if (!(await databaseBack())) {
+			const refusal = say(readerLanguage({ guild: message.guild }), "databaseDown");
+			await replyTemporarily(client, message, refusalEmbed(refusal));
+			return true;
+		}
+
+		let refusal: Awaited<ReturnType<typeof checkCommand>>;
+		try {
+			refusal = await checkCommand(interaction, command, client);
+		} catch (error) {
+			await answerFailure(interaction, error, client, command.name, command);
+			return true;
+		}
 		if (refusal !== null) {
 			recordRefusal(client, command.name, refusal.reason, "prefix", message.guildId);
 			// Before the answer, which a channel the bot cannot write in refuses, so the attempt is kept whatever Discord says.

@@ -1,4 +1,5 @@
 import { CACHE } from "@config/constants";
+import { databaseLost } from "@database/connection";
 
 /**
  * What a repository read, kept a while because it is asked on every message or command; a read that a write overtook
@@ -16,7 +17,8 @@ export class ReadCache<T> {
 
 	async read(key: string, load: () => Promise<T>): Promise<T> {
 		const cached = this.entries.get(key);
-		if (cached !== undefined && cached.expiresAt > Date.now()) return cached.value;
+		// While the database is away an old answer is worth more than waiting for none.
+		if (cached !== undefined && (cached.expiresAt > Date.now() || databaseLost())) return cached.value;
 
 		const writesBefore = this.writes;
 		const value = await load();

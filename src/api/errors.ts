@@ -1,6 +1,7 @@
 import { DiscordAPIError, RESTJSONErrorCodes } from "discord.js";
 import { type ContentfulStatusCode } from "hono/utils/http-status";
 import { botName } from "@core/brand";
+import { databaseDown } from "@core/databaseDown";
 import { UserFacingError } from "@core/errors";
 import { type ApiErrorBody } from "@testify/shared";
 
@@ -92,6 +93,13 @@ export const tooManyRequests = (retryAfterSeconds: number): ApiProblem =>
 		{ "Retry-After": String(retryAfterSeconds) },
 	);
 
+export const databaseAway = (): ApiProblem =>
+	new ApiProblem(
+		503,
+		"database_unreachable",
+		`${botName()} cannot reach its database right now. Try again in a minute.`,
+	);
+
 /** Discord turning the bot away in a server is the server's to fix, not a bug, whatever route ran into it. */
 const REFUSED_THE_BOT = new Set<number | string>([
 	RESTJSONErrorCodes.MissingAccess,
@@ -111,6 +119,7 @@ export function asProblem(error: unknown): ApiProblem {
 			`Discord refused, because ${botName()} is missing a permission or cannot see the channel for that in this server.`,
 		);
 	}
+	if (databaseDown(error)) return databaseAway();
 
 	return new ApiProblem(500, "internal", "Something went wrong on our side.");
 }

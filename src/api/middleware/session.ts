@@ -3,10 +3,11 @@ import { type Context } from "hono";
 import { createMiddleware } from "hono/factory";
 import { type ApiBindings } from "@api/context";
 import { readCookie, SESSION_COOKIE } from "@api/cookies";
-import { forbidden, notFound, notInGuild, unauthorised } from "@api/errors";
+import { databaseAway, forbidden, notFound, notInGuild, unauthorised } from "@api/errors";
 import { memberOrNull } from "@api/guildCache";
 import { accessOpens } from "@api/middleware/access";
 import { requireOauth } from "@api/oauth";
+import { databaseLost } from "@database/connection";
 import { findAccess } from "@database/repositories/dashboardAccessRepository";
 import { findSession, touchSession } from "@database/repositories/dashboardSessionRepository";
 import { isAccessArea } from "@testify/shared";
@@ -16,6 +17,7 @@ export const loadSession = createMiddleware<ApiBindings>(async (context, next) =
 	const id = readCookie(context, context.get("env"), SESSION_COOKIE);
 
 	if (id !== null && id !== "" && context.get("oauth") !== null) {
+		if (databaseLost()) throw databaseAway();
 		const session = await findSession(id);
 
 		if (session !== null) {

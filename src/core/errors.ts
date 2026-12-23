@@ -4,6 +4,7 @@ import { theme } from "@config/theme";
 import { type ComponentInteraction } from "@core/button";
 import { type TestifyClient } from "@core/client";
 import { type Command, type CommandInput, commandWithSubcommand, dispatch, givenOptions } from "@core/command";
+import { databaseDown, reportDatabaseDown } from "@core/databaseDown";
 import { readerLanguage, say } from "@core/language";
 import { scrubSecrets } from "@core/logRing";
 import { reportStorageFull } from "@core/storageFull";
@@ -91,6 +92,17 @@ export async function runCommand(
 	}
 }
 
+/** For a failure before the command itself, such as a check that could not be read, which still deserves an answer. */
+export async function answerFailure(
+	interaction: Answerable,
+	error: unknown,
+	client: TestifyClient,
+	label: string,
+	command?: Command,
+): Promise<void> {
+	await reportFailure(interaction, error, client, label, command === undefined ? null : `\`/${label}\``, command);
+}
+
 export async function runButton(
 	interaction: ComponentInteraction | ContextMenuCommandInteraction,
 	handler: () => Promise<void>,
@@ -124,6 +136,12 @@ async function reportFailure(
 	if (error instanceof ServiceError) {
 		client.logger.error({ err: error, command: label }, "[COMMAND_ERROR] A command failed.");
 		await tell(interaction, failureEmbed(say(readerLanguage(interaction), "serviceDown", { service: error.service })));
+		return null;
+	}
+
+	if (databaseDown(error)) {
+		reportDatabaseDown(client.logger, label, error);
+		await tell(interaction, failureEmbed(say(readerLanguage(interaction), "databaseDown")));
 		return null;
 	}
 
