@@ -47,7 +47,7 @@ export function ConfigurationTable(): React.JSX.Element {
 									<code className="font-mono text-[0.8125rem] font-medium break-all">{variable.name}</code>
 									{required.has(variable.name) && <Badge tone="warning">{t("docs.configuration.required")}</Badge>}
 								</dt>
-								<dd className="text-muted-foreground text-sm">
+								<dd className="text-muted-foreground min-w-0 text-sm wrap-anywhere">
 									{variable.description === "" ? (
 										t("docs.configuration.noComment")
 									) : (

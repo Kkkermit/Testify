@@ -34,7 +34,7 @@ export function ChannelList({
 							<span className="block truncate font-medium">
 								{channel.kind === "voice" ? channel.name : `#${channel.name}`}
 							</span>
-							<span className="text-muted-foreground block truncate text-sm">
+							<span className="text-muted-foreground block text-sm wrap-anywhere">
 								{here.map((feature) => featureLabel(feature.key, feature.label, t)).join(" · ")}
 							</span>
 						</span>

@@ -73,8 +73,8 @@ export function EventGroup({
 								}}
 							/>
 							<span className="min-w-0">
-								<span className="block truncate font-medium">{t(look.label)}</span>
-								<span className="text-muted-foreground block truncate text-xs">{t(look.describes)}</span>
+								<span className="block font-medium">{t(look.label)}</span>
+								<span className="text-muted-foreground block text-xs">{t(look.describes)}</span>
 							</span>
 						</label>
 					);

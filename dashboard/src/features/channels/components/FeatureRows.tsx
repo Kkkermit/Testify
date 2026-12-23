@@ -27,8 +27,8 @@ export function FeatureRows({
 					<>
 						<Icon size={18} aria-hidden="true" className="text-muted-foreground shrink-0" />
 						<span className="min-w-0 flex-1">
-							<span className="block truncate font-medium">{featureLabel(feature.key, feature.label, t)}</span>
-							<span className="text-muted-foreground block truncate text-sm">{line}</span>
+							<span className="block font-medium">{featureLabel(feature.key, feature.label, t)}</span>
+							<span className="text-muted-foreground block text-sm wrap-anywhere">{line}</span>
 						</span>
 						<Badge tone={feature.enabled ? "success" : "muted"}>
 							{feature.enabled ? t("common.on") : t("common.off")}
