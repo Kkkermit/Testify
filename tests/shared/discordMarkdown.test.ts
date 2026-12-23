@@ -56,6 +56,27 @@ describe("parseDiscordMarkdown", () => {
 		expect(nodes.map((node) => node.type)).toEqual(["heading", "break", "quote", "text", "break", "subtext"]);
 	});
 
+	/** 490 of them, one inside the next, once pushed a transcript thousands of pixels wide. */
+	it("never puts a quote inside a quote, as Discord does not", () => {
+		const [quote, ...others] = parseDiscordMarkdown(">>> >>> one\n> two");
+		expect(others).toEqual([]);
+		expect(quote).toMatchObject({ type: "quote" });
+		expect(JSON.stringify(quote).match(/"quote"/g)).toHaveLength(1);
+	});
+
+	it("draws no link whose label names an address, as Discord does not", () => {
+		expect(links(parseDiscordMarkdown("[https://good.example](https://evil.example/)"))).toEqual([]);
+		expect(links(parseDiscordMarkdown("[good](https://evil.example/)"))).toEqual(["https://evil.example/"]);
+	});
+
+	/** A closed ticket reads up to 1,000 of these in one go, which once held the whole bot up for 12 seconds. */
+	it.each(["_a ", "_a_b;", ">>> \n", "https://\u202e"])("reads a message of nothing but %j quickly", (piece) => {
+		const message = piece.repeat(2_000).slice(0, 2_000);
+		const start = performance.now();
+		for (let read = 0; read < 100; read += 1) parseDiscordMarkdown(message);
+		expect(performance.now() - start).toBeLessThan(500);
+	});
+
 	it("trims sentence punctuation from a bare link, as Discord does", () => {
 		expect(links(parseDiscordMarkdown("see https://example.com/page.)"))).toEqual(["https://example.com/page"]);
 	});
