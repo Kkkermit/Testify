@@ -1,4 +1,4 @@
-import { DiscordAPIError, RESTJSONErrorCodes } from "discord.js";
+import { DiscordAPIError, type Guild, HTTPError, RESTJSONErrorCodes } from "discord.js";
 import { type ContentfulStatusCode } from "hono/utils/http-status";
 import { botName } from "@core/brand";
 import { UserFacingError } from "@core/errors";
@@ -98,18 +98,40 @@ const REFUSED_THE_BOT = new Set<number | string>([
 	RESTJSONErrorCodes.MissingPermissions,
 ]);
 
+/** What Discord answers about something deleted that the bot has not heard about yet, as while it is paused. */
+const GONE = new Set<number | string>([
+	RESTJSONErrorCodes.UnknownChannel,
+	RESTJSONErrorCodes.UnknownMember,
+	RESTJSONErrorCodes.UnknownMessage,
+	RESTJSONErrorCodes.UnknownRole,
+]);
+
+/** A command may mention a channel, which Discord draws as its name and a web page draws as a number. */
+function namingChannels(message: string, guild: Guild | undefined): string {
+	return message.replace(/<#(\d+)>/g, (mention, id: string) => {
+		const name = guild?.channels.cache.get(id)?.name;
+		return name === undefined ? mention : `#${name}`;
+	});
+}
+
 /**
- * A refusal keeps its status and wording, a `UserFacingError` is a 400, and anything else is a bug the caller learns
- * nothing about.
+ * A refusal keeps its status and wording, a `UserFacingError` is a 400, Discord's own trouble is said to be Discord's,
+ * and anything else is a bug the caller learns nothing about.
  */
-export function asProblem(error: unknown): ApiProblem {
+export function asProblem(error: unknown, guild?: Guild): ApiProblem {
 	if (error instanceof ApiProblem) return error;
-	if (error instanceof UserFacingError) return badRequest(error.message);
+	if (error instanceof UserFacingError) return badRequest(namingChannels(error.message, guild));
 	if (error instanceof DiscordAPIError && REFUSED_THE_BOT.has(error.code)) {
 		return forbidden(
 			"bot_missing_permission",
 			`Discord refused, because ${botName()} is missing a permission or cannot see the channel for that in this server.`,
 		);
+	}
+	if (error instanceof DiscordAPIError && GONE.has(error.code)) {
+		return notFound("gone_from_discord", "Discord says that is no longer there. Reload the page and try again.");
+	}
+	if (error instanceof HTTPError && error.status >= 500) {
+		return new UpstreamProblem(error.status, "Discord is not answering right now. Try again in a moment.");
 	}
 
 	return new ApiProblem(500, "internal", "Something went wrong on our side.");

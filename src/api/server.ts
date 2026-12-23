@@ -121,14 +121,19 @@ export function createApi(client: TestifyClient, env: Env): Hono<ApiBindings> {
 	app.use("/api/*", refuseSwitchedOff);
 
 	app.onError((error, context) => {
-		const problem = asProblem(error);
+		const problem = asProblem(error, context.get("guild"));
 
-		if (error instanceof UpstreamProblem) {
+		if (problem instanceof UpstreamProblem) {
 			client.logger.warn(
-				{ service: error.service, status: error.upstreamStatus, path: context.req.path, method: context.req.method },
-				error.advice === null
-					? `[API] ${error.service} did not answer a request. The page offers a retry; nothing in the bot failed.`
-					: `[API] ${error.service} refused a request. ${error.advice}`,
+				{
+					service: problem.service,
+					status: problem.upstreamStatus,
+					path: context.req.path,
+					method: context.req.method,
+				},
+				problem.advice === null
+					? `[API] ${problem.service} did not answer a request. The page offers a retry; nothing in the bot failed.`
+					: `[API] ${problem.service} refused a request. ${problem.advice}`,
 			);
 		} else if (problem.status >= 500 && !reportStorageFull(client.logger, "API", error)) {
 			client.logger.error(
