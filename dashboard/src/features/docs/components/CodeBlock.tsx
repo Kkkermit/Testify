@@ -34,7 +34,7 @@ export function CodeBlock({ code, language }: { code: string; language: string |
 					);
 				}}
 				className={cn(
-					"text-muted-foreground hover:text-foreground hover:bg-muted rounded-chip absolute top-2 right-2",
+					"bg-card text-muted-foreground hover:text-foreground hover:bg-muted rounded-chip absolute top-2 right-2",
 					"flex size-8 items-center justify-center transition-colors duration-150",
 					"focus-visible:outline-ring focus-visible:outline-2 focus-visible:outline-offset-2",
 				)}
