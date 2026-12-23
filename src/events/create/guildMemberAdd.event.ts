@@ -70,7 +70,14 @@ export default defineEvent({
 					return null;
 				});
 
-				if (greeting !== null) await channel.send(greeting);
+				if (greeting !== null) {
+					await channel.send(greeting).catch((error: unknown) => {
+						client.logger.warn(
+							{ err: toError(error), guildId: member.guild.id },
+							"[WELCOME] Could not post the greeting. Check the bot can still send messages in that channel.",
+						);
+					});
+				}
 			}
 		}
 

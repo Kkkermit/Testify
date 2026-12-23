@@ -4,7 +4,7 @@ import { defineCommand, inGuild } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import { getWelcome, saveWelcome } from "@database/repositories/welcomeRepository";
 import { MAX_PICTURE_SIDE, safeToDecode } from "@lib/canvas";
-import { reply, successEmbed } from "@lib/discord";
+import { canPostIn, reply, successEmbed } from "@lib/discord";
 import { recordsSettings } from "@lib/settings";
 import { checkBackground, goodbyePanel, greetingFor, normaliseWelcome, readGoodbye, welcomePanel } from "@lib/welcome";
 
@@ -27,7 +27,13 @@ export default recordsSettings(
 					const guild = inGuild(interaction);
 					const config = normaliseWelcome(await getWelcome(guild.id));
 
-					await reply(interaction, welcomePanel({ config }, interaction.user.id));
+					await reply(
+						interaction,
+						welcomePanel(
+							{ config, canSend: config === null || canPostIn(guild, config.channelId) },
+							interaction.user.id,
+						),
+					);
 				},
 			},
 			{
@@ -121,7 +127,10 @@ export default recordsSettings(
 			const guild = inGuild(interaction);
 			const config = normaliseWelcome(await getWelcome(guild.id));
 
-			await reply(interaction, welcomePanel({ config }, interaction.user.id));
+			await reply(
+				interaction,
+				welcomePanel({ config, canSend: config === null || canPostIn(guild, config.channelId) }, interaction.user.id),
+			);
 		},
 	}),
 );

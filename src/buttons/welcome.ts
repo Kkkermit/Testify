@@ -2,7 +2,7 @@ import { MessageFlags, PermissionFlagsBits } from "discord.js";
 import { defineButton } from "@core/button";
 import { UserFacingError } from "@core/errors";
 import { disableWelcome, getWelcome, saveWelcome } from "@database/repositories/welcomeRepository";
-import { modalForm, pickedChannelId, redrawPanel } from "@lib/discord";
+import { canPostIn, modalForm, pickedChannelId, redrawPanel } from "@lib/discord";
 import { recordsSettings } from "@lib/settings";
 import {
 	DEFAULT_WELCOME_MESSAGE,
@@ -39,7 +39,14 @@ export default recordsSettings(
 			const show = async (next: WelcomeConfig | null, note?: string): Promise<void> => {
 				await redrawPanel(
 					interaction,
-					welcomePanel({ config: next, ...(note !== undefined ? { note } : {}) }, ownerId),
+					welcomePanel(
+						{
+							config: next,
+							canSend: next === null || canPostIn(guild, next.channelId),
+							...(note !== undefined ? { note } : {}),
+						},
+						ownerId,
+					),
 				);
 			};
 
