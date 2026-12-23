@@ -245,6 +245,10 @@ describe("options from a message", () => {
 				() => read("play", ["never", "gonna", "give", "you", "up"]).getString("query"),
 				"never gonna give you up",
 			],
+			["lock reason", () => read("lock", ["raid", "in", "progress"]).getString("reason"), "raid in progress"],
+			["lock channel", () => read("lock", ["raid", "in", "progress"]).getChannel("channel"), null],
+			["lock both", () => read("lock", ["general", "raid"]).getChannel("channel")?.id, "555555555555555555"],
+			["lock typo", () => read("lock", ["#genral", "raid"]).getString("reason"), "raid"],
 			["play next", () => read("play", ["never", "gonna", "true"]).getBoolean("next"), true],
 			["play next query", () => read("play", ["never", "gonna", "true"]).getString("query"), "never gonna"],
 			["ban reason", () => read("ban", [`<@${BOB}>`, "being", "very", "rude"]).getString("reason"), "being very rude"],
@@ -267,8 +271,7 @@ describe("options from a message", () => {
 		expect(wrong).toEqual([]);
 	});
 
-	/** A switch is typed however the person thinks of it, and anything that is not a yes reads as no. */
-	it("reads a yes or a no in the words people type", () => {
+	it("reads a yes or a no in the words people type, and refuses anything else", () => {
 		const command = defineCommand({
 			name: "toggle",
 			description: "Toggles.",
@@ -287,6 +290,7 @@ describe("options from a message", () => {
 			false,
 			null,
 		]);
+		expect(() => read("enable")).toThrow(UserFacingError);
 	});
 
 	it("finds a role by mention, by ID or by name, and refuses a name no role has", () => {

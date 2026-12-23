@@ -11,13 +11,14 @@ describe("parseDuration", () => {
 			["1d", 86_400_000],
 			["1w", 604_800_000],
 			["30", 30_000],
+			["in 1 hour and 30 mins", 5_400_000],
 		];
 
 		expect(rows.filter(([input, expected]) => parseDuration(input) !== expected).map(([input]) => input)).toEqual([]);
 	});
 
 	it("returns null for something it cannot read", () => {
-		for (const input of ["", "soon", "m10", "10x", "1h30", "-5m"]) {
+		for (const input of ["", "soon", "m10", "10x", "1h30", "-5m", "5s #news"]) {
 			expect(parseDuration(input)).toBeNull();
 		}
 	});

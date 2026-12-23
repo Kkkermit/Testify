@@ -26,6 +26,8 @@ const UNITS: Record<string, number> = {
 
 const PATTERN = /(\d+(?:\.\d+)?)\s*([a-z]+)/gi;
 
+const FILLER = /\b(?:in|for|and|from now)\b/g;
+
 /** Longer than any real length; reading a longer one costs time that grows with the square of its length. */
 const MAX_INPUT = 100;
 
@@ -51,6 +53,6 @@ export function parseDuration(input: string): number | null {
 		matched = true;
 	}
 
-	const unread = /\d/.test(trimmed.replace(PATTERN, ""));
+	const unread = /[\p{L}\d]/u.test(trimmed.replace(PATTERN, "").replace(FILLER, ""));
 	return matched && !unread ? withinReach(Math.round(total)) : null;
 }
