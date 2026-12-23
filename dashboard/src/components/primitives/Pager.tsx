@@ -1,4 +1,5 @@
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from "lucide-react";
+import { useLayoutEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/primitives/Button";
 import { pageWindow } from "@/lib/paging";
@@ -21,6 +22,15 @@ export function Pager({
 	more?: boolean;
 }): React.JSX.Element | null {
 	const { t } = useTranslation();
+	const nav = useRef<HTMLElement>(null);
+
+	/** First and Previous are disabled by the press that reaches page 1, and a disabled button cannot keep focus. */
+	useLayoutEffect(() => {
+		const held = document.activeElement;
+		if (held?.matches(":disabled") !== true || nav.current?.contains(held) !== true) return;
+		nav.current.querySelector<HTMLElement>("[aria-current='page']")?.focus();
+	}, [page]);
+
 	if (pages <= 1 && !more) return null;
 
 	const atStart = page <= 1;
@@ -51,7 +61,7 @@ export function Pager({
 	}
 
 	return (
-		<nav aria-label={label ?? t("common.pages")} className="flex flex-col gap-2">
+		<nav ref={nav} aria-label={label ?? t("common.pages")} className="flex flex-col gap-2">
 			<div className="flex flex-wrap items-center justify-between gap-2">
 				<div className="flex gap-2">
 					{step(1, t("common.first"), <ChevronsLeft size={16} aria-hidden="true" />, atStart)}
