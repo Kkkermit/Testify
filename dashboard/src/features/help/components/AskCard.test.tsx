@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { AskCard } from "@/features/help/components/AskCard";
@@ -44,6 +44,17 @@ describe("AskCard", () => {
 
 		const options = within(screen.getByRole("listbox", { name: "Suggestions" })).getAllByRole("option");
 		expect(options.map((option) => option.textContent)).toEqual([expect.stringContaining("Setting up tickets")]);
+	});
+
+	/** Picking characters in Japanese uses the same keys, and opened an article halfway through a word. */
+	it("leaves the arrows and Enter to an input method that is still composing", async () => {
+		renderCard();
+		await screen.findByRole("list", { name: "Where most people start" });
+		await userEvent.setup().type(box(), "tick");
+
+		fireEvent.keyDown(box(), { key: "ArrowDown", isComposing: true });
+
+		expect(box()).not.toHaveAttribute("aria-activedescendant");
 	});
 
 	it("opens a suggestion chosen with the keyboard, and moves to it", async () => {
