@@ -1,7 +1,9 @@
-import { type Guild, type GuildMember, type VoiceBasedChannel } from "discord.js";
+import { type Guild, type GuildMember, PermissionFlagsBits, type VoiceBasedChannel } from "discord.js";
+import { type BotLanguage } from "@config/languages";
 import { type TestifyClient } from "@core/client";
 import { type CommandInput } from "@core/command";
-import { UserFacingError, toError } from "@core/errors";
+import { toError, UserFacingError } from "@core/errors";
+import { permissionList, say } from "@core/language";
 import { LENS_EVENTS, recordEvent, recordMusicProblem } from "@lib/bot/shardlens.util";
 import { reply } from "@lib/discord/reply.util";
 import { escapeMarkdown } from "@lib/format/format.util";
@@ -11,7 +13,7 @@ import { aboutTheTrack } from "@lib/music/musicProblem.util";
 import { isPlaylistUrl, resolveQuery } from "@lib/music/musicQuery.util";
 import { addTracks } from "@lib/music/musicQueue.util";
 import { findSession, type MusicSession, type SessionEvent, sessionFor } from "@lib/music/musicSession.util";
-import { MusicProblemError, resolveTracks } from "@lib/music/musicSource.util";
+import { MusicProblemError, PLAYLIST_LIMIT, resolveTracks } from "@lib/music/musicSource.util";
 import { allowsSource, fallsBackToSoundCloud, readMusicSources, withinSources } from "@lib/music/musicSources.util";
 import { type MusicSourceChoice } from "@testify/shared";
 
@@ -51,6 +53,27 @@ function refuseOtherChannel(session: MusicSession, channel: VoiceBasedChannel): 
 	}
 }
 
+/** Refuses a channel Discord would not let the bot into, which otherwise is only silence until the wait runs out. */
+function requireJoinable(channel: VoiceBasedChannel, language: BotLanguage): void {
+	const me = channel.guild.members.me;
+	if (me === null) return;
+
+	const held = channel.permissionsFor(me);
+	const missing = held.missing([
+		PermissionFlagsBits.ViewChannel,
+		PermissionFlagsBits.Connect,
+		PermissionFlagsBits.Speak,
+	]);
+	if (missing.length > 0) {
+		throw new UserFacingError(
+			say(language, "iNeedIn", { channel: channel.toString(), permissions: permissionList(language, missing) }),
+		);
+	}
+	if (channel.full && me.voice.channelId !== channel.id && !held.has(PermissionFlagsBits.MoveMembers)) {
+		throw new UserFacingError("That voice channel is full. Make room for me, or join another one.");
+	}
+}
+
 /** What somebody typed as a song, refused before anything slow happens so the refusal can be the first reply. */
 export function requestedQuery(raw: string): Query {
 	const query = resolveQuery(raw);
@@ -70,6 +93,8 @@ interface TrackRequest {
 	channel: VoiceBasedChannel;
 	query: Query;
 	requestedBy: string;
+	/** The reader's, for naming a permission the bot lacks. */
+	language: BotLanguage;
 	next: boolean;
 }
 
@@ -141,6 +166,7 @@ export async function queueRequest(request: TrackRequest): Promise<{ session: Mu
 	const query = withinSources(request.query, sources);
 	const playing = findSession(request.guild.id);
 	if (playing !== null) refuseOtherChannel(playing, request.channel);
+	requireJoinable(request.channel, request.language);
 	const { found, fellBack } = await findTracks(request, query, sources);
 
 	if (found.length === 0) throw new UserFacingError("Nothing turned up for that.");
@@ -158,15 +184,23 @@ export async function queueRequest(request: TrackRequest): Promise<{ session: Mu
 
 	if (added.start !== null) await session.play(added.start);
 
-	const title = tracks[0] === undefined ? "a track" : escapeMarkdown(tracks[0].title);
-	const note =
-		tracks.length > 1
-			? `Added **${String(tracks.length)}** tracks.`
-			: added.start === null
-				? `Added **${title}** to the queue.`
-				: `Playing **${title}**.`;
+	const asked = requestNote(tracks, added.start !== null);
+	const note = fellBack ? `${asked} YouTube would not answer, so it came from SoundCloud.` : asked;
 
-	return { session, note: fellBack ? `${note} YouTube would not answer, so it came from SoundCloud.` : note };
+	// The track asked for never opened, and why is worth more than being told it is playing.
+	const skipped = added.start !== null && session.queue.index !== added.start ? session.notice() : undefined;
+	if (skipped === undefined) return { session, note };
+
+	return { session, note: tracks.length > 1 ? `${note} ${skipped}` : skipped };
+}
+
+function requestNote(tracks: Track[], starts: boolean): string {
+	const count = tracks.length;
+	if (count >= PLAYLIST_LIMIT) return `Added the first **${String(count)}** tracks, the most one playlist may add.`;
+	if (count > 1) return `Added **${String(count)}** tracks.`;
+
+	const title = escapeMarkdown(tracks[0]?.title ?? "a track");
+	return starts ? `Playing **${title}**.` : `Added **${title}** to the queue.`;
 }
 
 function openSession(guild: Guild, client: TestifyClient): MusicSession {

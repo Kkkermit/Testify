@@ -3,6 +3,7 @@ import { type ComponentInteraction, defineButton } from "@core/button";
 import { checkMusicControl, refusalText } from "@core/checks";
 import { type TestifyClient } from "@core/client";
 import { UserFacingError } from "@core/errors";
+import { readerLanguage } from "@core/language";
 import { modalForm, successEmbed } from "@lib/discord";
 import { findSession, MUSIC_ADD_ID, queueRequest, requestedQuery, sameChannelAs, voiceChannelOf } from "@lib/music";
 
@@ -62,6 +63,7 @@ export default defineButton({
 			channel: voiceChannelOf(member),
 			query,
 			requestedBy: interaction.user.id,
+			language: readerLanguage(interaction),
 			next: false,
 		});
 
