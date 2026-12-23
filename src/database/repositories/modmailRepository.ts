@@ -99,7 +99,9 @@ export async function openConversationOf(userId: string): Promise<StoredConversa
 }
 
 export async function conversationByThread(threadId: string): Promise<StoredConversation | null> {
-	const row = await ModmailThread.findOne({ threadId, status: "open" }).lean<Lean>().exec();
+	const row = await ModmailThread.findOne({ threadId: { $eq: threadId, $type: "string" }, status: "open" })
+		.lean<Lean>()
+		.exec();
 	return row === null ? null : toConversation(row);
 }
 
