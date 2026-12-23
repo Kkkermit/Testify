@@ -1,22 +1,25 @@
-import { ECONOMY_COOLDOWNS, type EconomyCooldownKey } from "@config/constants";
+import { type EconomyCooldownKey } from "@config/constants";
 import { defineCommand, inGuild } from "@core/command";
-import { type EconomyAccount } from "@database/models/economy.schema";
 import { requireAccount } from "@database/repositories/economyRepository";
 import { embed, reply } from "@lib/discord";
+import { heldItems, readyAt } from "@lib/economy";
 import { formatDuration } from "@lib/format";
 
 const TRACKED: {
 	key: EconomyCooldownKey;
 	label: string;
 	emoji: string;
-	field: keyof EconomyAccount;
 	command: string;
+	/** Listed only while this is owned. */
+	itemId?: string;
 }[] = [
-	{ key: "daily", label: "Daily reward", emoji: "\u{1f4c5}", field: "lastDaily", command: "/daily" },
-	{ key: "work", label: "Work", emoji: "\u{1f4bc}", field: "lastWorked", command: "/work" },
-	{ key: "rob", label: "Rob", emoji: "\u{1f978}", field: "lastRobbed", command: "/rob" },
-	{ key: "heist", label: "Heist", emoji: "\u{1f3ad}", field: "lastHeist", command: "/heist" },
-	{ key: "beg", label: "Beg", emoji: "\u{1f450}", field: "lastBegged", command: "/beg" },
+	{ key: "daily", label: "Daily reward", emoji: "\u{1f4c5}", command: "/daily" },
+	{ key: "work", label: "Work", emoji: "\u{1f4bc}", command: "/work" },
+	{ key: "rob", label: "Rob", emoji: "\u{1f978}", command: "/rob" },
+	{ key: "heist", label: "Heist", emoji: "\u{1f3ad}", command: "/heist" },
+	{ key: "beg", label: "Beg", emoji: "\u{1f450}", command: "/beg" },
+	{ key: "fish", label: "Fishing", emoji: "🎣", command: "/inventory", itemId: "fishing_rod" },
+	{ key: "hunt", label: "Hunting", emoji: "🔫", command: "/inventory", itemId: "hunting_rifle" },
 ];
 
 export default defineCommand({
@@ -31,10 +34,11 @@ export default defineCommand({
 		const account = await requireAccount(guild.id, interaction.user.id);
 		const now = Date.now();
 
-		const fields = TRACKED.map((entry) => {
-			const last = account[entry.field];
-			const readyAt = last instanceof Date ? last.getTime() + ECONOMY_COOLDOWNS[entry.key] : 0;
-			const remaining = readyAt - now;
+		const owned = heldItems(account).map((item) => item.itemId);
+		const tracked = TRACKED.filter(({ itemId }) => itemId === undefined || owned.includes(itemId));
+
+		const fields = tracked.map((entry) => {
+			const remaining = readyAt(account, entry.key) - now;
 
 			return {
 				name: `${entry.emoji} ${entry.label}`,

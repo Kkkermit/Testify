@@ -23,7 +23,6 @@ jest.mock("@database/repositories/economyRepository", () => ({
 		Promise.resolve({
 			wallet: 1_000,
 			job: "Unemployed",
-			jobLevel: 0,
 			lastBegged: null,
 			lastWorked: null,
 			lastRobbed: null,
@@ -72,6 +71,18 @@ it("pays nothing to a run that loses the race for its cooldown", async () => {
 	}
 
 	expect(paid).toEqual([]);
+});
+
+it("pays a shift at the job's level, counts it, and says when it brought the next level", async () => {
+	repository.getOrCreateAccount.mockResolvedValueOnce({ job: "Doctor", jobShifts: 19, lastWorked: null });
+	repository.claimCooldown.mockResolvedValueOnce(true);
+	const interaction = createMockInteraction({});
+
+	await work.run?.(interaction, createMockClient());
+
+	expect(repository.adjustWallet).toHaveBeenCalledWith(expect.any(String), expect.any(String), 1_800);
+	expect(repository.incrementCounters.mock.calls[0]?.[2]).toMatchObject({ jobShifts: 1 });
+	expect(JSON.stringify(jest.mocked(interaction.reply).mock.calls[0])).toContain("**level 3** Doctor");
 });
 
 /** Rehoming twice at once refunded twice, and a feed landing after a rehome wrote the pet back, so both were kept. */

@@ -1,4 +1,5 @@
 import { HOUR_MS } from "@config/constants";
+import { type Pet } from "@database/models/economy.schema";
 import { type PetRarity, type PetSpecies } from "@lib/economy/economy.types";
 
 export const PETS_BY_RARITY: Record<Lowercase<PetRarity>, readonly PetSpecies[]> = {
@@ -304,7 +305,7 @@ interface PetStatus {
 
 /** Happiness and hunger both decay one point an hour since the last interaction. */
 export function decayValue(current: number, since: Date | null, now: number = Date.now()): number {
-	if (since === null) return current;
+	if (!since) return current;
 	const hours = Math.floor((now - since.getTime()) / HOUR_MS);
 	return Math.max(0, Math.min(100, current - hours));
 }
@@ -315,4 +316,11 @@ export function petStatus(happiness: number, hunger: number): PetStatus {
 	if (hunger <= 50) return { mood: "Hungry", emoji: "\u{1f37d}\ufe0f", needsFood: true, needsWalk: false };
 	if (happiness <= 50) return { mood: "Bored", emoji: "\u{1f610}", needsFood: false, needsWalk: true };
 	return { mood: "Happy", emoji: "\u{1f60a}", needsFood: false, needsWalk: false };
+}
+
+/** How a pet is now, counted from its adoption until it is first fed or walked. */
+export function petCondition(pet: Pet, now = Date.now()): PetStatus & { happiness: number; hunger: number } {
+	const happiness = decayValue(pet.happiness, pet.lastWalked ?? pet.purchasedAt, now);
+	const hunger = decayValue(pet.hunger, pet.lastFed ?? pet.purchasedAt, now);
+	return { happiness, hunger, ...petStatus(happiness, hunger) };
 }

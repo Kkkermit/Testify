@@ -1,5 +1,5 @@
 import economy from "@commands/economy/create.command";
-import { DAY_MS, HOUR_MS, MINUTE_MS } from "@config/constants";
+import { DAY_MS, ECONOMY_COOLDOWN_FIELDS, HOUR_MS, MINUTE_MS } from "@config/constants";
 import { UserFacingError } from "@core/errors";
 import { deleteAccount, findAccount } from "@database/repositories/economyRepository";
 import { createMockClient, createMockInteraction } from "@tests/helpers/mocks";
@@ -53,7 +53,7 @@ describe("closing an economy account", () => {
 	});
 
 	it("refuses while a reward's cooldown is still running, so closing cannot reset it", async () => {
-		for (const field of ["lastDaily", "lastWorked", "lastBegged", "lastHeist", "lastRobbed"]) {
+		for (const field of Object.values(ECONOMY_COOLDOWN_FIELDS)) {
 			jest.mocked(findAccount).mockResolvedValue(account({ [field]: new Date(NOW - MINUTE_MS) }) as never);
 			await expect(close()).rejects.toBeInstanceOf(UserFacingError);
 		}

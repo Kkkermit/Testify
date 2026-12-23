@@ -58,6 +58,9 @@ export interface Balances {
 	ownedBusinessIds: string[];
 	ownedItemIds: string[];
 	job: string;
+	/** 0 without a job. */
+	jobLevel: number;
+	bankUpgrades: number;
 	hasPet: boolean;
 	rolesForSale: RoleForSale[];
 }

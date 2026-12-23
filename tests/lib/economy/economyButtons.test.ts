@@ -19,7 +19,9 @@ jest.mock("@database/repositories/economyRepository", () => ({
 	fillSlot: jest.fn(() => Promise.resolve(false)),
 	emptySlot: jest.fn(() => Promise.resolve(false)),
 	addBusiness: jest.fn(() => Promise.resolve(false)),
-	addInventoryItem: jest.fn(),
+	addInventoryItem: jest.fn(() => Promise.resolve(null)),
+	buyBankUpgrade: jest.fn(() => Promise.resolve(false)),
+	buyTool: jest.fn(() => Promise.resolve(false)),
 	setAccountFields: jest.fn(),
 	setCooldown: jest.fn(() => Promise.resolve()),
 	incrementCounters: jest.fn(() => Promise.resolve()),
@@ -83,12 +85,13 @@ beforeEach(() => {
 
 describe("the shop", () => {
 	/** A second purchase landing first meant this one was charged for something it never got. */
-	it("gives the price back when the slot was filled or the business bought while the purchase was on its way", async () => {
+	it("gives the price back when the last place for it was taken while the purchase was on its way", async () => {
 		repository.requireAccount.mockResolvedValue(ACCOUNT);
 		const buys: [section: string, id: string][] = [
 			["houses", "small_apartment"],
 			["businesses", "coffee_shop"],
 			["pets", "hamster"],
+			["items", "padlock"],
 		];
 
 		const kept: string[] = [];
@@ -96,11 +99,25 @@ describe("the shop", () => {
 			await expect(shopPress("buy", section, id)).rejects.toBeInstanceOf(UserFacingError);
 			const [, , charged] = repository.debitWallet.mock.calls[0] ?? [];
 			const [, , refunded] = repository.adjustWallet.mock.calls[0] ?? [];
-			if (charged === undefined || refunded !== charged) kept.push(section);
+			if (charged === undefined || refunded !== charged) kept.push(id);
 			jest.clearAllMocks();
 		}
 
 		expect(kept).toEqual([]);
+	});
+
+	/** One press on another job would otherwise throw away weeks of shifts. */
+	it("asks before a new job costs somebody their level", async () => {
+		repository.requireAccount.mockResolvedValue({ ...ACCOUNT, job: "Cashier", jobShifts: 25 });
+
+		await shopPress("buy", "jobs", "delivery_driver");
+		expect(repository.setAccountFields).not.toHaveBeenCalled();
+
+		await shopPress("buy-yes", "jobs", "delivery_driver");
+		expect(repository.setAccountFields).toHaveBeenCalledWith(expect.any(String), USER_ID, {
+			job: "Delivery Driver",
+			jobShifts: 0,
+		});
 	});
 
 	/** Pressing Sell twice paid the half price back twice for one house. */

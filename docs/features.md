@@ -24,7 +24,8 @@ current. In Discord, `/help` shows the same list.
 ### Economy and levelling
 
 - Wallet and bank, with work, daily rewards, begging, robbing, heists and transfers
-- A shop, an inventory and pets that need feeding and walking; servers can also sell their own roles
+- A shop with houses, businesses, bank interest, jobs that level up, and pets that earn while they are fed and walked;
+  servers can also sell their own roles
 - Each server sets its own pay rate, starting money, XP rate and whether robbing is allowed
 - A lottery, and money that drops in chat at random
 - Leaderboards for this server or every server

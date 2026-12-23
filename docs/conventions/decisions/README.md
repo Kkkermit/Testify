@@ -28,6 +28,7 @@ One file per feature or rule, holding what about it is load-bearing. Most points
 | [tickets.md](tickets.md)                           | Transcripts: the words stay in Discord, who may read and delete one, the file's safety |
 | [invites.md](invites.md)                           | Telling which invite was used, counts in memory, the board                             |
 | [tuning.md](tuning.md)                             | Pay and XP rates scale the bot's numbers rather than replacing them                    |
+| [economy-income.md](economy-income.md)             | What an account earns by itself, job levels, and tools that are kept                   |
 | [shop-roles.md](shop-roles.md)                     | Roles for sale: Manage Roles, nothing that moderates, debit then add                   |
 | [notices.md](notices.md)                           | The owners' notifications: one mention each, scheduling, readers                       |
 | [delete-my-data.md](delete-my-data.md)             | `ERASURE`, what is kept, the three-step command                                        |

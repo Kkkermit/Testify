@@ -7,7 +7,6 @@ describe("the pet catalogue", () => {
 		expect(new Set(ALL_PETS.map((pet) => pet.id)).size).toBe(ALL_PETS.length);
 	});
 
-	/** Pets are a money sink by design; `happinessBoost` is the reason to own one. */
 	it("charges to feed every pet and gives every pet a happiness boost", () => {
 		for (const pet of ALL_PETS) {
 			expect(pet.feedCost).toBeGreaterThan(0);

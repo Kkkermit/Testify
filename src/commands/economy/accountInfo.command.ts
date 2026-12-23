@@ -1,7 +1,8 @@
+import { ECONOMY } from "@config/constants";
 import { defineCommand, inGuild } from "@core/command";
 import { getGuildTotals, requireAccountOf } from "@database/repositories/economyRepository";
 import { embed, reply } from "@lib/discord";
-import { decayValue, petStatus } from "@lib/economy";
+import { hourlyIncome, jobLevel, petCondition } from "@lib/economy";
 import { discordTime, escapeMarkdown, formatNumber, mentionOf } from "@lib/format";
 
 export default defineCommand({
@@ -20,13 +21,12 @@ export default defineCommand({
 				const target = interaction.options.getUser("user") ?? interaction.user;
 				const account = await requireAccountOf(guild.id, target, interaction.user.id);
 
+				const level = jobLevel(account);
 				const pet = account.pet;
 				const petLine =
 					pet && pet.petId !== null
 						? (() => {
-								const happiness = decayValue(pet.happiness, pet.lastWalked);
-								const hunger = decayValue(pet.hunger, pet.lastFed);
-								const status = petStatus(happiness, hunger);
+								const status = petCondition(pet);
 								return `${pet.emoji ?? ""} **${pet.name ?? "Unnamed"}** \u2014 ${status.emoji} ${status.mood}`;
 							})()
 						: "No pet";
@@ -40,7 +40,11 @@ export default defineCommand({
 								{ name: "Wallet", value: `**${formatNumber(account.wallet)}**`, inline: true },
 								{ name: "Bank", value: `**${formatNumber(account.bank)}**`, inline: true },
 								{ name: "Net worth", value: `**${formatNumber(account.wallet + account.bank)}**`, inline: true },
-								{ name: "Job", value: `${account.job} · level ${String(account.jobLevel)}`, inline: true },
+								{
+									name: "Job",
+									value: level === 0 ? account.job : `${account.job} · level ${String(level)}`,
+									inline: true,
+								},
 								{
 									name: "Daily streak",
 									value: `${formatNumber(account.dailyStreak)} ${account.dailyStreak === 1 ? "day" : "days"}`,
@@ -69,6 +73,16 @@ export default defineCommand({
 									inline: true,
 								},
 								{ name: "Pet", value: petLine, inline: true },
+								{
+									name: "Bank upgrades",
+									value: `${String(account.bankUpgrades ?? 0)} of ${String(ECONOMY.bankUpgradeMax)}`,
+									inline: true,
+								},
+								{
+									name: "Passive income",
+									value: `**${formatNumber(Math.round(hourlyIncome(account)))}** an hour`,
+									inline: true,
+								},
 								{
 									name: "Inventory",
 									value: account.inventory.length === 0 ? "Empty" : `${String(account.inventory.length)} kinds of item`,

@@ -9,7 +9,7 @@ import {
 	updatePet,
 } from "@database/repositories/economyRepository";
 import { embed, reply, successEmbed } from "@lib/discord";
-import { balancesOf, decayValue, findPet, isPetRarity, PET_RARITIES, petStatus, shopScreen } from "@lib/economy";
+import { balancesOf, findPet, isPetRarity, PET_RARITIES, petCondition, petIncome, shopScreen } from "@lib/economy";
 import { discordTime, formatNumber, progressBar } from "@lib/format";
 
 const GONE = "Your pet has just been rehomed, so nothing changed.";
@@ -101,10 +101,10 @@ export default defineCommand({
 				const pet = account.pet;
 				if (!pet?.petId) throw new UserFacingError(NO_PET);
 
-				const happiness = decayValue(pet.happiness, pet.lastWalked);
-				const hunger = decayValue(pet.hunger, pet.lastFed);
-				const status = petStatus(happiness, hunger);
+				const { happiness, hunger, ...status } = petCondition(pet);
 				const species = findPet(pet.petId);
+				const bonus = species?.incomeBonus ?? 0;
+				const paused = `Paused until you ${status.needsFood ? "feed" : "walk"} it`;
 
 				await reply(interaction, {
 					embeds: [
@@ -115,7 +115,16 @@ export default defineCommand({
 							fields: [
 								{ name: "Species", value: species?.name ?? pet.type ?? "Unknown", inline: true },
 								{ name: "Rarity", value: species?.rarity ?? "Unknown", inline: true },
-								{ name: "Income bonus", value: `+${species?.incomeBonus ?? 0}`, inline: true },
+								{
+									name: "Income",
+									value:
+										bonus === 0
+											? "None, just for company"
+											: petIncome(pet) > 0
+												? `**${formatNumber(bonus)}** an hour`
+												: paused,
+									inline: true,
+								},
 								{ name: "Happiness", value: `${progressBar(happiness, 100, 12)} ${happiness}%` },
 								{ name: "Fullness", value: `${progressBar(hunger, 100, 12)} ${hunger}%` },
 								{
@@ -168,10 +177,7 @@ export default defineCommand({
 				if (!pet?.petId) throw new UserFacingError(NO_PET);
 
 				const species = findPet(pet.petId);
-				const happiness = Math.min(
-					100,
-					decayValue(pet.happiness, pet.lastWalked) + (species?.happinessBoost ?? 2) * 10,
-				);
+				const happiness = Math.min(100, petCondition(pet).happiness + (species?.happinessBoost ?? 2) * 10);
 
 				if (!(await updatePet(guild.id, interaction.user.id, pet.petId, { happiness, lastWalked: new Date() }))) {
 					throw new UserFacingError(GONE);
