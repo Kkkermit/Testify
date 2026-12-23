@@ -48,8 +48,9 @@ Rules:
    overtook is answered but not kept, so a save can never be undone by a slow read putting the old value back.
    `isDuplicateKey` and `recordIn` (one record in one server) beside it are the other two helpers every repository
    shares.
-9. **Start-up waits for every index before it logs in** (`buildIndexes` in `src/database/indexes.util.ts`), because a
-   unique index is what stops two first writes at once from making two records, and Mongoose says nothing when one
-   fails. The JavaScript bot's records sit in the same collections without a `guildId`, so where they refuse a unique
-   index it is built over this version's records alone, by a `$gt` filter, since a lookup cannot use a `$type` one.
-   An index that still cannot be built is logged.
+9. **Start-up waits up to a minute for every index before it logs in** (`buildIndexes` in
+   `src/database/indexes.util.ts`), because a unique index is what stops two first writes at once from making two
+   records, and Mongoose says nothing when one fails. The wait has an end because a replica set with a member down
+   finishes no index until it is back. The JavaScript bot's records sit in the same collections without a `guildId`, so
+   where they refuse a unique index it is built over this version's records alone, by a `$gt` filter, since a lookup
+   cannot use a `$type` one. An index that still cannot be built is logged.

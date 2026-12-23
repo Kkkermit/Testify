@@ -105,7 +105,6 @@ describe("the error boundary", () => {
 		);
 	});
 
-	/** The browser itself is on these addresses, and Discord failing a sign-in left it on a page of raw JSON. */
 	it("sends a sign-in that fails back to the page with the button on it", async () => {
 		for (const path of ["/api/auth/login", "/api/auth/callback?code=abc&state=def"]) {
 			const response = await apiFor(readyClient()).request(path);

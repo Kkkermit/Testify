@@ -307,7 +307,6 @@ describe("what visitors can make it ask GitHub for", () => {
 		await expect(signedIn.standing()).resolves.toMatchObject({ ref: "release/v2.0.9" });
 	});
 
-	/** A few minutes of refusals used up the hour's files, so the page stayed shut long after GitHub was back. */
 	it("spends none of the hour's files while GitHub is limiting it", async () => {
 		let now = 0;
 		github(releaseAnswers);

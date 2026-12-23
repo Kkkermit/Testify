@@ -26,7 +26,6 @@ export interface CommandRunResult {
 	subcommand: string | null;
 	ranAt: string;
 	outputs: RunOutput[];
-	/** What the ids it mentions are called, as far as the bot knows. */
 	names: MarkdownNames;
 	degraded: boolean;
 }

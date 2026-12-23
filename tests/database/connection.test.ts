@@ -189,7 +189,6 @@ describe("what the connection reports about itself", () => {
 		expect(warned).not.toContain(SECRET);
 	});
 
-	/** A typo in the connection string was tried five times over twenty seconds, asking whether MongoDB was running. */
 	it("does not retry a string MongoDB cannot read or a login it refused", async () => {
 		const logger = { warn: jest.fn(), info: jest.fn(), error: jest.fn(), debug: jest.fn() };
 		const connect = jest.spyOn(mongoose, "connect");

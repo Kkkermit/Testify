@@ -1,14 +1,25 @@
+import { setTimeout as sleep } from "node:timers/promises";
 import mongoose, { type IndexDefinition, type IndexOptions, type Model, mongo, Schema } from "mongoose";
+import { MINUTE_MS } from "@config/constants";
 import { toError } from "@core/errors";
 import { type Logger } from "@core/logger";
 
 /** Left by the JavaScript bot on a field nothing writes now, so only one server could ever save. */
 const OLD_UNIQUE_INDEX = { collection: "treasureconfigs", index: "Guild_1" };
 const NOTHING_TO_DROP = new Set(["IndexNotFound", "NamespaceNotFound"]);
+/** MongoDB finishes an index only once every member of a replica set has it, so one that is down would hold the login. */
+const LONGEST_WAIT_MS = MINUTE_MS;
 
 type AnyModel = Model<Record<string, unknown>>;
 
-export async function buildIndexes(logger: Logger): Promise<void> {
+export async function buildIndexes(logger: Logger, longestWaitMs = LONGEST_WAIT_MS): Promise<void> {
+	const built = buildAll(logger).then(() => true);
+	if (await Promise.race([built, sleep(longestWaitMs, false, { ref: false })])) return;
+
+	logger.warn("[DATABASE] The database is still building its indexes. The bot starts without waiting any longer.");
+}
+
+async function buildAll(logger: Logger): Promise<void> {
 	await dropOldUniqueIndex(logger);
 	await Promise.all(Object.values<AnyModel>(mongoose.models).map((model) => buildFor(model, logger)));
 }

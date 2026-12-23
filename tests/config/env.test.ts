@@ -20,7 +20,6 @@ function setEnv(values: Record<string, string | undefined>): void {
 	resetEnv();
 }
 
-/** What the start-up box lists, or nothing when the settings are good. */
 function problems(): string[] {
 	try {
 		loadEnv();
@@ -70,9 +69,12 @@ describe("loadEnv", () => {
 		expect(problems()).toEqual(["DISCORD_OWNER_IDS should be a Discord ID (17-20 digits)"]);
 	});
 
-	/** A password manager's curly quotes reached Discord as a broken header, and the start-up called it a bug. */
-	it("refuses a token or a connection string with something pasted around it", () => {
-		for (const token of ["\u201ca-token\u201d", "'a-token'", "Bot a-token", "a-token\n"]) {
+	it("refuses a token or a connection string with something pasted around it, though not a space", () => {
+		setEnv({ ...VALID, DISCORD_TOKEN: "a-token \n" });
+		expect(loadEnv().DISCORD_TOKEN).toBe("a-token");
+		resetEnv();
+
+		for (const token of ["\u201ca-token\u201d", "'a-token'", "Bot a-token"]) {
 			setEnv({ ...VALID, DISCORD_TOKEN: token });
 			expect(problems()).toEqual(["DISCORD_TOKEN should be the token alone, with no spaces or quotes"]);
 		}
@@ -82,7 +84,6 @@ describe("loadEnv", () => {
 		}
 	});
 
-	/** Zod's "expected one of" and "Too small" went to the person setting the bot up, and a bad address ended in a stack. */
 	it("says in plain words what each kind of value should be", () => {
 		setEnv({
 			...VALID,

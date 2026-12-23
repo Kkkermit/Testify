@@ -143,7 +143,6 @@ describe("serveDashboard", () => {
 		expect(response.headers.get("cache-control")).toBe("public, max-age=86400");
 	});
 
-	/** The app's scripts are over a megabyte as they are built, and nothing in front of the bot may be shrinking them. */
 	it("gzips a script and a page for a caller that takes it, sends them plain to one that does not, and leaves a picture be", async () => {
 		const app = appFor();
 		const taking = { headers: { "Accept-Encoding": "gzip, br" } };
@@ -165,7 +164,6 @@ describe("serveDashboard", () => {
 		expect(await read("/apple-touch-icon.png", taking)).toEqual({ encoding: null, vary: null, text: "png" });
 	});
 
-	/** The file on disk has no name or preview filled in, and would be kept for a day past the release it belongs to. */
 	it("sends the built page's own file name to the home page", async () => {
 		const response = await appFor().request("/index.html");
 

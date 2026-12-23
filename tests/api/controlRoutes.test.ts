@@ -327,7 +327,6 @@ describe("leaving a server", () => {
 		);
 	});
 
-	/** The trail once said "Left Test Server" for a server the bot was still in. */
 	it("explains itself, and records nothing, when Discord refuses", async () => {
 		const { client } = clientThatCanLeave(jest.fn(() => Promise.reject(new Error("500 internal"))));
 

@@ -36,7 +36,6 @@ describe("the setup questions", () => {
 		expect(field(dashboardFields(false), "DASHBOARD_PORT").check?.("0")).toMatch(/1 or more/);
 	});
 
-	/** Accepting every default once wrote dashboard.example.com, so each sign-in was sent to a stranger's address. */
 	it("offers dashboard answers that work as they are", () => {
 		for (const question of [...dashboardFields(false), ...dashboardFields(true)]) {
 			if (question.initial !== undefined) expect(question.check?.(question.initial)).toBeNull();

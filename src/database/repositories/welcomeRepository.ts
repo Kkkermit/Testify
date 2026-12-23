@@ -28,8 +28,8 @@ export async function saveWelcome(
 	return readable((await Welcome.findOneAndUpdate({ guildId }, update, UPSERT).exec()) as WelcomeSettings);
 }
 
-export async function disableWelcome(guildId: string): Promise<boolean> {
-	return (await Welcome.updateOne({ guildId }, { $set: { enabled: false } }).exec()).modifiedCount > 0;
+export async function disableWelcome(guildId: string): Promise<void> {
+	await Welcome.updateOne({ guildId }, { $set: { enabled: false } }).exec();
 }
 
 export async function purgeWelcome(guildId: string): Promise<void> {

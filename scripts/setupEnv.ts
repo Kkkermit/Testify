@@ -32,7 +32,7 @@ function fail(title: string, lines: string[]): void {
 	process.exitCode = 1;
 }
 
-/** Ctrl+C at any question. Every answer is asked for before the first file is written, so nothing is left half done. */
+/** Every answer is asked for before the first file is written, so Ctrl+C leaves nothing half done. */
 const stop = {
 	onCancel: () => {
 		print(["", `  ${paint.dim("Stopped. Nothing was written.")}`]);
@@ -66,7 +66,6 @@ async function ask(list: Field[]): Promise<Record<string, string>> {
 	return Object.fromEntries(list.map((field) => [field.key, String(answers[field.key] ?? "").trim()]));
 }
 
-/** Asks before replacing a file that is there already. */
 async function mayWrite(filename: string): Promise<boolean> {
 	if (!existsSync(resolve(process.cwd(), filename))) return true;
 

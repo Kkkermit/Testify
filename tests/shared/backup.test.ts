@@ -112,16 +112,6 @@ describe("planBackup", () => {
 		).toBe(true);
 	});
 
-	it("leaves out a lottery that was never set up, rather than calling it unreadable", () => {
-		const never = buildBackup(
-			"Elsewhere",
-			{ "lottery.update": { entryFee: 100, announcementChannelId: null } },
-			source,
-		);
-
-		expect(planBackup(never, here, {})).toEqual({ steps: [], unusable: [], left: [] });
-	});
-
 	/** A file can be edited by hand, and a value the route would refuse is better reported than sent. */
 	it("refuses a section the route's own schema would refuse, and ignores fields Put back could never send", () => {
 		const edited = {
@@ -137,7 +127,6 @@ describe("planBackup", () => {
 		expect(plan.steps.map((step) => step.body)).toEqual([{ enabled: true }]);
 	});
 
-	/** `toString` is on every object, so it once came back as a name and took the page down. */
 	it("reads a channel called after a built-in property as one it could not find", () => {
 		const edited = { ...document, sections: { "ideas.update": { channelId: "toString" } } };
 

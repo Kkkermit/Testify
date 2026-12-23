@@ -33,7 +33,6 @@ describe("sanitiseText", () => {
 		expect(prefixPatch.safeParse({ prefix: "؜" }).success).toBe(false);
 	});
 
-	/** Stripped as invisible, they turned one emoji into two and misspelled Persian. */
 	it.each(["👩‍💻", "🏳️‍🌈", "👨🏽‍🚒", "👨‍👩‍👧‍👦", "می‌خواهم"])("keeps the joiners %s is spelled with", (text) => {
 		expect(sanitiseText(text)).toBe(text);
 		expect(sanitiseText(`a\u200d${text}\u200d`)).toBe(`a${text}`);

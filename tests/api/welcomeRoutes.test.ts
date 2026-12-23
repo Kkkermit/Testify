@@ -110,7 +110,6 @@ describe("changing the configuration", () => {
 		expect(saved).toHaveBeenCalledWith(GUILD, expect.objectContaining({ channelId: CHANNEL }));
 	});
 
-	/** Off used to delete the record, so the server's own words and channel were gone when it was turned on again. */
 	it("keeps the channel and the words when the greeting is turned off", async () => {
 		configured();
 

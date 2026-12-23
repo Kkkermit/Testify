@@ -280,19 +280,18 @@ export function serialiseReply(reply: InteractionReplyOptions | InteractionEditR
 	return outputs;
 }
 
-/** Read from the bot's caches, since a mention is only a number to a browser. */
 export function namesIn(outputs: readonly RunOutput[], client: TestifyClient, guild: Guild | null): MarkdownNames {
 	const names: MarkdownNames = { people: {}, roles: {}, channels: {} };
-	for (const [, kind, id] of JSON.stringify(outputs).matchAll(/<(@!?|@&|#)(\d{17,20})>/g)) {
+	for (const [, kind = "", id = ""] of JSON.stringify(outputs).matchAll(/<(@!?|@&|#)(\d{17,20})>/g)) {
 		if (kind === "@&") {
-			const role = guild?.roles.cache.get(id!);
-			if (role !== undefined) names.roles[id!] = { name: role.name };
+			const role = guild?.roles.cache.get(id);
+			if (role !== undefined) names.roles[id] = { name: role.name };
 		} else if (kind === "#") {
-			const channel = guild?.channels.cache.get(id!);
-			if (channel !== undefined) names.channels[id!] = channel.name;
+			const channel = guild?.channels.cache.get(id);
+			if (channel !== undefined) names.channels[id] = channel.name;
 		} else {
-			const user = client.users.cache.get(id!);
-			if (user !== undefined) names.people[id!] = { name: user.displayName };
+			const user = client.users.cache.get(id);
+			if (user !== undefined) names.people[id] = { name: user.displayName };
 		}
 	}
 	return names;

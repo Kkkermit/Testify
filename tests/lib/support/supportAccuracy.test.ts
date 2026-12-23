@@ -73,7 +73,6 @@ describe("the help articles", () => {
 		expect(wrong).toEqual([]);
 	});
 
-	/** They told everybody to run `/prefix set` long after the command became one panel. */
 	it("are joined by docs and a wiki that name only subcommands that exist", () => {
 		const root = resolve(__dirname, "../../..");
 		const files = ["README.md", ...["docs", "docs/wiki"].flatMap((folder) => markdownIn(root, folder))].filter(

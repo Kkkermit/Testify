@@ -163,7 +163,6 @@ describe("liveStatus", () => {
 		expect((await liveStatus(client(), { now: NOON })).level).toBe("down");
 	});
 
-	/** `client.isReady()` stays true once the bot has started, so a day without Discord read as a day online. */
 	it("says the gateway is down when every shard has lost Discord, and degraded when one has", async () => {
 		const gatewayWith = async (...states: Status[]) =>
 			(await liveStatus(client({ ws: { ping: 40, shards: shardsAt(...states) } }), { now: NOON })).gateway;

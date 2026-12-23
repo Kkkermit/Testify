@@ -99,7 +99,6 @@ settings.patch("/anti-link", async (context) => {
 	const patch = await parseBody(context, antiLinkPatch);
 	const before = await readServerSettings(guildId);
 
-	// Who may post links is kept only while links are removed, so choosing it alone would have turned removal on.
 	if (patch.enabled === undefined && !before.antiLink.enabled) {
 		throw badRequest("Turn link removal on before choosing who may still post links.");
 	}

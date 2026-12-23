@@ -97,7 +97,6 @@ describe("GET /verification", () => {
 });
 
 describe("PATCH /verification", () => {
-	/** The form saves one menu at a time, so refusing the first pick would leave no way to make the second. */
 	it("keeps a channel chosen before the role, and posts nothing until both are", async () => {
 		expect((await send("PATCH", { channelId: CHANNEL })).status).toBe(200);
 		expect(saved).toHaveBeenCalledWith(GUILD, expect.objectContaining({ channelId: CHANNEL }));
