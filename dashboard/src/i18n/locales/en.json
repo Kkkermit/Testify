@@ -354,7 +354,6 @@
 		"details": "Technical details"
 	},
 	"notFound": {
-		"backToDashboard": "Back to the dashboard",
 		"title": "Page not found",
 		"subtitle": "That address does not match any screen in this dashboard.",
 		"emptyTitle": "Nothing lives here",

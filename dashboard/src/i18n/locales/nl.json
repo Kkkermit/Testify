@@ -354,7 +354,6 @@
 		"details": "Technische details"
 	},
 	"notFound": {
-		"backToDashboard": "Terug naar het dashboard",
 		"title": "Pagina niet gevonden",
 		"subtitle": "Dat adres hoort bij geen enkel scherm in dit dashboard.",
 		"emptyTitle": "Hier is niets",

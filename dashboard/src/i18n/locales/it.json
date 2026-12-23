@@ -360,7 +360,6 @@
 		"details": "Dettagli tecnici"
 	},
 	"notFound": {
-		"backToDashboard": "Torna alla dashboard",
 		"title": "Pagina non trovata",
 		"subtitle": "Quell’indirizzo non corrisponde a nessuna schermata di questa dashboard.",
 		"emptyTitle": "Qui non c’è nulla",

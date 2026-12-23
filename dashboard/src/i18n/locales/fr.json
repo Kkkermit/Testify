@@ -360,7 +360,6 @@
 		"details": "Détails techniques"
 	},
 	"notFound": {
-		"backToDashboard": "Retour au tableau de bord",
 		"title": "Page introuvable",
 		"subtitle": "Cette adresse ne correspond à aucun écran de ce tableau de bord.",
 		"emptyTitle": "Il n’y a rien ici",
