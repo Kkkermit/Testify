@@ -8,6 +8,7 @@ import { BotMark } from "@/components/brand/BotMark";
 import { Avatar, ScreenLayer } from "@/components/primitives";
 import { type NavAudience } from "@/config/navigation";
 import { type BotLook, BUILT_IN_BOT_NAME } from "@/lib/brand";
+import { cn } from "@/lib/cn";
 
 export function MobileNav({
 	user,
@@ -74,6 +75,7 @@ export function MobileNav({
 		<>
 			{/* The status bar takes the header's colour rather than the page's. */}
 			<div aria-hidden="true" className="status-bar-edge bg-sidebar md:hidden" />
+			{/* Its own buttons go while the menu is open, or the menu's close button lands on top of them. */}
 			<header inert={open} className="border-border bg-sidebar flex items-center gap-3 border-b p-3 md:hidden">
 				<button
 					ref={openerRef}
@@ -95,13 +97,19 @@ export function MobileNav({
 				<button
 					type="button"
 					onClick={onSearch}
-					className="text-muted-foreground hover:text-foreground hover:bg-card/60 rounded-card ml-auto p-2 transition-colors duration-150"
+					className={cn(
+						"text-muted-foreground hover:text-foreground hover:bg-card/60 rounded-card ml-auto p-2 transition-colors duration-150",
+						open && "invisible",
+					)}
 				>
 					<Search size={20} aria-hidden="true" />
 					<span className="sr-only">{t("search.open")}</span>
 				</button>
 				{user !== null && (
-					<Link to="/account" className="hover:bg-card/60 rounded-full p-1 transition-colors duration-150">
+					<Link
+						to="/account"
+						className={cn("hover:bg-card/60 rounded-full p-1 transition-colors duration-150", open && "invisible")}
+					>
 						<Avatar name={user.username} url={user.avatarUrl} size={28} seed={user.id} />
 						<span className="sr-only">{t("nav.account")}</span>
 					</Link>
@@ -128,7 +136,7 @@ export function MobileNav({
 					<button
 						type="button"
 						onClick={close}
-						className="text-muted-foreground hover:text-foreground absolute top-4 right-4 p-2"
+						className="text-muted-foreground hover:text-foreground absolute top-3 right-3 p-2"
 					>
 						<X size={20} aria-hidden="true" />
 						<span className="sr-only">{t("nav.closeMenu")}</span>
