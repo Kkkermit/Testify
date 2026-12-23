@@ -1,14 +1,19 @@
 import {
 	type Channel,
+	DiscordAPIError,
 	type Guild,
 	type GuildBasedChannel,
+	type GuildChannelCreateOptions,
+	type GuildChannelTypes,
 	type GuildMember,
 	type GuildTextBasedChannel,
+	type MappedGuildChannelTypes,
 	type Message,
 	PermissionFlagsBits,
 	type PermissionResolvable,
 	PermissionsBitField,
 	type PermissionsString,
+	RESTJSONErrorCodes,
 } from "discord.js";
 import { type BotLanguage } from "@config/languages";
 import { UserFacingError } from "@core/errors";
@@ -39,16 +44,20 @@ export function memberMissingToPost(channel: GuildBasedChannel, member: GuildMem
 }
 
 /** Whether the bot could actually post in a channel, which is what lets a picker grey one out before a save. */
-export function canPostIn(guild: Guild, channelId: string): boolean {
+export function canPostIn(guild: Guild, channelId: string, also: readonly PermissionResolvable[] = []): boolean {
 	const channel = guild.channels.cache.get(channelId);
 
-	return channel === undefined ? false : canPostInChannel(guild, channel);
+	return channel === undefined ? false : canPostInChannel(guild, channel, also);
 }
 
-export function canPostInChannel(guild: Guild, channel: GuildBasedChannel): boolean {
+export function canPostInChannel(
+	guild: Guild,
+	channel: GuildBasedChannel,
+	also: readonly PermissionResolvable[] = [],
+): boolean {
 	const me = guild.members.me;
 
-	return me !== null && channel.isTextBased() && channel.permissionsFor(me).has(postingNeeds(channel, []));
+	return me !== null && channel.isTextBased() && channel.permissionsFor(me).has(postingNeeds(channel, also));
 }
 
 /**
@@ -84,6 +93,22 @@ export function requirePostable(
 			say(language, "iNeedIn", { channel: channel.toString(), permissions: permissionList(language, missing) }),
 		);
 	}
+}
+
+/** Makes the channel outside its category when Discord says that one is full or gone. */
+export async function createChannelIn<T extends GuildChannelTypes>(
+	guild: Guild,
+	categoryId: string | null,
+	options: GuildChannelCreateOptions & { type: T },
+): Promise<MappedGuildChannelTypes[T]> {
+	if (categoryId === null) return guild.channels.create(options);
+
+	return guild.channels.create({ ...options, parent: categoryId }).catch((error: unknown) => {
+		if (error instanceof DiscordAPIError && error.code === RESTJSONErrorCodes.InvalidFormBodyOrContentType) {
+			return guild.channels.create(options);
+		}
+		throw error;
+	});
 }
 
 /** Discord hides a channel from whoever cannot view it; a bot owner, who need not be a member, is `undefined` here. */
