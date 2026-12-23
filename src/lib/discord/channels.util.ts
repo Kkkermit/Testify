@@ -84,7 +84,6 @@ export function requirePostable(
 	requireBotCan(channel, language, postingNeeds(channel, also));
 }
 
-/** Refuses a change to a channel the bot cannot make there, whatever `botPermissions` found across the server. */
 export function requireBotCan(
 	channel: GuildBasedChannel,
 	language: BotLanguage,

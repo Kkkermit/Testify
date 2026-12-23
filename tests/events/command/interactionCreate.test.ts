@@ -87,7 +87,6 @@ it("still reports anything else as a failure, with its stack", async () => {
 	);
 });
 
-/** A server can show `/warn` to everybody in its own settings, and its suggestions then read out any member's warnings. */
 it("suggests nothing to somebody who may not run the command", async () => {
 	const autocomplete = jest.fn(() => Promise.resolve());
 	const client = clientWith(autocomplete);

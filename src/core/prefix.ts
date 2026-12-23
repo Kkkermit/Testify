@@ -286,7 +286,7 @@ class PrefixOptions extends OptionReader implements CommandInputOptions {
 		return found ?? this.notFound(name, "Mention it, or use its ID");
 	}
 
-	/** Never read as left out: `t?clear 50 <somebody unknown>` would then clear everybody's messages. */
+	/** Refused rather than read as left out, since `/clear` without a member clears everybody's messages. */
 	private notFound(name: string, instead: string): never {
 		throw new UserFacingError(`I could not find the \`${name}\` you gave. ${instead}.`);
 	}

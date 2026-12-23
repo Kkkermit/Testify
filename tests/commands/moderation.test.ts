@@ -144,7 +144,6 @@ it("clears the messages before a prefix run's own, and still answers it", async 
 	expect(typed.reply).toHaveBeenCalledWith(expect.objectContaining({ failIfNotExists: false }));
 });
 
-/** Whoever made a temporary voice channel manages it, and `/lock` typed there locked any channel in the server. */
 it("changes only a channel the person can manage themselves", async () => {
 	const edit = jest.fn(() => Promise.resolve());
 	const held = new Map([
