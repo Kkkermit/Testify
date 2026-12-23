@@ -7,11 +7,12 @@ describe("databaseDown", () => {
 		const reasons = [
 			named("MongoServerSelectionError"),
 			named("MongoBulkWriteError"),
+			named("MongoBulkWriteError", "connection <monitor> to 127.0.0.1:27017 timed out"),
 			new Error("Operation `users.findOne()` buffering timed out after 10000ms"),
 			new Error("Could not save.", { cause: named("MongoNetworkError") }),
 		];
 
-		expect(reasons.map(databaseDown)).toEqual([true, true, true, true]);
+		expect(reasons.map(databaseDown)).toEqual(reasons.map(() => true));
 	});
 
 	it("leaves an answer the database gave alone", () => {

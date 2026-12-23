@@ -186,6 +186,17 @@ describe("Suggester", () => {
 		expect(suggester.pending).toBe(1);
 	});
 
+	it("starts no more searches than the host can run at once", async () => {
+		const suggester = new Suggester(5);
+		const search = jest.fn(() => new Promise<Choice[]>(() => undefined));
+
+		const typed = Array.from({ length: 20 }, (_, index) => `song ${String(index)}`);
+		const answers = await Promise.all(typed.map((text) => suggester.suggest(text, search)));
+
+		expect(search.mock.calls.length).toBeLessThan(10);
+		expect(answers.at(-1)).toEqual([literalChoice("song 19")]);
+	});
+
 	it("still offers a way to press enter when the search fails", async () => {
 		const suggester = new Suggester(200);
 

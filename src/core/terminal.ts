@@ -70,7 +70,6 @@ export function visibleWidth(text: string): number {
 // eslint-disable-next-line no-control-regex -- the escape character is exactly what this looks for.
 const WORDS = /(\s*)((?:\u001b\[[0-9;]*m[^\u001b]*\u001b\[[0-9;]*m|\S)+)/g;
 
-/** Breaks a line too wide between words, and indents what follows a bullet a little deeper than it. */
 function wrap(line: string, width: number): string[] {
 	if (visibleWidth(line) <= width) return [line];
 
@@ -93,7 +92,6 @@ export type Tone = "info" | "success" | "warning" | "error";
 const TONE_STYLE: Record<Tone, StyleName> = { info: "cyan", success: "green", warning: "yellow", error: "red" };
 const TONE_BADGE: Record<Tone, StyleName> = { info: "onBlue", success: "onGreen", warning: "onYellow", error: "onRed" };
 
-/** The longest line a box holds, which leaves room for its edges and an indent in an 80-column terminal. */
 const LINE_WIDTH = 74;
 
 export function box(title: string, body: string[], tone: Tone, paint: Paint = painter()): string[] {

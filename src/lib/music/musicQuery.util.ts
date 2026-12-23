@@ -63,7 +63,6 @@ function asUrl(value: string): URL | null {
 	}
 }
 
-/** The address of one video, whichever playlist it was shared from. */
 function namesVideo(url: URL): boolean {
 	const short = /(^|\.)youtu\.be$/i.test(withoutRootDot(url.hostname)) && url.pathname !== "/";
 

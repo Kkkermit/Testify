@@ -9,7 +9,7 @@ import { answerFailure, runCommand, toError } from "@core/errors";
 import { permissionList, readerLanguage, say } from "@core/language";
 import { defineMessageHandler } from "@core/message";
 import { parseMessage, PrefixInteraction } from "@core/prefix";
-import { databaseBack } from "@database/connection";
+import { databaseLost } from "@database/connection";
 import { getPrefixConfig } from "@database/repositories/prefixRepository";
 import { logCommandUse, recordCommandActivity, recordCommandTime, recordPrefixRun, recordRefusal } from "@lib/bot";
 import { canReplyWithEmbed, missingToReply, refusalEmbed, replyTemporarily } from "@lib/discord";
@@ -73,14 +73,14 @@ export default defineMessageHandler({
 
 		client.logger.debug({ command: command.name, user: message.author.id }, "[PREFIX] Running a prefix command.");
 
-		const interaction = new PrefixInteraction(message, command, args);
-		await interaction.options.prepare();
-
-		if (!(await databaseBack())) {
+		if (databaseLost()) {
 			const refusal = say(readerLanguage({ guild: message.guild }), "databaseDown");
 			await replyTemporarily(client, message, refusalEmbed(refusal));
 			return true;
 		}
+
+		const interaction = new PrefixInteraction(message, command, args);
+		await interaction.options.prepare();
 
 		let refusal: Awaited<ReturnType<typeof checkCommand>>;
 		try {

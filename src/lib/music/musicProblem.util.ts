@@ -60,7 +60,6 @@ export function aboutTheTrack(problem: DownloadProblem | null): boolean {
 	return problem?.kind === "unavailable" || problem?.kind === "drm";
 }
 
-/** The service, or the way to it, never answered; nothing about the track or the bot is wrong. */
 export function neverAnswered(message: string): boolean {
 	return /yt-dlp timed out|name resolution|getaddrinfo failed|connection (?:refused|reset)|network is unreachable|read operation timed out/i.test(
 		message,

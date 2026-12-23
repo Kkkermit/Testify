@@ -36,9 +36,9 @@ the bot's request is wrong and is an `error` tagged `[SERVICE_ERROR]`.
 **Nobody waits on a database that is not there.** The driver looks for one for ten seconds, and Discord closes an
 interaction after three. So the listeners ask first: `databaseBack()` gives a lost connection a second and a half to
 return, as it does while a cluster picks a new primary, and then answers every command, button, form and right-click
-action with `databaseDown`. The API answers a signed-in request with a 503, `database_unreachable`, except on the public
-routes, which are mounted before the session is read. Message handlers do not run at all, except one that sets
-`withoutDatabase`, and `ReadCache` goes on serving what it last read.
+action with `databaseDown`. Message handlers wait the same way, then do not run at all, except one that sets
+`withoutDatabase`. The API answers a signed-in request with a 503, `database_unreachable`, but the website's own public
+routes sit before the session and stay open. `ReadCache` goes on serving what it last read.
 
 **An outage is one line, whatever fails with it.** Every place that catches a failure asks `reportDatabaseTrouble`
 (`src/core/databaseDown.ts`) first: it logs `[DATABASE_ERROR]` once every ten minutes with how much has failed since, and

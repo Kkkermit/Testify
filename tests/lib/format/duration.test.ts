@@ -12,6 +12,7 @@ describe("parseDuration", () => {
 			["1w", 604_800_000],
 			["30", 30_000],
 			["in 1 hour, 5 minutes and 30s", 3_930_000],
+			["10 mins from now", 600_000],
 		];
 
 		expect(rows.filter(([input, expected]) => parseDuration(input) !== expected).map(([input]) => input)).toEqual([]);

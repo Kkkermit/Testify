@@ -35,11 +35,16 @@ const CHANNEL_MENTION = /^<#(\d+)>$/;
 const ROLE_MENTION = /^<@&(\d+)>$/;
 const SNOWFLAKE = /^\d{17,20}$/;
 
+const YES = ["true", "yes", "y", "on", "1"];
+const NO = ["false", "no", "n", "off", "0"];
+
 interface Word {
 	value: string;
 	/** With its quotes and the space in front of it. */
 	written: string;
 }
+
+const LEFT_OUT: Word = { value: "", written: "" };
 
 /** Splits on spaces, but keeps "quoted phrases" in one piece, in the curly quotes a phone types as well. */
 function splitArgs(input: string): Word[] {
@@ -81,18 +86,27 @@ function plainlyFor(option: CommandOption, word: string): boolean {
 }
 
 /** Words to options in order; free text takes the rest, less the words plainly meant for the options after it. */
-function positionalValues(declared: CommandOption[], words: Word[]): Map<string, string> {
+function positionalValues(
+	declared: CommandOption[],
+	typed: Word[],
+	names: (option: CommandOption, word: string) => boolean,
+): Map<string, string> {
 	const values = new Map<string, string>();
 	const set = (name: string, value: string | undefined): void => {
 		if (value !== undefined && value !== "") values.set(name, value);
 	};
 	// An attachment arrives with the message, not as a word.
 	const options = declared.filter((option) => option.type !== "attachment");
+	const words = [...typed];
 
 	for (const [index, option] of options.entries()) {
 		const later = options.slice(index + 1);
 		if (option.type !== "string" || later.some((next) => next.type === "string")) {
-			set(option.name, words[index]?.value);
+			const word = words[index]?.value;
+			// `t?lock raid in progress` leaves the channel out, so its first word belongs to the reason.
+			const leftOut = option.type !== "string" && option.required !== true && later[0]?.type === "string";
+			if (leftOut && word !== undefined && !names(option, word)) words.splice(index, 0, LEFT_OUT);
+			else set(option.name, word);
 			continue;
 		}
 
@@ -175,10 +189,34 @@ class PrefixOptions extends OptionReader implements CommandInputOptions {
 			declared = this.command.options ?? [];
 		}
 
-		for (const [name, value] of positionalValues(declared, remaining)) values.set(name, value);
+		const names = (option: CommandOption, word: string): boolean => this.names(option, word);
+		for (const [name, value] of positionalValues(declared, remaining, names)) values.set(name, value);
 
 		this.parsed = { values, subcommand, declared };
 		return this.parsed;
+	}
+
+	/** Whether a word is an attempt at this option, a misspelt `#channel` included. */
+	private names(option: CommandOption, word: string): boolean {
+		if (plainlyFor(option, word)) return true;
+		if (option.type === "channel") return word.startsWith("#") || this.channelNamed(word) !== undefined;
+		if (option.type === "role") return this.roleNamed(word) !== undefined;
+		return option.type === "user" && this.userNamed(word) !== undefined;
+	}
+
+	private userNamed(name: string): User | undefined {
+		const lowered = name.toLowerCase();
+		return this.message.guild?.members.cache.find((member) => member.user.username.toLowerCase() === lowered)?.user;
+	}
+
+	private channelNamed(name: string): GuildBasedChannel | undefined {
+		const bare = name.replace(/^#/, "");
+		return this.message.guild?.channels.cache.find((channel) => channel.name === bare);
+	}
+
+	private roleNamed(name: string): Role | undefined {
+		const lowered = name.toLowerCase();
+		return this.message.guild?.roles.cache.find((role) => role.name.toLowerCase() === lowered);
 	}
 
 	/** Fetches anybody given by ID or mention that the cache lacks, so `t?ban <id>` reaches somebody who has left. */
@@ -243,7 +281,9 @@ class PrefixOptions extends OptionReader implements CommandInputOptions {
 	getBoolean(name: string, required?: boolean): boolean | null {
 		const raw = this.raw(name)?.toLowerCase();
 		if (raw === undefined) return this.require(name, null, required);
-		return this.require(name, ["true", "yes", "y", "on", "1"].includes(raw), required);
+		if (YES.includes(raw)) return true;
+		if (NO.includes(raw)) return false;
+		throw new UserFacingError(`\`${name}\` has to be \`true\` or \`false\`.`);
 	}
 
 	getUser(name: string, required: true): User;
@@ -261,11 +301,7 @@ class PrefixOptions extends OptionReader implements CommandInputOptions {
 			if (cached) return cached;
 		}
 
-		const byName = this.message.guild?.members.cache.find(
-			(member) => member.user.username.toLowerCase() === raw.toLowerCase(),
-		);
-
-		return this.found(name, byName?.user);
+		return this.found(name, this.userNamed(raw));
 	}
 
 	getChannel(name: string, required: true): GuildBasedChannel;
@@ -275,12 +311,7 @@ class PrefixOptions extends OptionReader implements CommandInputOptions {
 		if (raw === undefined) return this.require(name, null, required);
 
 		const id = CHANNEL_MENTION.exec(raw)?.[1] ?? (SNOWFLAKE.test(raw) ? raw : null);
-		const found =
-			id !== null
-				? this.message.guild?.channels.cache.get(id)
-				: this.message.guild?.channels.cache.find((channel) => channel.name === raw.replace(/^#/, ""));
-
-		return this.found(name, found);
+		return this.found(name, id === null ? this.channelNamed(raw) : this.message.guild?.channels.cache.get(id));
 	}
 
 	getRole(name: string, required: true): Role;
@@ -290,12 +321,7 @@ class PrefixOptions extends OptionReader implements CommandInputOptions {
 		if (raw === undefined) return this.require(name, null, required);
 
 		const id = ROLE_MENTION.exec(raw)?.[1] ?? (SNOWFLAKE.test(raw) ? raw : null);
-		const found =
-			id !== null
-				? this.message.guild?.roles.cache.get(id)
-				: this.message.guild?.roles.cache.find((role) => role.name.toLowerCase() === raw.toLowerCase());
-
-		return this.found(name, found);
+		return this.found(name, id === null ? this.roleNamed(raw) : this.message.guild?.roles.cache.get(id));
 	}
 
 	getAttachment(name: string, required: true): Attachment;
@@ -348,7 +374,6 @@ export class PrefixInteraction implements CommandInput {
 	/** A message has no thinking state, so the channel shows typing instead. */
 	async deferReply(): Promise<void> {
 		this.deferred = true;
-		// Only a courtesy, so a refusal is ignored.
 		if (this.channel !== null && "sendTyping" in this.channel) await this.channel.sendTyping().catch(() => undefined);
 	}
 
@@ -376,7 +401,7 @@ export class PrefixInteraction implements CommandInput {
 	}
 
 	fetchReply(): Promise<Message> {
-		if (this.sent === null) throw new UserFacingError("Nothing has been sent yet.");
+		if (this.sent === null) throw new Error("Nothing has been sent yet.");
 		return Promise.resolve(this.sent);
 	}
 

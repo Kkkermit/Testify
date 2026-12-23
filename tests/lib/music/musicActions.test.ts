@@ -67,7 +67,6 @@ describe("followListeners", () => {
 		expect(findSession("guild-1")).toBeNull();
 	});
 
-	/** The bot counted as company, so it played to an empty channel for as long as the queue looped. */
 	it("counts people in the player's channel, and not bots", () => {
 		const heard = (states: { channelId: string; bot?: boolean }[]): unknown => {
 			const session = sessionFor({ id: "guild-1" } as Guild, BINARIES, LOGGER as never);
@@ -93,7 +92,6 @@ describe("followListeners", () => {
 });
 
 describe("applyMusicSettings", () => {
-	/** Every control was refused once music was off, so what was playing could not be stopped by anybody. */
 	it("stops what is playing when music is switched off, and only then", async () => {
 		const session = sessionFor({ id: "guild-1" } as Guild, BINARIES, LOGGER as never);
 

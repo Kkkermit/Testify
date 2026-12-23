@@ -127,7 +127,8 @@ it says itself ("--paths is ignored when an outputting to stdout", read out of `
 `USER node` in a `/app` that root owns, so every such track failed with `[Errno 13] Permission denied: '--Frag1.part'`
 and then "The downloaded file is empty", reproduced with the real yt-dlp against a local HLS stream. `openStream` now
 spawns it in a fresh `mkdtemp` folder, removed when the process closes, so two downloads at once never write pieces
-with the same names either. Without a temporary folder a stream that arrives whole still plays, and a write that fails
+with the same names either. The same folder is its temporary one, because yt-dlp's one-file builds unpack themselves
+there and a killed one, which is every skipped song, never clears that up. Without a temporary folder a stream that arrives whole still plays, and a write that fails
 anyway is the `disk` problem, which gets no retry because every try would fail alike. Only one piece is on disk at a
 time — `--concurrent-fragments` defaults to 1 and each is deleted once appended — and a song is never a file. A bot
 that dies mid-track cannot clear its folders, so each is named with the process id that made it and
@@ -234,8 +235,10 @@ Spotify link is refused with an explanation rather than played.
 runs past the window Discord keeps the interaction open — and replying after that is `DiscordAPIError[10062]`,
 logged as an error with nothing offered to pick. `Suggester` in `musicSearch.util.ts` races the search against
 the budget left on **that** interaction, answers a slow one with the literal "search for what I typed" row, and
-lets it finish into the cache for the next keystroke; a burst of keystrokes on the same text is one process. The
-dispatcher notes 10062 at `debug` rather than `error`, because an expired interaction is somebody typing fast.
+lets it finish into the cache for the next keystroke; a burst of keystrokes on the same text is one process. Once two
+searches are running, a keystroke waits a quarter of a second and is searched only if nothing was typed after it, and no
+more than six run at once, since each is up to two processes. The dispatcher notes 10062 at `debug` rather than `error`,
+because an expired interaction is somebody typing fast.
 
 A fixed budget was not enough, because it ignores how long the interaction had already been open before the
 handler ran. `interactionAge` measures from the snowflake — Discord's clock — **and** from the moment this

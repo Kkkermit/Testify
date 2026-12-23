@@ -6,7 +6,6 @@ jest.mock("@database/repositories/musicSettingsRepository", () => ({
 	getMusicSettings: jest.fn(() => Promise.resolve({ enabled: true, djRoleIds: ["700000000000000001"] })),
 }));
 
-/** A panel stays in the channel for days, so its owner went on driving the player after losing the DJ role. */
 it("refuses a panel's owner who no longer holds a DJ role", async () => {
 	const press = (roleIds: string[]): Promise<void> => {
 		const member = {

@@ -20,18 +20,24 @@ export async function getLottery(guildId: string): Promise<LotteryRecord | null>
 /** The pot holds what entrants paid, so changing the settings never touches it; a new lottery starts at its base. */
 export async function saveLottery(
 	guildId: string,
-	fields: Partial<Omit<LotteryRecord, "guildId" | "entries" | "history" | "prizePool" | "createdAt" | "updatedAt">> & {
-		lastModifiedBy: string;
-	},
+	fields: Omit<
+		LotteryRecord,
+		"guildId" | "entries" | "history" | "prizePool" | "createdBy" | "createdAt" | "updatedAt"
+	>,
 ): Promise<LotteryRecord> {
 	return Lottery.findOneAndUpdate(
 		{ guildId },
 		{
 			$set: fields,
-			$setOnInsert: { guildId, createdBy: fields.lastModifiedBy, prizePool: fields.basePrizePool ?? 0 },
+			$setOnInsert: { guildId, createdBy: fields.lastModifiedBy, prizePool: fields.basePrizePool },
 		},
 		UPSERT,
 	).exec() as Promise<LotteryRecord>;
+}
+
+/** False when there is no lottery, since freezing one deleted a moment ago must not create it again. */
+export async function freezeLottery(guildId: string, isFrozen: boolean, lastModifiedBy: string): Promise<boolean> {
+	return (await Lottery.updateOne({ guildId }, { $set: { isFrozen, lastModifiedBy } }).exec()).matchedCount > 0;
 }
 
 export async function deleteLottery(guildId: string): Promise<boolean> {

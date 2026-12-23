@@ -25,7 +25,7 @@ const UNITS: Record<string, number> = {
 };
 
 const PATTERN = /(\d+(?:\.\d+)?)\s*([a-z]+)/gi;
-const BETWEEN = /\b(?:in|for|and)\b|[\s,.]/g;
+const BETWEEN = /\b(?:in|for|and|from now)\b|[\s,.]/g;
 
 /** Longer than any real length; reading a longer one costs time that grows with the square of its length. */
 const MAX_INPUT = 100;

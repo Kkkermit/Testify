@@ -49,10 +49,8 @@ function addressOf(info: TrackInfo): string | null {
 	return info.webpage_url ?? info.original_url ?? info.url ?? null;
 }
 
-/** Longer than any service allows, so only a page that states something absurd is cut. */
 const NAME_MAX = 200;
 
-/** One line of ordinary length, since escaping and drawing a title takes time that grows with it. */
 function nameFrom(value: unknown): string | null {
 	if (typeof value !== "string") return null;
 
@@ -97,7 +95,6 @@ export function trackFromInfo(info: TrackInfo, requestedBy: string, source: Trac
 	};
 }
 
-/** A listing leaves out what some services only say about the track itself, so the full record fills it in. */
 export function withDetails(track: Track, info: TrackInfo): Track {
 	const full = trackFromInfo({ ...info, url: track.url }, track.requestedBy, track.source);
 
@@ -151,7 +148,7 @@ async function runYtDlp(binary: string, args: string[], timeoutMs = RESOLVE_TIME
 	return new Promise((resolve, reject) => {
 		const child = spawn(binary, args, { stdio: ["ignore", "pipe", "pipe"], windowsHide: true });
 		const timer = setTimeout(() => {
-			child.kill("SIGKILL");
+			child.kill();
 			reject(new Error(`yt-dlp timed out after ${String(timeoutMs)}ms`));
 		}, timeoutMs);
 
@@ -478,6 +475,8 @@ export function openStream(
 	const scratch = scratchFolder();
 	const source = spawn(binaries.ytDlp, ytDlpStreamArgs(plan.formatId, url), {
 		cwd: scratch,
+		// yt-dlp's one-file build unpacks itself here, and a killed one never clears that up.
+		env: scratch === undefined ? undefined : { ...process.env, TMPDIR: scratch, TEMP: scratch, TMP: scratch },
 		stdio: ["ignore", "pipe", "pipe"],
 		windowsHide: true,
 	});

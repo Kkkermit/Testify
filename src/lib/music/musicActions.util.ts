@@ -95,7 +95,6 @@ interface TrackRequest {
 	channel: VoiceBasedChannel;
 	query: Query;
 	requestedBy: string;
-	/** The reader's, for naming a permission the bot lacks. */
 	language: BotLanguage;
 	next: boolean;
 }
@@ -189,7 +188,6 @@ export async function queueRequest(request: TrackRequest): Promise<{ session: Mu
 	const asked = requestNote(tracks, added.start !== null);
 	const note = fellBack ? `${asked} YouTube would not answer, so it came from SoundCloud.` : asked;
 
-	// The track asked for never opened, and why is worth more than being told it is playing.
 	const skipped = added.start !== null && session.queue.index !== added.start ? session.notice() : undefined;
 	if (skipped === undefined) return { session, note };
 
@@ -221,7 +219,6 @@ function countTrack(client: TestifyClient, guildId: string, event: SessionEvent)
 	}
 }
 
-/** Tells the player whether anybody but bots is still in its channel, and ends one whose channel was deleted. */
 export function followListeners(guild: Guild): void {
 	const session = findSession(guild.id);
 	const listening = session?.channelId ?? null;

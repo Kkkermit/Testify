@@ -92,7 +92,6 @@ interface RunOutcome {
 
 const outcomeOf = (error: unknown): ActivityOutcome => (error instanceof UserFacingError ? "refused" : "failed");
 
-/** Runs a command so the user always gets an answer, and says how it ended. */
 export async function runCommand(
 	interaction: CommandInput,
 	command: Command,
@@ -107,7 +106,6 @@ export async function runCommand(
 	}
 }
 
-/** For a failure before the command itself ran, such as in its checks. */
 export async function answerFailure(
 	interaction: Answerable,
 	error: unknown,
@@ -167,7 +165,6 @@ async function reportFailure(
 		return null;
 	}
 
-	// Discord has already told them, and nothing sent now can reach them.
 	if (error instanceof DiscordAPIError && error.code === RESTJSONErrorCodes.UnknownInteraction) {
 		client.logger.warn(
 			{ command: label, user: interaction.user.id, guild: interaction.guildId },

@@ -278,7 +278,6 @@ describe("the help desk with a feature switched off", () => {
 		expect(warn).not.toHaveBeenCalled();
 	});
 
-	/** `/leaderboard` belongs to levelling and the economy between them, so its article outlived both. */
 	it("offers no article whose every command is off, though no one feature owns it", () => {
 		const { ids, warn } = deskWithout(BOT_FEATURE_KEYS);
 

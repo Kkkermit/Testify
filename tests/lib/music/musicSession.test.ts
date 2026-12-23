@@ -188,7 +188,6 @@ describe("a track that comes apart", () => {
 		expect(session.queue.index).toBe(1);
 	});
 
-	/** Each retry used to start the song again, so a room heard its first minute four times. */
 	it("carries on from where it stopped, and calls it broken only when much of it is missing", async () => {
 		const { openStream } = jest.requireMock("@lib/music/musicSource.util");
 		const failures: number[] = [];
@@ -211,7 +210,6 @@ describe("a track that comes apart", () => {
 		expect(failures).toEqual([1, 0]);
 	});
 
-	/** A dead broadcast has no length to fall short of, so a loop downloaded it again for ever and nobody was told. */
 	it("is given up on with its reason when it has no length and never plays", async () => {
 		const { session, events } = sessionWith([]);
 		session.queue = { tracks: [track("broadcast", null)], index: 0, loop: "track" };
@@ -242,7 +240,6 @@ describe("the voice connection", () => {
 		jest.useRealTimers();
 	});
 
-	/** A session that outlived its channel refused every /play in the server until the bot was restarted. */
 	it("ends the session when it is lost and never comes back, but not for a blip", async () => {
 		await connected();
 
@@ -469,7 +466,6 @@ describe("the volume", () => {
 		expect(openStream.mock.calls[0]?.[3]).toMatchObject({ seekMs: 100_000, volume: 70 });
 	});
 
-	/** Changing the level of a paused track started it playing. */
 	it("waits for a paused track to be resumed", async () => {
 		const { openStream } = jest.requireMock("@lib/music/musicSource.util");
 		const { session } = sessionWith(["a"], WITH_FFMPEG);
@@ -487,7 +483,6 @@ describe("the volume", () => {
 		expect(openStream.mock.calls.at(-1)?.[3]).toMatchObject({ seekMs: 40_000, volume: 70 });
 	});
 
-	/** Seeking into a broadcast is silent for as long as the seek, so an hour in it went quiet for an hour. */
 	it("opens a broadcast at the present", async () => {
 		const { describeTrack, openStream } = jest.requireMock("@lib/music/musicSource.util");
 		describeTrack.mockResolvedValue({ ...DESCRIBED, is_live: true });
@@ -635,7 +630,6 @@ describe("the live panel", () => {
 		expect(edit).toHaveBeenCalledTimes(1);
 	});
 
-	/** The panel went on counting down a song after the bot had been disconnected. */
 	it("says the bot has left as its last edit", async () => {
 		const edit = jest.fn((payload: unknown) => Promise.resolve(payload));
 		const { session } = sessionWith(["a"]);

@@ -123,7 +123,6 @@ export abstract class OptionReader {
 		return value;
 	}
 
-	/** Refuses a value that matches nobody rather than reading it as not given. */
 	protected found<T>(name: string, value: T | null | undefined): T {
 		if (value !== null && value !== undefined) return value;
 		throw new UserFacingError(`I could not find the \`${name}\` you gave. Use a mention or an ID.`);
@@ -326,7 +325,6 @@ export function commandWithSubcommand(input: CommandInput, command: Command): st
 	return subcommand === null ? command.name : `${command.name} ${subcommand}`;
 }
 
-/** The options a run was given; one that cannot be read is left out. */
 function readOptions(input: CommandInput, command: Command): { option: CommandOption; value: string }[] {
 	const subcommands = subcommandsOf(command);
 	const chosen = chosenSubcommand(input, command);

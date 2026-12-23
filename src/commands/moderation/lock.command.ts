@@ -27,7 +27,9 @@ export default defineCommand({
 		const reason = interaction.options.getString("reason") ?? DEFAULT_REASON;
 		requireBotCan(channel, readerLanguage(interaction), [PermissionFlagsBits.ManageRoles]);
 
-		const answer = {
+		await setLocked(channel, guild, true, `${interaction.user.username}: ${reason}`);
+
+		await reply(interaction, {
 			embeds: [
 				embed({
 					category: "moderation",
@@ -36,16 +38,6 @@ export default defineCommand({
 					fields: [{ name: "Reason", value: reason }],
 				}),
 			],
-		};
-		const lock = (): Promise<void> => setLocked(channel, guild, true, `${interaction.user.username}: ${reason}`);
-
-		// A lock stops the bot writing there too, so a prefix run in the channel being locked is answered first.
-		if (interaction.replyBriefly !== undefined && channel.id === interaction.channel?.id) {
-			await reply(interaction, answer);
-			await lock();
-			return;
-		}
-		await lock();
-		await reply(interaction, answer);
+		});
 	},
 });

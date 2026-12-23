@@ -128,7 +128,6 @@ describe("queueRequest", () => {
 		expect(idle.connect).toHaveBeenCalledWith(ROOM);
 	});
 
-	/** The bot waited twenty seconds outside a channel it may not join, then called it a fault of its own. */
 	it("names what stops it joining before it searches", async () => {
 		const closed = (missing: string[], full = false): VoiceBasedChannel =>
 			({
@@ -144,7 +143,6 @@ describe("queueRequest", () => {
 		expect(resolveTracks).not.toHaveBeenCalled();
 	});
 
-	/** "Playing X" was the answer to a song that never opened, with the reason nowhere on it. */
 	it("answers with the reason when the track it started would not open", async () => {
 		const session = fakeSession({ tracks: [], index: -1, loop: "off" }, false);
 		session.play.mockImplementation(() => {
