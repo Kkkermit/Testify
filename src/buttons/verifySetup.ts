@@ -15,6 +15,7 @@ import {
 	verifyPanel,
 	recordsSettings,
 } from "@lib/settings";
+import { VERIFY_LIMITS } from "@testify/shared";
 
 async function currentConfig(guildId: string): Promise<VerifyConfig> {
 	return normaliseVerify(await getVerifyConfig(guildId));
@@ -87,7 +88,14 @@ export default recordsSettings(
 							args: [ownerId],
 							title: "What the panel says",
 							fields: [
-								{ id: "message", label: "Shown above the Verify button", paragraph: true, value: config.message },
+								{
+									id: "message",
+									label: "Shown above the Verify button",
+									paragraph: true,
+									// An earlier message may be longer, and Discord refuses a form whose value is over its limit.
+									value: config.message.slice(0, VERIFY_LIMITS.maxMessage),
+									maxLength: VERIFY_LIMITS.maxMessage,
+								},
 							],
 						}),
 					);

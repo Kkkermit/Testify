@@ -6,7 +6,12 @@ import verifySetup from "@buttons/verifySetup";
 import { UserFacingError } from "@core/errors";
 import { setAutoRoles } from "@database/repositories/autoRoleRepository";
 import { findBlacklistEntry } from "@database/repositories/blacklistRepository";
-import { getPendingCode, getVerifyConfig, saveVerifyConfig } from "@database/repositories/verificationRepository";
+import {
+	getPendingCode,
+	getVerifyConfig,
+	isVerified,
+	saveVerifyConfig,
+} from "@database/repositories/verificationRepository";
 import { fakeGuild, fakeMember } from "@tests/helpers/roles";
 
 jest.mock("@lib/settings/settingsReaders.util", () => ({ SETTING_READERS: {} }));
@@ -135,6 +140,18 @@ describe("pressing Verify", () => {
 
 		await expect(verify.run(submitted(guild) as never, context("submit", []))).rejects.toThrow(UserFacingError);
 		expect(add).not.toHaveBeenCalled();
+	});
+
+	/** Leaving took the role away while the record stayed, so nobody who came back could ever verify again. */
+	it("offers the code to somebody who verified before but no longer holds the role", async () => {
+		const { guild } = server(MANAGE_SERVER);
+		jest.mocked(getVerifyConfig).mockResolvedValue({ guildId: guild.id, roleId: "plain" } as never);
+		jest.mocked(isVerified).mockResolvedValue(true);
+		const pressed = { ...picked(guild, [], MANAGE_SERVER), isRoleSelectMenu: () => false, isButton: () => true };
+
+		await verify.run(pressed as never, context("start", []));
+
+		expect(pressed.showModal).toHaveBeenCalledTimes(1);
 	});
 
 	it("refuses a blacklisted account, as every control anybody may press does", async () => {
