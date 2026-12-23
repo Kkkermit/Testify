@@ -50,9 +50,16 @@ export function linkButton(label: string, url: string, emoji?: string): ButtonBu
 	return builder;
 }
 
+const ROW_BUTTONS = 5;
+
+/** Discord refuses the whole message for a row it cannot hold, so it is refused here, where any test that draws it fails. */
 export function row(
 	...components: MessageActionRowComponentBuilder[]
 ): ActionRowBuilder<MessageActionRowComponentBuilder> {
+	const most = components.every((component) => component instanceof ButtonBuilder) ? ROW_BUTTONS : 1;
+	if (components.length === 0 || components.length > most) {
+		throw new Error(`An action row holds 1 to 5 buttons or one menu, not ${String(components.length)} controls.`);
+	}
 	return new ActionRowBuilder<MessageActionRowComponentBuilder>().addComponents(...components);
 }
 
@@ -64,6 +71,8 @@ export function select(options: {
 	maxValues?: number;
 	disabled?: boolean;
 }): StringSelectMenuBuilder {
+	if (options.options.length === 0) throw new Error(`The menu ${options.id} has nothing to choose from.`);
+
 	const builder = new StringSelectMenuBuilder()
 		.setCustomId(options.id)
 		.addOptions(...options.options)

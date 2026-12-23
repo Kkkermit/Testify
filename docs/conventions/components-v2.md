@@ -56,7 +56,9 @@ Gotchas found the hard way:
   rather than throwing. A colour is never worth failing a message over.
 - **Component text is cut to Discord's caps in `components.util.ts`** — button labels, placeholders, option text,
   modal titles and labels (`CAPS`) — because discord.js throws on longer text and the whole message fails.
-- Discord caps a V2 message at 40 components. Page long lists (the shop uses 5 entries per page), or, for a list
+- Discord caps a V2 message at 40 components (a section with a button is three) and at 4,000 characters of text in
+  all, and a row at five buttons or one menu. `row()`, `select()` and `containerMessage()` throw past the counts, so
+  give a panel's test its fullest state, or its first full server finds out instead. Page long lists (the shop uses 5 entries per page), or, for a list
   capped at 25, pick from one select menu (the auto-responder and scheduled message panels).
 - **A panel that shows typed text, or names a member or a role, goes out through `withoutPings`.** A container's
   text pings whoever it mentions, and a prefix run posts the panel where everybody can see it, so a reply reading

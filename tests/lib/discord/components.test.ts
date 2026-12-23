@@ -9,6 +9,7 @@ import {
 	navRow,
 	option,
 	quickAmountRow,
+	row,
 	select,
 } from "@lib/discord/components.util";
 import { duplicateIds } from "@tests/helpers/containers";
@@ -35,6 +36,20 @@ describe("button", () => {
 		};
 
 		expect(lengths).toEqual({ button: 80, link: 80, placeholder: 150, option: 100, modalTitle: 45 });
+	});
+});
+
+describe("row", () => {
+	/** A sixth shop tab took the whole shop down: Discord refuses the message, and nothing before it noticed. */
+	it("refuses what Discord would refuse", () => {
+		const buttons = (count: number) => Array.from({ length: count }, (_, at) => button({ id: `a:${String(at)}` }));
+		const menu = channelSelect({ id: "a:menu" });
+
+		expect(row(...buttons(5)).components).toHaveLength(5);
+		expect(() => row()).toThrow(/1 to 5 buttons/);
+		expect(() => row(...buttons(6))).toThrow(/1 to 5 buttons/);
+		expect(() => row(menu, ...buttons(1))).toThrow(/one menu/);
+		expect(() => select({ id: "a:b", options: [] })).toThrow(/nothing to choose/);
 	});
 });
 
