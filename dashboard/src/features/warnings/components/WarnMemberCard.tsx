@@ -2,7 +2,7 @@ import { type MemberMatch, WARNING_LIMITS, warningProblem } from "@testify/share
 import { X } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Field, FieldGroup, Refusal, RowActions, SettingRows, Warning } from "@/components/form";
+import { Field, FieldGroup, MatchCount, Refusal, RowActions, SettingRows, Warning } from "@/components/form";
 import { FIELD } from "@/components/form/fieldStyles";
 import { Avatar, Button, DividedList } from "@/components/primitives";
 import { useAddWarning, useMemberSearch } from "@/features/warnings/useWarnings";
@@ -39,36 +39,34 @@ export function WarnMemberCard({ guildId }: { guildId: string }): React.JSX.Elem
 							setQuery(event.target.value);
 						}}
 					/>
-					{searched.trim() !== "" && (
-						<div aria-live="polite">
-							{search.isPending ? (
-								<p className="text-muted-foreground text-sm">{t("warnings.searching")}</p>
-							) : search.isError ? (
-								<Warning>{t("warnings.searchFailed")}</Warning>
-							) : search.data.length === 0 ? (
-								<p className="text-muted-foreground text-sm">{t("warnings.noMatches")}</p>
-							) : (
-								<DividedList>
-									{search.data.map((match) => (
-										<li key={match.userId}>
-											<button
-												type="button"
-												className="hover:bg-muted flex w-full items-center gap-3 px-4 py-2 text-left text-sm transition-colors duration-150"
-												onClick={() => {
-													setChosen(match);
-													setResult(null);
-												}}
-											>
-												<Avatar name={match.displayName} url={match.avatarUrl} size={24} seed={match.userId} />
-												<span className="truncate font-medium">{match.displayName}</span>
-												<span className="text-muted-foreground truncate">@{match.username}</span>
-											</button>
-										</li>
-									))}
-								</DividedList>
-							)}
-						</div>
-					)}
+					<MatchCount query={searched} count={search.data?.length} />
+					{searched.trim() !== "" &&
+						(search.isPending ? (
+							<p className="text-muted-foreground text-sm">{t("warnings.searching")}</p>
+						) : search.isError ? (
+							<Warning urgent>{t("warnings.searchFailed")}</Warning>
+						) : search.data.length === 0 ? (
+							<p className="text-muted-foreground text-sm">{t("warnings.noMatches")}</p>
+						) : (
+							<DividedList>
+								{search.data.map((match) => (
+									<li key={match.userId}>
+										<button
+											type="button"
+											className="hover:bg-muted flex w-full items-center gap-3 px-4 py-2 text-left text-sm transition-colors duration-150"
+											onClick={() => {
+												setChosen(match);
+												setResult(null);
+											}}
+										>
+											<Avatar name={match.displayName} url={match.avatarUrl} size={24} seed={match.userId} />
+											<span className="truncate font-medium">{match.displayName}</span>
+											<span className="text-muted-foreground truncate">@{match.username}</span>
+										</button>
+									</li>
+								))}
+							</DividedList>
+						))}
 				</Field>
 			) : (
 				<FieldGroup label={t("warnings.findMember")} named={false}>
