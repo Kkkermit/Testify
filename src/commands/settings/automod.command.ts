@@ -71,7 +71,15 @@ export default defineCommand({
 		{
 			name: "keyword",
 			description: "Block a word or phrase.",
-			options: [{ name: "word", description: "The word or phrase to block.", type: "string", required: true }],
+			options: [
+				{
+					name: "word",
+					description: "The word or phrase to block.",
+					type: "string",
+					required: true,
+					maxLength: AUTOMOD_LIMITS.maxKeyword,
+				},
+			],
 			async run(interaction) {
 				const guild = inGuild(interaction);
 				await interaction.deferReply();
