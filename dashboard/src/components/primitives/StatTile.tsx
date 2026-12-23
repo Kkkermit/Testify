@@ -24,7 +24,7 @@ export function StatTile({
 				{label}
 			</p>
 			{/* Two of these share a 320px row, WCAG 1.4.10's reflow width, where the full size does not fit. */}
-			<p className="text-[1.25rem] leading-tight font-semibold tabular-nums sm:text-[1.625rem]">
+			<p className="text-base leading-tight font-semibold wrap-normal tabular-nums min-[22rem]:text-[1.25rem] sm:text-[1.625rem]">
 				{typeof value === "number" ? formatNumber(value) : value}
 			</p>
 		</Card>
