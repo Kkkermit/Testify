@@ -43,7 +43,8 @@ rather than a wait. Do not write the old "up to an hour to propagate" line back 
   any case, so `T?help` — what a phone's auto-capitalisation types — runs `t?help`. A prefix run naming no
   subcommand the command has is refused by `checkCommand` in the reader's language, before a cooldown starts. A person,
   channel or role that matches nobody is refused rather than read as left out, and nothing runs in a channel the bot
-  cannot answer in: whoever typed it is told in a direct message, at most once a minute there
+  cannot answer in: whoever typed it is told in a direct message, at most once a minute there. `/lock` first gives the
+  bot its own Send Messages in the channel, so the `t?clear` and `t?unlock` typed after a lock still run
 - Components → the one `interactionCreate` listener → `client.buttons` registry keyed by the custom-ID prefix →
   `button.run(interaction, { client, action, args })`
 - Right-click → the same listener → `client.contextMenus` by name → `checkContextMenu` → `menu.run(interaction, client)`
