@@ -5,7 +5,8 @@ import { cn } from "@/lib/cn";
 import { formatNumber } from "@/lib/intl";
 
 /** Two tiles a row on a phone, or one each where a long word or enlarged text needs the width. */
-export const TILE_ROW = "flex flex-wrap gap-4 *:min-w-min *:flex-1 *:basis-[calc(50%-0.5rem)] lg:grid lg:grid-cols-4";
+export const TILE_ROW =
+	"flex flex-wrap gap-4 *:h-auto *:min-w-min *:flex-1 *:basis-[calc(50%-0.5rem)] lg:grid lg:grid-cols-4";
 
 export function StatTile({
 	label,
