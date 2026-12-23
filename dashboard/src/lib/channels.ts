@@ -15,6 +15,13 @@ export function channelLabel(
 	return t(title ? "common.hiddenChannelTitle" : "common.hiddenChannel");
 }
 
+/** A change's summary holds Discord's own channel mentions, which a web page would show as numbers. */
+export function nameChannels(text: string, channels: readonly ChannelSummary[] | undefined, t: TFunction): string {
+	return text.replace(/<#(\d+)>/g, (_mention, id: string) =>
+		channels === undefined ? "#…" : channelLabel(channels, id, t),
+	);
+}
+
 export function seenChannels(channels: readonly ChannelSummary[]): (ChannelSummary & { name: string })[] {
 	return channels.filter((channel): channel is ChannelSummary & { name: string } => channel.name !== null);
 }
