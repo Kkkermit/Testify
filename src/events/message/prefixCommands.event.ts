@@ -17,10 +17,8 @@ import { TimedCache } from "@lib/infra";
 import { mentionNoticesAfterCommand, NOTICE_COMMAND, noticeHint } from "@lib/notices";
 import { commandIsOff } from "@testify/shared";
 
-/** One direct message a minute for each person and channel, however many commands they type there. */
 const told = new TimedCache<unknown>(MINUTE_MS, 1_000);
 
-/** Run where its answer cannot land, a command would act on somebody and say nothing, so whoever typed it is told instead. */
 async function explainPrivately(client: TestifyClient, message: Message): Promise<void> {
 	if (!message.inGuild()) return;
 	const { author, channel } = message;
@@ -40,7 +38,6 @@ async function explainPrivately(client: TestifyClient, message: Message): Promis
 export default defineMessageHandler({
 	name: "prefixCommands",
 	order: 10,
-	// The one handler with somebody waiting on it, who is told the database is away.
 	withoutDatabase: true,
 	async run(message, client) {
 		const botId = client.user?.id;
@@ -111,12 +108,12 @@ export default defineMessageHandler({
 		}
 
 		const started = Date.now();
-		const { ok, error } = await runCommand(interaction, command, client);
+		const { outcome, error } = await runCommand(interaction, command, client);
 		const durationMs = Date.now() - started;
-		recordCommandTime(durationMs, ok);
+		recordCommandTime(durationMs, outcome !== "failed");
 		logCommandUse(client, interaction, command, {
 			surface: "prefix",
-			ok,
+			outcome,
 			durationMs,
 			channelId: message.guild === null ? null : message.channelId,
 			prefix,
@@ -124,7 +121,7 @@ export default defineMessageHandler({
 		});
 		recordCommandActivity(interaction, command, {
 			surface: "prefix",
-			outcome: ok ? "ok" : "failed",
+			outcome,
 			durationMs,
 			channelId: message.guild === null ? null : message.channelId,
 		});
@@ -133,7 +130,7 @@ export default defineMessageHandler({
 			subcommand: chosenSubcommand(interaction, command),
 			options: givenOptions(interaction, command),
 			durationMs,
-			ok,
+			ok: outcome === "ok",
 			error,
 		});
 		// A message cannot be private, so the hint clears itself like a refusal.

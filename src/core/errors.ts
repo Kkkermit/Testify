@@ -18,6 +18,7 @@ import { triageRow } from "@lib/bot/errorTriage.util";
 import { logAuthor, loggedOptionsText, loggedUser, loggedUserText, placeFields } from "@lib/bot/logFields.util";
 import { measured } from "@lib/bot/shardlens.util";
 import { embed } from "@lib/discord/embeds.util";
+import { type ActivityOutcome } from "@testify/shared";
 
 /** Anything the bot can answer privately: a command on either surface, a button or form, a right-click action. */
 type Answerable = CommandInput | ComponentInteraction | ContextMenuCommandInteraction;
@@ -41,7 +42,6 @@ export class ServiceError extends Error {
 		this.name = "ServiceError";
 	}
 
-	/** No answer, a limit or a 5xx is the service's to put right; any other answer means the bot's request is wrong. */
 	get theirs(): boolean {
 		return this.status === null || this.status === 429 || this.status >= 500;
 	}
@@ -81,14 +81,16 @@ function errorReference(): string {
 }
 
 interface RunOutcome {
-	ok: boolean;
+	outcome: ActivityOutcome;
 	/** Set only for an unexpected failure, which is the one kind written to the log with a reference. */
 	reference: string | null;
 	/** What the command threw, undefined when it finished. */
 	error: unknown;
 }
 
-/** Runs a command so the user always gets an answer, and says whether it finished cleanly. */
+const outcomeOf = (error: unknown): ActivityOutcome => (error instanceof UserFacingError ? "refused" : "failed");
+
+/** Runs a command so the user always gets an answer, and says how it ended. */
 export async function runCommand(
 	interaction: CommandInput,
 	command: Command,
@@ -96,14 +98,14 @@ export async function runCommand(
 ): Promise<RunOutcome> {
 	try {
 		await measured(client, interaction, () => dispatch(interaction, command, client));
-		return { ok: true, reference: null, error: undefined };
+		return { outcome: "ok", reference: null, error: undefined };
 	} catch (error) {
 		const reference = await reportFailure(interaction, error, client, command.name, `\`/${command.name}\``, command);
-		return { ok: false, reference, error };
+		return { outcome: outcomeOf(error), reference, error };
 	}
 }
 
-/** For a failure before the command itself, such as a check that could not be read, which still deserves an answer. */
+/** For a failure before the command itself ran, such as in its checks. */
 export async function answerFailure(
 	interaction: Answerable,
 	error: unknown,
@@ -119,13 +121,13 @@ export async function runButton(
 	handler: () => Promise<void>,
 	client: TestifyClient,
 	label: string,
-): Promise<boolean> {
+): Promise<ActivityOutcome> {
 	try {
 		await measured(client, interaction, handler);
-		return true;
+		return "ok";
 	} catch (error) {
 		await reportFailure(interaction, error, client, label, null);
-		return false;
+		return outcomeOf(error);
 	}
 }
 
@@ -163,7 +165,7 @@ async function reportFailure(
 		return null;
 	}
 
-	// Whoever ran it has already been shown "the application did not respond", and nothing sent now can reach them.
+	// Discord has already told them, and nothing sent now can reach them.
 	if (error instanceof DiscordAPIError && error.code === RESTJSONErrorCodes.UnknownInteraction) {
 		client.logger.warn(
 			{ command: label, user: interaction.user.id, guild: interaction.guildId },

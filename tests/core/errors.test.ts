@@ -38,7 +38,7 @@ describe("runCommand", () => {
 		expect(reference).toBeDefined();
 		expect(client.logger.error).toHaveBeenCalledWith(expect.objectContaining({ reference }), expect.any(String));
 		// The run log keeps the same reference, which is what links a failed run to its log lines.
-		expect(outcome).toEqual({ ok: false, reference, error: failure });
+		expect(outcome).toEqual({ outcome: "failed", reference, error: failure });
 	});
 
 	/** The apology and its reference reach a French reader in French, with the reference still the one in the log. */
@@ -72,10 +72,9 @@ describe("runCommand", () => {
 
 		expect(JSON.stringify(interaction.sent)).toContain("database is full");
 		expect(client.logger.error).not.toHaveBeenCalled();
-		expect(outcome).toEqual({ ok: false, reference: null, error: full });
+		expect(outcome).toEqual({ outcome: "failed", reference: null, error: full });
 	});
 
-	/** Another service being down filled the error log, where the failures the bot can do something about were lost. */
 	it.each([
 		["no answer", new ServiceError("svc", new Error("ECONNREFUSED")), "warn"],
 		["a 503", new ServiceError("svc", new Error("HTTP 503"), 503), "warn"],
@@ -105,7 +104,7 @@ describe("runCommand", () => {
 			client,
 		);
 
-		expect(outcome).toEqual({ ok: false, reference: null, error: refusal });
+		expect(outcome).toEqual({ outcome: "refused", reference: null, error: refusal });
 	});
 
 	it("answers privately when nothing has been sent yet", async () => {
@@ -176,7 +175,7 @@ describe("runCommand", () => {
 				command(() => Promise.reject(new Error("boom"))),
 				client,
 			),
-		).resolves.toMatchObject({ ok: false });
+		).resolves.toMatchObject({ outcome: "failed" });
 	});
 });
 
@@ -223,7 +222,7 @@ describe("the error channel", () => {
 
 		await expect(
 			runCommand(createMockInteraction() as unknown as CommandInput, command, client),
-		).resolves.toMatchObject({ ok: false });
+		).resolves.toMatchObject({ outcome: "failed" });
 		expect(client.logger.warn).toHaveBeenCalled();
 	});
 });

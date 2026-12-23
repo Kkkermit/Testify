@@ -39,7 +39,6 @@ async function refuseSwitchedOff(interaction: Answerable): Promise<void> {
 	await refuse(interaction, say(readerLanguage(interaction), "featureOff", { bot: botName() }));
 }
 
-/** Nothing works without the database, and what waits on it answers after the three seconds Discord gives. */
 async function refuseWithoutDatabase(interaction: Interaction): Promise<void> {
 	if (interaction.isAutocomplete()) await interaction.respond([]);
 	else if (interaction.isRepliable()) await refuse(interaction, say(readerLanguage(interaction), "databaseDown"));
@@ -66,7 +65,7 @@ async function runContextMenu(client: TestifyClient, interaction: ContextMenuCom
 	}
 
 	const started = Date.now();
-	const ok = await runButton(
+	const outcome = await runButton(
 		interaction,
 		async () => {
 			if (menu.type === "user" && interaction.isUserContextMenuCommand()) await menu.run(interaction, client);
@@ -75,7 +74,7 @@ async function runContextMenu(client: TestifyClient, interaction: ContextMenuCom
 		client,
 		menu.name,
 	);
-	recordMenuActivity(interaction, { ok, durationMs: Date.now() - started });
+	recordMenuActivity(interaction, { outcome, durationMs: Date.now() - started });
 }
 
 /** The only `interactionCreate` listener. */
@@ -149,18 +148,18 @@ export default defineEvent({
 			}
 
 			const started = Date.now();
-			const { ok } = await runCommand(interaction, command, client);
+			const { outcome } = await runCommand(interaction, command, client);
 			const durationMs = Date.now() - started;
-			recordCommandTime(durationMs, ok);
+			recordCommandTime(durationMs, outcome !== "failed");
 			logCommandUse(client, interaction, command, {
 				surface: "slash",
-				ok,
+				outcome,
 				durationMs,
 				channelId: interaction.channelId,
 			});
 			recordCommandActivity(interaction, command, {
 				surface: "slash",
-				outcome: ok ? "ok" : "failed",
+				outcome,
 				durationMs,
 				channelId: interaction.channelId,
 			});
@@ -190,7 +189,7 @@ export default defineEvent({
 		}
 
 		const started = Date.now();
-		const ok = await runButton(interaction, () => button.run(interaction, { client, action, args }), client, id);
-		recordComponentActivity(interaction, { id, action, ok, durationMs: Date.now() - started });
+		const outcome = await runButton(interaction, () => button.run(interaction, { client, action, args }), client, id);
+		recordComponentActivity(interaction, { id, action, outcome, durationMs: Date.now() - started });
 	},
 });
