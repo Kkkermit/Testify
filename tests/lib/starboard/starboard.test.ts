@@ -121,6 +121,7 @@ function reaction(
 		member: { displayName: "Alice" },
 		content: "Hello @everyone",
 		attachments: new Collection(),
+		messageSnapshots: new Collection(),
 		embeds: [],
 		system: false,
 		partial: false,

@@ -8,8 +8,10 @@ import {
 } from "discord.js";
 import { HOUR_MS } from "@config/constants";
 import { UserFacingError } from "@core/errors";
+import { canPostInChannel } from "@lib/discord/channels.util";
 import { linkButton, modalForm, row } from "@lib/discord/components.util";
 import { embed } from "@lib/discord/embeds.util";
+import { shownIn } from "@lib/discord/forwards.util";
 import { discordTime, truncate } from "@lib/format/format.util";
 import { REPORT_FORM_ID, REPORT_LIMITS } from "@lib/modmail/modmail.constants";
 import { readModmailSettings } from "@lib/modmail/modmailActions.util";
@@ -92,8 +94,9 @@ export function reportPost(report: {
 }): MessageCreateOptions {
 	const { reporter, message } = report;
 	const link = `https://discord.com/channels/${message.guildId}/${message.channelId}/${message.id}`;
-	const files = message.attachments.size;
-	const quote = message.content === "" ? "*No text*" : truncate(message.content, REPORT_LIMITS.quoteLength);
+	const { content, attachments } = shownIn(message);
+	const files = attachments.size;
+	const quote = content === "" ? "*No text*" : truncate(content, REPORT_LIMITS.quoteLength);
 
 	return {
 		...(report.pingRoleId === null ? {} : { content: `<@&${report.pingRoleId}>` }),
@@ -137,8 +140,8 @@ export async function sendReport(
 
 	const { channelId: destinationId, pingRoleId } = await reportDestination(guild, reporter.id, message);
 	const destination = guild.channels.cache.get(destinationId);
-	if (destination?.isSendable() !== true) {
-		throw new UserFacingError("This server's mod mail channel is gone. Tell a moderator.");
+	if (destination?.isSendable() !== true || !canPostInChannel(guild, destination)) {
+		throw new UserFacingError("I cannot post in this server's mod mail channel. Tell a moderator.");
 	}
 
 	await destination.send(reportPost({ reporter: reporter.user, message, reason, pingRoleId }));

@@ -1,4 +1,4 @@
-import { ChannelType, DiscordAPIError, PermissionsBitField, RESTJSONErrorCodes } from "discord.js";
+import { ChannelType, Collection, DiscordAPIError, PermissionsBitField, RESTJSONErrorCodes } from "discord.js";
 import {
 	claimConversation,
 	closeConversation,
@@ -113,6 +113,7 @@ function message(content: string) {
 	return {
 		content,
 		attachments: new Map(),
+		messageSnapshots: new Collection(),
 		author: { id: KATE.id, username: KATE.username },
 		guild: { id: GUILD, name: "Testify HQ" },
 		member: { displayName: "Mod Sam" },
@@ -331,13 +332,16 @@ describe("a ping role members cannot ping", () => {
 
 describe("offerModmail", () => {
 	/** Every direct message asking again would be noise; once in a while is enough to find the way in. */
-	it("offers the shared servers once, then holds off", async () => {
+	it("offers the shared servers once, then holds off until a conversation closes", async () => {
 		const { client } = world();
 		jest.mocked(modmailGuildIds).mockResolvedValue([GUILD]);
 		const dm = message("hi");
 
 		expect(await offerModmail(client, dm as never)).toBe(true);
 		expect(await offerModmail(client, dm as never)).toBe(false);
-		expect(dm.reply).toHaveBeenCalledTimes(1);
+
+		jest.mocked(closeConversation).mockResolvedValue(conversation({ status: "closed" }));
+		await closeModmail(client, GUILD, conversation().id, { id: "2", name: "sam" }, "staff");
+		expect(await offerModmail(client, dm as never)).toBe(true);
 	});
 });
