@@ -38,7 +38,7 @@ export default defineCommand({
 
 				const staffRole = roleOption(interaction, "staff-role", true);
 				if (!staffRole) throw new UserFacingError("Pick the role that should handle tickets.");
-				const previous = await getTicketSetup(guild.id);
+				const previous = await getTicketSetup(guild.id, { evenIfOff: true });
 				if (staffRole.id !== previous?.handlerRoleId) {
 					const mentionsEveryRole = interaction.memberPermissions?.has(PermissionFlagsBits.MentionEveryone) === true;
 					const problem = staffRoleProblem(guild, staffRole.id, mentionsEveryRole);
