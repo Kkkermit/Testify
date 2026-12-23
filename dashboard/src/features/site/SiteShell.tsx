@@ -67,7 +67,8 @@ export function SiteShell({ column = false }: { column?: boolean }): React.JSX.E
 				id="main"
 				tabIndex={-1}
 				className={cn(
-					"flex-1 outline-none",
+					// A page still loading fills the screen, so the footer is not drawn and then pushed away.
+					"flex-1 outline-none has-[.skeleton-sheen]:min-h-dvh",
 					column && "mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 pt-6 sm:px-6",
 				)}
 			>

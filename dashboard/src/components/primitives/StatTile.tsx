@@ -7,6 +7,9 @@ import { formatNumber } from "@/lib/intl";
 export const TILE_ROW =
 	"flex flex-wrap gap-4 *:h-auto *:min-w-min *:flex-1 *:basis-[calc(50%-0.5rem)] lg:grid lg:grid-cols-4";
 
+/** A tile on the way. The row sets its children's `height`, so only a minimum holds. */
+export const TILE_SKELETON = "min-h-[79px] sm:min-h-[86px]";
+
 export function StatTile({
 	label,
 	value,

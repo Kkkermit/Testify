@@ -1146,7 +1146,7 @@ here have been a missing one of these rather than a wrong layout.
 
 | State   | What renders                                                  | Rule                                                      |
 | ------- | ------------------------------------------------------------- | --------------------------------------------------------- |
-| Loading | `<Skeleton>` roughly the shape of the answer                  | Never a spinner in the middle of an empty page            |
+| Loading | `<Skeleton>` of the answer's shape and height                 | Nothing below it moves when the answer arrives            |
 | Empty   | `<EmptyState>` — icon, one sentence, the action that fixes it | "No results" is not an empty state                        |
 | Error   | `<ErrorState>`, with a Retry when the failure is retryable    | The request failed. Different from empty and from refused |
 | Refused | `<Warning>` **beside the control**                            | The server said no. The page stays, nothing navigates     |

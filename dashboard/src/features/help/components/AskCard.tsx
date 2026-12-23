@@ -29,7 +29,7 @@ export function AskCard({ name }: { name: string }): React.JSX.Element {
 	const [active, setActive] = useState(-1);
 	const [opened, setOpened] = useState<string | null>(null);
 
-	const { entries, search } = useSupportSearch();
+	const { entries, search, index } = useSupportSearch();
 	const ask = useAskSupport();
 	const article = useSupportArticle(opened);
 
@@ -192,7 +192,7 @@ export function AskCard({ name }: { name: string }): React.JSX.Element {
 				)}
 			</div>
 
-			<Browse entries={entries} onOpen={open} />
+			{index.isPending ? <Skeleton className="h-46 lg:h-33" /> : <Browse entries={entries} onOpen={open} />}
 		</Card>
 	);
 }

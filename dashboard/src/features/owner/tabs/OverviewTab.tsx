@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router";
 import { ErrorState } from "@/app/ErrorState";
 import { LABEL, MatchCount, SearchField, SELECT } from "@/components/form";
-import { Card, SectionHeading, Pager, Skeleton, StatTile, TILE_ROW } from "@/components/primitives";
+import { Card, SectionHeading, Pager, Skeleton, StatTile, TILE_ROW, TILE_SKELETON } from "@/components/primitives";
 import { CountsUnavailable } from "@/features/owner/components/AnalyticsNotice";
 import { GuildDetail } from "@/features/owner/components/GuildDetail";
 import { OwnerGuildTable } from "@/features/owner/components/OwnerGuildTable";
@@ -74,7 +74,7 @@ export function OverviewTab(): React.JSX.Element {
 				{/* A new order or a new search starts again from the first page, which is where its answer is. */}
 				<Card padding="compact" className="flex flex-wrap items-end gap-3">
 					<SearchField
-						className="min-w-52 flex-1"
+						className="min-w-[min(13rem,100%)] flex-1"
 						label={t("owner.searchServers")}
 						placeholder={t("owner.searchServersPlaceholder")}
 						value={search}
@@ -159,7 +159,7 @@ function HealthTiles({ stats }: { stats: OwnerStats | undefined }): React.JSX.El
 	return (
 		<section aria-label={t("owner.health")} className={cn(TILE_ROW, "lg:grid-cols-3")}>
 			{stats === undefined ? (
-				[0, 1, 2, 3, 4, 5].map((index) => <Skeleton key={index} className="h-[86px]" />)
+				[0, 1, 2, 3, 4, 5].map((index) => <Skeleton key={index} className={TILE_SKELETON} />)
 			) : (
 				<>
 					<StatTile label={t("owner.servers")} value={stats.guilds} icon={Server} tint="text-hue-blue" />

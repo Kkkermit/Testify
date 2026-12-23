@@ -108,7 +108,7 @@ export function OwnColour({
 						onBlur={() => {
 							setUnreadable(text.trim() !== "" && typed === null);
 						}}
-						className={cn(FIELD, "min-w-40 flex-1 font-mono")}
+						className={cn(FIELD, "min-w-[min(10rem,100%)] flex-1 font-mono")}
 					/>
 					<Button type="submit">{t("appearance.ownUse")}</Button>
 				</div>

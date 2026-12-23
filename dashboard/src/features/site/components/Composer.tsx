@@ -99,9 +99,20 @@ export function Composer({
 			<figcaption className="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
 				<span className="sr-only">{t("landing.composer.example", { command: slashLine(scene) })}</span>
 				{t("landing.composer.twin")}
-				<code className="bg-muted text-foreground rounded-chip px-1.5 py-0.5 font-mono text-[0.8125rem]">
-					{prefixLine(scene, prefix)}
-				</code>
+				{/* Every scene's line shares one cell, so the page below keeps still as they take turns. */}
+				<span className="grid min-w-0 justify-items-start">
+					{scenes.map((entry) => (
+						<code
+							key={entry.command}
+							className={cn(
+								"bg-muted text-foreground rounded-chip col-start-1 row-start-1 px-1.5 py-0.5 font-mono text-[0.8125rem]",
+								entry !== scene && "invisible",
+							)}
+						>
+							{prefixLine(entry, prefix)}
+						</code>
+					))}
+				</span>
 			</figcaption>
 		</figure>
 	);

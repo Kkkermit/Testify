@@ -66,9 +66,13 @@ export function AccessPage(): React.JSX.Element {
 	return (
 		<>
 			<PageHeader server={overview.data} title={t("access.title")} subtitle={t("access.subtitle")} />
-			{people !== undefined && (
+			{!list.isLoadingError && (
 				<Summary>
-					{people.length === 0 ? t("access.summaryNone") : t("access.summary", { count: people.length })}
+					{people === undefined
+						? undefined
+						: people.length === 0
+							? t("access.summaryNone")
+							: t("access.summary", { count: people.length })}
 				</Summary>
 			)}
 
