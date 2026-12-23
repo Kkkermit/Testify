@@ -35,7 +35,7 @@ async function realPost(test: TestPost, member: GuildMember): Promise<MessageCre
 				message: test.message,
 				colour: test.colour,
 				mentions: "none",
-				by: { name: member.displayName, avatarUrl: member.displayAvatarURL() },
+				by: { name: member.user.username, avatarUrl: member.displayAvatarURL() },
 			});
 		case "plain":
 			return { content: test.message };
