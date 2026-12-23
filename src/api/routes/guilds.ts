@@ -3,6 +3,7 @@ import { type Context, Hono } from "hono";
 import { type ApiBindings, areasOf, guildOf, readerOf } from "@api/context";
 import { holdsPermission, requireReach } from "@api/middleware/reach";
 import { requireGuild } from "@api/middleware/session";
+import { inTurn } from "@api/middleware/turns";
 import { access } from "@api/routes/access";
 import { announcements } from "@api/routes/announcements";
 import { auditLog } from "@api/routes/auditLog";
@@ -80,6 +81,8 @@ export const guilds = new Hono<ApiBindings>();
 
 guilds.use("/:guildId/*", requireGuild);
 guilds.use("/:guildId/*", requireReach);
+// After `requireReach` has read the body, so a slow upload keeps nobody waiting.
+guilds.use("/:guildId/*", inTurn);
 
 // Mounted here so they inherit `requireGuild` and read the guild from the path like everything else.
 guilds.route("/:guildId/levelling", levelling);
