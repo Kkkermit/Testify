@@ -1,6 +1,6 @@
 import { ChannelType, Collection, DiscordAPIError, PermissionFlagsBits, RESTJSONErrorCodes } from "discord.js";
 import { UserFacingError } from "@core/errors";
-import { setAuditLogConfig } from "@database/repositories/auditLogRepository";
+import { changeAuditLog, getAuditLogConfig, setAuditLogConfig } from "@database/repositories/auditLogRepository";
 import { getWelcome, saveWelcome } from "@database/repositories/welcomeRepository";
 import {
 	privateLogChannel,
@@ -15,6 +15,7 @@ jest.mock("@database/repositories/levelRepository", () => ({
 	saveLevelSettings: jest.fn(() => Promise.resolve({})),
 }));
 jest.mock("@database/repositories/auditLogRepository", () => ({
+	changeAuditLog: jest.fn(() => Promise.resolve(true)),
 	getAuditLogConfig: jest.fn(() => Promise.resolve(null)),
 	setAuditLogConfig: jest.fn(() => Promise.resolve(true)),
 }));
@@ -148,6 +149,20 @@ describe("runSetupStep", () => {
 		jest.mocked(setAuditLogConfig).mockResolvedValueOnce(false);
 
 		await expect(runSetupStep(guild as never, member(), "audit-log")).rejects.toThrow("already set up");
+		jest.mocked(setAuditLogConfig).mockClear();
+	});
+
+	it("turns every event back on for a log that is there with all of them off", async () => {
+		const empty = { guildId: GUILD, channelId: "5", enabledLogs: [], routes: [] } as never;
+		jest.mocked(getAuditLogConfig).mockResolvedValueOnce(empty).mockResolvedValueOnce(empty);
+		jest.mocked(setAuditLogConfig).mockResolvedValueOnce(false);
+		const guild = guildWith([channel("7", "mod-log", 0, { everyone: false })]);
+
+		expect((await runSetupStep(guild as never, member(), "audit-log")).channelId).toBe("7");
+		expect(changeAuditLog).toHaveBeenCalledWith(GUILD, {
+			channelId: "7",
+			events: expect.objectContaining({ messageDelete: true, voiceUpdate: true }),
+		});
 		jest.mocked(setAuditLogConfig).mockClear();
 	});
 

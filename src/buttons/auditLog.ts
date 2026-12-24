@@ -23,9 +23,9 @@ import {
 	sendAuditLogTest,
 } from "@lib/moderation";
 import {
-	AUDIT_EVENTS,
 	type AuditLogConfigResponse,
 	type AuditLogPatch,
+	EVERY_AUDIT_EVENT,
 	isAuditEvent,
 	isAuditGroup,
 	isAuditScope,
@@ -115,7 +115,7 @@ export default defineButton({
 			}
 
 			case "all":
-				await save({ events: Object.fromEntries(AUDIT_EVENTS.map((event) => [event, true])) });
+				await save({ events: EVERY_AUDIT_EVENT });
 				await show(auditPanel, "✅ Every kind of event is on.");
 				return;
 

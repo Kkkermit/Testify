@@ -171,6 +171,10 @@ export const auditLogPatchSchema = z
 
 export type AuditLogPatch = z.infer<typeof auditLogPatchSchema>;
 
+export const EVERY_AUDIT_EVENT: AuditLogPatch["events"] = Object.fromEntries(
+	AUDIT_EVENTS.map((event) => [event, true]),
+);
+
 /** What would turn `saved` into `draft`, or null when they already agree. */
 export function auditLogPatchOf(saved: AuditLogDraft, draft: AuditLogDraft): AuditLogPatch | null {
 	const patch: AuditLogPatch = {};
