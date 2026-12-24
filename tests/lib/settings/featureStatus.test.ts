@@ -145,7 +145,7 @@ describe("featuresOf", () => {
 	});
 
 	it("counts every event when the audit log records them all", async () => {
-		jest.mocked(getAuditLogConfig).mockResolvedValueOnce({ channelId: "1", enabledLogs: ["all"] } as never);
+		jest.mocked(getAuditLogConfig).mockResolvedValueOnce({ channelId: "1", enabledLogs: ["all"], routes: [] } as never);
 
 		const audit = (await byKey()).get("audit-logging");
 

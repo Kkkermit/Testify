@@ -8,17 +8,20 @@ export function Field({
 	label,
 	hint,
 	htmlFor,
+	hideLabel = false,
 	className,
 	children,
 }: {
 	label: ReactNode;
 	hint?: ReactNode;
 	htmlFor?: string;
+	hideLabel?: boolean;
 	className?: string;
 	children: ReactNode;
 }): React.JSX.Element {
 	const row = useRowLayout();
 	const group = cn(row ? ROW_GRID : FIELD_GROUP, className);
+	const named = hideLabel ? "sr-only" : "flex flex-col gap-1";
 	const name = (
 		<>
 			<span className={row ? ROW_LABEL : LABEL}>{label}</span>
@@ -29,7 +32,7 @@ export function Field({
 	if (htmlFor !== undefined) {
 		return (
 			<div className={group}>
-				<label htmlFor={htmlFor} className="flex flex-col gap-1">
+				<label htmlFor={htmlFor} className={named}>
 					{name}
 				</label>
 				{row ? <div className="flex min-w-0 flex-col gap-2 md:max-w-md">{children}</div> : children}
@@ -39,7 +42,7 @@ export function Field({
 
 	return (
 		<label className={group}>
-			<span className="flex flex-col gap-1">{name}</span>
+			<span className={named}>{name}</span>
 			{row ? <span className="flex min-w-0 flex-col gap-2 md:max-w-md">{children}</span> : children}
 		</label>
 	);

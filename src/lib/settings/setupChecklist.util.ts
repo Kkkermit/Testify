@@ -9,7 +9,7 @@ import {
 	type TextChannel,
 } from "discord.js";
 import { UserFacingError } from "@core/errors";
-import { getAuditLogConfig, setAuditLogConfig } from "@database/repositories/auditLogRepository";
+import { changeAuditLog, getAuditLogConfig, setAuditLogConfig } from "@database/repositories/auditLogRepository";
 import { getLevelSettings, saveLevelSettings } from "@database/repositories/levelRepository";
 import { getWelcome, saveWelcome } from "@database/repositories/welcomeRepository";
 import { canPostInChannel } from "@lib/discord/channels.util";
@@ -21,6 +21,7 @@ import {
 	AUDIT_LOG_CHANNEL_NAME,
 	type BotFeature,
 	collapseEnabled,
+	EVERY_AUDIT_EVENT,
 	NONE_OFF,
 	type SetupChecklist,
 	type SetupStep,
@@ -166,6 +167,14 @@ async function createLogChannel(guild: Guild, actor: SetupActor): Promise<TextCh
 	}
 }
 
+/** False when it was set up meanwhile. A log with every event off is stored already, so that one is changed instead. */
+async function turnLogOn(guildId: string, channelId: string): Promise<boolean> {
+	if (await setAuditLogConfig(guildId, channelId, collapseEnabled([...AUDIT_EVENTS]))) return true;
+
+	const stored = await getAuditLogConfig(guildId);
+	return stored?.enabledLogs.length === 0 && changeAuditLog(guildId, { channelId, events: EVERY_AUDIT_EVENT });
+}
+
 /** Turns one feature on with the defaults the checklist showed; a step already done is left exactly as it is. */
 export async function runSetupStep(
 	guild: Guild,
@@ -188,7 +197,7 @@ export async function runSetupStep(
 		await saveWelcome(guild.id, { channelId, message, style });
 	} else {
 		channelId = before.channelId ?? (await createLogChannel(guild, actor)).id;
-		await setAuditLogConfig(guild.id, channelId, collapseEnabled([...AUDIT_EVENTS]));
+		if (!(await turnLogOn(guild.id, channelId))) throw new UserFacingError("That is already set up.");
 	}
 
 	return { checklist: await readSetupChecklist(guild, actor, off), channelId };

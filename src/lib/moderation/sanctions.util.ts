@@ -29,7 +29,7 @@ const MAX_TIMEOUT_MS = 28 * DAY_MS;
 
 const MAX_SOFTBAN_MS = 5 * 365 * DAY_MS;
 
-const NOT_BANNED = "That user is not banned in this server.";
+export const NOT_BANNED = "That user is not banned in this server.";
 
 /** Somebody else may have got there first, which is for the moderator to know rather than a fault. */
 async function unlessBeaten(action: Promise<unknown>): Promise<void> {

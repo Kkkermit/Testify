@@ -17,10 +17,10 @@ numbers, which drift):
 | Command files        | 119 (incl. folded-in subcommands) |
 | Subcommands          | 158                               |
 | Prefix aliases       | 107                               |
-| Button handlers      | 53                                |
+| Button handlers      | 55                                |
 | Right-click actions  | 4                                 |
-| Events               | 36, in 6 groups                   |
-| `src/lib` helpers    | 253, in 34 domain folders         |
+| Events               | 53, in 6 groups                   |
+| `src/lib` helpers    | 241, in 35 domain folders         |
 | Schemas/repositories | 51 / 52                           |
 | Scheduled jobs       | 11                                |
 | Switchable features  | 17                                |

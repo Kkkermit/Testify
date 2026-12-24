@@ -32,12 +32,10 @@ you find out while writing rather than when Discord rejects the whole message.
   number, selected id, section, tab). Re-read anything that will not fit — and re-read the stored config
   regardless before a write, so two admins with the panel open cannot overwrite each other.
 
-  **100 characters goes further than it looks.** The audit panel needs a draft of up to 18 chosen event names,
-  which will not fit as names — but it fits as 18 bits: one per event at its index in `AUDIT_EVENTS`, written in
-  base 36, four characters for the lot (`encodeEvents` / `decodeEvents`). That is what makes a Save button
-  possible there. The rule when you pack state this way: **the database still stores names.** A mask only ever
-  travels inside a live message, so reordering the source array can at worst misread a panel left open across a
-  deploy, rather than silently corrupting a stored config.
+  **Prefer saving each press to carrying a draft.** The audit panel once packed 18 ticked events into its custom ID so
+  a Save button could write them all, which also wrote back every channel the other admin had just changed. It now
+  names one group or event in the custom ID and changes that alone, in one update (`changeAuditLog`). A menu whose
+  ticks are saved whole has the same fault, so save what differs from `interaction.component.options`.
 
 ## `ownerOnly`
 

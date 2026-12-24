@@ -28,7 +28,9 @@ and was doing it for them. `src/api/middleware/reach.ts` holds the rule, and fiv
   be in this server, and a channel must be one its person can see — and post in, when the key is singular and the
   bot will post there. Without it a manager could aim this server's welcome text at another server's channel by
   id. Keying on names means a new field is covered with no edit, which is the point; a field whose name does not
-  say channel or role is not. It walks no deeper than `MAX_DEPTH`: a body nested ten thousand deep overflowed the
+  say channel or role is not. A refusal to post names the channel, but only past the check that its person can see it.
+  A form with several channels sends only the ones that changed, or one that was deleted since refuses the whole save
+  ([the audit log's PATCH](../decisions/audit-log.md)). It walks no deeper than `MAX_DEPTH`: a body nested ten thousand deep overflowed the
   stack, and a deeper one is now a 400.
 - **A role the bot hands out sits below its person's own highest role** (`requireGrantable`), as Discord's own
   Manage Roles rule does, unless they own the server — and never above the bot, never managed, never `@everyone`,

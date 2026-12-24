@@ -1,5 +1,5 @@
 import { SnowflakeUtil, type User } from "discord.js";
-import { discordTime, escapeMarkdown, truncate } from "@lib/format/format.util";
+import { discordTime, escapeMarkdown, oneLine } from "@lib/format/format.util";
 
 /** Who and where, written the same way in every log channel post. */
 
@@ -28,7 +28,7 @@ export function loggedUser(user: User): LoggedUser {
 		username: user.username,
 		displayName: user.globalName ?? user.username,
 		avatarUrl: user.displayAvatarURL(),
-		createdAt: Number(SnowflakeUtil.timestampFrom(user.id)),
+		createdAt: SnowflakeUtil.timestampFrom(user.id),
 		bot: user.bot,
 	};
 }
@@ -63,10 +63,7 @@ export function loggedChannelText(channel: LoggedPlace | null): string {
 /** One `name value` line per option, in the order the command declares them. */
 export function loggedOptionsText(options: readonly { name: string; value: string | null }[]): string {
 	return options
-		.map(
-			({ name, value }) =>
-				`\`${name}\` ${value === null ? "*not logged*" : escapeMarkdown(truncate(value.replace(/\s+/g, " "), 200))}`,
-		)
+		.map(({ name, value }) => `\`${name}\` ${value === null ? "*not logged*" : oneLine(value, 200)}`)
 		.join("\n");
 }
 

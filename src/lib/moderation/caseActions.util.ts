@@ -14,7 +14,7 @@ import {
 import { listGuildWarnings } from "@database/repositories/moderationRepository";
 import { canPostIn } from "@lib/discord/channels.util";
 import { embed } from "@lib/discord/embeds.util";
-import { discordTime, escapeMarkdown, formatDurationLong } from "@lib/format/format.util";
+import { discordTime, escapeMarkdown, formatDurationLong, truncate } from "@lib/format/format.util";
 import {
 	type CaseAction,
 	CASE_LIMITS,
@@ -83,6 +83,24 @@ export function caseEmbed(modCase: ModCase): EmbedBuilder {
 			{ name: "When", value: discordTime(new Date(modCase.at), "f"), inline: true },
 			{ name: "Reason", value: modCase.reason, inline: false },
 		],
+	});
+}
+
+export function caseListEmbed(page: CasePage, username: string | null): EmbedBuilder {
+	const lines = page.items.map(
+		(modCase) =>
+			`**${modCase.number === null ? "—" : `#${String(modCase.number)}`}** · ${CASE_ACTION_LABELS[modCase.action]} · <@${modCase.userId}> · ${truncate(modCase.reason, 60)} · ${discordTime(new Date(modCase.at), "R")}`,
+	);
+
+	return embed({
+		category: "moderation",
+		title: username === null ? "Latest cases" : `Cases for ${escapeMarkdown(username)}`,
+		description: lines.length === 0 ? "No cases yet." : lines.join("\n"),
+		...(page.total > page.items.length
+			? {
+					footer: `The ${String(page.items.length)} newest of ${String(page.total)}. The dashboard lists them all.`,
+				}
+			: {}),
 	});
 }
 

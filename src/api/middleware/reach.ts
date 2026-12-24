@@ -119,7 +119,8 @@ export const requireReach = createMiddleware<ApiBindings>(async (context, next) 
 		if (allowed !== undefined && postsHere && !allowed.has(PermissionFlagsBits.SendMessages)) {
 			throw forbidden(
 				"channel_out_of_reach",
-				"You cannot post in that channel yourself, so the bot cannot post there for you.",
+				// Named, since a form can hold several, and only here, past the check that they can see it.
+				`You cannot post in #${channel.name} yourself, so the bot cannot post there for you.`,
 			);
 		}
 	}

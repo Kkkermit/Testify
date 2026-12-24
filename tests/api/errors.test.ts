@@ -23,4 +23,10 @@ describe("asProblem", () => {
 
 		expect(message).toBe("Not in #general, nor a channel you cannot see, nor <#3>.");
 	});
+
+	it("takes off the bold and code marks only Discord would draw", () => {
+		const { message } = asProblem(new UserFacingError("I need `send messages`. Use **`/setup`** or **Reset**, 2 * 3."));
+
+		expect(message).toBe("I need send messages. Use /setup or Reset, 2 * 3.");
+	});
 });

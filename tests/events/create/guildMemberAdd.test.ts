@@ -8,7 +8,7 @@ jest.mock("@database/repositories/autoRoleRepository", () => ({ getAutoRoles: je
 jest.mock("@database/repositories/welcomeRepository", () => ({ getWelcome: jest.fn(() => Promise.resolve(null)) }));
 jest.mock("@lib/info", () => ({ countMove: jest.fn() }));
 jest.mock("@lib/invites", () => ({ trackJoin: jest.fn(() => Promise.resolve()) }));
-jest.mock("@lib/moderation", () => ({ writeAuditLog: jest.fn(() => Promise.resolve()) }));
+jest.mock("@lib/moderation", () => ({ memberJoined: jest.fn(), writeAuditLog: jest.fn(() => Promise.resolve()) }));
 jest.mock("@lib/raid", () => ({ guardJoin: jest.fn(() => Promise.resolve()) }));
 jest.mock("@lib/settings", () => ({ syncVoiceCounters: jest.fn(() => Promise.resolve()) }));
 
