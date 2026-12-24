@@ -149,6 +149,14 @@ describe("choosing the trap channel", () => {
 		expect(saveHoneypot).not.toHaveBeenCalled();
 	});
 
+	/** Discord answers no request for more, so a channel this busy would be one the check never finished. */
+	it("asks Discord about a hundred people at most", async () => {
+		const { guild, raw } = world({ posts: people(...Array.from({ length: 130 }, (_, index) => String(index))) });
+
+		await expect(applyHoneypot(guild, { channelId: TRAP }, ADMIN)).rejects.toThrow("members posted in");
+		expect(raw.members.fetch.mock.calls[0]?.[0].user).toHaveLength(100);
+	});
+
 	it("does not count staff, bots, people who left or messages from before today", async () => {
 		const { guild } = world({
 			posts: [...people("1", "2", "8", "9"), { by: "3", bot: true }, { by: "4", hoursAgo: 25 }],

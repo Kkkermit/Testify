@@ -44,6 +44,9 @@ const PAGE = 100;
 /** Enough of the channel's newest messages to tell a talked-in one from a quiet one, in a few requests. */
 const PAGES = 5;
 
+/** Discord names no more members than this in one request, and far fewer already make a channel busy. */
+const MOST_ASKED_ABOUT = 100;
+
 const MADE_FOR_IT = "Pick a channel made only for the trap.";
 
 function requireTrapChannel(guild: Guild, channelId: string): TrapChannel {
@@ -86,7 +89,7 @@ async function peopleTalkingIn(channel: TrapChannel, exempt: HoneypotExempt): Pr
 	}
 	if (authors.size < HONEYPOT_LIMITS.busyPosters) return authors.size;
 
-	const members = await channel.guild.members.fetch({ user: [...authors] });
+	const members = await channel.guild.members.fetch({ user: [...authors].slice(0, MOST_ASKED_ABOUT) });
 	return members.filter((member) => !mayPostInTrap(member, exempt)).size;
 }
 
