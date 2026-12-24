@@ -54,7 +54,7 @@
 		"deletedChannelTitle": "削除されたチャンネル",
 		"hiddenChannel": "あなたには見えないチャンネル",
 		"hiddenChannelTitle": "あなたには見えないチャンネル",
-		"hiddenChannelWarning": "このチャンネルは Discord であなたには見えないため、見える人だけが変更できます。",
+		"hiddenChannelWarning": "このチャンネルは Discord であなたには見えないため、名前は表示されません。別のチャンネルは選べますが、このチャンネルを選び直すことはできません。",
 		"sentenceSeparator": "",
 		"screenNotGiven": "これには「{{screen}}」の画面が必要ですが、このサーバーへのあなたのアクセスには含まれていません。",
 		"actionScreenNotGiven": "{{action}}：これには「{{screen}}」の画面が必要ですが、このサーバーへのあなたのアクセスには含まれていません。"

@@ -58,7 +58,7 @@
 		"deletedChannelTitle": "Un salon supprimé",
 		"hiddenChannel": "un salon que tu ne peux pas voir",
 		"hiddenChannelTitle": "Un salon que tu ne peux pas voir",
-		"hiddenChannelWarning": "Tu ne peux pas voir ce salon dans Discord, donc seule une personne qui le voit peut le modifier.",
+		"hiddenChannelWarning": "Tu ne peux pas voir ce salon dans Discord, donc son nom est masqué. Tu peux en choisir un autre, mais tu ne pourras plus revenir à celui-ci.",
 		"sentenceSeparator": " ",
 		"screenNotGiven": "Ceci demande l’écran {{screen}}, que votre accès à ce serveur n’inclut pas.",
 		"actionScreenNotGiven": "{{action}} : ceci demande l’écran {{screen}}, que votre accès à ce serveur n’inclut pas."

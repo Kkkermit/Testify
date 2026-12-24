@@ -56,7 +56,7 @@
 		"deletedChannelTitle": "A deleted channel",
 		"hiddenChannel": "a channel you can’t see",
 		"hiddenChannelTitle": "A channel you can’t see",
-		"hiddenChannelWarning": "You can’t see this channel in Discord, so only somebody who can may change it.",
+		"hiddenChannelWarning": "You can’t see this channel in Discord, so its name is hidden. You can choose another one, but then you can’t choose this one again.",
 		"sentenceSeparator": " ",
 		"screenNotGiven": "This needs the {{screen}} screen, which your access to this server doesn’t include.",
 		"actionScreenNotGiven": "{{action}}: this needs the {{screen}} screen, which your access to this server doesn’t include."

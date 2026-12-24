@@ -56,7 +56,7 @@
 		"deletedChannelTitle": "Ein gelöschter Kanal",
 		"hiddenChannel": "einem Kanal, den du nicht sehen kannst",
 		"hiddenChannelTitle": "Ein Kanal, den du nicht sehen kannst",
-		"hiddenChannelWarning": "Du kannst diesen Kanal in Discord nicht sehen, daher kann ihn nur jemand ändern, der ihn sieht.",
+		"hiddenChannelWarning": "Du kannst diesen Kanal in Discord nicht sehen, daher bleibt sein Name verborgen. Du kannst einen anderen wählen, diesen danach aber nicht wieder.",
 		"sentenceSeparator": " ",
 		"screenNotGiven": "Dafür braucht es die Seite „{{screen}}“, die dein Zugang zu diesem Server nicht umfasst.",
 		"actionScreenNotGiven": "{{action}}: Dafür braucht es die Seite „{{screen}}“, die dein Zugang zu diesem Server nicht umfasst."

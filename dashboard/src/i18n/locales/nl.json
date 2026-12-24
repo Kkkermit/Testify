@@ -56,7 +56,7 @@
 		"deletedChannelTitle": "Een verwijderd kanaal",
 		"hiddenChannel": "een kanaal dat je niet kunt zien",
 		"hiddenChannelTitle": "Een kanaal dat je niet kunt zien",
-		"hiddenChannelWarning": "Je kunt dit kanaal in Discord niet zien, dus alleen iemand die dat wel kan, mag het wijzigen.",
+		"hiddenChannelWarning": "Je kunt dit kanaal in Discord niet zien, dus de naam is verborgen. Je kunt een ander kiezen, maar daarna kun je dit niet meer kiezen.",
 		"sentenceSeparator": " ",
 		"screenNotGiven": "Hiervoor is het scherm {{screen}} nodig, dat je toegang tot deze server niet omvat.",
 		"actionScreenNotGiven": "{{action}}: hiervoor is het scherm {{screen}} nodig, dat je toegang tot deze server niet omvat."
