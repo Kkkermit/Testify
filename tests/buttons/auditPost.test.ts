@@ -3,7 +3,6 @@ import auditPost from "@buttons/auditPost";
 import { disabledInGuild } from "@database/repositories/commandToggleRepository";
 import { createMockClient, createMockGuild, createMockMember, createMockUser } from "@tests/helpers/mocks";
 
-
 jest.mock("@database/repositories/blacklistRepository", () => ({
 	findBlacklistEntry: jest.fn(() => Promise.resolve(null)),
 }));
