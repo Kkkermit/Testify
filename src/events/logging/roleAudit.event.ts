@@ -1,19 +1,10 @@
-import { Events, type Role } from "discord.js";
-import { type TestifyClient } from "@core/client";
+import { Events } from "discord.js";
 import { defineEvent } from "@core/event";
-import { writeAuditLog } from "@lib/moderation";
+import { roleCreated, writeAuditLog } from "@lib/moderation";
 
 export default defineEvent({
 	name: Events.GuildRoleCreate,
-	async run(client: TestifyClient, role: Role) {
-		await writeAuditLog(client, role.guild, {
-			event: "roleCreate",
-			title: "Role created",
-			tone: "created",
-			fields: [
-				{ name: "Role", value: `${role} (\`${role.name}\`)`, inline: true },
-				{ name: "Colour", value: role.hexColor, inline: true },
-			],
-		});
+	async run(client, role) {
+		await writeAuditLog(client, role.guild, roleCreated(role));
 	},
 });

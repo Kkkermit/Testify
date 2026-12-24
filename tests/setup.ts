@@ -19,6 +19,7 @@ const RESETS: readonly (readonly [module: string, name: string])[] = [
 	["@lib/bot/performance.util", "resetCommandTimes"],
 	["@lib/infra/serviceHealth.util", "resetServiceHealth"],
 	["@lib/invites/inviteTracker.util", "clearInviteSnapshots"],
+	["@lib/moderation/auditActs.util", "clearAuditActs"],
 	["@lib/modmail/messageReport.util", "clearReports"],
 	["@lib/modmail/modmailActions.util", "clearModmailOffers"],
 	["@lib/notices/noticeActions.util", "clearNoticeHints"],

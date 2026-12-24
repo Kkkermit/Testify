@@ -82,7 +82,7 @@ const WRITTEN_FROM: Record<string, string> = {
 };
 
 /** Not changes to a server: a test post sends something, and the backup page's program check blocks an account. */
-const NOT_CHANGES = new Set(["test.send", "blacklist.add"]);
+const NOT_CHANGES = new Set(["test.send", "audit-log.test", "blacklist.add"]);
 
 /** The screen a server's write came from, as its route pattern. */
 export function changedScreen(path: string): string | null {

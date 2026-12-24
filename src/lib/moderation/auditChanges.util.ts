@@ -1,224 +1,498 @@
 import {
-	type APIEmbedField,
+	AuditLogEvent,
+	ChannelType,
 	type Guild,
+	type GuildChannel,
+	GuildDefaultMessageNotifications,
 	type GuildEmoji,
-	type GuildMember,
+	GuildExplicitContentFilter,
+	GuildMFALevel,
 	GuildVerificationLevel,
 	type Invite,
 	type NonThreadGuildBasedChannel,
-	type PartialGuildMember,
+	type PermissionOverwrites,
+	PermissionFlagsBits,
+	PermissionsBitField,
+	type PermissionsString,
 	type Role,
 	type ThreadChannel,
-	type VoiceState,
 } from "discord.js";
 import { SECOND_MS } from "@config/constants";
-import { discordTime, escapeMarkdown, formatDurationLong, humanisePermission, truncate } from "@lib/format/format.util";
-import { type AuditEntry } from "@lib/moderation/auditLog.util";
+import { formatDurationLong, formatNumber, humanisePermission } from "@lib/format/format.util";
+import {
+	changed,
+	channelUrl,
+	line,
+	listed,
+	madeAt,
+	moved,
+	named,
+	personText,
+	when,
+} from "@lib/moderation/auditParts.util";
+import { type AuditEntry, type AuditLine, safely } from "@lib/moderation/auditPost.util";
 
-type Shown = string | number | boolean | null | undefined;
+const CHANNEL_KINDS: Partial<Record<ChannelType, string>> = {
+	[ChannelType.GuildText]: "Text channel",
+	[ChannelType.GuildAnnouncement]: "Announcement channel",
+	[ChannelType.GuildVoice]: "Voice channel",
+	[ChannelType.GuildStageVoice]: "Stage channel",
+	[ChannelType.GuildForum]: "Forum",
+	[ChannelType.GuildMedia]: "Media channel",
+	[ChannelType.GuildCategory]: "Category",
+	[ChannelType.PublicThread]: "Public thread",
+	[ChannelType.PrivateThread]: "Private thread",
+	[ChannelType.AnnouncementThread]: "Announcement thread",
+};
 
-const MOST_LISTED = 15;
+const TOPIC_LENGTH = 300;
+const MOST_OVERWRITES = 8;
+const MOST_PERMISSIONS = 10;
 
-function shown(value: Shown): string {
-	if (typeof value === "boolean") return value ? "Yes" : "No";
-	return value === null || value === undefined || value === "" ? "None" : escapeMarkdown(truncate(String(value), 200));
+const kindOf = (channel: { type: ChannelType }): string => CHANNEL_KINDS[channel.type] ?? "Channel";
+
+function topicOf(channel: object): string | null {
+	return "topic" in channel && typeof channel.topic === "string" ? channel.topic : null;
 }
 
-function changed(rows: Record<string, [before: Shown, after: Shown]>): APIEmbedField[] {
-	return Object.entries(rows)
-		.filter(([, [before, after]]) => (before ?? "") !== (after ?? ""))
-		.map(([name, [before, after]]) => ({ name, value: `${shown(before)} → ${shown(after)}` }));
-}
+const restricted = (channel: object): boolean => "nsfw" in channel && channel.nsfw === true;
 
-function listed(name: string, items: string[]): APIEmbedField[] {
-	if (items.length === 0) return [];
-	const more = items.length - MOST_LISTED;
-	return [{ name, value: `${items.slice(0, MOST_LISTED).join(", ")}${more > 0 ? ` and ${String(more)} more` : ""}` }];
-}
-
-function updated(event: AuditEntry["event"], title: string, about: APIEmbedField, fields: APIEmbedField[]) {
-	return fields.length === 0 ? null : { event, title, tone: "updated" as const, fields: [about, ...fields] };
+function numberOf(channel: object, key: "userLimit" | "bitrate" | "rateLimitPerUser"): number {
+	return key in channel ? Number((channel as Record<typeof key, unknown>)[key] ?? 0) : 0;
 }
 
 function slowMode(channel: object): string {
-	const seconds = "rateLimitPerUser" in channel ? Number(channel.rateLimitPerUser ?? 0) : 0;
+	const seconds = numberOf(channel, "rateLimitPerUser");
 	return seconds === 0 ? "Off" : formatDurationLong(seconds * SECOND_MS);
 }
 
-function permissionsChanged(before: NonThreadGuildBasedChannel, after: NonThreadGuildBasedChannel): string[] {
-	const old = before.permissionOverwrites.cache;
-	const now = after.permissionOverwrites.cache;
-
-	return [...new Set([...old.keys(), ...now.keys()])]
-		.filter((id) => {
-			const [was, is] = [old.get(id), now.get(id)];
-			return was?.allow.bitfield !== is?.allow.bitfield || was?.deny.bitfield !== is?.deny.bitfield;
-		})
-		.map((id) => (id === after.guild.id ? "@everyone" : after.guild.roles.cache.has(id) ? `<@&${id}>` : `<@${id}>`));
+/** Whether Discord hides it from everybody who has not been let in. */
+function isPrivate(channel: GuildChannel | NonThreadGuildBasedChannel): boolean {
+	return channel.permissionOverwrites.cache.get(channel.guild.id)?.deny.has(PermissionFlagsBits.ViewChannel) === true;
 }
+
+function channelLines(channel: GuildChannel | NonThreadGuildBasedChannel): AuditLine[] {
+	const topic = topicOf(channel);
+	return [
+		...line("Kind", kindOf(channel)),
+		...line("Category", channel.parent === null ? null : named(channel.parent.name)),
+		...line("Topic", topic === null || topic === "" ? null : safely(topic, TOPIC_LENGTH)),
+		...line("Private", isPrivate(channel) ? "Yes" : "No"),
+		...line("Age-restricted", restricted(channel) ? "Yes" : null),
+	];
+}
+
+export function channelCreated(channel: NonThreadGuildBasedChannel): AuditEntry {
+	return {
+		event: "channelCreate",
+		emoji: "💬",
+		title: channel.type === ChannelType.GuildCategory ? "Category created" : "Channel created",
+		tone: "created",
+		lines: [...line("Channel", `<#${channel.id}> (${named(channel.name)})`), ...channelLines(channel)],
+		ids: { Channel: channel.id },
+		...channelLinks(channel),
+		source: { actions: [AuditLogEvent.ChannelCreate], targetId: channel.id },
+	};
+}
+
+/** Discord has nothing to open for a category. */
+function channelLinks(channel: NonThreadGuildBasedChannel): Pick<AuditEntry, "jump" | "screen"> {
+	if (channel.type === ChannelType.GuildCategory) return {};
+	return {
+		jump: { label: "Go to the channel", url: channelUrl(channel.guild.id, channel.id) },
+		screen: `/channels/${channel.id}`,
+	};
+}
+
+export function channelDeleted(channel: GuildChannel): AuditEntry {
+	return {
+		event: "channelDelete",
+		emoji: "💬",
+		title: channel.type === ChannelType.GuildCategory ? "Category deleted" : "Channel deleted",
+		tone: "deleted",
+		lines: [
+			...line("Channel", named(channel.name)),
+			...channelLines(channel),
+			...line("Created", when(madeAt(channel.id))),
+		],
+		ids: { Channel: channel.id },
+		screen: "/changes",
+		source: { actions: [AuditLogEvent.ChannelDelete], targetId: channel.id },
+	};
+}
+
+const OVERWRITES = [
+	AuditLogEvent.ChannelOverwriteCreate,
+	AuditLogEvent.ChannelOverwriteUpdate,
+	AuditLogEvent.ChannelOverwriteDelete,
+];
 
 export function channelChange(
 	before: NonThreadGuildBasedChannel,
 	after: NonThreadGuildBasedChannel,
 ): AuditEntry | null {
-	const topic = (channel: object): Shown =>
-		"topic" in channel && typeof channel.topic === "string" ? channel.topic : null;
-	const nsfw = (channel: object): boolean => "nsfw" in channel && channel.nsfw === true;
-	const limit = (channel: object): number => ("userLimit" in channel ? Number(channel.userLimit) : 0);
+	const kbps = (channel: object): string => `${String(numberOf(channel, "bitrate") / 1_000)} kbps`;
+	const settings = changed({
+		Name: [before.name, after.name],
+		Kind: [kindOf(before), kindOf(after)],
+		Topic: [topicOf(before), topicOf(after)],
+		Category: [before.parent?.name, after.parent?.name],
+		"Slow mode": [slowMode(before), slowMode(after)],
+		"Age-restricted": [restricted(before), restricted(after)],
+		"Member limit": [numberOf(before, "userLimit"), numberOf(after, "userLimit")],
+		"Sound quality": [kbps(before), kbps(after)],
+	});
+	const permissions = permissionLines(before, after);
+	if (settings.length + permissions.length === 0) return null;
 
-	return updated("channelUpdate", "Channel updated", { name: "Channel", value: `${after} (\`${after.name}\`)` }, [
-		...changed({
-			Name: [before.name, after.name],
-			Topic: [topic(before), topic(after)],
-			Category: [before.parent?.name, after.parent?.name],
-			"Slow mode": [slowMode(before), slowMode(after)],
-			"Age-restricted": [nsfw(before), nsfw(after)],
-			"Member limit": [limit(before), limit(after)],
-		}),
-		...listed("Permissions changed for", permissionsChanged(before, after)),
-	]);
+	return {
+		event: "channelUpdate",
+		emoji: "💬",
+		title: settings.length === 0 ? "Channel permissions changed" : "Channel updated",
+		tone: "updated",
+		lines: [...line("Channel", `<#${after.id}> (${named(after.name)})`), ...settings, ...permissions],
+		ids: { Channel: after.id },
+		...channelLinks(after),
+		source: {
+			actions: [
+				...(settings.length === 0 ? [] : [AuditLogEvent.ChannelUpdate]),
+				...(permissions.length === 0 ? [] : OVERWRITES),
+			],
+			targetId: after.id,
+		},
+	};
 }
 
-export function threadChange(before: ThreadChannel, after: ThreadChannel): AuditEntry | null {
-	return updated(
-		"threadUpdate",
-		"Thread updated",
-		{ name: "Thread", value: `${after} (\`${after.name}\`)` },
-		changed({
-			Name: [before.name, after.name],
-			Archived: [before.archived === true, after.archived === true],
-			Locked: [before.locked === true, after.locked === true],
-			"Slow mode": [slowMode(before), slowMode(after)],
-		}),
-	);
+/** One line per role or person whose permissions here changed, saying where each one stands now. */
+function permissionLines(before: NonThreadGuildBasedChannel, after: NonThreadGuildBasedChannel): AuditLine[] {
+	const old = before.permissionOverwrites.cache;
+	const now = after.permissionOverwrites.cache;
+	const lines = [...new Set([...old.keys(), ...now.keys()])].flatMap((id) => {
+		const states = [
+			{ label: "✅", names: gained(old.get(id), now.get(id), "allow") },
+			{ label: "❌", names: gained(old.get(id), now.get(id), "deny") },
+			{ label: "↩️", names: reset(old.get(id), now.get(id)) },
+		].filter(({ names }) => names.length > 0);
+		if (states.length === 0) return [];
+
+		const who = id === after.guild.id ? "@everyone" : after.guild.roles.cache.has(id) ? `<@&${id}>` : `<@${id}>`;
+		return line("Permissions", `${who} ${states.map(({ label, names }) => `${label} ${inWords(names)}`).join(" ")}`);
+	});
+
+	const more = lines.length - MOST_OVERWRITES;
+	return more > 0
+		? [...lines.slice(0, MOST_OVERWRITES), ...line("Permissions", `and for ${String(more)} more`)]
+		: lines;
+}
+
+type Overwrite = PermissionOverwrites | undefined;
+
+function gained(before: Overwrite, after: Overwrite, side: "allow" | "deny"): PermissionsString[] {
+	return (after?.[side].toArray() ?? []).filter((name) => before?.[side].has(name, false) !== true);
+}
+
+/** Back to whatever the role or the category says. */
+function reset(before: Overwrite, after: Overwrite): PermissionsString[] {
+	const set = (overwrite: Overwrite): bigint => (overwrite?.allow.bitfield ?? 0n) | (overwrite?.deny.bitfield ?? 0n);
+	return new PermissionsBitField(set(before) & ~set(after)).toArray();
+}
+
+function inWords(names: PermissionsString[]): string {
+	const more = names.length - MOST_PERMISSIONS;
+	return `${names.slice(0, MOST_PERMISSIONS).map(humanisePermission).join(", ")}${more > 0 ? ` and ${String(more)} more` : ""}`;
 }
 
 export function threadEntry(thread: ThreadChannel, happened: "created" | "deleted"): AuditEntry {
+	const made = happened === "created";
+	// Typed as always there, and null for a thread the bot has only been told part of.
+	const starter = thread.ownerId as string | null;
 	return {
 		event: "threadUpdate",
+		emoji: "🧵",
 		title: `Thread ${happened}`,
 		tone: happened,
-		fields: [
-			{ name: "Thread", value: happened === "created" ? `${thread} (\`${thread.name}\`)` : `\`${thread.name}\`` },
-			{ name: "In", value: thread.parentId === null ? "Unknown" : `<#${thread.parentId}>` },
+		lines: [
+			...line("Thread", made ? `<#${thread.id}> (${named(thread.name)})` : named(thread.name)),
+			...line("In", thread.parentId === null ? null : `<#${thread.parentId}>`),
+			...line("Kind", kindOf(thread)),
+			...line("Started by", starter === null ? null : `<@${starter}>`),
+			...(made ? [] : line("Created", when(madeAt(thread.id)))),
+			...(made || thread.totalMessageSent === null
+				? []
+				: line("Messages sent in it", formatNumber(thread.totalMessageSent))),
 		],
+		ids: { Thread: thread.id, ...(starter === null ? {} : { User: starter }) },
+		...(made ? { jump: { label: "Go to the thread", url: channelUrl(thread.guild.id, thread.id) } } : {}),
+		...(made ? {} : { source: { actions: [AuditLogEvent.ThreadDelete], targetId: thread.id } }),
+	};
+}
+
+export function threadChange(before: ThreadChannel, after: ThreadChannel): AuditEntry | null {
+	const changes = changed({
+		Name: [before.name, after.name],
+		Archived: [before.archived === true, after.archived === true],
+		Locked: [before.locked === true, after.locked === true],
+		"Slow mode": [slowMode(before), slowMode(after)],
+	});
+	const [only, another] = changes;
+	if (only === undefined) return null;
+	const title =
+		another === undefined && only.label === "Archived"
+			? after.archived === true
+				? "Thread archived"
+				: "Thread reopened"
+			: "Thread updated";
+
+	return {
+		event: "threadUpdate",
+		emoji: "🧵",
+		title,
+		tone: "updated",
+		lines: [
+			...line("Thread", `<#${after.id}> (${named(after.name)})`),
+			...line("In", after.parentId === null ? null : `<#${after.parentId}>`),
+			...changes,
+		],
+		ids: { Thread: after.id },
+		jump: { label: "Go to the thread", url: channelUrl(after.guild.id, after.id) },
+		source: { actions: [AuditLogEvent.ThreadUpdate], targetId: after.id },
+	};
+}
+
+function permissionNames(role: Role): string[] {
+	return role.permissions.has(PermissionFlagsBits.Administrator)
+		? ["Everything, as an administrator"]
+		: role.permissions.toArray().map(humanisePermission);
+}
+
+function roleLines(role: Role): AuditLine[] {
+	const names = permissionNames(role);
+	return [
+		...line("Colour", role.hexColor === "#000000" ? "None" : role.hexColor),
+		...line("Shown separately", role.hoist ? "Yes" : null),
+		...line("Anyone can mention it", role.mentionable ? "Yes" : null),
+		...line("Belongs to", role.tags?.botId === undefined ? null : `<@${role.tags.botId}>`),
+		...listed("Permissions", names.length === 0 ? ["None of its own"] : names),
+	];
+}
+
+const roleLook = (role: Role): Pick<AuditEntry, "thumbnail"> => {
+	const url = role.iconURL();
+	return url === null ? {} : { thumbnail: { url, alt: `The icon of the role ${role.name}` } };
+};
+
+export function roleCreated(role: Role): AuditEntry {
+	return {
+		event: "roleCreate",
+		emoji: "🏷️",
+		title: "Role created",
+		tone: "created",
+		lines: [...line("Role", `<@&${role.id}> (${named(role.name)})`), ...roleLines(role)],
+		...roleLook(role),
+		ids: { Role: role.id },
+		screen: `/roles/${role.id}`,
+		source: { actions: [AuditLogEvent.RoleCreate], targetId: role.id },
+	};
+}
+
+export function roleDeleted(role: Role): AuditEntry {
+	const holders = role.members.size;
+	return {
+		event: "roleDelete",
+		emoji: "🏷️",
+		title: "Role deleted",
+		tone: "deleted",
+		lines: [
+			...line("Role", named(role.name)),
+			// Only the members the bot has seen are counted, so it is a floor rather than a total.
+			...line("Held by", holders === 0 ? null : `At least ${formatNumber(holders)}`),
+			...roleLines(role),
+			...line("Created", when(madeAt(role.id))),
+		],
+		ids: { Role: role.id },
+		screen: "/changes",
+		source: { actions: [AuditLogEvent.RoleDelete], targetId: role.id },
 	};
 }
 
 export function roleChange(before: Role, after: Role): AuditEntry | null {
-	const gained = after.permissions.toArray().filter((permission) => !before.permissions.has(permission, false));
-	const lost = before.permissions.toArray().filter((permission) => !after.permissions.has(permission, false));
-
-	return updated("roleUpdate", "Role updated", { name: "Role", value: `${after} (\`${after.name}\`)` }, [
+	const names = (role: Role, without: Role): string[] =>
+		role.permissions
+			.toArray()
+			.filter((permission) => !without.permissions.has(permission, false))
+			.map(humanisePermission);
+	const changes = [
 		...changed({
 			Name: [before.name, after.name],
 			Colour: [before.hexColor, after.hexColor],
 			"Shown separately": [before.hoist, after.hoist],
 			"Anyone can mention it": [before.mentionable, after.mentionable],
 		}),
-		...listed("Can now", gained.map(humanisePermission)),
-		...listed("Can no longer", lost.map(humanisePermission)),
-	]);
+		...(before.icon === after.icon ? [] : line("Icon", after.icon === null ? "Taken off" : "Changed")),
+		...listed("Can now", names(after, before)),
+		...listed("Can no longer", names(before, after)),
+	];
+	if (changes.length === 0) return null;
+
+	return {
+		event: "roleUpdate",
+		emoji: "🏷️",
+		title: "Role updated",
+		tone: "updated",
+		lines: [
+			...line("Role", after.id === after.guild.id ? "@everyone" : `<@&${after.id}> (${named(after.name)})`),
+			...changes,
+		],
+		...roleLook(after),
+		ids: { Role: after.id },
+		screen: after.id === after.guild.id ? "/changes" : `/roles/${after.id}`,
+		source: { actions: [AuditLogEvent.RoleUpdate], targetId: after.id },
+	};
 }
 
-export function memberChange(before: GuildMember | PartialGuildMember, after: GuildMember): AuditEntry | null {
-	const mentions = (member: GuildMember | PartialGuildMember, without?: GuildMember | PartialGuildMember): string[] =>
-		[...member.roles.cache.values()]
-			.filter((role) => role.id !== after.guild.id && without?.roles.cache.has(role.id) !== true)
-			.map((role) => `${role}`);
-	const about = { name: "Member", value: `${after} (\`${after.id}\`)` };
+const VERIFICATION: Record<GuildVerificationLevel, string> = {
+	[GuildVerificationLevel.None]: "None",
+	[GuildVerificationLevel.Low]: "Low, a verified email",
+	[GuildVerificationLevel.Medium]: "Medium, an account over 5 minutes old",
+	[GuildVerificationLevel.High]: "High, a member for over 10 minutes",
+	[GuildVerificationLevel.VeryHigh]: "Highest, a verified phone",
+};
 
-	// The bot had not seen them before, so there is nothing to compare with.
-	if (before.partial) {
-		return updated("memberUpdate", "Member updated", about, [
-			{ name: "Nickname now", value: shown(after.nickname) },
-			...listed("Roles now", mentions(after)),
-		]);
-	}
-
-	const heldUntil = after.communicationDisabledUntil;
-	return updated("memberUpdate", "Member updated", about, [
-		...changed({ Nickname: [before.nickname, after.nickname] }),
-		...(before.communicationDisabledUntilTimestamp === after.communicationDisabledUntilTimestamp
-			? []
-			: [{ name: "Timed out until", value: heldUntil === null ? "Lifted" : discordTime(heldUntil, "f") }]),
-		...listed("Roles given", mentions(after, before)),
-		...listed("Roles taken", mentions(before, after)),
-	]);
-}
+const MEDIA_FILTER: Record<GuildExplicitContentFilter, string> = {
+	[GuildExplicitContentFilter.Disabled]: "Off",
+	[GuildExplicitContentFilter.MembersWithoutRoles]: "Members without roles",
+	[GuildExplicitContentFilter.AllMembers]: "Everybody",
+};
 
 export function guildChange(before: Guild, after: Guild): AuditEntry | null {
-	return updated("guildUpdate", "Server updated", { name: "Server", value: escapeMarkdown(after.name) }, [
+	const channel = (id: string | null): string | null => (id === null ? null : `<#${id}>`);
+	const picture = (label: string, was: string | null, is: string | null): AuditLine[] =>
+		was === is ? [] : line(label, is === null ? "Taken off" : "Changed");
+	const everyMessage = (guild: Guild): boolean =>
+		guild.defaultMessageNotifications === GuildDefaultMessageNotifications.AllMessages;
+
+	const changes = [
 		...changed({
 			Name: [before.name, after.name],
 			Description: [before.description, after.description],
-			"Verification level": [
-				GuildVerificationLevel[before.verificationLevel],
-				GuildVerificationLevel[after.verificationLevel],
+			"Verification level": [VERIFICATION[before.verificationLevel], VERIFICATION[after.verificationLevel]],
+			"Images scanned for": [MEDIA_FILTER[before.explicitContentFilter], MEDIA_FILTER[after.explicitContentFilter]],
+			"Moderators need two-factor sign-in": [
+				before.mfaLevel === GuildMFALevel.Elevated,
+				after.mfaLevel === GuildMFALevel.Elevated,
 			],
+			"Notifies for every message": [everyMessage(before), everyMessage(after)],
 			"Custom invite link": [before.vanityURLCode, after.vanityURLCode],
+			"Boost level": [before.premiumTier, after.premiumTier],
 		}),
-		...(before.ownerId === after.ownerId
-			? []
-			: [{ name: "Owner", value: `<@${before.ownerId}> → <@${after.ownerId}>` }]),
-		...(before.icon === after.icon ? [] : [{ name: "Icon", value: after.icon === null ? "Removed" : "Changed" }]),
-	]);
+		...moved("Owner", `<@${before.ownerId}>`, `<@${after.ownerId}>`),
+		...moved("System messages in", channel(before.systemChannelId), channel(after.systemChannelId)),
+		...moved("Rules in", channel(before.rulesChannelId), channel(after.rulesChannelId)),
+		...moved("Away channel", channel(before.afkChannelId), channel(after.afkChannelId)),
+		...picture("Icon", before.icon, after.icon),
+		...picture("Banner", before.banner, after.banner),
+		...picture("Invite background", before.splash, after.splash),
+	];
+	if (changes.length === 0) return null;
+
+	const icon = after.iconURL();
+	return {
+		event: "guildUpdate",
+		emoji: "⚙️",
+		title: "Server updated",
+		tone: "updated",
+		lines: [...line("Server", safely(after.name, 100)), ...changes],
+		...(icon === null ? {} : { thumbnail: { url: icon, alt: "The server's icon" } }),
+		screen: "/changes",
+		source: { actions: [AuditLogEvent.GuildUpdate], targetId: after.id },
+	};
 }
 
 export function emojiEntry(emoji: GuildEmoji, happened: "created" | "deleted"): AuditEntry {
+	const made = happened === "created";
 	return {
 		event: "emojiUpdate",
-		title: happened === "created" ? "Emoji added" : "Emoji removed",
+		emoji: "😀",
+		title: made ? "Emoji added" : "Emoji removed",
 		tone: happened,
-		fields: [{ name: "Emoji", value: `${happened === "created" ? `${emoji} ` : ""}\`:${emoji.name}:\`` }],
+		lines: [
+			...line("Emoji", named(`:${emoji.name}:`)),
+			...line("Moves", emoji.animated ? "Yes" : null),
+			...(made ? [] : line("Added", when(madeAt(emoji.id)))),
+		],
+		...emojiLook(emoji),
+		source: {
+			actions: [made ? AuditLogEvent.EmojiCreate : AuditLogEvent.EmojiDelete],
+			targetId: emoji.id,
+		},
 	};
 }
 
+const emojiLook = (emoji: GuildEmoji): Pick<AuditEntry, "thumbnail" | "ids"> => ({
+	thumbnail: { url: emoji.imageURL(), alt: `The emoji ${emoji.name}` },
+	ids: { Emoji: emoji.id },
+});
+
 export function emojiChange(before: GuildEmoji, after: GuildEmoji): AuditEntry | null {
-	return updated(
-		"emojiUpdate",
-		"Emoji renamed",
-		{ name: "Emoji", value: `${after}` },
-		changed({ Name: [before.name, after.name] }),
-	);
+	const changes = changed({ Name: [before.name, after.name] });
+	if (changes.length === 0) return null;
+
+	return {
+		event: "emojiUpdate",
+		emoji: "😀",
+		title: "Emoji renamed",
+		tone: "updated",
+		lines: [...line("Emoji", named(`:${after.name}:`)), ...changes],
+		...emojiLook(after),
+		source: { actions: [AuditLogEvent.EmojiUpdate], targetId: after.id },
+	};
 }
 
 export function inviteEntry(invite: Invite, happened: "created" | "deleted"): AuditEntry {
+	const made = happened === "created";
+	const about = [
+		...line("Invite", named(invite.code)),
+		...line("To", invite.channelId === null ? null : `<#${invite.channelId}>`),
+	];
 	return {
 		event: "inviteUpdate",
+		emoji: "🔗",
 		title: `Invite ${happened}`,
 		tone: happened,
-		fields: [
-			{ name: "Invite", value: `\`${invite.code}\``, inline: true },
-			{ name: "Channel", value: invite.channelId === null ? "Unknown" : `<#${invite.channelId}>`, inline: true },
-			...(invite.inviterId === null ? [] : [{ name: "By", value: `<@${invite.inviterId}>`, inline: true }]),
-			...(happened === "created"
+		lines: [
+			...about,
+			...line("Made by", invite.inviterId === null ? null : inviter(invite)),
+			...(made
 				? [
-						{
-							name: "Ends",
-							value: invite.expiresAt === null ? "Never" : discordTime(invite.expiresAt, "R"),
-							inline: true,
-						},
+						...line("Ends", invite.expiresAt === null ? "Never" : when(invite.expiresAt)),
+						...line("Works for", people(invite.maxUses ?? 0)),
+						...line("Members it brings", invite.temporary === true ? "Leave again unless given a role" : null),
 					]
 				: []),
 		],
+		...(invite.inviterId === null ? {} : { ids: { User: invite.inviterId } }),
+		screen: "/invites",
+		...(made
+			? {}
+			: {
+					source: { actions: [AuditLogEvent.InviteDelete], inviteCode: invite.code },
+					// A deleted invite arrives as its code alone; what it was is only in the audit entry.
+					knowing: ({ changes }) => {
+						const [maker, uses] = [changes.inviter_id?.old, changes.uses?.old];
+						return {
+							lines: [
+								...about,
+								...line("Made by", typeof maker === "string" ? `<@${maker}>` : null),
+								...line("Used", typeof uses === "number" ? `${formatNumber(uses)} time${uses === 1 ? "" : "s"}` : null),
+							],
+						};
+					},
+				}),
 	};
 }
 
-export function voiceChange(before: VoiceState, after: VoiceState): AuditEntry | null {
-	if (before.channelId === after.channelId || after.member?.user.bot === true) return null;
+const inviter = ({ inviter: user, inviterId }: Invite): string =>
+	user === null ? `<@${String(inviterId)}>` : personText(user);
 
-	return {
-		event: "voiceUpdate",
-		title: before.channelId === null ? "Joined voice" : after.channelId === null ? "Left voice" : "Moved voice channel",
-		tone: before.channelId === null ? "created" : after.channelId === null ? "left" : "updated",
-		fields: [
-			{ name: "Member", value: `<@${after.id}> (\`${after.id}\`)`, inline: true },
-			{
-				name: "Channel",
-				value: [before.channelId, after.channelId].flatMap((id) => (id === null ? [] : [`<#${id}>`])).join(" → "),
-				inline: true,
-			},
-		],
-	};
-}
+const people = (most: number): string =>
+	most === 0 ? "Anybody" : `${formatNumber(most)} ${most === 1 ? "person" : "people"}`;

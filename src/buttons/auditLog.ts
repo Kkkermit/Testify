@@ -1,115 +1,173 @@
-import { PermissionFlagsBits } from "discord.js";
+import { type MessageComponentInteraction, PermissionFlagsBits } from "discord.js";
 import { defineButton } from "@core/button";
+import { type TestifyClient } from "@core/client";
 import { UserFacingError } from "@core/errors";
-import { readerLanguage } from "@core/language";
-import { disableAuditLog, getAuditLogConfig, setAuditLogConfig } from "@database/repositories/auditLogRepository";
-import { pickedChannelId, requireSendable } from "@lib/discord";
+import { permissionList, readerLanguage, say } from "@core/language";
+import { chooseAuditEvents, disableAuditLog } from "@database/repositories/auditLogRepository";
+import { dashboardHint } from "@lib/bot";
+import { type ContainerMessage, pickedChannelId } from "@lib/discord";
+import {
+	applyAuditLog,
+	AUDIT_LOG_NEEDS,
+	AUDIT_LOG_OFF,
+	AUDIT_PANEL_ID,
+	auditEventPanel,
+	auditGroupPanel,
+	auditOffPanel,
+	auditPanel,
+	auditTestNote,
+	type AuditPanelView,
+	readAuditLogOverview,
+	scopeLabel,
+	sendAuditLogTest,
+} from "@lib/moderation";
 import {
 	AUDIT_EVENTS,
-	AUDIT_PANEL_ID,
-	type AuditDraft,
-	auditPanel,
-	type AuditPanelState,
-	auditSavedPanel,
-	collapseEnabled,
-	decodeDraft,
-	hasUnsavedChanges,
+	auditEventsIn,
+	type AuditLogConfigResponse,
+	type AuditLogPatch,
 	isAuditEvent,
-	resolveEnabled,
-} from "@lib/moderation";
+	isAuditGroup,
+	isAuditScope,
+} from "@testify/shared";
 
-async function currentState(guildId: string): Promise<AuditPanelState> {
-	const config = await getAuditLogConfig(guildId);
-	return { channelId: config?.channelId ?? null, enabled: config?.enabledLogs ?? [] };
-}
+type Screen = (state: AuditLogConfigResponse, view: AuditPanelView) => ContainerMessage;
 
+/** Every press reads what is stored by then and changes only its own part of it, so an old panel undoes nothing. */
 export default defineButton({
 	id: AUDIT_PANEL_ID,
 	ownerOnly: true,
 
-	async run(interaction, context) {
-		if (interaction.guild === null) return;
-		if (!interaction.isMessageComponent()) return;
+	async run(interaction, { client, action, args }) {
+		if (!interaction.isMessageComponent() || !interaction.inCachedGuild()) return;
 
-		if (interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild) !== true) {
-			throw new UserFacingError("You need the Manage Server permission to change audit logging.");
+		const { guild } = interaction;
+		const language = readerLanguage(interaction);
+		if (!interaction.memberPermissions.has(PermissionFlagsBits.ManageGuild)) {
+			throw new UserFacingError(say(language, "youNeed", { permissions: permissionList(language, ["ManageGuild"]) }));
 		}
 
-		const guild = interaction.guild;
-		const userId = interaction.user.id;
-		const saved = await currentState(guild.id);
-		const draft = decodeDraft(context.args);
-
-		const showEditor = async (next: AuditDraft): Promise<void> => {
-			await interaction.update(
-				auditPanel(
-					{
-						channelId: next.channelId,
-						enabled: collapseEnabled(next.events),
-						dirty: hasUnsavedChanges(saved, next),
-					},
-					userId,
-				),
-			);
+		const state = await readAuditLogOverview(guild);
+		const show = async (screen: Screen, note?: string): Promise<void> => {
+			await interaction.update(screen(await readAuditLogOverview(guild), viewFor(client, interaction, note)));
 		};
+		const save = async (patch: AuditLogPatch): Promise<unknown> => applyAuditLog(guild, patch, language);
+		if (!state.enabled && action !== "main") {
+			await show(auditPanel, `⚠️ ${AUDIT_LOG_OFF}`);
+			return;
+		}
 
-		switch (context.action) {
-			case "channel": {
-				const channelId = await pickedChannelId(interaction, guild, [PermissionFlagsBits.EmbedLinks]);
+		const [about = ""] = args;
+		const ownScreen: Screen = isAuditEvent(about)
+			? (now, view) => auditEventPanel(now, about, view)
+			: isAuditGroup(about)
+				? (now, view) => auditGroupPanel(now, about, view)
+				: auditPanel;
+
+		switch (action) {
+			case "main": {
+				const channelId = await pickedChannelId(interaction, guild, AUDIT_LOG_NEEDS);
 				if (channelId === null) return;
 
-				const fresh = saved.channelId === null && saved.enabled.length === 0 && draft.events.length === 0;
-				await showEditor({ channelId, events: fresh ? [...AUDIT_EVENTS] : draft.events });
+				await save({ enabled: true, channelId });
+				await show(
+					auditPanel,
+					state.enabled
+						? `✅ The main channel is now <#${channelId}>.`
+						: "✅ Audit logging is on, with every kind of event.",
+				);
 				return;
 			}
+
+			case "route": {
+				const channelId = await pickedChannelId(interaction, guild, AUDIT_LOG_NEEDS);
+				if (channelId === null || !isAuditScope(about)) return;
+
+				await save({ routes: [{ scope: about, channelId }] });
+				await show(ownScreen, `✅ Saved. The channel for ${scopeLabel(about)} is <#${channelId}>.`);
+				return;
+			}
+
+			case "unroute":
+				if (!isAuditScope(about)) return;
+				await save({ routes: [{ scope: about, channelId: null }] });
+				await show(ownScreen);
+				return;
 
 			case "events": {
-				if (!interaction.isStringSelectMenu()) return;
-				if (draft.channelId === null) throw new UserFacingError("Choose a log channel first.");
-
-				await showEditor({ channelId: draft.channelId, events: interaction.values.filter(isAuditEvent) });
+				if (!interaction.isStringSelectMenu() || !isAuditGroup(about)) return;
+				const among = auditEventsIn(about);
+				const kept = await chooseAuditEvents(
+					guild.id,
+					among,
+					among.filter((event) => interaction.values.includes(event)),
+				);
+				await (kept ? show(ownScreen, "✅ Saved.") : show(auditPanel, `⚠️ ${AUDIT_LOG_OFF}`));
 				return;
 			}
 
-			case "all": {
-				if (draft.channelId === null) throw new UserFacingError("Choose a log channel first.");
-
-				await showEditor({ channelId: draft.channelId, events: [...AUDIT_EVENTS] });
+			case "mute":
+			case "unmute": {
+				if (!isAuditEvent(about)) return;
+				const kept = await chooseAuditEvents(guild.id, [about], action === "mute" ? [] : [about]);
+				await (kept ? show(ownScreen) : show(auditPanel, `⚠️ ${AUDIT_LOG_OFF}`));
 				return;
 			}
 
-			case "none": {
-				if (draft.channelId === null) throw new UserFacingError("Choose a log channel first.");
-
-				await showEditor({ channelId: draft.channelId, events: [] });
+			case "event": {
+				const [event = ""] = interaction.isStringSelectMenu() ? interaction.values : [];
+				if (isAuditEvent(event)) await show((now, view) => auditEventPanel(now, event, view));
 				return;
 			}
 
-			case "save": {
-				if (draft.channelId === null) throw new UserFacingError("Choose a log channel first.");
-				await requireSendable(guild, draft.channelId, readerLanguage(interaction), [PermissionFlagsBits.EmbedLinks]);
+			case "all":
+				await save({ events: [...AUDIT_EVENTS] });
+				await show(auditPanel, "✅ Every kind of event is on.");
+				return;
 
-				const enabled = collapseEnabled(draft.events);
-				await setAuditLogConfig(guild.id, draft.channelId, enabled);
-
-				await interaction.update(auditSavedPanel({ channelId: draft.channelId, enabled }, userId));
+			case "test": {
+				await interaction.deferUpdate();
+				const sent = await sendAuditLogTest(client, guild, interaction.user.id, language);
+				const view = viewFor(client, interaction, auditTestNote(sent));
+				await interaction.editReply(auditPanel(await readAuditLogOverview(guild), view));
 				return;
 			}
 
-			case "edit": {
-				// Starts from what is stored, not from what the confirmation was rendered with.
-				await showEditor({ channelId: saved.channelId, events: resolveEnabled(saved.enabled) });
-				return;
-			}
-
-			case "off": {
+			case "off":
+				if (state.routes.length > 0) {
+					await show(auditOffPanel);
+					return;
+				}
 				await disableAuditLog(guild.id);
-				await interaction.update(auditPanel({ channelId: null, enabled: [], dirty: false }, userId));
+				await show(auditPanel, "✅ Audit logging is off.");
 				return;
-			}
+
+			case "off-yes":
+				await disableAuditLog(guild.id);
+				await show(auditPanel, "✅ Audit logging is off.");
+				return;
+
+			case "home":
+			case "group":
+			case "off-no":
+				await show(ownScreen);
+				return;
 
 			default:
 				return;
 		}
 	},
 });
+
+function viewFor(
+	client: TestifyClient,
+	interaction: MessageComponentInteraction<"cached">,
+	note: string | undefined,
+): AuditPanelView {
+	return {
+		ownerId: interaction.user.id,
+		language: readerLanguage(interaction),
+		hint: dashboardHint(client.env, `/guilds/${interaction.guildId}/audit-log`),
+		...(note === undefined ? {} : { note }),
+	};
+}

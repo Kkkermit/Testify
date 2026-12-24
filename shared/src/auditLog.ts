@@ -53,6 +53,10 @@ export function isAuditEvent(value: string): value is AuditEvent {
 	return (AUDIT_EVENTS as readonly string[]).includes(value);
 }
 
+export function isAuditGroup(value: string): value is AuditGroup {
+	return (AUDIT_GROUPS as readonly string[]).includes(value);
+}
+
 export function auditEventsIn(group: AuditGroup): AuditEvent[] {
 	return AUDIT_EVENTS.filter((event) => AUDIT_EVENT_GROUP[event] === group);
 }
@@ -135,6 +139,12 @@ export interface AuditLogConfigResponse {
 	problems: AuditChannelProblem[];
 	/** False when the bot lacks View Audit Log, so a post cannot say who made the change. */
 	namesActor: boolean;
+}
+
+/** What a test sent to every channel in use did, one line per channel. */
+export interface AuditLogTestResult {
+	/** `reason` is why nothing arrived, in words to show as they are; null when the channel is gone, which says it all. */
+	results: { channelId: string; delivered: boolean; reason: string | null }[];
 }
 
 export const auditLogPutSchema = z.object({

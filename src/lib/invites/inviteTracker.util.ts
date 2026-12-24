@@ -89,13 +89,22 @@ function codeForJoin(guildId: string, uses: ReadonlyMap<string, number>): string
 	return codes.size === 1 ? (code ?? null) : null;
 }
 
-/** Records how a member joined, and posts it to the server's log channel when it has one; never fails the join. */
-export async function trackJoin(client: TestifyClient, member: GuildMember): Promise<void> {
+export interface InviteUsed {
+	code: string;
+	vanity: boolean;
+	inviterId: string | null;
+}
+
+/**
+ * Records how a member joined, and posts it to the server's log channel when it has one; never fails the join. Null
+ * when nothing is tracked, or it could not tell which invite it was.
+ */
+export async function trackJoin(client: TestifyClient, member: GuildMember): Promise<InviteUsed | null> {
 	const guild = member.guild;
 	const settings = await getInviteSettings(guild.id);
-	if (settings?.enabled !== true || member.user.bot) return;
+	if (settings?.enabled !== true || member.user.bot) return null;
 
-	await inOrder(`invites:${guild.id}`, async () => {
+	return inOrder(`invites:${guild.id}`, async () => {
 		const before = seen.get(guild.id) ?? null;
 		const after = await readInvites(guild);
 		if (after !== null) seen.set(guild.id, after);
@@ -118,8 +127,10 @@ export async function trackJoin(client: TestifyClient, member: GuildMember): Pro
 		if (settings.logChannelId !== null) {
 			await postJoin(client, guild, settings.logChannelId, member, { code, vanity, invite });
 		}
+		return code === null ? null : { code, vanity, inviterId: invite?.inviterId ?? null };
 	}).catch((error: unknown) => {
 		client.logger.warn({ err: toError(error), guildId: guild.id }, "[INVITES] Could not record how a member joined.");
+		return null;
 	});
 }
 
