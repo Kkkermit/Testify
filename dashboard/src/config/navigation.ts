@@ -39,6 +39,7 @@ import {
 	ListChecks,
 	Lock,
 	Mailbox,
+	Magnet,
 	Mails,
 	Ticket,
 	type LucideIcon,
@@ -193,6 +194,7 @@ export function navigationFor({ guild, isOwner, mayGrant = false, featuresOff }:
 					items: [
 						{ to: at("/automod"), labelKey: "nav.automod", icon: ShieldAlert, hintKey: "nav.automodHint" },
 						{ to: at("/raid-protection"), labelKey: "nav.raid", icon: Siren, hintKey: "nav.raidHint" },
+						{ to: at("/honeypot"), labelKey: "nav.honeypot", icon: Magnet, hintKey: "nav.honeypotHint" },
 						{ to: at("/warnings"), labelKey: "nav.warnings", icon: TriangleAlert, hintKey: "nav.warningsHint" },
 						{ to: at("/cases"), labelKey: "nav.cases", icon: Gavel, hintKey: "nav.casesHint" },
 						{ to: at("/bans"), labelKey: "nav.bans", icon: Ban, hintKey: "nav.bansHint" },

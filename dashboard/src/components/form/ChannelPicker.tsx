@@ -1,4 +1,5 @@
 import { type ChannelSummary } from "@testify/shared";
+import { type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Field } from "@/components/form/Field";
 import { SELECT } from "@/components/form/fieldStyles";
@@ -17,6 +18,7 @@ export function ChannelPicker({
 	hint,
 	allowNone = true,
 	noneLabel,
+	children,
 }: {
 	channels: ChannelSummary[];
 	value: string | null;
@@ -25,6 +27,7 @@ export function ChannelPicker({
 	hint?: string;
 	allowNone?: boolean;
 	noneLabel?: string;
+	children?: ReactNode;
 }): React.JSX.Element {
 	const { t } = useTranslation();
 	const postable = postableChannels(channels);
@@ -70,6 +73,7 @@ export function ChannelPicker({
 			{chosen?.canSend === false && (
 				<Warning>{t("common.cannotPostIn", { channel: channelLabel(channels, chosen.id, t) })}</Warning>
 			)}
+			{children}
 		</Field>
 	);
 }

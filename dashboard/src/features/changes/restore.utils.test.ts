@@ -21,7 +21,9 @@ describe("describeValue", () => {
 			["style", "card", "Image card"],
 			["frequency", "weekly", "Every week"],
 			["bypassPermission", "ManageMessages", "Manage Messages"],
+			["exemptPermission", "ModerateMembers", "Timeout Members"],
 			["cooldownMs", 300_000, "5 minutes"],
+			["cleanupHours", 72, "3 days"],
 			["threshold", 1500, "1,500"],
 			["prefix", "t?", "t?"],
 		];
