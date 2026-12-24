@@ -57,6 +57,7 @@ export function HoneypotPage(): React.JSX.Element {
 	const channelGone = settings.channelId !== null && !postable.some((entry) => entry.id === settings.channelId);
 	const hasChannel = settings.channelId !== null && !channelGone;
 	const watching = settings.enabled && hasChannel;
+	const stopped = !settings.canBan || !settings.isOpen || settings.usedBy !== null;
 	const write = (patch: HoneypotPatch): void => {
 		save.mutate(patch);
 	};
@@ -135,7 +136,9 @@ export function HoneypotPage(): React.JSX.Element {
 					<SettingRows title={t("honeypot.trap")} description={t("honeypot.trapBody")}>
 						<Toggle
 							label={t("honeypot.enabled")}
-							hint={hasChannel ? t("honeypot.enabledHint") : t("honeypot.enabledHintNoChannel")}
+							{...(hasChannel && stopped
+								? {}
+								: { hint: t(hasChannel ? "honeypot.enabledHint" : "honeypot.enabledHintNoChannel") })}
 							checked={settings.enabled}
 							disabled={save.isPending || (!settings.enabled && !hasChannel)}
 							onChange={(enabled) => {

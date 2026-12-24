@@ -130,7 +130,6 @@ function world(options: { posts?: Post[]; staff?: string[]; left?: string[]; hol
 	return { guild: guild as unknown as Guild, raw: guild, trap, other };
 }
 
-/** Holds what was last saved, as the database would. */
 let stored: StoredHoneypot | null;
 
 const ON: StoredHoneypot = {
@@ -166,7 +165,6 @@ const COUNTING: FeaturePlaces = {
 const people = (...ids: string[]): Post[] => ids.map((by) => ({ by }));
 
 describe("choosing the trap channel", () => {
-	/** Everybody who talks in a trap is removed, so this refusal is what stands between a slip and an empty server. */
 	it("refuses a channel people talk in, and says how many would be removed", async () => {
 		const { guild } = world({ posts: people("1", "2", "3", "4", "4", "9"), staff: ["9"] });
 
@@ -183,7 +181,6 @@ describe("choosing the trap channel", () => {
 		expect(quiet.messages.fetch).not.toHaveBeenCalled();
 	});
 
-	/** Discord answers no request for more, so a channel this busy would be one the check never finished. */
 	it("asks Discord about a hundred people at most", async () => {
 		const { guild, raw } = world({ posts: people(...Array.from({ length: 130 }, (_, index) => String(index))) });
 
@@ -315,7 +312,6 @@ describe("the warning", () => {
 		expect(stored).toMatchObject({ warningChannelId: OTHER, warningMessageId: `posted-in-${OTHER}` });
 	});
 
-	/** A warning about a trap that was never saved would tell members to fear a channel that does nothing. */
 	it("is taken back when the change cannot be saved, leaving the old one", async () => {
 		stored = ON;
 		const { guild, trap, other } = world();

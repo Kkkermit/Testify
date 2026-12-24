@@ -67,7 +67,6 @@ describe("lifting expired softbans", () => {
 		expect(finished).toHaveBeenCalledTimes(2);
 	});
 
-	/** Lifting it then would undo a ban somebody had just made permanent, or cut a longer softban short. */
 	it("leaves a ban that a command changed after this softban ran out", async () => {
 		const unban = jest.fn(() => Promise.resolve());
 		jest.mocked(getActiveSoftban).mockResolvedValue(null);

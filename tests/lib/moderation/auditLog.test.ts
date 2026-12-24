@@ -104,7 +104,6 @@ describe("writeAuditLog", () => {
 	});
 });
 
-/** One catch is a ban, a leaving, an unban and up to a channel's worth of deletions, which its own post tells at once. */
 describe("what a honeypot's catch sets off", () => {
 	const CAUGHT = "100000000000000001";
 	const OTHER = "100000000000000002";

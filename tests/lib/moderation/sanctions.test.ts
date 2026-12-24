@@ -52,7 +52,6 @@ beforeEach(() => {
 	jest.clearAllMocks();
 });
 
-/** One given in the middle of another was lifted, or ended early, by the other finishing. */
 describe("two actions on the same person at once", () => {
 	it("finishes one before the next looks at whether they are banned", async () => {
 		const { user, member, guild } = world();

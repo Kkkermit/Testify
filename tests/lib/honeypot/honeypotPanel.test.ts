@@ -71,7 +71,6 @@ describe("the honeypot panel", () => {
 		expect(text.match(/⚠️/g)).toHaveLength(1);
 	});
 
-	/** It opened with "anybody who posts there is removed" above the reason why nobody was. */
 	it.each<[string, Partial<HoneypotOverview>, boolean, RegExp]>([
 		["it works", {}, false, /🟢 On — anybody who posts in <#\d+> is removed\./],
 		["it is off", { enabled: false }, false, /🔴 Off — posting in <#\d+> does nothing yet/],
@@ -83,7 +82,6 @@ describe("the honeypot panel", () => {
 		expect(textOf(honeypotPanel({ ...WORKING, ...state }, OWNER, { channelGone }))).toMatch(words);
 	});
 
-	/** A button that only flipped the switch turned the trap off for the second of two managers turning it on. */
 	it("has a button that says which way it turns the trap", () => {
 		expect(labelled(honeypotPanel(WORKING, OWNER), "Turn off")?.custom_id).toBe(`honeypot:off:${OWNER}`);
 		expect(labelled(honeypotPanel({ ...WORKING, enabled: false }, OWNER), "Turn on")?.custom_id).toBe(
@@ -137,7 +135,6 @@ describe("pressing it", () => {
 		jest.mocked(repostHoneypotWarning).mockResolvedValue(WORKING);
 	});
 
-	/** The trap bans, so somebody who could not `/ban` must not be able to set one. */
 	it.each([PermissionFlagsBits.ManageGuild, PermissionFlagsBits.BanMembers])(
 		"refuses somebody with only one of the two permissions",
 		async (held) => {

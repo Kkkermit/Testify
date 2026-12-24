@@ -66,7 +66,6 @@ describe("the honeypot page", () => {
 		expect(screen.queryByText(/@everyone/)).not.toBeInTheDocument();
 	});
 
-	/** Choosing the server's main channel would remove everybody in it, so the refusal has to be read where it was chosen. */
 	it("puts a refused channel back, with the reason beside the picker", async () => {
 		const user = userEvent.setup();
 		refuse("People talk in #general. Choose a channel nobody uses.");
@@ -96,6 +95,18 @@ describe("the honeypot page", () => {
 		renderPage(stored);
 
 		expect(await screen.findByText(words)).toBeInTheDocument();
+	});
+
+	it.each<[Partial<HoneypotOverview>, boolean]>([
+		[{}, true],
+		[{ canBan: false }, false],
+		[{ isOpen: false }, false],
+		[{ usedBy: { key: "counting", label: "Counting" } }, false],
+	])("promises that posting there removes people only while it does (%j)", async (stored, promised) => {
+		renderPage(stored);
+
+		await screen.findByRole("switch");
+		expect(screen.queryByText("Whoever posts there from now on is removed.") !== null).toBe(promised);
 	});
 
 	it("posts the warning again once it is gone from the channel", async () => {
@@ -152,7 +163,6 @@ describe("the honeypot page", () => {
 		expect(screen.getByLabelText(/warning in the channel/i)).toHaveValue(DEFAULT_HONEYPOT_MESSAGE);
 	});
 
-	/** Whoever is caught is banned, so setting the trap asks what banning by hand asks. */
 	it("keeps the settings from somebody who could not ban, and still says what the trap does", async () => {
 		server.use(
 			http.get("/api/guilds/:guildId/overview", () =>

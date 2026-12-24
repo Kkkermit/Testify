@@ -38,7 +38,6 @@ describe("landingChannel", () => {
 		expect(landingChannel(guildOf([rules, lobby]), null)?.id).toBe("lobby");
 	});
 
-	/** An invite into the trap would invite people to be removed again. */
 	it("never picks the trap, a channel members cannot see, or one it may not invite to", () => {
 		expect(landingChannel(guildOf([lobby, rules]), "lobby")?.id).toBe("rules");
 		expect(landingChannel(guildOf([channel("staff", 0, { hidden: true }), lobby]), null)?.id).toBe("lobby");

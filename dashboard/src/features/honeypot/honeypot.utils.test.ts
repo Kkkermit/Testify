@@ -4,7 +4,6 @@ import { t } from "@/test/english";
 import { honeypotOverview } from "@/test/fixtures/moderation";
 
 describe("honeypotSummary", () => {
-	/** The page's one statement of whether anybody is caught, so what stops it outranks what it would do. */
 	it("leads with whatever stops the trap, and only then says what happens to whoever falls in", () => {
 		const said = (settings: Partial<HoneypotOverview>, gone = false): string =>
 			honeypotSummary({ ...honeypotOverview, ...settings }, "#trap", gone, t);

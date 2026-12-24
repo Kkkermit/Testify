@@ -15,7 +15,6 @@ const TRAP = "400000000000000001";
 const ADMIN = "100000000000000001";
 
 describeWithMongo("honeypotRepository", () => {
-	/** Asked on every message, so a stale answer would go on removing people from a channel that is no longer a trap. */
 	it("starts from the defaults and is read afresh after every write", async () => {
 		expect(await getHoneypot(GUILD)).toBeNull();
 

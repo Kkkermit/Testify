@@ -90,7 +90,6 @@ describe("trackJoin", () => {
 		expect(jest.mocked(recordJoin).mock.calls.map(([join]) => join.code)).toEqual(codes);
 	});
 
-	/** The honeypot sends whoever it removes an invite of the bot's own, and the bot is not somebody who brings people in. */
 	it("credits nobody with an invite the bot made, and says whose it was", async () => {
 		const { guild, member, client, channel } = world([]);
 		const own = (uses: number) => new Collection([invite("back", uses, "200000000000000001")]);

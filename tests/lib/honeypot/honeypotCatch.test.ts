@@ -161,7 +161,6 @@ beforeEach(() => {
 });
 
 describe("a message in the trap", () => {
-	/** Whatever it sets off before it is announced would be posted beside it. */
 	it("is told to the audit log before the ban, and in one post after it", async () => {
 		const { steps, guild, author, invite, client, post, watch } = world();
 		jest.mocked(expectCatch).mockImplementationOnce(() => steps.push("expect"));
@@ -179,7 +178,6 @@ describe("a message in the trap", () => {
 		expect(client.logger.error).not.toHaveBeenCalled();
 	});
 
-	/** They cannot be messaged once they are out, and a ban with no record would have nothing to lift it after a crash. */
 	it("tells its author, then bans and unbans them, with the softban recorded in between", async () => {
 		const { steps, guild, author, client, post, watch } = world();
 
@@ -275,7 +273,6 @@ describe("a message in the trap", () => {
 		expect(guild.members.ban).toHaveBeenCalled();
 	});
 
-	/** Discord hands over late what the bot missed while it was disconnected. */
 	it("leaves alone what was posted before the warning went up", async () => {
 		const warnedAt = Date.now();
 		const warningMessageId = String(SnowflakeUtil.generate({ timestamp: warnedAt }));
@@ -327,7 +324,6 @@ describe("when something is in the way", () => {
 		expect(client.logger.error).toHaveBeenCalledTimes(1);
 	});
 
-	/** Discord can give a ban and then not answer, and only the record left open has that one lifted. */
 	it("leaves the record open for the softban job when Discord never says whether it banned them", async () => {
 		const { guild, post, watch } = world();
 		guild.members.ban.mockRejectedValueOnce(new Error("This operation was aborted"));
@@ -338,7 +334,6 @@ describe("when something is in the way", () => {
 		expect(finishSoftban).not.toHaveBeenCalled();
 	});
 
-	/** Unbanning them would lift a ban a moderator had just given, whether it came before the honeypot's or with it. */
 	it("leaves a moderator's ban standing, and takes back the note and the invite", async () => {
 		for (const when of ["before", "during"] as const) {
 			const { guild, author, invite, note, post, watch, banByHand } = world();
@@ -388,7 +383,6 @@ describe("when something is in the way", () => {
 		expect(guild.members.ban).not.toHaveBeenCalled();
 	});
 
-	/** Members are meant to post there, and any screen, command or restored backup can point a feature at the trap. */
 	it("leaves everybody alone while another feature uses the channel, and lets that feature have the message", async () => {
 		jest.mocked(placesOf).mockResolvedValue(COUNTING_THERE);
 
