@@ -133,13 +133,20 @@ function namingChannels(message: string, guild: Guild | undefined, reader: Guild
 	});
 }
 
+/** Discord draws a refusal's bold and code marks; the page shows words as they come, so it is sent them without. */
+export function withoutMarks(message: string): string {
+	return message.replace(/\*\*(.+?)\*\*/g, "$1").replace(/`([^`]+)`/g, "$1");
+}
+
 /**
  * A refusal keeps its status and wording, a `UserFacingError` is a 400, Discord's own trouble is said to be Discord's,
  * and anything else is a bug the caller learns nothing about.
  */
 export function asProblem(error: unknown, guild?: Guild, reader?: GuildMember): ApiProblem {
 	if (error instanceof ApiProblem) return error;
-	if (error instanceof UserFacingError) return badRequest(namingChannels(error.message, guild, reader));
+	if (error instanceof UserFacingError) {
+		return badRequest(namingChannels(withoutMarks(error.message), guild, reader));
+	}
 	if (error instanceof DiscordAPIError && REFUSED_THE_BOT.has(error.code)) {
 		return forbidden(
 			"bot_missing_permission",

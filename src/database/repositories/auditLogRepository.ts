@@ -1,7 +1,13 @@
 import { AuditLogConfig, type AuditLogSettings } from "@database/models/auditLog.schema";
-import { UPSERT } from "@database/query.util";
 import { ReadCache } from "@database/readCache.util";
-import { type AuditRoute, type AuditScope, isAuditScope } from "@testify/shared";
+import {
+	AUDIT_EVENTS,
+	type AuditEvent,
+	type AuditRoute,
+	type AuditScope,
+	isAuditEvent,
+	isAuditScope,
+} from "@testify/shared";
 
 /** Asked on every deleted message, edit and voice move, so the answer is cached and replaced on every write. */
 const cache = new ReadCache<AuditLogSettings | null>();
@@ -19,42 +25,62 @@ export async function getAuditLogConfig(guildId: string): Promise<AuditLogSettin
 	return cache.read(guildId, async () => normalise(await AuditLogConfig.findOne({ guildId }).lean<OnDisk>().exec()));
 }
 
-/** Leaves the channels chosen for groups and events as they are when `routes` is not given. */
+/** Turns the log on; false, writing nothing, when somebody else already has. */
 export async function setAuditLogConfig(
 	guildId: string,
 	channelId: string,
 	enabledLogs: string[],
-	routes?: AuditRoute[],
-): Promise<void> {
+	routes: AuditRoute[] = [],
+): Promise<boolean> {
 	try {
-		await AuditLogConfig.findOneAndUpdate(
+		const made = await AuditLogConfig.updateOne(
 			{ guildId },
-			{ $set: { channelId, enabledLogs, ...(routes === undefined ? {} : { routes }) } },
-			UPSERT,
+			{ $setOnInsert: { channelId, enabledLogs, routes } },
+			{ upsert: true },
 		).exec();
+		return made.upsertedCount > 0;
 	} finally {
 		cache.forget(guildId);
 	}
 }
 
-/** Changes which events are logged, and nothing else; false when the log has been turned off since. */
-export async function setAuditLogEvents(guildId: string, enabledLogs: string[]): Promise<boolean> {
-	try {
-		return (await AuditLogConfig.updateOne({ guildId }, { $set: { enabledLogs } }).exec()).matchedCount > 0;
-	} finally {
-		cache.forget(guildId);
-	}
+export interface AuditLogChanges {
+	channelId?: string | undefined;
+	/** The events to switch on or off. */
+	events?: Partial<Record<AuditEvent, boolean>> | undefined;
+	/** Null takes a scope's own channel away. */
+	routes?: { scope: AuditScope; channelId: string | null }[] | undefined;
 }
 
-/** One group's or event's channel, or none; in one write, so two managers setting two scopes both keep theirs. */
-export async function setAuditLogRoute(guildId: string, scope: AuditScope, channelId: string | null): Promise<boolean> {
-	const others = { $filter: { input: { $ifNull: ["$routes", []] }, cond: { $ne: ["$$this.scope", scope] } } };
-	const routes = channelId === null ? others : { $concatArrays: [others, [{ scope, channelId }]] };
+/** Changes only what is given, in one write, so two managers changing different things both keep theirs; false when off. */
+export async function changeAuditLog(guildId: string, changes: AuditLogChanges): Promise<boolean> {
+	const { channelId, events = {}, routes = [] } = changes;
+	const switched = Object.keys(events).filter(isAuditEvent);
+	const touched = routes.map(({ scope }) => scope);
+	const chosen = routes.filter((route): route is AuditRoute => route.channelId !== null);
+
+	const stored = { $cond: [{ $in: ["all", "$enabledLogs"] }, [...AUDIT_EVENTS], "$enabledLogs"] };
+	const others = { $filter: { input: stored, cond: { $not: [{ $in: ["$$this", switched] }] } } };
+	const otherRoutes = {
+		$filter: { input: { $ifNull: ["$routes", []] }, cond: { $not: [{ $in: ["$$this.scope", touched] }] } },
+	};
+	const everything = { $setIsSubset: [[...AUDIT_EVENTS], "$enabledLogs"] };
 
 	try {
-		const written = await AuditLogConfig.updateOne({ guildId }, [{ $set: { routes } }], {
-			updatePipeline: true,
-		}).exec();
+		const written = await AuditLogConfig.updateOne(
+			{ guildId },
+			[
+				{
+					$set: {
+						...(channelId === undefined ? {} : { channelId }),
+						enabledLogs: { $concatArrays: [others, switched.filter((event) => events[event] === true)] },
+						routes: { $concatArrays: [otherRoutes, chosen] },
+					},
+				},
+				{ $set: { enabledLogs: { $cond: [everything, ["all"], "$enabledLogs"] } } },
+			],
+			{ updatePipeline: true },
+		).exec();
 		return written.matchedCount > 0;
 	} finally {
 		cache.forget(guildId);

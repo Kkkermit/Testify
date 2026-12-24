@@ -3,7 +3,7 @@ import { strings } from "@config/strings";
 import { UserFacingError } from "@core/errors";
 import { modalForm } from "@lib/discord/components.util";
 import { parseDuration } from "@lib/format/duration.util";
-import { DEFAULT_REASON, MODERATION_FORM_ID } from "@lib/moderation/moderation.constants";
+import { AUDIT_POST_ID, DEFAULT_REASON, MODERATION_FORM_ID } from "@lib/moderation/moderation.constants";
 import { moderationProblem, timedOutEmbed } from "@lib/moderation/moderationActions.util";
 import { moderatorOf, timeoutMember } from "@lib/moderation/sanctions.util";
 import { issueWarning, warnedEmbed } from "@lib/moderation/warnActions.util";
@@ -32,6 +32,17 @@ export function timeoutForm(target: User, ownerId: string): ModalBuilder {
 			{ id: "duration", label: "How long", placeholder: "10m, 2h or 3d", maxLength: 20 },
 			{ id: "reason", label: "Why", paragraph: true, required: false, maxLength: REASON_LENGTH },
 		],
+	});
+}
+
+/** Behind the Unban button on an audit log post, which has no words of its own to give as a reason. */
+export function unbanForm(target: User): ModalBuilder {
+	return modalForm({
+		id: AUDIT_POST_ID,
+		action: "unban",
+		args: [target.id],
+		title: `Unban ${target.username}`,
+		fields: [{ id: "reason", label: "Why", paragraph: true, required: false, maxLength: REASON_LENGTH }],
 	});
 }
 

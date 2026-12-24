@@ -26,7 +26,7 @@ IDs) and its default.
 - **`theme.colours` is the only place a colour name is written, and every category has its own.** Two
   categories shared Blurple and two more shared Aqua, so for four of the twelve the stripe down the embed said
   nothing — and ten audit handlers each spelled out their own `colour: "Green"`. The audit log now names a
-  **tone** (`created`, `restored`, `updated`, `deleted`, `left`, `moderated`) which `auditLog.util.ts` maps to
+  **tone** (`created`, `restored`, `updated`, `deleted`, `left`, `moderated`) which `auditPost.util.ts` maps to
   `theme.colours`, so its colour language is one table. `tests/config/palette.test.ts` fails on a duplicated
   category colour or on a colour name written outside `src/config/`; both halves were proved able to fail.
 - **No committed snowflakes.** Every ID goes through `env.ts`.

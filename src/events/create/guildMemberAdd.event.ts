@@ -7,7 +7,7 @@ import { getWelcome } from "@database/repositories/welcomeRepository";
 import { canPostNow } from "@lib/discord";
 import { countMove } from "@lib/info";
 import { trackJoin } from "@lib/invites";
-import { writeAuditLog } from "@lib/moderation";
+import { memberJoined, writeAuditLog } from "@lib/moderation";
 import { guardJoin } from "@lib/raid";
 import { isPowerful } from "@lib/roles";
 import { syncVoiceCounters } from "@lib/settings";
@@ -19,19 +19,11 @@ export default defineEvent({
 		const { memberCount } = member.guild;
 		countMove(client, member, "join");
 		// First, so the invites are read before another join can move their counts on.
-		if (!client.featuresOff.has("invites")) await trackJoin(client, member);
+		const invite = client.featuresOff.has("invites") ? null : await trackJoin(client, member);
 		await guardJoin(client, member);
 
-		await writeAuditLog(client, member.guild, {
-			event: "memberJoin",
-			title: "Member joined",
-			tone: "created",
-			fields: [
-				{ name: "Member", value: `${member} (\`${member.id}\`)`, inline: true },
-				{ name: "Member count", value: String(memberCount), inline: true },
-			],
-			thumbnail: member.user.displayAvatarURL(),
-		});
+		// Not waited for here: it may hold back a moment for who added a bot, and roles and the welcome must not.
+		const logged = writeAuditLog(client, member.guild, memberJoined(member, memberCount, invite, Date.now()));
 
 		const autoRoles = await getAutoRoles(member.guild.id);
 		if (autoRoles && autoRoles.roleIds.length > 0) {
@@ -84,5 +76,6 @@ export default defineEvent({
 		}
 
 		await syncVoiceCounters(client, member.guild);
+		await logged;
 	},
 });

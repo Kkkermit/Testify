@@ -17,6 +17,7 @@ export * from "./logRing";
 export * from "./message";
 export * from "./paths";
 export * from "./prefix";
+export * from "./rateLimiter";
 export * from "./resilience";
 export * from "./shutdown";
 export * from "./storageFull";

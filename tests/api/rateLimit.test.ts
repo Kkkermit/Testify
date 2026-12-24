@@ -1,6 +1,7 @@
 import { type Context, Hono } from "hono";
 import { ApiProblem } from "@api/errors";
-import { addressBucket, callerKeys, clientAddress, rateLimit, RateLimiter } from "@api/middleware/rateLimit";
+import { addressBucket, callerKeys, clientAddress, rateLimit } from "@api/middleware/rateLimit";
+import { RateLimiter } from "@core/rateLimiter";
 
 describe("RateLimiter", () => {
 	it("allows up to the limit and refuses the next one", () => {

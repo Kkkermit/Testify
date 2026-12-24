@@ -16,7 +16,7 @@ jest.mock("@database/repositories/levelRepository", () => ({
 }));
 jest.mock("@database/repositories/auditLogRepository", () => ({
 	getAuditLogConfig: jest.fn(() => Promise.resolve(null)),
-	setAuditLogConfig: jest.fn(() => Promise.resolve({})),
+	setAuditLogConfig: jest.fn(() => Promise.resolve(true)),
 }));
 jest.mock("@database/repositories/welcomeRepository", () => ({
 	getWelcome: jest.fn(() => Promise.resolve(null)),
@@ -140,6 +140,15 @@ describe("runSetupStep", () => {
 		);
 		expect(saveWelcome).not.toHaveBeenCalled();
 		jest.mocked(getWelcome).mockResolvedValue(null);
+	});
+
+	it("says so when somebody set the log up while its channel was being made", async () => {
+		const guild = guildWith([]);
+		guild.channels.create.mockResolvedValueOnce(channel("7", "mod-log", 0));
+		jest.mocked(setAuditLogConfig).mockResolvedValueOnce(false);
+
+		await expect(runSetupStep(guild as never, member(), "audit-log")).rejects.toThrow("already set up");
+		jest.mocked(setAuditLogConfig).mockClear();
 	});
 
 	it("refuses a blocked step rather than guessing", async () => {
