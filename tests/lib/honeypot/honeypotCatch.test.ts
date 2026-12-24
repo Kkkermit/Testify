@@ -116,7 +116,7 @@ beforeEach(() => {
 describe("a message in the trap", () => {
 	/** They cannot be messaged once they are out, and a ban with no record would have nothing to lift it after a crash. */
 	it("tells its author, then bans and unbans them, with the softban recorded in between", async () => {
-		const { steps, guild, author, post, watch } = world();
+		const { steps, guild, author, client, post, watch } = world();
 
 		await expect(watch(post())).resolves.toBe(true);
 
@@ -134,6 +134,7 @@ describe("a message in the trap", () => {
 			expect.objectContaining({ action: "softban", moderator: { id: BOT.id, name: BOT.username } }),
 		);
 		expect(countHoneypotCatch).toHaveBeenCalledWith(guild.id);
+		expect(client.shardlens.track).toHaveBeenCalledWith("honeypot_catch", {}, expect.anything());
 	});
 
 	it("sends a note with the way back that pings nobody", async () => {

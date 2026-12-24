@@ -6,6 +6,7 @@ import { toError } from "@core/errors";
 import { ErrorThrottle } from "@core/resilience";
 import { countHoneypotCatch, getHoneypot } from "@database/repositories/honeypotRepository";
 import { createSoftban, finishSoftban } from "@database/repositories/moderationRepository";
+import { recordAction } from "@lib/bot/shardlens.util";
 import { createWayBack } from "@lib/honeypot/honeypotInvite.util";
 import { removalNotice } from "@lib/honeypot/honeypotMessages.util";
 import { mayPostInTrap, normaliseHoneypot } from "@lib/honeypot/honeypotSettings.util";
@@ -150,6 +151,7 @@ async function softbanPoster(
 	// Left open when this fails too, and the job closes it.
 	if (lifted) await finishSoftban(softban).catch(() => undefined);
 
+	recordAction(client, "honeypot_catch", guild.id);
 	await recordCase(guild, {
 		action: "softban",
 		user: author,

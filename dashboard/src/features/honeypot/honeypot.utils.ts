@@ -2,9 +2,6 @@ import { DEFAULT_HONEYPOT_MESSAGE, type HoneypotOverview, type HoneypotPatch } f
 import { type TFunction } from "i18next";
 import { type TranslationKey } from "@/i18n";
 
-/** The heading `honeypotWarning` puts above whatever was written, in English as the bot's own words are. */
-export const WARNING_HEADING = "## 🚫 Do not post in this channel";
-
 type TrapState = "none" | "gone" | "off" | "stuck" | "oneWay" | "set";
 
 const SUMMARIES: Record<TrapState, TranslationKey> = {

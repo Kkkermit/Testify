@@ -165,7 +165,7 @@ export const PARTNER_PLACE_LABELS: Record<PartnerPlacement | "other", Translatio
 	other: "owner.usageSections.partnerFromOther",
 };
 
-export const ACTION_LABELS: Record<AutomaticAction | "honeypot_catch", TranslationKey> = {
+export const ACTION_LABELS: Record<AutomaticAction, TranslationKey> = {
 	auto_reply: "owner.usageSections.actionAutoReply",
 	link_deleted: "owner.usageSections.actionLinkDeleted",
 	level_up: "owner.usageSections.actionLevelUp",

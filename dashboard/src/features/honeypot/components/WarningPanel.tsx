@@ -1,6 +1,7 @@
 import {
 	type ChannelSummary,
 	DEFAULT_HONEYPOT_MESSAGE,
+	HONEYPOT_HEADING,
 	HONEYPOT_LIMITS,
 	type HoneypotOverview,
 	type MarkdownNames,
@@ -21,7 +22,6 @@ import {
 import { Button, DiscordPreview } from "@/components/primitives";
 import { useBotLook } from "@/features/auth/useBot";
 import { permissionLabel } from "@/features/commands/permissions.labels";
-import { WARNING_HEADING } from "@/features/honeypot/honeypot.utils";
 import { DiscordMarkdown } from "@/features/tickets/components/DiscordMarkdown";
 import { useAsksBeforeClosing } from "@/hooks/useAsksBeforeClosing";
 import { useDraft } from "@/hooks/useDraft";
@@ -160,7 +160,7 @@ function Preview({ text, channels }: { text: string; channels: ChannelSummary[] 
 	return (
 		<DiscordPreview name={bot.name ?? BUILT_IN_BOT_NAME} avatarUrl={bot.avatarUrl}>
 			<div className="border-destructive bg-card rounded-r-field mt-1 border-l-4 p-3 text-sm wrap-anywhere">
-				<DiscordMarkdown text={`${WARNING_HEADING}\n${text}`} names={names} />
+				<DiscordMarkdown text={`${HONEYPOT_HEADING}\n${text}`} names={names} />
 			</div>
 		</DiscordPreview>
 	);

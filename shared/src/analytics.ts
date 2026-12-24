@@ -389,6 +389,7 @@ export const AUTOMATIC_ACTIONS = [
 	"schedule_post",
 	"birthday_post",
 	"raid_hold",
+	"honeypot_catch",
 ] as const;
 
 export type AutomaticAction = (typeof AUTOMATIC_ACTIONS)[number];
