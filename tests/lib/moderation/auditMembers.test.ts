@@ -1,6 +1,6 @@
 import { AuditLogEvent, PermissionFlagsBits } from "discord.js";
 import { type AuditAct } from "@lib/moderation/auditActs.util";
-import { memberChange, memberJoined, memberLeft, voiceChange } from "@lib/moderation/auditMembers.util";
+import { memberBanned, memberChange, memberJoined, memberLeft, voiceChange } from "@lib/moderation/auditMembers.util";
 import { type AuditEntry, auditPost } from "@lib/moderation/auditPost.util";
 import { textOf } from "@tests/helpers/containers";
 import { createMockUser } from "@tests/helpers/mocks";
@@ -58,6 +58,18 @@ describe("joining and leaving", () => {
 	});
 });
 
+/** Discord announces a ban without its reason, so until its audit entry says there was none, nobody knows. */
+it("says a ban had no reason only once that is known", () => {
+	const ban = (reason?: string | null): AuditEntry =>
+		memberBanned({ user: createMockUser({ id: ID }), ...(reason === undefined ? {} : { reason }) } as never);
+	const unexplained = { ...act(AuditLogEvent.MemberBanAdd), reason: null };
+
+	expect(drawn(ban())).not.toContain("Reason");
+	expect(drawn(ban(), unexplained)).toContain("Reason:** None given");
+	expect(drawn(ban(null))).toContain("Reason:** None given");
+	expect(drawn(ban("raid"))).toContain("Reason:** raid");
+});
+
 describe("a member changing", () => {
 	it("is named after the one thing that changed", () => {
 		const until = Date.now() + DAY_MS;
@@ -69,6 +81,13 @@ describe("a member changing", () => {
 			"Member timed out",
 		);
 		expect(memberChange(member(), member(["a"], { nickname: "Al" }))?.title).toBe("Member updated");
+	});
+
+	it("does not call a timeout that ran out one somebody lifted", () => {
+		const timedOut = (until: number): never => member([], { communicationDisabledUntilTimestamp: until });
+
+		expect(memberChange(timedOut(Date.now() - 1), member())).toBeNull();
+		expect(memberChange(timedOut(Date.now() + DAY_MS), member())?.title).toBe("Timeout lifted");
 	});
 
 	it("is read from Discord's own entry when the bot had not seen them before", () => {

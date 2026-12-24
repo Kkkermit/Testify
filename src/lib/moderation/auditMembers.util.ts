@@ -100,6 +100,7 @@ const mentionRole = (role: Pick<Role, "id">): string => `<@&${role.id}>`;
 export function memberChange(before: GuildMember | PartialGuildMember, after: GuildMember): AuditEntry | null {
 	if (before.partial) return unseenMemberChange(after);
 
+	const [was, is] = [timedOutUntil(before), timedOutUntil(after)];
 	const given = [...after.roles.cache.values()].filter((role) => !before.roles.cache.has(role.id));
 	const taken = [...before.roles.cache.values()].filter((role) => !after.roles.cache.has(role.id));
 	const ids = (roles: Role[]): string[] => roles.map(({ id }) => id);
@@ -110,8 +111,8 @@ export function memberChange(before: GuildMember | PartialGuildMember, after: Gu
 			changed: { nick: after.nickname },
 		},
 		{
-			...timeoutKind(after.communicationDisabledUntilTimestamp),
-			lines: timeoutLines(before.communicationDisabledUntilTimestamp, after.communicationDisabledUntilTimestamp),
+			...timeoutKind(is),
+			lines: timeoutLines(was, is),
 			changed: { communication_disabled_until: undefined },
 		},
 		{
@@ -128,6 +129,11 @@ export function memberChange(before: GuildMember | PartialGuildMember, after: Gu
 		after,
 		kinds.filter(({ lines }) => lines.length > 0),
 	);
+}
+
+/** Discord leaves a timeout that ran out on the member, as a time in the past. */
+function timedOutUntil({ communicationDisabledUntilTimestamp: until }: GuildMember): number | null {
+	return until !== null && until > Date.now() ? until : null;
 }
 
 interface Kind extends Pick<AuditEntry, "emoji" | "title" | "tone"> {
@@ -260,11 +266,12 @@ export function memberBanned({ user, reason }: GuildBan): AuditEntry {
 		title: "Member banned",
 		tone: "moderated",
 		lines: [...line("Member", personText(user)), ...line("Account made", when(madeAt(user.id)))],
-		reason: reason ?? null,
+		...(reason === undefined ? {} : { reason }),
 		...aboutPerson(user, "banned"),
 		screen: "/bans",
 		ids: { User: user.id },
 		source: { actions: [AuditLogEvent.MemberBanAdd], targetId: user.id },
+		knowing: () => ({ reason: null }),
 	};
 }
 
