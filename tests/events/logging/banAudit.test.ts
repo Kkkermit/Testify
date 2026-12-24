@@ -1,10 +1,10 @@
 import banned from "@events/logging/banAudit.event";
-import { namesActors, writeAuditLog } from "@lib/moderation";
+import { canReadAuditLog, writeAuditLog } from "@lib/moderation";
 import { createMockClient, createMockUser } from "@tests/helpers/mocks";
 
 jest.mock("@lib/moderation", () => ({
 	memberBanned: (ban: { reason?: string }) => ({ reason: ban.reason ?? null }),
-	namesActors: jest.fn(() => false),
+	canReadAuditLog: jest.fn(() => false),
 	writeAuditLog: jest.fn(),
 }));
 
@@ -17,7 +17,7 @@ it("reads back the reason a ban was given only when the audit log cannot say it"
 	await banned.run(createMockClient(), { ...ban, fetch: () => Promise.reject(new Error("no access")) } as never);
 	expect(jest.mocked(writeAuditLog).mock.calls.map(([, , entry]) => entry?.reason)).toEqual(["spam", null]);
 
-	jest.mocked(namesActors).mockReturnValueOnce(true);
+	jest.mocked(canReadAuditLog).mockReturnValueOnce(true);
 	await banned.run(createMockClient(), { ...ban, fetch } as never);
 	expect(fetch).toHaveBeenCalledTimes(1);
 });

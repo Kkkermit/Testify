@@ -12,6 +12,7 @@ import {
 import { latestJoinOf } from "@database/repositories/inviteRepository";
 import { addXp, getLevelSettings, getRank, getUserLevel, setLevel } from "@database/repositories/levelRepository";
 import { getActiveSoftban, getWarnings } from "@database/repositories/moderationRepository";
+import { roleColour } from "@lib/discord/colours.util";
 import { problemText } from "@lib/format/problemText.util";
 import { toInviteJoin } from "@lib/invites/inviteActions.util";
 import { type RewardOutcome } from "@lib/levelling/levelling.types";
@@ -64,7 +65,7 @@ export async function readMemberDetail(options: {
 						.map((role) => ({
 							id: role.id,
 							name: role.name,
-							colour: role.hexColor === "#000000" ? null : role.hexColor,
+							colour: roleColour(role),
 						})),
 		economy:
 			account === null

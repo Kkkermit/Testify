@@ -11,7 +11,15 @@ import {
 	withoutPings,
 } from "@lib/discord/containers.util";
 import { type ContainerMessage, type ContainerPart } from "@lib/discord/discord.types";
-import { blockquote, clip, discordTime, escapeMarkdown, truncate } from "@lib/format/format.util";
+import {
+	blockquote,
+	clip,
+	discordMoment,
+	escapeMarkdown,
+	mentionWithName,
+	oneLine,
+	truncate,
+} from "@lib/format/format.util";
 import { type AuditAct, type AuditSource } from "@lib/moderation/auditActs.util";
 import { AUDIT_POST_ID } from "@lib/moderation/moderation.constants";
 import { type AuditEvent } from "@testify/shared";
@@ -111,28 +119,24 @@ function withActor(entry: AuditEntry, act: AuditAct | null): AuditLine[] {
 		...(act === null ? [] : actorLine(act, entry.person?.id)),
 		...(reason === undefined
 			? []
-			: [{ label: "Reason", value: reason === null ? "None given" : safely(reason, MOST_REASON) }]),
+			: [{ label: "Reason", value: reason === null ? "None given" : oneLine(reason, MOST_REASON) }]),
 		...rest,
 	];
 }
 
 function actorLine(act: AuditAct, about: string | undefined): AuditLine[] {
-	if (act.rule !== null) return [{ label: "Done by", value: `AutoMod, for the rule ${safely(act.rule, NAME_LENGTH)}` }];
+	if (act.rule !== null)
+		return [{ label: "Done by", value: `AutoMod, for the rule ${oneLine(act.rule, NAME_LENGTH)}` }];
 	if (act.by === null) return [];
 	if (act.by.id === about) return [{ label: "Done by", value: "Themselves" }];
 
-	const name = act.by.name === null ? "" : ` (${safely(act.by.name, NAME_LENGTH)})`;
-	return [{ label: "Done by", value: `<@${act.by.id}>${name}` }];
-}
-
-/** One line of somebody else's words: cut, unwrapped and escaped. */
-export function safely(typed: string, max: number): string {
-	return escapeMarkdown(truncate(typed.replace(/\s+/g, " ").trim(), max));
+	const { id, name } = act.by;
+	return [{ label: "Done by", value: name === null ? `<@${id}>` : mentionWithName(id, name) }];
 }
 
 function footer(entry: AuditEntry, at: number): string {
 	const ids = Object.entries(entry.ids ?? {}).map(([label, id]) => `${label} \`${id}\``);
-	return `-# ${[`${discordTime(at, "f")} (${discordTime(at, "R")})`, ...ids].join(" · ")}`;
+	return `-# ${[discordMoment(at), ...ids].join(" · ")}`;
 }
 
 function fitLines(lines: AuditLine[], room: number): string {

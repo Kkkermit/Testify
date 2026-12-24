@@ -8,14 +8,7 @@ import { canPostNow } from "@lib/discord/channels.util";
 import { actFor } from "@lib/moderation/auditActs.util";
 import { type AuditEntry, auditPost } from "@lib/moderation/auditPost.util";
 import { AUDIT_LOG_NEEDS } from "@lib/moderation/moderation.constants";
-import { AUDIT_EVENTS, auditChannelFor, type AuditEvent, screenIsOff } from "@testify/shared";
-
-/** The event list lives in `@testify/shared`, so the dashboard's checklist and this dispatch cannot drift. */
-export { AUDIT_EVENTS };
-
-function isEnabled(enabled: string[], event: AuditEvent): boolean {
-	return enabled.includes("all") || enabled.includes(event);
-}
+import { auditChannelFor, resolveEnabled, screenIsOff } from "@testify/shared";
 
 /** Never falls back to the main channel, which may be open to more people than the one chosen for this. */
 function logChannel(guild: Guild, channelId: string): GuildTextBasedChannel | null {
@@ -37,7 +30,7 @@ export async function writeAuditLog(client: TestifyClient, guild: Guild, entry: 
 
 	try {
 		const config = await getAuditLogConfig(guild.id);
-		if (!config || !isEnabled(config.enabledLogs, entry.event)) return;
+		if (config === null || !resolveEnabled(config.enabledLogs).includes(entry.event)) return;
 
 		const channel = logChannel(guild, auditChannelFor(config, entry.event));
 		if (channel === null) return;

@@ -101,6 +101,20 @@ export function discordTime(date: Date | number, style: TimestampStyle = "f"): s
 	return `<t:${seconds}:${style}>`;
 }
 
+/** The moment itself, then how far from now it is. */
+export function discordMoment(at: Date | number): string {
+	return `${discordTime(at, "f")} (${discordTime(at, "R")})`;
+}
+
+/** The mention for whoever's client still knows them, and the name for when it does not. */
+export function mentionWithName(userId: string, name: string): string {
+	return `<@${userId}> (${escapeMarkdown(name)})`;
+}
+
+export function channelUrl(guildId: string, channelId: string, messageId?: string): string {
+	return `https://discord.com/channels/${guildId}/${channelId}${messageId === undefined ? "" : `/${messageId}`}`;
+}
+
 /** Quotes every line, so a `#` or a list in somebody's text cannot turn into the bot's own heading. */
 export function blockquote(text: string): string {
 	return text
@@ -130,6 +144,11 @@ export function escapeMarkdown(text: string): string {
 	return djsEscapeMarkdown(text, { heading: true, bulletedList: true, numberedList: true })
 		.replaceAll("[", "\\[")
 		.replaceAll(/^(\s*)-#/gm, "$1\\-#");
+}
+
+/** Somebody else's words as one line of the bot's own text: flattened, cut and escaped. */
+export function oneLine(text: string, max: number): string {
+	return escapeMarkdown(truncate(text.replace(/\s+/g, " ").trim(), max));
 }
 
 /** Fenced so that a backtick in the text does not end the code early; two together are split when both fences are in it. */

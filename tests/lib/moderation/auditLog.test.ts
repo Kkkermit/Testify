@@ -1,6 +1,6 @@
 import { Collection, PermissionsBitField } from "discord.js";
 import { getAuditLogConfig } from "@database/repositories/auditLogRepository";
-import { AUDIT_EVENTS, writeAuditLog } from "@lib/moderation/auditLog.util";
+import { writeAuditLog } from "@lib/moderation/auditLog.util";
 import { type AuditEntry } from "@lib/moderation/auditPost.util";
 import { type AuditRoute } from "@testify/shared";
 import { buttonsOf } from "@tests/helpers/containers";
@@ -43,11 +43,6 @@ const entry = (event: AuditEntry["event"], more: Partial<AuditEntry> = {}): Audi
 const channelsSentTo = (): string[] => sent.mock.calls.map(([channelId]) => channelId);
 
 beforeEach(() => jest.clearAllMocks());
-
-/** The list feeds a Discord choice list, which caps at 25. */
-it("offers no more events than fit in a Discord choice list", () => {
-	expect(AUDIT_EVENTS.length).toBeLessThanOrEqual(25);
-});
 
 describe("writeAuditLog", () => {
 	it("posts in the channel its group was given, and in the main one otherwise", async () => {

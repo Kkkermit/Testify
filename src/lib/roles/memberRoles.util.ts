@@ -1,5 +1,6 @@
 import { type Guild, type GuildMember, type Role } from "discord.js";
 import { UserFacingError } from "@core/errors";
+import { roleColour } from "@lib/discord/colours.util";
 import { grantProblem } from "@lib/roles/roleReach.util";
 import { type MemberRoles } from "@testify/shared";
 
@@ -17,7 +18,7 @@ export function memberRoles(guild: Guild, member: GuildMember, reader: GuildMemb
 		roles: grantableRoles(guild, reader).map((role) => ({
 			id: role.id,
 			name: role.name,
-			colour: role.hexColor === "#000000" ? null : role.hexColor,
+			colour: roleColour(role),
 			held: member.roles.cache.has(role.id),
 		})),
 	};

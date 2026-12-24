@@ -13,7 +13,7 @@ import {
 } from "@database/repositories/auditLogRepository";
 import { requireSendable } from "@lib/discord/channelPick.util";
 import { canPostNow, missingToPost } from "@lib/discord/channels.util";
-import { namesActors } from "@lib/moderation/auditActs.util";
+import { canReadAuditLog } from "@lib/moderation/auditActs.util";
 import { AUDIT_EVENT_LABELS } from "@lib/moderation/auditLabels.util";
 import { type AuditEntry, auditPost } from "@lib/moderation/auditPost.util";
 import { AUDIT_LOG_NEEDS } from "@lib/moderation/moderation.constants";
@@ -45,7 +45,7 @@ function problemWith(guild: Guild, channelId: string): AuditChannelProblem | nul
 /** No record is how the bot stores "off", so it becomes a disabled config a form can still render. */
 export async function readAuditLogOverview(guild: Guild): Promise<AuditLogConfigResponse> {
 	const stored = await getAuditLogConfig(guild.id);
-	const namesActor = namesActors(guild);
+	const namesActor = canReadAuditLog(guild);
 
 	if (stored === null) {
 		return {

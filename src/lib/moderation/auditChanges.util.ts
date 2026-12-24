@@ -18,19 +18,17 @@ import {
 	type ThreadChannel,
 } from "discord.js";
 import { SECOND_MS } from "@config/constants";
-import { formatDurationLong, formatNumber, humanisePermission } from "@lib/format/format.util";
+import { roleColour } from "@lib/discord/colours.util";
 import {
-	changed,
 	channelUrl,
-	line,
-	listed,
-	madeAt,
-	moved,
-	named,
-	personText,
-	when,
-} from "@lib/moderation/auditParts.util";
-import { type AuditEntry, type AuditLine, safely } from "@lib/moderation/auditPost.util";
+	discordMoment,
+	formatDurationLong,
+	formatNumber,
+	humanisePermission,
+	oneLine,
+} from "@lib/format/format.util";
+import { changed, line, listed, madeAt, moved, named, personText } from "@lib/moderation/auditParts.util";
+import { type AuditEntry, type AuditLine } from "@lib/moderation/auditPost.util";
 
 const CHANNEL_KINDS: Partial<Record<ChannelType, string>> = {
 	[ChannelType.GuildText]: "Text channel",
@@ -128,7 +126,7 @@ function channelLines(channel: GuildChannel | NonThreadGuildBasedChannel): Audit
 	return [
 		...line("Kind", kindOf(channel)),
 		...line("Category", channel.parent === null ? null : named(channel.parent.name)),
-		...line("Topic", topic === null || topic === "" ? null : safely(topic, TOPIC_LENGTH)),
+		...line("Topic", topic === null || topic === "" ? null : oneLine(topic, TOPIC_LENGTH)),
 		...line("Private", isPrivate(channel) ? "Yes" : "No"),
 		...line("Age-restricted", restricted(channel) ? "Yes" : null),
 	];
@@ -162,11 +160,7 @@ export function channelDeleted(channel: GuildChannel): AuditEntry {
 		emoji: "💬",
 		title: channel.type === ChannelType.GuildCategory ? "Category deleted" : "Channel deleted",
 		tone: "deleted",
-		lines: [
-			...line("Channel", named(channel.name)),
-			...channelLines(channel),
-			...line("Created", when(madeAt(channel.id))),
-		],
+		lines: [...line("Channel", named(channel.name)), ...channelLines(channel), ...line("Created", madeAt(channel.id))],
 		ids: { Channel: channel.id },
 		screen: "/changes",
 		source: { actions: [AuditLogEvent.ChannelDelete], targetId: channel.id },
@@ -278,7 +272,7 @@ export function threadEntry(thread: ThreadChannel, happened: "created" | "delete
 			...line("In", thread.parentId === null ? null : `<#${thread.parentId}>`),
 			...line("Kind", kindOf(thread)),
 			...line("Started by", starter === null ? null : `<@${starter}>`),
-			...(made ? [] : line("Created", when(madeAt(thread.id)))),
+			...(made ? [] : line("Created", madeAt(thread.id))),
 			...(made || thread.totalMessageSent === null
 				? []
 				: line("Messages sent in it", formatNumber(thread.totalMessageSent))),
@@ -331,13 +325,10 @@ function permissionNames(role: Role): string[] {
 		: role.permissions.toArray().map(humanisePermission);
 }
 
-/** Discord has no colour as black. */
-const colour = (role: Role): string => (role.hexColor === "#000000" ? "None" : role.hexColor);
-
 function roleLines(role: Role): AuditLine[] {
 	const names = permissionNames(role);
 	return [
-		...line("Colour", colour(role)),
+		...line("Colour", roleColour(role) ?? "None"),
 		...line("Shown separately", role.hoist ? "Yes" : null),
 		...line("Anyone can mention it", role.mentionable ? "Yes" : null),
 		...line("Belongs to", role.tags?.botId === undefined ? null : `<@${role.tags.botId}>`),
@@ -376,7 +367,7 @@ export function roleDeleted(role: Role): AuditEntry {
 			// Only the members the bot has seen are counted, so it is a floor rather than a total.
 			...line("Held by", holders === 0 ? null : `At least ${formatNumber(holders)}`),
 			...roleLines(role),
-			...line("Created", when(madeAt(role.id))),
+			...line("Created", madeAt(role.id)),
 		],
 		ids: { Role: role.id },
 		screen: "/changes",
@@ -393,7 +384,7 @@ export function roleChange(before: Role, after: Role): AuditEntry | null {
 	const changes = [
 		...changed({
 			Name: [before.name, after.name],
-			Colour: [colour(before), colour(after)],
+			Colour: [roleColour(before), roleColour(after)],
 			"Shown separately": [before.hoist, after.hoist],
 			"Anyone can mention it": [before.mentionable, after.mentionable],
 		}),
@@ -474,7 +465,7 @@ export function guildChange(before: Guild, after: Guild): AuditEntry | null {
 		emoji: "⚙️",
 		title: "Server updated",
 		tone: "updated",
-		lines: [...line("Server", safely(after.name, 100)), ...changes],
+		lines: [...line("Server", oneLine(after.name, 100)), ...changes],
 		...(icon === null ? {} : { thumbnail: { url: icon, alt: "The server's icon" } }),
 		screen: "/changes",
 		source: {
@@ -495,7 +486,7 @@ export function emojiEntry(emoji: GuildEmoji, happened: "created" | "deleted"): 
 		lines: [
 			...line("Emoji", named(`:${emoji.name}:`)),
 			...line("Animated", emoji.animated ? "Yes" : null),
-			...(made ? [] : line("Added", when(madeAt(emoji.id)))),
+			...(made ? [] : line("Added", madeAt(emoji.id))),
 		],
 		...emojiLook(emoji),
 		source: {
@@ -541,7 +532,7 @@ export function inviteEntry(invite: Invite, happened: "created" | "deleted"): Au
 			...line("Made by", invite.inviterId === null ? null : inviter(invite)),
 			...(made
 				? [
-						...line("Ends", invite.expiresAt === null ? "Never" : when(invite.expiresAt)),
+						...line("Ends", invite.expiresAt === null ? "Never" : discordMoment(invite.expiresAt)),
 						...line("Works for", people(invite.maxUses ?? 0)),
 						...line("Members it brings", invite.temporary === true ? "Leave again unless given a role" : null),
 					]

@@ -66,7 +66,7 @@ export function clearAuditActs(): void {
 	servers.clear();
 }
 
-export function namesActors(guild: Guild): boolean {
+export function canReadAuditLog(guild: Guild): boolean {
 	return guild.members.me?.permissions.has(PermissionFlagsBits.ViewAuditLog) === true;
 }
 
@@ -142,7 +142,7 @@ export async function actFor(
 	source: AuditSource,
 	at: number,
 ): Promise<AuditAct | null> {
-	if (!namesActors(guild)) return null;
+	if (!canReadAuditLog(guild)) return null;
 	if (source.actions.includes(AuditLogEvent.MessageDelete)) return deleterOf(guild.id, source, at);
 
 	const settled = untilSettled(at);

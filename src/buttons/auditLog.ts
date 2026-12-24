@@ -132,15 +132,11 @@ export default defineButton({
 			}
 
 			case "off":
-				if (state.routes.length > 0) {
+			case "off-yes":
+				if (action === "off" && state.routes.length > 0) {
 					await show(auditOffPanel);
 					return;
 				}
-				await disableAuditLog(guild.id);
-				await show(auditPanel, "✅ Audit logging is off.");
-				return;
-
-			case "off-yes":
 				await disableAuditLog(guild.id);
 				await show(auditPanel, "✅ Audit logging is off.");
 				return;

@@ -8,6 +8,7 @@ import {
 	removeShopRole,
 	saveShopRole,
 } from "@database/repositories/shopRoleRepository";
+import { roleColour } from "@lib/discord/colours.util";
 import { type RoleForSale } from "@lib/economy/economy.types";
 import { escapeMarkdown, formatNumber } from "@lib/format/format.util";
 import { offerProblem, pickProblem } from "@lib/roles/roleReach.util";
@@ -24,7 +25,7 @@ export async function readShopRoles(guild: Guild): Promise<ShopRole[]> {
 		return {
 			roleId: entry.roleId,
 			name: role?.name ?? null,
-			colour: role === undefined || role.hexColor === "#000000" ? null : role.hexColor,
+			colour: role === undefined ? null : roleColour(role),
 			price: entry.price,
 			problem: pickProblem(role, guild),
 		};
