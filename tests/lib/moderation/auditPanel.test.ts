@@ -33,7 +33,6 @@ const state = (more: Partial<AuditLogConfigResponse> = {}): AuditLogConfigRespon
 	...more,
 });
 
-/** Every scope with a channel of its own, every one of them broken: as much as a server can put on the screen. */
 const scopes: AuditScope[] = [...AUDIT_GROUPS, ...AUDIT_EVENTS];
 const routes = scopes.map((scope, at) => ({ scope, channelId: String(200000000000000100n + BigInt(at)) }));
 const fullest = state({

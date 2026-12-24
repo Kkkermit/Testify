@@ -33,10 +33,10 @@ src/
 │   ├── permissionNames.ts What each language calls the permissions a refusal names
 │   └── strings.ts        User-facing copy
 ├── commands/<category>/  119 files. Deeper `subcommands/` folders are NOT auto-loaded.
-├── events/               36 handlers in command, community, create, logging, ready and message
+├── events/               53 handlers in command, community, create, logging, ready and message
 ├── buttons/              55 component handlers, keyed by custom-ID prefix
 ├── menus/                4 right-click actions, on a member or a message
-├── lib/                  253 helpers in 34 domain folders, each behind its own index.ts barrel
+├── lib/                  241 helpers in 35 domain folders, each behind its own index.ts barrel
 │   ├── discord/          components, containers, embeds, reply, pagination, channel pickers
 │   ├── format/           numbers, durations, amounts, and the English for a shared refusal
 │   ├── canvas/           the drawing primitives and every image card

@@ -174,7 +174,6 @@ describe("saving the configuration", () => {
 		expect(changed).not.toHaveBeenCalled();
 	});
 
-	/** Sending every saved channel back refused the whole save when one of them was out of the manager's own reach. */
 	it("lets a manager who can only read the log's channel change its events, and not point a group at it", async () => {
 		configured({ channelId: READ_ONLY, routes: [{ scope: "Roles", channelId: DELETED }] });
 

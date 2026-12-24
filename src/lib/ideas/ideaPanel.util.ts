@@ -5,7 +5,7 @@ import { type StoredIdea } from "@database/repositories/ideaRepository";
 import { button, channelSelect, row } from "@lib/discord/components.util";
 import { container, containerMessage, divider, text, withoutPings } from "@lib/discord/containers.util";
 import { type ContainerMessage, type ContainerPart } from "@lib/discord/discord.types";
-import { blockquote, discordTime, escapeMarkdown } from "@lib/format/format.util";
+import { blockquote, discordTime, escapeMarkdown, mentionWithName } from "@lib/format/format.util";
 import { IDEA_ID, IDEA_SETTINGS_ID } from "@lib/ideas/ideas.constants";
 import { settingsScreen, statusDot, switchAction } from "@lib/settings/settingsScreen.util";
 import { type IdeaSettings, type IdeaStatus } from "@testify/shared";
@@ -48,7 +48,7 @@ export function ideaPost(idea: StoredIdea): ContainerMessage & { allowedMentions
 
 	const parts: ContainerPart[] = [
 		text(`## 💡 Idea #${String(idea.number)}\n${idea.text}`),
-		text(`-# From <@${idea.authorId}> (${escapeMarkdown(idea.authorName)}) · ${discordTime(idea.createdAt, "R")}`),
+		text(`-# From ${mentionWithName(idea.authorId, idea.authorName)} · ${discordTime(idea.createdAt, "R")}`),
 		divider(),
 		text(ideaStatusLine(idea)),
 		row(vote("up", idea.upVoters.length, "👍"), vote("down", idea.downVoters.length, "👎"), ...staff),

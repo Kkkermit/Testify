@@ -5,31 +5,31 @@ import {
 	type PartialGuildMember,
 	type Role,
 	type VoiceState,
+	SnowflakeUtil,
 } from "discord.js";
 import { DAY_MS } from "@config/constants";
-import { discordTime, formatNumber } from "@lib/format/format.util";
+import { channelUrl, discordMoment, discordTime, formatNumber, oneLine } from "@lib/format/format.util";
 import { type InviteUsed } from "@lib/invites/inviteTracker.util";
 import { type AuditAct, type AuditSource } from "@lib/moderation/auditActs.util";
 import {
 	aboutPerson,
 	changed,
-	channelUrl,
 	line,
 	listed,
 	madeAt,
 	moved,
 	personText,
 	roughly,
-	when,
 } from "@lib/moderation/auditParts.util";
-import { type AuditEntry, type AuditLine, NAME_LENGTH, safely } from "@lib/moderation/auditPost.util";
+import { type AuditEntry, type AuditLine, NAME_LENGTH } from "@lib/moderation/auditPost.util";
+import { timedOutUntil } from "@lib/moderation/moderationActions.util";
 
 /** Younger than this when joining is what a raid or somebody dodging a ban looks like. */
 const NEW_ACCOUNT_MS = 7 * DAY_MS;
 
 export function memberJoined(member: GuildMember, count: number, using: InviteUsed | null, now: number): AuditEntry {
 	const { user } = member;
-	const made = madeAt(member.id);
+	const made = SnowflakeUtil.timestampFrom(member.id);
 	const invite =
 		using === null
 			? null
@@ -44,7 +44,7 @@ export function memberJoined(member: GuildMember, count: number, using: InviteUs
 		tone: "created",
 		lines: [
 			...line(user.bot ? "Bot" : "Member", personText(user)),
-			...line("Account made", `${when(made)}${now - made < NEW_ACCOUNT_MS ? " · ⚠️ a new account" : ""}`),
+			...line("Account made", `${discordMoment(made)}${now - made < NEW_ACCOUNT_MS ? " · ⚠️ a new account" : ""}`),
 			...line("Member number", formatNumber(count)),
 			...line("Invite", invite),
 		],
@@ -68,7 +68,7 @@ export function memberLeft(member: GuildMember | PartialGuildMember, now: number
 			...line(user.bot ? "Bot" : "Member", personText(user)),
 			...(joined === null
 				? line("Joined", "Unknown, as I had not seen them since I started")
-				: line("Joined", `${when(joined)}, so they were here for ${roughly(now - joined)}`)),
+				: line("Joined", `${discordMoment(joined)}, so they were here for ${roughly(now - joined)}`)),
 			...(member.partial ? [] : listed("Roles they had", roles.length === 0 ? ["None"] : roles)),
 			...line("Members now", formatNumber(guild.memberCount)),
 		],
@@ -100,6 +100,7 @@ const mentionRole = (role: Pick<Role, "id">): string => `<@&${role.id}>`;
 export function memberChange(before: GuildMember | PartialGuildMember, after: GuildMember): AuditEntry | null {
 	if (before.partial) return unseenMemberChange(after);
 
+	const [was, is] = [timedOutUntil(before), timedOutUntil(after)];
 	const given = [...after.roles.cache.values()].filter((role) => !before.roles.cache.has(role.id));
 	const taken = [...before.roles.cache.values()].filter((role) => !after.roles.cache.has(role.id));
 	const ids = (roles: Role[]): string[] => roles.map(({ id }) => id);
@@ -110,8 +111,8 @@ export function memberChange(before: GuildMember | PartialGuildMember, after: Gu
 			changed: { nick: after.nickname },
 		},
 		{
-			...timeoutKind(after.communicationDisabledUntilTimestamp),
-			lines: timeoutLines(before.communicationDisabledUntilTimestamp, after.communicationDisabledUntilTimestamp),
+			...timeoutKind(is),
+			lines: timeoutLines(was, is),
 			changed: { communication_disabled_until: undefined },
 		},
 		{
@@ -152,7 +153,7 @@ const ROLES = {
 
 const BOOST = { emoji: "💎", title: "Boost changed", tone: "updated", actions: [] } as const;
 
-function timeoutKind(until: number | null): Omit<Kind, "lines" | "changed"> {
+function timeoutKind(until: string | null): Omit<Kind, "lines" | "changed"> {
 	return until === null
 		? { emoji: "🔈", title: "Timeout lifted", tone: "restored", actions: [AuditLogEvent.MemberUpdate] }
 		: {
@@ -163,11 +164,11 @@ function timeoutKind(until: number | null): Omit<Kind, "lines" | "changed"> {
 			};
 }
 
-function timeoutLines(was: number | null, is: number | null): AuditLine[] {
+function timeoutLines(was: string | null, is: string | null): AuditLine[] {
 	if (was === is) return [];
 	return is === null
-		? moved("Timed out until", was === null ? null : discordTime(was, "f"), "Lifted")
-		: line("Timed out until", when(is));
+		? moved("Timed out until", was === null ? null : discordTime(new Date(was)), "Lifted")
+		: line("Timed out until", discordMoment(new Date(is)));
 }
 
 function memberUpdated(member: GuildMember, kinds: Kind[]): AuditEntry | null {
@@ -186,7 +187,6 @@ function memberUpdated(member: GuildMember, kinds: Kind[]): AuditEntry | null {
 const changedIn = (kinds: Kind[]): Record<string, unknown> =>
 	Object.assign({}, ...kinds.map((kind) => kind.changed)) as Record<string, unknown>;
 
-/** Named after the one thing that changed, or after the member when several did. */
 function told(member: GuildMember, kinds: Kind[]): Pick<AuditEntry, "emoji" | "title" | "tone" | "lines"> {
 	const [first] = kinds;
 	const { emoji, title, tone } =
@@ -206,7 +206,7 @@ function told(member: GuildMember, kinds: Kind[]): Pick<AuditEntry, "emoji" | "t
 function unseenMemberChange(after: GuildMember): AuditEntry {
 	const now = [
 		...line("Changed", "Unknown, as I had not seen them since I started"),
-		...line("Nickname now", after.nickname === null ? "None" : safely(after.nickname, NAME_LENGTH)),
+		...line("Nickname now", after.nickname === null ? "None" : oneLine(after.nickname, NAME_LENGTH)),
 		...listed("Roles now", rolesOf(after)),
 	];
 	return {
@@ -235,7 +235,6 @@ function unseenMemberChange(after: GuildMember): AuditEntry {
 	};
 }
 
-/** The same kinds of change, read from Discord's audit entry. */
 function kindsIn({ changes }: AuditAct): Kind[] {
 	const roles = (key: string): string[] => {
 		const value = changes[key]?.new;
@@ -243,11 +242,11 @@ function kindsIn({ changes }: AuditAct): Kind[] {
 	};
 	const { nick, communication_disabled_until: timeout } = changes;
 	const typed = (value: unknown): string | null => (typeof value === "string" ? value : null);
-	const [was, is] = [timeout?.old, timeout?.new].map((at) => (typeof at === "string" ? Date.parse(at) : null));
+	const [was, is] = [typed(timeout?.old), typed(timeout?.new)];
 
 	const kinds: Kind[] = [
 		{ ...NICKNAME, lines: nick === undefined ? [] : changed({ Nickname: [typed(nick.old), typed(nick.new)] }) },
-		{ ...timeoutKind(is ?? null), lines: timeoutLines(was ?? null, is ?? null) },
+		{ ...timeoutKind(is), lines: timeoutLines(was, is) },
 		{ ...ROLES, lines: [...listed("Roles given", roles("$add")), ...listed("Roles taken", roles("$remove"))] },
 	];
 	return kinds.filter(({ lines }) => lines.length > 0);
@@ -259,12 +258,13 @@ export function memberBanned({ user, reason }: GuildBan): AuditEntry {
 		emoji: "🔨",
 		title: "Member banned",
 		tone: "moderated",
-		lines: [...line("Member", personText(user)), ...line("Account made", when(madeAt(user.id)))],
-		reason: reason ?? null,
+		lines: [...line("Member", personText(user)), ...line("Account made", madeAt(user.id))],
+		...(reason === undefined ? {} : { reason }),
 		...aboutPerson(user, "banned"),
 		screen: "/bans",
 		ids: { User: user.id },
 		source: { actions: [AuditLogEvent.MemberBanAdd], targetId: user.id },
+		knowing: () => ({ reason: null }),
 	};
 }
 
@@ -274,7 +274,7 @@ export function memberUnbanned({ user }: GuildBan): AuditEntry {
 		emoji: "🕊️",
 		title: "Member unbanned",
 		tone: "restored",
-		lines: [...line("Member", personText(user)), ...line("Account made", when(madeAt(user.id)))],
+		lines: [...line("Member", personText(user)), ...line("Account made", madeAt(user.id))],
 		...aboutPerson(user, "gone"),
 		screen: "/bans",
 		ids: { User: user.id },

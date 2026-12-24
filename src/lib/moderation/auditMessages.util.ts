@@ -8,27 +8,27 @@ import {
 	type PartialMessage,
 	type ReadonlyCollection,
 	type Sticker,
+	SnowflakeUtil,
 } from "discord.js";
 import { MINUTE_MS } from "@config/constants";
-import { shownIn } from "@lib/discord/forwards.util";
-import { formatNumber } from "@lib/format/format.util";
-import { aboutPerson, channelUrl, line, listed, madeAt, personText, when } from "@lib/moderation/auditParts.util";
-import { type AuditEntry, type AuditLine, safely } from "@lib/moderation/auditPost.util";
+import { channelUrl, discordMoment, formatNumber, oneLine } from "@lib/format/format.util";
+import { aboutPerson, line, listed, madeAt, personText } from "@lib/moderation/auditParts.util";
+import { type AuditEntry, type AuditLine } from "@lib/moderation/auditPost.util";
 
 type Seen = Message | PartialMessage;
 
-const NAME_LENGTH = 60;
+const FILE_NAME_LENGTH = 60;
 const MOST_AUTHORS = 10;
 
 function filesOf(attachments: Collection<string, Attachment>, stickers?: Collection<string, Sticker>): AuditLine[] {
 	return [
 		...listed(
 			"Files",
-			[...attachments.values()].map((file) => safely(file.name, NAME_LENGTH)),
+			[...attachments.values()].map((file) => oneLine(file.name, FILE_NAME_LENGTH)),
 		),
 		...listed(
 			"Stickers",
-			[...(stickers?.values() ?? [])].map((sticker) => safely(sticker.name, NAME_LENGTH)),
+			[...(stickers?.values() ?? [])].map((sticker) => oneLine(sticker.name, FILE_NAME_LENGTH)),
 		),
 	];
 }
@@ -50,7 +50,7 @@ function replyLine(message: Seen, guildId: string): AuditLine[] {
 
 export function messageDeleted(message: Seen, guildId: string): AuditEntry {
 	const { author } = message;
-	const said = message.partial ? null : shownIn(message);
+	const said = message.partial ? null : (message.messageSnapshots.first() ?? message);
 	const poll = message.partial ? null : (message.poll?.question.text ?? null);
 
 	return {
@@ -61,13 +61,15 @@ export function messageDeleted(message: Seen, guildId: string): AuditEntry {
 		lines: [
 			...line("Written by", writer(message)),
 			...line("In", `<#${message.channelId}>`),
-			...line("Sent", when(madeAt(message.id))),
+			...line("Sent", madeAt(message.id)),
 			...replyLine(message, guildId),
 			...(said === null ? line("What it said", "Unknown, as I had not seen it") : []),
-			...line("Poll", poll === null ? null : safely(poll, 300)),
+			...line("Poll", poll === null ? null : oneLine(poll, 300)),
 			...(said === null ? [] : filesOf(said.attachments, said.stickers)),
 		],
-		...(said === null || said.content === "" ? {} : { quotes: [{ label: "What it said", text: said.content }] }),
+		...(said === null || said.content === ""
+			? {}
+			: { quotes: [{ label: said === message ? "What it said" : "What it forwarded", text: said.content }] }),
 		...(author === null ? {} : aboutPerson(author, "here")),
 		ids: { ...(author === null ? {} : { User: author.id }), Message: message.id },
 		jump: { label: "Go to the channel", url: channelUrl(guildId, message.channelId) },
@@ -98,13 +100,13 @@ export function messageEdited(before: Seen, after: Seen, guildId: string, now = 
 		lines: [
 			...line("Written by", writer(after)),
 			...line("In", `<#${after.channelId}>`),
-			...line("Sent", when(madeAt(after.id))),
+			...line("Sent", madeAt(after.id)),
 			...(before.partial ? line("Before", "Unknown, as I had not seen it") : []),
 			...(removed === undefined
 				? []
 				: listed(
 						"Files taken off",
-						[...removed.values()].map((file) => safely(file.name, NAME_LENGTH)),
+						[...removed.values()].map((file) => oneLine(file.name, FILE_NAME_LENGTH)),
 					)),
 		],
 		quotes: [
@@ -129,7 +131,7 @@ export function messagesCleared(
 	}
 	const most = [...authors].sort(([, a], [, b]) => b - a);
 	const others = most.slice(MOST_AUTHORS).reduce((sum, [, count]) => sum + count, 0);
-	const sent = [...messages.keys()].map(madeAt);
+	const sent = [...messages.keys()].map((id) => SnowflakeUtil.timestampFrom(id));
 
 	return {
 		event: "messageDelete",
@@ -147,8 +149,8 @@ export function messagesCleared(
 					...(unseen === 0 ? [] : [`${formatNumber(unseen)} I had not seen`]),
 				].join(", ") || null,
 			),
-			...(sent.length === 0 ? [] : line("Oldest", when(Math.min(...sent)))),
-			...(sent.length < 2 ? [] : line("Newest", when(Math.max(...sent)))),
+			...(sent.length === 0 ? [] : line("Oldest", discordMoment(Math.min(...sent)))),
+			...(sent.length < 2 ? [] : line("Newest", discordMoment(Math.max(...sent)))),
 		],
 		ids: { Channel: channel.id },
 		jump: { label: "Go to the channel", url: channelUrl(channel.guild.id, channel.id) },

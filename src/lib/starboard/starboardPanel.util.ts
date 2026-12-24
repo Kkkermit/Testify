@@ -3,6 +3,7 @@ import { customId } from "@core/button";
 import { channelSelect, linkButton, row } from "@lib/discord/components.util";
 import { type ContainerMessage } from "@lib/discord/discord.types";
 import { embed } from "@lib/discord/embeds.util";
+import { channelUrl } from "@lib/format/format.util";
 import { settingsScreen, statusDot, switchAction } from "@lib/settings/settingsScreen.util";
 import { STARBOARD_SETTINGS_ID } from "@lib/starboard/starboard.constants";
 import { STARBOARD_EMOJI, type StarboardSettings } from "@testify/shared";
@@ -32,10 +33,6 @@ export function starLine(stars: number, channelId: string): string {
 	return `${STARBOARD_EMOJI} **${String(stars)}** · <#${channelId}>`;
 }
 
-function messageLink(message: Pick<StarredMessage, "guildId" | "channelId" | "messageId">): string {
-	return `https://discord.com/channels/${message.guildId}/${message.channelId}/${message.messageId}`;
-}
-
 /** Reposted text can mention anybody, so nothing the board sends may ping. */
 export function starboardPost(message: StarredMessage, stars: number): MessageCreateOptions {
 	return {
@@ -52,7 +49,7 @@ export function starboardPost(message: StarredMessage, stars: number): MessageCr
 				footer: `#${message.channelName}`,
 			}),
 		],
-		components: [row(linkButton("Jump to message", messageLink(message)))],
+		components: [row(linkButton("Jump to message", channelUrl(message.guildId, message.channelId, message.messageId)))],
 		allowedMentions: { parse: [] },
 	};
 }

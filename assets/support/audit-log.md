@@ -14,7 +14,7 @@ Deleted and edited messages; channels, roles and threads being created, changed 
 
 ### Setting it up
 - **In Discord:** run `/audit-logging` and choose a channel. Everything is logged from then on, and each change you make in the panel saves straight away.
-- **On the dashboard:** open your server, then **Audit log** under Moderation. Tick the events you want, or a whole group at once, choose the main channel and press **Save changes**.
+- **On the dashboard:** open your server, then **Audit log** under Moderation. Turn on **Record server events**, choose the main channel, tick the events you want, or a whole group at once, and press **Save changes**.
 
 ### Different logs in different channels
 Every log goes to the main channel until you say otherwise. Give a group, such as Messages or Members, a channel of its own, or a single event, such as Member joined. In Discord, press **Change** beside a group; on the dashboard, use the picker beside it.

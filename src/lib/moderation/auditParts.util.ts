@@ -1,6 +1,13 @@
 import { type PartialUser, SnowflakeUtil, type User } from "discord.js";
-import { discordTime, escapeMarkdown, formatDurationLong, inlineCode, truncate } from "@lib/format/format.util";
-import { type AuditEntry, type AuditLine, type AuditPerson, NAME_LENGTH, safely } from "@lib/moderation/auditPost.util";
+import {
+	discordMoment,
+	formatDurationLong,
+	inlineCode,
+	mentionWithName,
+	oneLine,
+	truncate,
+} from "@lib/format/format.util";
+import { type AuditEntry, type AuditLine, type AuditPerson, NAME_LENGTH } from "@lib/moderation/auditPost.util";
 
 /** The pieces audit log posts are written from, so a name or a change reads the same in all of them. */
 
@@ -16,7 +23,7 @@ export function line(label: string, value: string | null): AuditLine[] {
 
 function shown(value: Shown): string {
 	if (typeof value === "boolean") return value ? "Yes" : "No";
-	return value === null || value === undefined || value === "" ? "None" : safely(String(value), VALUE_LENGTH);
+	return value === null || value === undefined || value === "" ? "None" : oneLine(String(value), VALUE_LENGTH);
 }
 
 export function changed(rows: Record<string, [before: Shown, after: Shown]>): AuditLine[] {
@@ -30,7 +37,6 @@ export function moved(label: string, before: string | null, after: string | null
 	return before === after ? [] : [{ label, value: `${before ?? "None"} → ${after ?? "None"}` }];
 }
 
-/** As many as read well on one line, then how many more there are. */
 export function listed(label: string, items: string[]): AuditLine[] {
 	const kept: string[] = [];
 	for (const item of items.slice(0, MOST_LISTED)) {
@@ -47,12 +53,10 @@ export function named(name: string): string {
 	return inlineCode(truncate(name, NAME_LENGTH));
 }
 
-/** The mention for whoever's client still knows them, and the name for when it does not. */
 export function personText(user: User | PartialUser): string {
-	return user.username === null ? `<@${user.id}>` : `<@${user.id}> (${escapeMarkdown(user.username)})`;
+	return user.username === null ? `<@${user.id}>` : mentionWithName(user.id, user.username);
 }
 
-/** Their picture, their buttons and their page on the dashboard. */
 export function aboutPerson(
 	user: User | PartialUser,
 	is: AuditPerson["is"],
@@ -64,19 +68,12 @@ export function aboutPerson(
 	};
 }
 
-export function when(at: number | Date): string {
-	return `${discordTime(at, "f")} (${discordTime(at, "R")})`;
+/** Every id Discord gives says when it was made. */
+export function madeAt(id: string): string {
+	return discordMoment(SnowflakeUtil.timestampFrom(id));
 }
 
-export function madeAt(id: string): number {
-	return SnowflakeUtil.timestampFrom(id);
-}
-
-/** The two largest parts, as "3 months" is what somebody wants to know rather than the seconds after it. */
+/** The two largest parts, such as "40 days, 3 hours". */
 export function roughly(ms: number): string {
 	return formatDurationLong(ms).split(", ").slice(0, 2).join(", ");
-}
-
-export function channelUrl(guildId: string, channelId: string, messageId?: string): string {
-	return `https://discord.com/channels/${guildId}/${channelId}${messageId === undefined ? "" : `/${messageId}`}`;
 }

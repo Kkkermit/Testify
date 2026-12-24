@@ -11,14 +11,20 @@ import {
 	withoutPings,
 } from "@lib/discord/containers.util";
 import { type ContainerMessage, type ContainerPart } from "@lib/discord/discord.types";
-import { blockquote, clip, discordTime, escapeMarkdown, truncate } from "@lib/format/format.util";
+import {
+	blockquote,
+	clip,
+	discordMoment,
+	escapeMarkdown,
+	mentionWithName,
+	oneLine,
+	truncate,
+} from "@lib/format/format.util";
 import { type AuditAct, type AuditSource } from "@lib/moderation/auditActs.util";
 import { AUDIT_POST_ID } from "@lib/moderation/moderation.constants";
 import { type AuditEvent } from "@testify/shared";
 
-/** The one way every audit log post is drawn, whatever happened. */
-
-/** The log's colour language: green appeared, red went, amber changed, dark red a moderator acted. */
+/** Green appeared, red went, amber changed, dark red a moderator acted. */
 const TONES = {
 	created: theme.colours.success,
 	restored: theme.colours.success,
@@ -37,7 +43,6 @@ export interface AuditLine {
 	value: string;
 }
 
-/** Somebody the post is about, and so who its buttons act on. */
 export interface AuditPerson {
 	id: string;
 	bot: boolean;
@@ -50,10 +55,9 @@ export interface AuditEntry {
 	title: string;
 	tone: AuditTone;
 	lines: AuditLine[];
-	/** What somebody typed, as they typed it; the post escapes and quotes it, and cuts it to what fits. */
+	/** As it was typed; the post escapes it, quotes it and cuts it to what fits. */
 	quotes?: { label: string; text: string }[];
 	thumbnail?: { url: string; alt: string };
-	/** Shown small at the foot, for copying. */
 	ids?: Record<string, string>;
 	person?: AuditPerson;
 	/** Null when a reason belongs here and there is none; left out when Discord never gives one. */
@@ -101,7 +105,6 @@ export function auditPost(entry: AuditEntry, { at, act, screenUrl }: AuditPostCo
 	return withoutPings(containerMessage(container({ accent: TONES[known.tone], parts })));
 }
 
-/** Who and why go second, straight after what it happened to. */
 function withActor(entry: AuditEntry, act: AuditAct | null): AuditLine[] {
 	const [about, ...rest] = entry.lines;
 	const reason = act?.reason ?? entry.reason;
@@ -111,28 +114,24 @@ function withActor(entry: AuditEntry, act: AuditAct | null): AuditLine[] {
 		...(act === null ? [] : actorLine(act, entry.person?.id)),
 		...(reason === undefined
 			? []
-			: [{ label: "Reason", value: reason === null ? "None given" : safely(reason, MOST_REASON) }]),
+			: [{ label: "Reason", value: reason === null ? "None given" : oneLine(reason, MOST_REASON) }]),
 		...rest,
 	];
 }
 
 function actorLine(act: AuditAct, about: string | undefined): AuditLine[] {
-	if (act.rule !== null) return [{ label: "Done by", value: `AutoMod, for the rule ${safely(act.rule, NAME_LENGTH)}` }];
+	if (act.rule !== null)
+		return [{ label: "Done by", value: `AutoMod, for the rule ${oneLine(act.rule, NAME_LENGTH)}` }];
 	if (act.by === null) return [];
 	if (act.by.id === about) return [{ label: "Done by", value: "Themselves" }];
 
-	const name = act.by.name === null ? "" : ` (${safely(act.by.name, NAME_LENGTH)})`;
-	return [{ label: "Done by", value: `<@${act.by.id}>${name}` }];
-}
-
-/** One line of somebody else's words: cut, unwrapped and escaped. */
-export function safely(typed: string, max: number): string {
-	return escapeMarkdown(truncate(typed.replace(/\s+/g, " ").trim(), max));
+	const { id, name } = act.by;
+	return [{ label: "Done by", value: name === null ? `<@${id}>` : mentionWithName(id, name) }];
 }
 
 function footer(entry: AuditEntry, at: number): string {
 	const ids = Object.entries(entry.ids ?? {}).map(([label, id]) => `${label} \`${id}\``);
-	return `-# ${[`${discordTime(at, "f")} (${discordTime(at, "R")})`, ...ids].join(" · ")}`;
+	return `-# ${[discordMoment(at), ...ids].join(" · ")}`;
 }
 
 function fitLines(lines: AuditLine[], room: number): string {
@@ -148,7 +147,7 @@ function fitLines(lines: AuditLine[], room: number): string {
 	return [...kept, ...(kept.length < lines.length ? ["-# There was more, which does not fit here."] : [])].join("\n");
 }
 
-/** The shortest is fitted first, so what it does not use goes to the longer one. */
+/** The shortest first, so what it does not use goes to the longer one. */
 function fitQuotes(quotes: { label: string; text: string }[], room: number): string[] {
 	const fitted = new Map<object, string>();
 	let left = room;
@@ -162,7 +161,7 @@ function fitQuotes(quotes: { label: string; text: string }[], room: number): str
 	return quotes.map((quote) => fitted.get(quote) ?? "");
 }
 
-/** Escaping and quoting add characters, more to some text than to other, so it is cut until what comes out fits. */
+/** Escaping and quoting add characters, so it is cut until what comes out fits. */
 function quoteWithin(typed: string, room: number): string {
 	if (typed.trim() === "") return "> *No text*";
 

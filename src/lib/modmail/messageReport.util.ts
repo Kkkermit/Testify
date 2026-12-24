@@ -12,7 +12,7 @@ import { canPostInChannel } from "@lib/discord/channels.util";
 import { linkButton, modalForm, row } from "@lib/discord/components.util";
 import { embed } from "@lib/discord/embeds.util";
 import { shownIn } from "@lib/discord/forwards.util";
-import { discordTime, escapeMarkdown, truncate } from "@lib/format/format.util";
+import { channelUrl, discordTime, mentionWithName, truncate } from "@lib/format/format.util";
 import { REPORT_FORM_ID, REPORT_LIMITS } from "@lib/modmail/modmail.constants";
 import { readModmailSettings } from "@lib/modmail/modmailActions.util";
 
@@ -98,7 +98,7 @@ export function reportPost(report: {
 	pingRoleId: string | null;
 }): MessageCreateOptions {
 	const { reporter, message } = report;
-	const link = `https://discord.com/channels/${message.guildId}/${message.channelId}/${message.id}`;
+	const link = channelUrl(message.guildId, message.channelId, message.id);
 	const { content, attachments } = shownIn(message);
 	const files = attachments.size;
 	const quote = content === "" ? "*No text*" : truncate(content, REPORT_LIMITS.quoteLength);
@@ -113,10 +113,10 @@ export function reportPost(report: {
 				fields: [
 					{
 						name: "Written by",
-						value: `<@${message.author.id}> (${escapeMarkdown(message.author.username)})`,
+						value: mentionWithName(message.author.id, message.author.username),
 						inline: true,
 					},
-					{ name: "Reported by", value: `<@${reporter.id}> (${escapeMarkdown(reporter.username)})`, inline: true },
+					{ name: "Reported by", value: mentionWithName(reporter.id, reporter.username), inline: true },
 					{ name: "Channel", value: `<#${message.channelId}>`, inline: true },
 					{ name: "Sent", value: discordTime(message.createdTimestamp, "f"), inline: true },
 					...(files > 0 ? [{ name: "Attachments", value: String(files), inline: true }] : []),

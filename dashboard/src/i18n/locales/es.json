@@ -709,7 +709,7 @@
 		"memberLeave": "Miembro salió",
 		"memberLeaveAbout": "Alguien salió o fue expulsado",
 		"memberUpdate": "Miembro actualizado",
-		"memberUpdateAbout": "Cambió el apodo o los roles",
+		"memberUpdateAbout": "Cambió el apodo, los roles, el aislamiento o la mejora",
 		"messageDelete": "Mensaje eliminado",
 		"messageDeleteAbout": "Se eliminó el mensaje de alguien",
 		"messageUpdate": "Mensaje editado",

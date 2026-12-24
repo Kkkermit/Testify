@@ -687,7 +687,7 @@
 		"memberLeave": "Mitglied gegangen",
 		"memberLeaveAbout": "Jemand ist gegangen oder wurde entfernt",
 		"memberUpdate": "Mitglied aktualisiert",
-		"memberUpdateAbout": "Spitzname oder Rollen haben sich geändert",
+		"memberUpdateAbout": "Spitzname, Rollen, Timeout oder Boost haben sich geändert",
 		"messageDelete": "Nachricht gelöscht",
 		"messageDeleteAbout": "Die Nachricht einer Person wurde entfernt",
 		"messageUpdate": "Nachricht bearbeitet",

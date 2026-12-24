@@ -17,6 +17,7 @@ import { Button, PageHeader, Skeleton, Summary } from "@/components/primitives";
 import {
 	type AuditPicker,
 	auditSummary,
+	carryEdits,
 	channelWarning,
 	draftFrom,
 	patchFrom,
@@ -44,7 +45,7 @@ export function AuditLogPage(): React.JSX.Element {
 
 	usePageTitle(t("auditLog.title"), overview.data?.name);
 
-	const [draft, setDraft] = useDraft<AuditLogDraft>(config.data === undefined ? undefined : draftFrom(config.data));
+	const [draft, setDraft] = useDraft(config.data === undefined ? undefined : draftFrom(config.data), carryEdits);
 
 	if (config.isLoadingError) return <ErrorState error={config.error} onRetry={() => void config.refetch()} />;
 	if (channels.isLoadingError) return <ErrorState error={channels.error} onRetry={() => void channels.refetch()} />;

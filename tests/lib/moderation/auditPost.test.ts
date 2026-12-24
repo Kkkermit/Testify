@@ -64,7 +64,6 @@ describe("an audit log post", () => {
 		expect(post).toMatchObject({ allowedMentions: { parse: [] } });
 	});
 
-	/** Discord refuses the whole message past 4,000 characters of text together or 40 components, so nothing is logged. */
 	it("fits Discord's limits however much was typed", () => {
 		const nasty = ["*_`~|>#[]()\\".repeat(400), "\n".repeat(4_000), "> \n".repeat(1_300), "漢👩‍👩‍👧‍👦".repeat(700)];
 

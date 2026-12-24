@@ -147,7 +147,6 @@ describe("the audit log page", () => {
 		});
 	});
 
-	/** Eighteen more pickers would bury the five that matter, so an event's is asked for, and takes the focus. */
 	it("offers an event a channel of its own only when asked, and names it once the group is closed", async () => {
 		const user = userEvent.setup();
 		renderPage();
@@ -166,7 +165,35 @@ describe("the audit log page", () => {
 		expect(screen.getByText("Member banned goes to #mod-log")).toBeInTheDocument();
 	});
 
-	/** A channel that broke since is a warning, never a reason to refuse the rest of the page. */
+	it("keeps what was edited while a save was on its way", async () => {
+		const user = userEvent.setup();
+		let answer = (): void => undefined;
+		const answered = new Promise<void>((resolve) => {
+			answer = resolve;
+		});
+		const saved = { ...auditLogConfig, routes: [{ scope: "Members" as const, channelId: MEMBER_LOGS }] };
+		renderPage();
+		const roles = await screen.findByRole("checkbox", { name: "Roles" });
+
+		server.use(
+			http.patch("/api/guilds/:guildId/audit-log", async () => {
+				await answered;
+				return HttpResponse.json(saved);
+			}),
+			http.get("/api/guilds/:guildId/audit-log", () => HttpResponse.json(saved)),
+		);
+		await user.selectOptions(picker("Channel for Members"), "#member-logs");
+		await user.click(save());
+		await user.click(roles);
+		answer();
+
+		await waitFor(() => {
+			expect(save()).toBeEnabled();
+		});
+		expect(roles).toBeChecked();
+		expect(picker(/^Channel for Members/)).toHaveDisplayValue("#member-logs");
+	});
+
 	it("marks each channel losing logs until another is picked, and still saves everything else", async () => {
 		const user = userEvent.setup();
 		const sent = capturePatch(splitAuditLog);
@@ -204,7 +231,6 @@ describe("the audit log page", () => {
 		expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 	});
 
-	/** The test reads what is saved, so sending it with a change pending would test something else. */
 	it("sends a test only once everything is saved, and says what arrived in each channel", async () => {
 		const user = userEvent.setup();
 		renderPage();

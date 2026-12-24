@@ -35,7 +35,6 @@ export function timeoutForm(target: User, ownerId: string): ModalBuilder {
 	});
 }
 
-/** Behind the Unban button on an audit log post, which has no words of its own to give as a reason. */
 export function unbanForm(target: User): ModalBuilder {
 	return modalForm({
 		id: AUDIT_POST_ID,

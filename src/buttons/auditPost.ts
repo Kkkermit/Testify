@@ -32,10 +32,7 @@ const GATES: Partial<Record<string, Parameters<typeof checkContextMenu>[2]>> = {
 	unban: UNBAN_MENU,
 };
 
-/**
- * The buttons under a log post, which stay there for whoever can read the channel, for ever: every press asks what the
- * matching command would ask of that person now, and answers only to them.
- */
+/** Anybody who can read the log can press these, for ever, so every press asks what the matching command would. */
 export default defineButton({
 	id: AUDIT_POST_ID,
 
