@@ -137,6 +137,12 @@ export interface AuditLogConfigResponse {
 	namesActor: boolean;
 }
 
+/** What a test sent to every channel in use did, one line per channel. */
+export interface AuditLogTestResult {
+	/** `reason` is why nothing arrived, in words to show as they are. */
+	results: { channelId: string; delivered: boolean; reason: string | null }[];
+}
+
 export const auditLogPutSchema = z.object({
 	enabled: z.boolean(),
 	channelId: snowflake.nullable(),
