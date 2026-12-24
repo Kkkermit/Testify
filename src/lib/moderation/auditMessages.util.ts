@@ -10,7 +10,6 @@ import {
 	type Sticker,
 } from "discord.js";
 import { MINUTE_MS } from "@config/constants";
-import { shownIn } from "@lib/discord/forwards.util";
 import { formatNumber } from "@lib/format/format.util";
 import { aboutPerson, channelUrl, line, listed, madeAt, personText, when } from "@lib/moderation/auditParts.util";
 import { type AuditEntry, type AuditLine, safely } from "@lib/moderation/auditPost.util";
@@ -50,7 +49,7 @@ function replyLine(message: Seen, guildId: string): AuditLine[] {
 
 export function messageDeleted(message: Seen, guildId: string): AuditEntry {
 	const { author } = message;
-	const said = message.partial ? null : shownIn(message);
+	const said = message.partial ? null : (message.messageSnapshots.first() ?? message);
 	const poll = message.partial ? null : (message.poll?.question.text ?? null);
 
 	return {
@@ -67,7 +66,9 @@ export function messageDeleted(message: Seen, guildId: string): AuditEntry {
 			...line("Poll", poll === null ? null : safely(poll, 300)),
 			...(said === null ? [] : filesOf(said.attachments, said.stickers)),
 		],
-		...(said === null || said.content === "" ? {} : { quotes: [{ label: "What it said", text: said.content }] }),
+		...(said === null || said.content === ""
+			? {}
+			: { quotes: [{ label: said === message ? "What it said" : "What it forwarded", text: said.content }] }),
 		...(author === null ? {} : aboutPerson(author, "here")),
 		ids: { ...(author === null ? {} : { User: author.id }), Message: message.id },
 		jump: { label: "Go to the channel", url: channelUrl(guildId, message.channelId) },

@@ -48,13 +48,13 @@ describe("a deleted message", () => {
 		expect(text).toContain("> hello");
 	});
 
-	it("keeps the words of a forward, and says so when the bot never saw it", () => {
+	it("quotes what a forward passed on, and says so when the bot never saw it", () => {
 		const forwarded = message({
 			content: "",
 			messageSnapshots: new Collection([["1", { content: "passed on", attachments: files(), stickers: files() }]]),
 		});
 
-		expect(drawn(messageDeleted(forwarded, GUILD))).toContain("passed on");
+		expect(drawn(messageDeleted(forwarded, GUILD))).toContain("What it forwarded**\n> passed on");
 		expect(drawn(messageDeleted(unseen(), GUILD))).toContain("Unknown, as I had not seen it");
 	});
 });
