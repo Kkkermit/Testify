@@ -2,20 +2,19 @@ import { Collection, PermissionsBitField } from "discord.js";
 import auditLog from "@buttons/auditLog";
 import {
 	changeAuditLog,
-	chooseAuditEvents,
 	disableAuditLog,
 	getAuditLogConfig,
+	setAuditLogConfig,
 } from "@database/repositories/auditLogRepository";
-import { auditEventsIn } from "@testify/shared";
+import { auditEventsIn, TEST_POST_LIMITS } from "@testify/shared";
 import { textOf } from "@tests/helpers/containers";
 import { createMockChannel, createMockClient, createMockGuild, createMockMember } from "@tests/helpers/mocks";
 
 jest.mock("@database/repositories/auditLogRepository", () => ({
 	changeAuditLog: jest.fn(() => Promise.resolve(true)),
-	chooseAuditEvents: jest.fn(() => Promise.resolve(true)),
 	disableAuditLog: jest.fn(() => Promise.resolve()),
 	getAuditLogConfig: jest.fn(),
-	setAuditLogConfig: jest.fn(() => Promise.resolve()),
+	setAuditLogConfig: jest.fn(() => Promise.resolve(true)),
 }));
 
 const OWNER = "100000000000000001";
@@ -23,7 +22,7 @@ const MAIN = "500000000000000005";
 const JOINS = "500000000000000006";
 const stored = jest.mocked(getAuditLogConfig);
 
-function pressed({ manager = true, values = [] as string[] } = {}) {
+function pressed({ manager = true, values = [] as string[], shown = [] as string[] } = {}) {
 	const channel = createMockChannel({ id: JOINS });
 	const guild = createMockGuild({
 		channels: { cache: new Collection([[JOINS, channel]]), fetch: () => Promise.resolve(channel) },
@@ -34,12 +33,15 @@ function pressed({ manager = true, values = [] as string[] } = {}) {
 		guildId: guild.id,
 		user: { id: OWNER },
 		values,
+		component: { options: auditEventsIn("Roles").map((value) => ({ value, default: shown.includes(value) })) },
 		memberPermissions: new PermissionsBitField(manager ? PermissionsBitField.All : 0n),
 		isMessageComponent: () => true,
 		isStringSelectMenu: () => true,
 		isChannelSelectMenu: () => true,
 		inCachedGuild: () => true,
 		update: jest.fn((_message: never) => Promise.resolve()),
+		deferUpdate: jest.fn(() => Promise.resolve()),
+		editReply: jest.fn((_message: never) => Promise.resolve()),
 	};
 }
 
@@ -47,7 +49,7 @@ async function press(action: string, args: string[] = [], setup: Parameters<type
 	const interaction = pressed(setup);
 	const client = createMockClient({ env: { DASHBOARD_ENABLED: false } } as never);
 	await auditLog.run(interaction as never, { client, action, args: [...args, OWNER] });
-	return textOf(interaction.update.mock.calls.at(-1)![0]);
+	return textOf([...interaction.update.mock.calls, ...interaction.editReply.mock.calls].at(-1)![0]);
 }
 
 beforeEach(() => {
@@ -69,15 +71,25 @@ describe("the audit logging panel", () => {
 
 		expect(changeAuditLog).toHaveBeenCalledWith(expect.any(String), {
 			channelId: undefined,
-			enabledLogs: undefined,
+			events: {},
 			routes: [{ scope: "Members", channelId: JOINS }],
 		});
 	});
 
-	it("changes only its own group's events, and drops any that are not in it", async () => {
-		await press("events", ["Roles"], { values: ["roleCreate", "banAdd"] });
+	it("switches only what was ticked or unticked since the menu was drawn", async () => {
+		await press("events", ["Roles"], { shown: ["roleCreate", "roleDelete"], values: ["roleCreate", "roleUpdate"] });
 
-		expect(chooseAuditEvents).toHaveBeenCalledWith(expect.any(String), auditEventsIn("Roles"), ["roleCreate"]);
+		expect(changeAuditLog).toHaveBeenCalledWith(
+			expect.any(String),
+			expect.objectContaining({ events: { roleDelete: false, roleUpdate: true } }),
+		);
+	});
+
+	it("limits how often one person sends a test", async () => {
+		for (let sent = 0; sent < TEST_POST_LIMITS.perMinute; sent += 1)
+			expect(await press("test")).toContain("reached 0 of 1");
+
+		await expect(press("test")).rejects.toThrow(/try again in/);
 	});
 
 	it("asks before turning off only when channels would be forgotten", async () => {
@@ -96,7 +108,13 @@ describe("the audit logging panel", () => {
 	it("changes nothing and says so when the log was turned off while the panel was open", async () => {
 		stored.mockResolvedValue(null);
 
-		expect(await press("route", ["Members"], { values: [JOINS] })).toContain("turned off since");
+		for (const action of ["route", "main"]) {
+			expect(await press(action, ["Members"], { values: [JOINS] })).toContain("turned off since");
+		}
 		expect(changeAuditLog).not.toHaveBeenCalled();
+		expect(setAuditLogConfig).not.toHaveBeenCalled();
+
+		await press("on", [], { values: [JOINS] });
+		expect(setAuditLogConfig).toHaveBeenCalledWith(expect.any(String), JOINS, ["all"], []);
 	});
 });

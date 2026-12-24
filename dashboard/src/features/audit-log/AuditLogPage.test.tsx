@@ -79,7 +79,7 @@ describe("the audit log page", () => {
 		await user.click(save());
 
 		await waitFor(() => {
-			expect(sent).toEqual([{ events: ["messageDelete", "messageUpdate", "banAdd"] }]);
+			expect(sent).toEqual([{ events: { messageUpdate: true } }]);
 		});
 	});
 

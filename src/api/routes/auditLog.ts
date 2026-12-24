@@ -2,17 +2,11 @@ import { Hono } from "hono";
 import { auditChange } from "@api/audit";
 import { actorOf, type ApiBindings, guildOf } from "@api/context";
 import { tooManyRequests, withoutMarks } from "@api/errors";
-import { RateLimiter } from "@api/middleware/rateLimit";
 import { requireGuild } from "@api/middleware/session";
 import { parseBody } from "@api/validate";
-import { MINUTE_MS, SECOND_MS } from "@config/constants";
-import { applyAuditLog, readAuditLogOverview, sendAuditLogTest } from "@lib/moderation";
-import {
-	type AuditLogConfigResponse,
-	auditLogPatchSchema,
-	type AuditLogTestResult,
-	TEST_POST_LIMITS,
-} from "@testify/shared";
+import { SECOND_MS } from "@config/constants";
+import { applyAuditLog, checkAuditTest, readAuditLogOverview, sendAuditLogTest } from "@lib/moderation";
+import { type AuditLogConfigResponse, auditLogPatchSchema, type AuditLogTestResult } from "@testify/shared";
 
 export const auditLog = new Hono<ApiBindings>();
 
@@ -36,13 +30,10 @@ auditLog.patch("/", async (context) => {
 	return context.json(after);
 });
 
-/** Keyed by server and person, so a test in one server never holds up one in another. */
-export const auditTestLimiter = new RateLimiter({ limit: TEST_POST_LIMITS.perMinute, windowMs: MINUTE_MS });
-
 auditLog.post("/test", async (context) => {
 	const guild = guildOf(context);
 	const { id: askedBy } = actorOf(context);
-	const verdict = auditTestLimiter.check(`${guild.id}:${askedBy}`);
+	const verdict = checkAuditTest(guild.id, askedBy);
 	if (!verdict.allowed) throw tooManyRequests(Math.ceil(verdict.retryAfterMs / SECOND_MS));
 
 	const sent = await sendAuditLogTest(context.get("client"), guild, askedBy);

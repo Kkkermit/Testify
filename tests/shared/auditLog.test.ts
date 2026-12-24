@@ -76,7 +76,9 @@ describe("auditLogPatchOf", () => {
 		const routes = [{ scope: "Roles" as const, channelId: "400000000000000003" }];
 
 		expect(auditLogPatchOf(saved, { ...draft, events: draft.events.toReversed() })).toBeNull();
-		expect(auditLogPatchOf(saved, { ...draft, events: ["banAdd"] })).toEqual({ events: ["banAdd"] });
+		expect(auditLogPatchOf(saved, { ...draft, events: ["banAdd", "roleDelete"] })).toEqual({
+			events: { roleCreate: false, roleDelete: true },
+		});
 		expect(auditLogPatchOf(saved, { ...draft, routes })).toEqual({
 			routes: [
 				{ scope: "Roles", channelId: "400000000000000003" },

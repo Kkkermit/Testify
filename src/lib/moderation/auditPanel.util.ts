@@ -109,7 +109,7 @@ function offScreen(view: AuditPanelView): ContainerMessage {
 		),
 		...noted(view),
 		divider(),
-		row(channelSelect({ id: id(view, "main"), placeholder: "Choose a channel for the log…" })),
+		row(channelSelect({ id: id(view, "on"), placeholder: "Choose a channel for the log…" })),
 		...hinted(view),
 	]);
 }

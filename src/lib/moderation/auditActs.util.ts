@@ -27,6 +27,11 @@ export interface AuditSource {
 	targetId?: string | null;
 	channelId?: string;
 	inviteCode?: string;
+	/**
+	 * What changed, by Discord's name for it, and what it became where that tells two people's changes apart: a value, or
+	 * ids of which one has to be there. An entry about anything else is somebody else's change to the same thing.
+	 */
+	changed?: Record<string, unknown>;
 }
 
 interface Kept {
@@ -91,6 +96,8 @@ function actOf(entry: GuildAuditLogsEntry): AuditAct {
 	const extra: object = entry.extra ?? {};
 	const channel = "channel" in extra ? (extra.channel as { id: string }) : null;
 	const rule = "autoModerationRuleName" in extra ? String(extra.autoModerationRuleName) : null;
+	// Whose permissions in a channel changed, which Discord gives beside the changes rather than among them.
+	const overwrite = "id" in extra ? [{ key: "overwrite", old: undefined, new: [{ id: extra.id }] }] : [];
 
 	return {
 		action: entry.action,
@@ -99,7 +106,9 @@ function actOf(entry: GuildAuditLogsEntry): AuditAct {
 		reason: entry.reason,
 		channelId: channel?.id ?? null,
 		rule,
-		changes: Object.fromEntries(entry.changes.map((change) => [change.key, { old: change.old, new: change.new }])),
+		changes: Object.fromEntries(
+			[...entry.changes, ...overwrite].map((change) => [change.key, { old: change.old, new: change.new }]),
+		),
 	};
 }
 
@@ -109,8 +118,21 @@ function matches(source: AuditSource, act: AuditAct): boolean {
 		source.actions.includes(act.action) &&
 		(source.targetId === undefined || source.targetId === act.targetId) &&
 		(source.channelId === undefined || source.channelId === act.channelId) &&
-		(source.inviteCode === undefined || source.inviteCode === (code?.new ?? code?.old))
+		(source.inviteCode === undefined || source.inviteCode === (code?.new ?? code?.old)) &&
+		(source.changed === undefined || sameChange(source.changed, act.changes))
 	);
+}
+
+/** An entry that does not say what changed is taken at its word. */
+function sameChange(changed: Record<string, unknown>, changes: AuditAct["changes"]): boolean {
+	const said = Object.keys(changes);
+	return said.length === 0 || said.some((key) => key in changed && became(changed[key], changes[key]?.new));
+}
+
+function became(expected: unknown, is: unknown): boolean {
+	if (expected === undefined) return true;
+	if (!Array.isArray(expected)) return expected === (is ?? null);
+	return Array.isArray(is) && (is as { id: string }[]).some(({ id }) => expected.includes(id));
 }
 
 /** The entry that explains a change seen at `at`, or null when there is none or it could be another's. */
@@ -123,6 +145,7 @@ export async function actFor(
 	if (!namesActors(guild)) return null;
 	if (source.actions.includes(AuditLogEvent.MessageDelete)) return deleterOf(guild.id, source, at);
 
+	const settled = untilSettled(at);
 	do {
 		const found = (servers.get(guild.id)?.kept ?? []).filter(
 			(kept) => Math.abs(kept.at - at) <= ACT_WAIT_MS && !kept.usedBy.has(event) && matches(source, kept.act),
@@ -133,7 +156,7 @@ export async function actFor(
 			first.usedBy.add(event);
 			return first.act;
 		}
-	} while (await Promise.race([arrival.promise, untilSettled(at)]));
+	} while (await Promise.race([arrival.promise, settled]));
 
 	return null;
 }

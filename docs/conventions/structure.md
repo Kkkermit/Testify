@@ -5,7 +5,7 @@ Grouped by **technical role first, then domain**. One feature is spread across l
 ```
 src/
 ├── index.ts              Entry point. One async main() that awaits each step in order.
-├── core/                 The framework. 21 files, no domain logic.
+├── core/                 The framework. 24 files, no domain logic.
 │   ├── client.ts         TestifyClient — subclasses discord.js Client, declares its own fields
 │   ├── loader.ts         Finds and registers everything from disk. Globs live here.
 │   ├── command.ts        Command + CommandInput contract, defineCommand, asSubcommand
@@ -17,6 +17,7 @@ src/
 │   ├── event.ts          defineEvent
 │   ├── message.ts        Message-handler contract (automod, counting, levelling XP …)
 │   ├── checks.ts         Gates: permissions, cooldowns, guildOnly, ownerOnly, nsfw
+│   ├── rateLimiter.ts    So many a minute for one key, for the API and anything a press sends
 │   ├── errors.ts         UserFacingError, toError, runCommand wrapper
 │   ├── logger.ts         pino transport
 │   ├── shutdown.ts       Graceful shutdown + signal handlers

@@ -63,9 +63,7 @@ export function auditEventsIn(group: AuditGroup): AuditEvent[] {
 
 /** Expands the stored `all` shorthand so a menu or a checklist can tick each option. */
 export function resolveEnabled(enabled: string[]): AuditEvent[] {
-	if (enabled.includes("all")) return [...AUDIT_EVENTS];
-
-	return enabled.filter(isAuditEvent);
+	return AUDIT_EVENTS.filter((event) => enabled.includes("all") || enabled.includes(event));
 }
 
 /** Collapses a full selection to `all`, so events added later are logged too. */
@@ -160,7 +158,8 @@ export const auditLogPatchSchema = z
 	.object({
 		enabled: z.boolean().optional(),
 		channelId: snowflake.optional(),
-		events: z.array(z.enum(AUDIT_EVENTS)).max(AUDIT_EVENTS.length).optional(),
+		/** The events switched on or off; one left out stays as it is, even if somebody else has just changed it. */
+		events: z.partialRecord(z.enum(AUDIT_EVENTS), z.boolean()).optional(),
 		/** Null takes a scope's own channel away. */
 		routes: z
 			.array(z.object({ scope: z.enum(AUDIT_SCOPES), channelId: snowflake.nullable() }))
@@ -177,8 +176,10 @@ export function auditLogPatchOf(saved: AuditLogDraft, draft: AuditLogDraft): Aud
 	const patch: AuditLogPatch = {};
 	if (saved.enabled !== draft.enabled) patch.enabled = draft.enabled;
 	if (draft.channelId !== null && saved.channelId !== draft.channelId) patch.channelId = draft.channelId;
-	if (saved.events.length !== draft.events.length || draft.events.some((event) => !saved.events.includes(event))) {
-		patch.events = draft.events;
+
+	const switched = AUDIT_EVENTS.filter((event) => saved.events.includes(event) !== draft.events.includes(event));
+	if (switched.length > 0) {
+		patch.events = Object.fromEntries(switched.map((event) => [event, draft.events.includes(event)]));
 	}
 
 	const routes = AUDIT_SCOPES.flatMap((scope) => {

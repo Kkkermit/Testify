@@ -72,6 +72,51 @@ describe("who did something", () => {
 	});
 });
 
+/** Discord writes an entry for some changes that no post is about, and it would name the wrong person for the next one. */
+describe("two people changing the same thing at once", () => {
+	const gave = (roleId: string, by: string): never =>
+		entry(AuditLogEvent.MemberRoleUpdate, by, { changes: [{ key: "$add", new: [{ id: roleId, name: "r" }] }] });
+	const given = (roleId: string): AuditSource => ({
+		actions: [AuditLogEvent.MemberRoleUpdate],
+		targetId: AUTHOR,
+		changed: { $add: [roleId], $remove: [] },
+	});
+
+	it("each keep their own, whichever entry comes first", async () => {
+		const guild = server();
+		const posts = [given("1"), given("2")].map((source) => actFor(guild, "memberUpdate", source, Date.now()));
+		rememberAct(guild.id, gave("2", ADAM));
+		rememberAct(guild.id, gave("1", MANDY));
+
+		expect((await Promise.all(posts)).map((act) => act?.by?.id)).toEqual([MANDY, ADAM]);
+	});
+
+	it("are told apart by a value and by whose permissions changed, and an entry without details is believed", async () => {
+		const guild = server();
+		const sources: [AuditSource, never][] = [
+			[
+				{ actions: [AuditLogEvent.MemberUpdate], changed: { nick: null } },
+				entry(AuditLogEvent.MemberUpdate, MANDY, { changes: [{ key: "nick", old: "Al" }] }),
+			],
+			[
+				{ actions: [AuditLogEvent.ChannelOverwriteUpdate], changed: { overwrite: ["7"] } },
+				entry(AuditLogEvent.ChannelOverwriteUpdate, MANDY, { extra: { id: "7" } }),
+			],
+			[{ actions: [AuditLogEvent.RoleUpdate], changed: { name: "Mods" } }, entry(AuditLogEvent.RoleUpdate, MANDY)],
+		];
+		for (const [source, fits] of sources) {
+			rememberAct(guild.id, fits);
+			expect(await actFor(guild, "memberUpdate", source, Date.now())).toMatchObject({ by: { id: MANDY } });
+		}
+
+		rememberAct(guild.id, entry(AuditLogEvent.MemberUpdate, ADAM, { changes: [{ key: "nick", new: "Bob" }] }));
+		rememberAct(guild.id, entry(AuditLogEvent.ChannelOverwriteUpdate, ADAM, { extra: { id: "8" } }));
+		for (const [source] of sources.slice(0, 2)) {
+			expect(await actFor(guild, "memberUpdate", source, moments())).toBeNull();
+		}
+	});
+});
+
 /** Discord writes nothing when somebody deletes their own message, so any doubt has to name nobody. */
 describe("who deleted a message", () => {
 	it("is named when one message and one entry fit each other", async () => {

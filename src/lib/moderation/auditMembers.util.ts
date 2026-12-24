@@ -9,7 +9,7 @@ import {
 import { DAY_MS } from "@config/constants";
 import { discordTime, formatNumber } from "@lib/format/format.util";
 import { type InviteUsed } from "@lib/invites/inviteTracker.util";
-import { type AuditAct } from "@lib/moderation/auditActs.util";
+import { type AuditAct, type AuditSource } from "@lib/moderation/auditActs.util";
 import {
 	aboutPerson,
 	changed,
@@ -100,15 +100,25 @@ const mentionRole = (role: Pick<Role, "id">): string => `<@&${role.id}>`;
 export function memberChange(before: GuildMember | PartialGuildMember, after: GuildMember): AuditEntry | null {
 	if (before.partial) return unseenMemberChange(after);
 
-	const given = [...after.roles.cache.values()].filter((role) => !before.roles.cache.has(role.id)).map(mentionRole);
-	const taken = [...before.roles.cache.values()].filter((role) => !after.roles.cache.has(role.id)).map(mentionRole);
+	const given = [...after.roles.cache.values()].filter((role) => !before.roles.cache.has(role.id));
+	const taken = [...before.roles.cache.values()].filter((role) => !after.roles.cache.has(role.id));
+	const ids = (roles: Role[]): string[] => roles.map(({ id }) => id);
 	const kinds: Kind[] = [
-		{ ...NICKNAME, lines: changed({ Nickname: [before.nickname, after.nickname] }) },
+		{
+			...NICKNAME,
+			lines: changed({ Nickname: [before.nickname, after.nickname] }),
+			changed: { nick: after.nickname },
+		},
 		{
 			...timeoutKind(after.communicationDisabledUntilTimestamp),
 			lines: timeoutLines(before.communicationDisabledUntilTimestamp, after.communicationDisabledUntilTimestamp),
+			changed: { communication_disabled_until: undefined },
 		},
-		{ ...ROLES, lines: [...listed("Roles given", given), ...listed("Roles taken", taken)] },
+		{
+			...ROLES,
+			lines: [...listed("Roles given", given.map(mentionRole)), ...listed("Roles taken", taken.map(mentionRole))],
+			changed: { $add: ids(given), $remove: ids(taken) },
+		},
 		{
 			...BOOST,
 			lines: changed({ "Boosting the server": [before.premiumSince !== null, after.premiumSince !== null] }),
@@ -123,6 +133,7 @@ export function memberChange(before: GuildMember | PartialGuildMember, after: Gu
 interface Kind extends Pick<AuditEntry, "emoji" | "title" | "tone"> {
 	lines: AuditLine[];
 	actions: readonly AuditLogEvent[];
+	changed?: AuditSource["changed"];
 }
 
 const NICKNAME = {
@@ -141,7 +152,7 @@ const ROLES = {
 
 const BOOST = { emoji: "💎", title: "Boost changed", tone: "updated", actions: [] } as const;
 
-function timeoutKind(until: number | null): Omit<Kind, "lines"> {
+function timeoutKind(until: number | null): Omit<Kind, "lines" | "changed"> {
 	return until === null
 		? { emoji: "🔈", title: "Timeout lifted", tone: "restored", actions: [AuditLogEvent.MemberUpdate] }
 		: {
@@ -168,9 +179,12 @@ function memberUpdated(member: GuildMember, kinds: Kind[]): AuditEntry | null {
 		...told(member, kinds),
 		...aboutPerson(member.user, "here"),
 		ids: { User: member.id },
-		...(actions.length === 0 ? {} : { source: { actions, targetId: member.id } }),
+		...(actions.length === 0 ? {} : { source: { actions, targetId: member.id, changed: changedIn(kinds) } }),
 	};
 }
+
+const changedIn = (kinds: Kind[]): Record<string, unknown> =>
+	Object.assign({}, ...kinds.map((kind) => kind.changed)) as Record<string, unknown>;
 
 /** Named after the one thing that changed, or after the member when several did. */
 function told(member: GuildMember, kinds: Kind[]): Pick<AuditEntry, "emoji" | "title" | "tone" | "lines"> {
@@ -203,7 +217,17 @@ function unseenMemberChange(after: GuildMember): AuditEntry {
 		lines: [...line("Member", personText(after.user)), ...now],
 		...aboutPerson(after.user, "here"),
 		ids: { User: after.id },
-		source: { actions: [AuditLogEvent.MemberUpdate, AuditLogEvent.MemberRoleUpdate], targetId: after.id },
+		source: {
+			actions: [AuditLogEvent.MemberUpdate, AuditLogEvent.MemberRoleUpdate],
+			targetId: after.id,
+			// Only an entry that leaves them as they are now, or another change made a moment later would be told twice.
+			changed: {
+				nick: after.nickname,
+				communication_disabled_until: undefined,
+				$add: [...after.roles.cache.keys()],
+				$remove: [...after.guild.roles.cache.keys()].filter((id) => !after.roles.cache.has(id)),
+			},
+		},
 		knowing: (act) => {
 			const kinds = kindsIn(act);
 			return kinds.length === 0 ? {} : told(after, kinds);

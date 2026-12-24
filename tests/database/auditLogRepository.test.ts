@@ -1,10 +1,5 @@
 import { AuditLogConfig } from "@database/models/auditLog.schema";
-import {
-	changeAuditLog,
-	chooseAuditEvents,
-	getAuditLogConfig,
-	setAuditLogConfig,
-} from "@database/repositories/auditLogRepository";
+import { changeAuditLog, getAuditLogConfig, setAuditLogConfig } from "@database/repositories/auditLogRepository";
 import { AUDIT_EVENTS } from "@testify/shared";
 import { describeWithMongo } from "@tests/helpers/mongo";
 
@@ -46,35 +41,49 @@ describeWithMongo("auditLogRepository", () => {
 
 	it("leaves the channels alone when only the events or the main channel change", async () => {
 		await setAuditLogConfig(GUILD, MAIN, ["all"], [{ scope: "banAdd", channelId: BANS }]);
-		await changeAuditLog(GUILD, { enabledLogs: ["banAdd"] });
+		await changeAuditLog(GUILD, { events: { banAdd: false } });
 		await changeAuditLog(GUILD, { channelId: JOINS });
 
 		expect(await getAuditLogConfig(GUILD)).toMatchObject({
 			channelId: JOINS,
-			enabledLogs: ["banAdd"],
+			enabledLogs: AUDIT_EVENTS.filter((event) => event !== "banAdd"),
 			routes: [{ scope: "banAdd", channelId: BANS }],
 		});
 	});
 
-	/** The panel changes one group at a time, so two people on two groups must not undo each other. */
-	it("turns a group's events on and off without touching the others', and stores every one as all", async () => {
+	/** Two managers can both open the panel while it is off, and the second must not wipe what the first then chose. */
+	it("is turned on once, and leaves what is there when somebody else got there first", async () => {
+		const made = await Promise.all([MAIN, JOINS].map((channel) => setAuditLogConfig(GUILD, channel, ["all"])));
+		expect(made.filter(Boolean)).toHaveLength(1);
+
+		await route("banAdd", BANS);
+		expect(await setAuditLogConfig(GUILD, JOINS, ["roleCreate"])).toBe(false);
+		expect(await getAuditLogConfig(GUILD)).toMatchObject({
+			channelId: made[0] === true ? MAIN : JOINS,
+			enabledLogs: ["all"],
+			routes: [{ scope: "banAdd", channelId: BANS }],
+		});
+	});
+
+	/** The panel and the page say what they switched, so two people switching different events must not undo each other. */
+	it("switches events without touching the others, and stores every one as all", async () => {
 		await setAuditLogConfig(GUILD, MAIN, ["all"]);
 		await Promise.all([
-			chooseAuditEvents(GUILD, ["banAdd", "banRemove"], ["banRemove"]),
-			chooseAuditEvents(GUILD, ["roleCreate"], []),
+			changeAuditLog(GUILD, { events: { banAdd: false, banRemove: true } }),
+			changeAuditLog(GUILD, { events: { roleCreate: false } }),
 		]);
 		const { enabledLogs } = (await getAuditLogConfig(GUILD))!;
 		expect(enabledLogs.toSorted()).toEqual(
 			AUDIT_EVENTS.filter((event) => event !== "banAdd" && event !== "roleCreate").toSorted(),
 		);
 
-		await chooseAuditEvents(GUILD, ["banAdd", "roleCreate"], ["banAdd", "roleCreate"]);
+		await changeAuditLog(GUILD, { events: { banAdd: true, roleCreate: true } });
 		expect((await getAuditLogConfig(GUILD))?.enabledLogs).toEqual(["all"]);
 	});
 
 	it("does not bring back a log that was turned off", async () => {
 		expect(await route("banAdd", BANS)).toBe(false);
-		expect(await chooseAuditEvents(GUILD, ["banAdd"], ["banAdd"])).toBe(false);
+		expect(await changeAuditLog(GUILD, { events: { banAdd: true } })).toBe(false);
 		expect(await getAuditLogConfig(GUILD)).toBeNull();
 	});
 });

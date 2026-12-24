@@ -188,7 +188,9 @@ export async function runSetupStep(
 		await saveWelcome(guild.id, { channelId, message, style });
 	} else {
 		channelId = before.channelId ?? (await createLogChannel(guild, actor)).id;
-		await setAuditLogConfig(guild.id, channelId, collapseEnabled([...AUDIT_EVENTS]));
+		if (!(await setAuditLogConfig(guild.id, channelId, collapseEnabled([...AUDIT_EVENTS])))) {
+			throw new UserFacingError("That is already set up.");
+		}
 	}
 
 	return { checklist: await readSetupChecklist(guild, actor, off), channelId };

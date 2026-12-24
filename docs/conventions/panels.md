@@ -34,8 +34,8 @@ you find out while writing rather than when Discord rejects the whole message.
 
   **Prefer saving each press to carrying a draft.** The audit panel once packed 18 ticked events into its custom ID so
   a Save button could write them all, which also wrote back every channel the other admin had just changed. It now
-  names one group or event in the custom ID and changes that alone, in one update (`changeAuditLog`,
-  `chooseAuditEvents`).
+  names one group or event in the custom ID and changes that alone, in one update (`changeAuditLog`). A menu whose
+  ticks are saved whole has the same fault, so save what differs from `interaction.component.options`.
 
 ## `ownerOnly`
 

@@ -78,6 +78,7 @@ describe("a member changing", () => {
 		const told = drawn(unseen, act(AuditLogEvent.MemberUpdate, { nick: { old: "Bob", new: "Al" } }));
 		expect(told).toMatch(/Nickname changed[^]*Bob → Al/);
 		expect(told).not.toContain("Unknown");
+		expect(unseen?.source?.changed).toMatchObject({ nick: "Al", $add: ["a"], $remove: [guild.id, "b"] });
 	});
 });
 

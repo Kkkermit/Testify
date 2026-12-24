@@ -1,9 +1,9 @@
-import { type MessageComponentInteraction, PermissionFlagsBits } from "discord.js";
+import { type MessageComponentInteraction, PermissionFlagsBits, type StringSelectMenuInteraction } from "discord.js";
 import { defineButton } from "@core/button";
 import { type TestifyClient } from "@core/client";
 import { UserFacingError } from "@core/errors";
-import { permissionList, readerLanguage, say } from "@core/language";
-import { chooseAuditEvents, disableAuditLog } from "@database/repositories/auditLogRepository";
+import { durationIn, permissionList, readerLanguage, say } from "@core/language";
+import { disableAuditLog } from "@database/repositories/auditLogRepository";
 import { dashboardHint } from "@lib/bot";
 import { type ContainerMessage, pickedChannelId } from "@lib/discord";
 import {
@@ -16,6 +16,7 @@ import {
 	auditOffPanel,
 	auditPanel,
 	auditTestNote,
+	checkAuditTest,
 	type AuditPanelView,
 	readAuditLogOverview,
 	scopeLabel,
@@ -23,7 +24,6 @@ import {
 } from "@lib/moderation";
 import {
 	AUDIT_EVENTS,
-	auditEventsIn,
 	type AuditLogConfigResponse,
 	type AuditLogPatch,
 	isAuditEvent,
@@ -52,7 +52,7 @@ export default defineButton({
 			await interaction.update(screen(await readAuditLogOverview(guild), viewFor(client, interaction, note)));
 		};
 		const save = async (patch: AuditLogPatch): Promise<unknown> => applyAuditLog(guild, patch, language);
-		if (!state.enabled && action !== "main") {
+		if (!state.enabled && action !== "on") {
 			await show(auditPanel, `⚠️ ${AUDIT_LOG_OFF}`);
 			return;
 		}
@@ -65,11 +65,12 @@ export default defineButton({
 				: auditPanel;
 
 		switch (action) {
+			case "on":
 			case "main": {
 				const channelId = await pickedChannelId(interaction, guild, AUDIT_LOG_NEEDS);
 				if (channelId === null) return;
 
-				await save({ enabled: true, channelId });
+				await save(action === "on" ? { enabled: true, channelId } : { channelId });
 				await show(
 					auditPanel,
 					state.enabled
@@ -94,25 +95,18 @@ export default defineButton({
 				await show(ownScreen);
 				return;
 
-			case "events": {
-				if (!interaction.isStringSelectMenu() || !isAuditGroup(about)) return;
-				const among = auditEventsIn(about);
-				const kept = await chooseAuditEvents(
-					guild.id,
-					among,
-					among.filter((event) => interaction.values.includes(event)),
-				);
-				await (kept ? show(ownScreen, "✅ Saved.") : show(auditPanel, `⚠️ ${AUDIT_LOG_OFF}`));
+			case "events":
+				if (!interaction.isStringSelectMenu()) return;
+				await save({ events: switched(interaction) });
+				await show(ownScreen, "✅ Saved.");
 				return;
-			}
 
 			case "mute":
-			case "unmute": {
+			case "unmute":
 				if (!isAuditEvent(about)) return;
-				const kept = await chooseAuditEvents(guild.id, [about], action === "mute" ? [] : [about]);
-				await (kept ? show(ownScreen) : show(auditPanel, `⚠️ ${AUDIT_LOG_OFF}`));
+				await save({ events: { [about]: action === "unmute" } });
+				await show(ownScreen);
 				return;
-			}
 
 			case "event": {
 				const [event = ""] = interaction.isStringSelectMenu() ? interaction.values : [];
@@ -121,11 +115,15 @@ export default defineButton({
 			}
 
 			case "all":
-				await save({ events: [...AUDIT_EVENTS] });
+				await save({ events: Object.fromEntries(AUDIT_EVENTS.map((event) => [event, true])) });
 				await show(auditPanel, "✅ Every kind of event is on.");
 				return;
 
 			case "test": {
+				const { allowed, retryAfterMs } = checkAuditTest(guild.id, interaction.user.id);
+				if (!allowed) {
+					throw new UserFacingError(say(language, "cooldown", { time: durationIn(language, retryAfterMs) }));
+				}
 				await interaction.deferUpdate();
 				const sent = await sendAuditLogTest(client, guild, interaction.user.id, language);
 				const view = viewFor(client, interaction, auditTestNote(sent));
@@ -158,6 +156,15 @@ export default defineButton({
 		}
 	},
 });
+
+/** What was ticked or unticked against what the menu showed, so an old menu does not undo somebody else's change. */
+function switched({ component, values }: StringSelectMenuInteraction): AuditLogPatch["events"] {
+	return Object.fromEntries(
+		component.options
+			.filter((option) => isAuditEvent(option.value) && values.includes(option.value) !== (option.default ?? false))
+			.map((option) => [option.value, values.includes(option.value)]),
+	);
+}
 
 function viewFor(
 	client: TestifyClient,

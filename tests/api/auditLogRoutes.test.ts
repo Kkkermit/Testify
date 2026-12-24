@@ -3,7 +3,7 @@ import { Hono } from "hono";
 import { type ApiBindings } from "@api/context";
 import { requireReach } from "@api/middleware/reach";
 import { requireGuild } from "@api/middleware/session";
-import { auditLog, auditTestLimiter } from "@api/routes/auditLog";
+import { auditLog } from "@api/routes/auditLog";
 import { type TestifyClient } from "@core/client";
 import { type AuditLogSettings } from "@database/models/auditLog.schema";
 import { changeAuditLog, getAuditLogConfig, setAuditLogConfig } from "@database/repositories/auditLogRepository";
@@ -99,7 +99,6 @@ function configured({ enabledLogs = ["all"], channelId = CHANNEL, routes = [] }:
 beforeEach(() => {
 	jest.clearAllMocks();
 	stored.mockResolvedValue(null);
-	auditTestLimiter.sweep(Number.POSITIVE_INFINITY);
 });
 
 describe("reading the configuration", () => {
@@ -140,39 +139,37 @@ describe("saving the configuration", () => {
 		await send("PATCH", { enabled: true, channelId: CHANNEL });
 		expect(saved).toHaveBeenLastCalledWith(GUILD, CHANNEL, ["all"], []);
 
-		await send("PATCH", { enabled: true, channelId: CHANNEL, events: ["banAdd"] });
+		const events = Object.fromEntries(AUDIT_EVENTS.map((event) => [event, event === "banAdd"]));
+		await send("PATCH", { enabled: true, channelId: CHANNEL, events });
 		expect(saved).toHaveBeenLastCalledWith(GUILD, CHANNEL, ["banAdd"], []);
 
 		expect((await send("PATCH", { enabled: true })).status).toBe(400);
 		expect(saved).toHaveBeenCalledTimes(2);
 	});
 
-	/** Storing every name would freeze the guild at today's list; `all` keeps it opted in to later ones. */
-	it("collapses a full selection back to the all shorthand, and an event named twice to one", async () => {
-		configured({ enabledLogs: ["banAdd"] });
+	it("changes what is there instead when somebody else turned it on a moment before", async () => {
+		saved.mockResolvedValueOnce(false);
+		const routes = [{ scope: "Members", channelId: CHANNEL }];
 
-		await send("PATCH", { events: [...AUDIT_EVENTS] });
-		expect(changed).toHaveBeenLastCalledWith(GUILD, expect.objectContaining({ enabledLogs: ["all"] }));
-
-		await send("PATCH", { events: ["banAdd", "banAdd"] });
-		expect(changed).toHaveBeenLastCalledWith(GUILD, expect.objectContaining({ enabledLogs: ["banAdd"] }));
+		expect((await send("PATCH", { enabled: true, channelId: CHANNEL, routes })).status).toBe(200);
+		expect(changed).toHaveBeenCalledWith(GUILD, { channelId: CHANNEL, events: {}, routes });
 	});
 
 	it("refuses a change to a log that was turned off since, in words", async () => {
-		const response = await send("PATCH", { events: ["banAdd"] });
+		const response = await send("PATCH", { events: { banAdd: true } });
 
 		expect(response.status).toBe(400);
 		expect(await messageOf(response)).toContain("turned off since");
 
 		configured();
 		changed.mockResolvedValueOnce(false);
-		expect(await messageOf(await send("PATCH", { events: ["banAdd"] }))).toContain("turned off since");
+		expect(await messageOf(await send("PATCH", { events: { banAdd: true } }))).toContain("turned off since");
 	});
 
 	it("rejects an event the bot cannot log and a channel that is not a snowflake", async () => {
 		configured();
 
-		expect((await send("PATCH", { events: ["dropDatabase"] })).status).toBe(400);
+		expect((await send("PATCH", { events: { dropDatabase: true } })).status).toBe(400);
 		expect((await send("PATCH", { channelId: "../../etc/passwd" })).status).toBe(400);
 		expect(changed).not.toHaveBeenCalled();
 	});
@@ -181,7 +178,7 @@ describe("saving the configuration", () => {
 	it("lets a manager who can only read the log's channel change its events, and not point a group at it", async () => {
 		configured({ channelId: READ_ONLY, routes: [{ scope: "Roles", channelId: DELETED }] });
 
-		expect((await send("PATCH", { events: ["banAdd"] }, { who: MANAGER })).status).toBe(200);
+		expect((await send("PATCH", { events: { banAdd: true } }, { who: MANAGER })).status).toBe(200);
 		expect(changed).toHaveBeenCalledTimes(1);
 
 		const toReadOnly = await send("PATCH", { routes: [{ scope: "Members", channelId: READ_ONLY }] }, { who: MANAGER });

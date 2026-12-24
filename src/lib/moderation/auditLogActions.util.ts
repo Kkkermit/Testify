@@ -1,8 +1,10 @@
 import { type Guild } from "discord.js";
+import { MINUTE_MS } from "@config/constants";
 import { type BotLanguage } from "@config/languages";
 import { type TestifyClient } from "@core/client";
 import { toError, UserFacingError } from "@core/errors";
 import { permissionList, say } from "@core/language";
+import { RateLimiter } from "@core/rateLimiter";
 import {
 	changeAuditLog,
 	disableAuditLog,
@@ -27,6 +29,7 @@ import {
 	type AuditRoute,
 	collapseEnabled,
 	resolveEnabled,
+	TEST_POST_LIMITS,
 } from "@testify/shared";
 
 /** Reading and saving where a server's log goes, shared by the panel and the dashboard so both refuse the same things. */
@@ -84,7 +87,7 @@ export async function applyAuditLog(
 		return readAuditLogOverview(guild);
 	}
 
-	const { channelId, routes = [] } = patch;
+	const { channelId, events = {}, routes = [] } = patch;
 	const on = (await getAuditLogConfig(guild.id)) !== null;
 	if (!on && patch.enabled !== true) throw new UserFacingError(AUDIT_LOG_OFF);
 	if (!on && channelId === undefined) {
@@ -99,13 +102,23 @@ export async function applyAuditLog(
 		await requireSendable(guild, id, language, AUDIT_LOG_NEEDS);
 	}
 
-	const enabledLogs = patch.events === undefined ? undefined : collapseEnabled([...new Set(patch.events)]);
-	if (!on && channelId !== undefined) {
-		await setAuditLogConfig(guild.id, channelId, enabledLogs ?? ["all"], chosen);
-	} else if (!(await changeAuditLog(guild.id, { channelId, enabledLogs, routes }))) {
+	const wanted = collapseEnabled(AUDIT_EVENTS.filter((event) => events[event] !== false));
+	const turnedOn = !on && channelId !== undefined && (await setAuditLogConfig(guild.id, channelId, wanted, chosen));
+	if (!turnedOn && !(await changeAuditLog(guild.id, { channelId, events, routes }))) {
 		throw new UserFacingError(AUDIT_LOG_OFF);
 	}
 	return readAuditLogOverview(guild);
+}
+
+let tests = new RateLimiter({ limit: TEST_POST_LIMITS.perMinute, windowMs: MINUTE_MS });
+
+export function clearAuditTests(): void {
+	tests = new RateLimiter({ limit: TEST_POST_LIMITS.perMinute, windowMs: MINUTE_MS });
+}
+
+/** One allowance for the panel and the dashboard together, by server and person, since a test posts in every channel. */
+export function checkAuditTest(guildId: string, personId: string): ReturnType<RateLimiter["check"]> {
+	return tests.check(`${guildId}:${personId}`);
 }
 
 /** Posts a sample in every channel the log uses now, and says of each whether it arrived. */

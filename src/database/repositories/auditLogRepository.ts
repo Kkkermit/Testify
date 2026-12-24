@@ -1,7 +1,13 @@
 import { AuditLogConfig, type AuditLogSettings } from "@database/models/auditLog.schema";
-import { UPSERT } from "@database/query.util";
 import { ReadCache } from "@database/readCache.util";
-import { AUDIT_EVENTS, type AuditEvent, type AuditRoute, type AuditScope, isAuditScope } from "@testify/shared";
+import {
+	AUDIT_EVENTS,
+	type AuditEvent,
+	type AuditRoute,
+	type AuditScope,
+	isAuditEvent,
+	isAuditScope,
+} from "@testify/shared";
 
 /** Asked on every deleted message, edit and voice move, so the answer is cached and replaced on every write. */
 const cache = new ReadCache<AuditLogSettings | null>();
@@ -19,19 +25,20 @@ export async function getAuditLogConfig(guildId: string): Promise<AuditLogSettin
 	return cache.read(guildId, async () => normalise(await AuditLogConfig.findOne({ guildId }).lean<OnDisk>().exec()));
 }
 
-/** Leaves the channels chosen for groups and events as they are when `routes` is not given. */
+/** Turns the log on; false, writing nothing, when somebody else already has. */
 export async function setAuditLogConfig(
 	guildId: string,
 	channelId: string,
 	enabledLogs: string[],
-	routes?: AuditRoute[],
-): Promise<void> {
+	routes: AuditRoute[] = [],
+): Promise<boolean> {
 	try {
-		await AuditLogConfig.findOneAndUpdate(
+		const made = await AuditLogConfig.updateOne(
 			{ guildId },
-			{ $set: { channelId, enabledLogs, ...(routes === undefined ? {} : { routes }) } },
-			UPSERT,
+			{ $setOnInsert: { channelId, enabledLogs, routes } },
+			{ upsert: true },
 		).exec();
+		return made.upsertedCount > 0;
 	} finally {
 		cache.forget(guildId);
 	}
@@ -39,53 +46,41 @@ export async function setAuditLogConfig(
 
 export interface AuditLogChanges {
 	channelId?: string | undefined;
-	enabledLogs?: string[] | undefined;
+	/** The events to switch on or off. */
+	events?: Partial<Record<AuditEvent, boolean>> | undefined;
 	/** Null takes a scope's own channel away. */
 	routes?: { scope: AuditScope; channelId: string | null }[] | undefined;
 }
 
-/** Changes only what is given, in one write, so two managers changing different scopes both keep theirs; false when off. */
+/** Changes only what is given, in one write, so two managers changing different things both keep theirs; false when off. */
 export async function changeAuditLog(guildId: string, changes: AuditLogChanges): Promise<boolean> {
-	const { channelId, enabledLogs, routes = [] } = changes;
+	const { channelId, events = {}, routes = [] } = changes;
+	const switched = Object.keys(events).filter(isAuditEvent);
 	const touched = routes.map(({ scope }) => scope);
-	const others = {
-		$filter: { input: { $ifNull: ["$routes", []] }, cond: { $not: [{ $in: ["$$this.scope", touched] }] } },
-	};
 	const chosen = routes.filter((route): route is AuditRoute => route.channelId !== null);
 
-	return write(guildId, [
-		{
-			$set: {
-				...(channelId === undefined ? {} : { channelId }),
-				...(enabledLogs === undefined ? {} : { enabledLogs }),
-				routes: { $concatArrays: [others, chosen] },
-			},
-		},
-	]);
-}
-
-/** Decides `among` and leaves every other event as it is stored now; false when the log has been turned off since. */
-export async function chooseAuditEvents(
-	guildId: string,
-	among: readonly AuditEvent[],
-	on: readonly AuditEvent[],
-): Promise<boolean> {
 	const stored = { $cond: [{ $in: ["all", "$enabledLogs"] }, [...AUDIT_EVENTS], "$enabledLogs"] };
-	const others = { $filter: { input: stored, cond: { $not: [{ $in: ["$$this", [...among]] }] } } };
+	const others = { $filter: { input: stored, cond: { $not: [{ $in: ["$$this", switched] }] } } };
+	const otherRoutes = {
+		$filter: { input: { $ifNull: ["$routes", []] }, cond: { $not: [{ $in: ["$$this.scope", touched] }] } },
+	};
+	const everything = { $setIsSubset: [[...AUDIT_EVENTS], "$enabledLogs"] };
 
-	return write(guildId, [
-		{ $set: { enabledLogs: { $concatArrays: [others, [...on]] } } },
-		{
-			$set: {
-				enabledLogs: { $cond: [{ $setIsSubset: [[...AUDIT_EVENTS], "$enabledLogs"] }, ["all"], "$enabledLogs"] },
-			},
-		},
-	]);
-}
-
-async function write(guildId: string, stages: Record<"$set", object>[]): Promise<boolean> {
 	try {
-		const written = await AuditLogConfig.updateOne({ guildId }, stages, { updatePipeline: true }).exec();
+		const written = await AuditLogConfig.updateOne(
+			{ guildId },
+			[
+				{
+					$set: {
+						...(channelId === undefined ? {} : { channelId }),
+						enabledLogs: { $concatArrays: [others, switched.filter((event) => events[event] === true)] },
+						routes: { $concatArrays: [otherRoutes, chosen] },
+					},
+				},
+				{ $set: { enabledLogs: { $cond: [everything, ["all"], "$enabledLogs"] } } },
+			],
+			{ updatePipeline: true },
+		).exec();
 		return written.matchedCount > 0;
 	} finally {
 		cache.forget(guildId);

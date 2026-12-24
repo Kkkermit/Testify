@@ -49,6 +49,52 @@ const TOPIC_LENGTH = 300;
 const MOST_OVERWRITES = 8;
 const MOST_PERMISSIONS = 10;
 
+/** Discord's own names for what each line reports, which is how its audit entry for the change is told from another. */
+const CHANNEL_KEYS = {
+	Name: ["name"],
+	Kind: ["type"],
+	Topic: ["topic"],
+	Category: ["parent_id"],
+	"Slow mode": ["rate_limit_per_user"],
+	"Age-restricted": ["nsfw"],
+	"Member limit": ["user_limit"],
+	"Sound quality": ["bitrate"],
+	Archived: ["archived"],
+	Locked: ["locked"],
+};
+
+const ROLE_KEYS = {
+	Name: ["name"],
+	Colour: ["color", "colors"],
+	"Shown separately": ["hoist"],
+	"Anyone can mention it": ["mentionable"],
+	Icon: ["icon_hash", "unicode_emoji"],
+	"Can now": ["permissions"],
+	"Can no longer": ["permissions"],
+};
+
+const SERVER_KEYS = {
+	Name: ["name"],
+	Description: ["description"],
+	"Verification level": ["verification_level"],
+	"Images scanned for": ["explicit_content_filter"],
+	"Moderators need two-factor sign-in": ["mfa_level"],
+	"Notifies for every message": ["default_message_notifications"],
+	"Custom invite link": ["vanity_url_code"],
+	Owner: ["owner_id"],
+	"System messages in": ["system_channel_id"],
+	"Rules in": ["rules_channel_id"],
+	"Away channel": ["afk_channel_id"],
+	Icon: ["icon_hash"],
+	Banner: ["banner_hash"],
+	"Invite background": ["splash_hash"],
+};
+
+function changedKeys(lines: AuditLine[], keys: Record<string, string[]>, name: string): Record<string, unknown> {
+	const named = lines.flatMap(({ label }) => keys[label] ?? []);
+	return Object.fromEntries(named.map((key) => [key, key === "name" ? name : undefined]));
+}
+
 const kindOf = (channel: { type: ChannelType }): string => CHANNEL_KINDS[channel.type] ?? "Channel";
 
 function topicOf(channel: object): string | null {
@@ -59,6 +105,12 @@ const restricted = (channel: object): boolean => "nsfw" in channel && channel.ns
 
 function numberOf(channel: object, key: "userLimit" | "bitrate" | "rateLimitPerUser"): number {
 	return key in channel ? Number((channel as Record<typeof key, unknown>)[key] ?? 0) : 0;
+}
+
+/** Discord stores no limit as 0. */
+function memberLimit(channel: object): number | null {
+	const limit = numberOf(channel, "userLimit");
+	return limit === 0 ? null : limit;
 }
 
 function slowMode(channel: object): string {
@@ -139,7 +191,7 @@ export function channelChange(
 		Category: [before.parent?.name, after.parent?.name],
 		"Slow mode": [slowMode(before), slowMode(after)],
 		"Age-restricted": [restricted(before), restricted(after)],
-		"Member limit": [numberOf(before, "userLimit"), numberOf(after, "userLimit")],
+		"Member limit": [memberLimit(before), memberLimit(after)],
 		"Sound quality": [kbps(before), kbps(after)],
 	});
 	const permissions = permissionLines(before, after);
@@ -159,6 +211,7 @@ export function channelChange(
 				...(permissions.length === 0 ? [] : OVERWRITES),
 			],
 			targetId: after.id,
+			changed: { ...changedKeys(settings, CHANNEL_KEYS, after.name), overwrite: overwritten(before, after) },
 		},
 	};
 }
@@ -167,7 +220,7 @@ export function channelChange(
 function permissionLines(before: NonThreadGuildBasedChannel, after: NonThreadGuildBasedChannel): AuditLine[] {
 	const old = before.permissionOverwrites.cache;
 	const now = after.permissionOverwrites.cache;
-	const lines = [...new Set([...old.keys(), ...now.keys()])].flatMap((id) => {
+	const lines = overwritten(before, after).flatMap((id) => {
 		const states = [
 			{ label: "✅", names: gained(old.get(id), now.get(id), "allow") },
 			{ label: "❌", names: gained(old.get(id), now.get(id), "deny") },
@@ -186,6 +239,15 @@ function permissionLines(before: NonThreadGuildBasedChannel, after: NonThreadGui
 }
 
 type Overwrite = PermissionOverwrites | undefined;
+
+/** Whose permissions in a channel are not what they were. */
+function overwritten(before: NonThreadGuildBasedChannel, after: NonThreadGuildBasedChannel): string[] {
+	const [old, now] = [before.permissionOverwrites.cache, after.permissionOverwrites.cache];
+	const same = (id: string): boolean =>
+		old.get(id)?.allow.bitfield === now.get(id)?.allow.bitfield &&
+		old.get(id)?.deny.bitfield === now.get(id)?.deny.bitfield;
+	return [...new Set([...old.keys(), ...now.keys()])].filter((id) => !same(id));
+}
 
 function gained(before: Overwrite, after: Overwrite, side: "allow" | "deny"): PermissionsString[] {
 	return (after?.[side].toArray() ?? []).filter((name) => before?.[side].has(name, false) !== true);
@@ -255,7 +317,11 @@ export function threadChange(before: ThreadChannel, after: ThreadChannel): Audit
 		],
 		ids: { Thread: after.id },
 		jump: { label: "Go to the thread", url: channelUrl(after.guild.id, after.id) },
-		source: { actions: [AuditLogEvent.ThreadUpdate], targetId: after.id },
+		source: {
+			actions: [AuditLogEvent.ThreadUpdate],
+			targetId: after.id,
+			changed: changedKeys(changes, CHANNEL_KEYS, after.name),
+		},
 	};
 }
 
@@ -265,10 +331,13 @@ function permissionNames(role: Role): string[] {
 		: role.permissions.toArray().map(humanisePermission);
 }
 
+/** Discord has no colour as black. */
+const colour = (role: Role): string => (role.hexColor === "#000000" ? "None" : role.hexColor);
+
 function roleLines(role: Role): AuditLine[] {
 	const names = permissionNames(role);
 	return [
-		...line("Colour", role.hexColor === "#000000" ? "None" : role.hexColor),
+		...line("Colour", colour(role)),
 		...line("Shown separately", role.hoist ? "Yes" : null),
 		...line("Anyone can mention it", role.mentionable ? "Yes" : null),
 		...line("Belongs to", role.tags?.botId === undefined ? null : `<@${role.tags.botId}>`),
@@ -324,7 +393,7 @@ export function roleChange(before: Role, after: Role): AuditEntry | null {
 	const changes = [
 		...changed({
 			Name: [before.name, after.name],
-			Colour: [before.hexColor, after.hexColor],
+			Colour: [colour(before), colour(after)],
 			"Shown separately": [before.hoist, after.hoist],
 			"Anyone can mention it": [before.mentionable, after.mentionable],
 		}),
@@ -346,7 +415,11 @@ export function roleChange(before: Role, after: Role): AuditEntry | null {
 		...roleLook(after),
 		ids: { Role: after.id },
 		screen: after.id === after.guild.id ? "/changes" : `/roles/${after.id}`,
-		source: { actions: [AuditLogEvent.RoleUpdate], targetId: after.id },
+		source: {
+			actions: [AuditLogEvent.RoleUpdate],
+			targetId: after.id,
+			changed: changedKeys(changes, ROLE_KEYS, after.name),
+		},
 	};
 }
 
@@ -404,7 +477,11 @@ export function guildChange(before: Guild, after: Guild): AuditEntry | null {
 		lines: [...line("Server", safely(after.name, 100)), ...changes],
 		...(icon === null ? {} : { thumbnail: { url: icon, alt: "The server's icon" } }),
 		screen: "/changes",
-		source: { actions: [AuditLogEvent.GuildUpdate], targetId: after.id },
+		source: {
+			actions: [AuditLogEvent.GuildUpdate],
+			targetId: after.id,
+			changed: changedKeys(changes, SERVER_KEYS, after.name),
+		},
 	};
 }
 
@@ -417,7 +494,7 @@ export function emojiEntry(emoji: GuildEmoji, happened: "created" | "deleted"): 
 		tone: happened,
 		lines: [
 			...line("Emoji", named(`:${emoji.name}:`)),
-			...line("Moves", emoji.animated ? "Yes" : null),
+			...line("Animated", emoji.animated ? "Yes" : null),
 			...(made ? [] : line("Added", when(madeAt(emoji.id)))),
 		],
 		...emojiLook(emoji),
@@ -444,7 +521,7 @@ export function emojiChange(before: GuildEmoji, after: GuildEmoji): AuditEntry |
 		tone: "updated",
 		lines: [...line("Emoji", named(`:${after.name}:`)), ...changes],
 		...emojiLook(after),
-		source: { actions: [AuditLogEvent.EmojiUpdate], targetId: after.id },
+		source: { actions: [AuditLogEvent.EmojiUpdate], targetId: after.id, changed: { name: after.name } },
 	};
 }
 
