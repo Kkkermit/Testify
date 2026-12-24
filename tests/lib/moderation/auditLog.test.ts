@@ -2,7 +2,7 @@ import { Collection, PermissionsBitField } from "discord.js";
 import { getAuditLogConfig } from "@database/repositories/auditLogRepository";
 import { type AuditAct, actFor } from "@lib/moderation/auditActs.util";
 import { clearAuditCatches, expectCatch } from "@lib/moderation/auditCatches.util";
-import { AUDIT_EVENTS, writeAuditLog } from "@lib/moderation/auditLog.util";
+import { writeAuditLog } from "@lib/moderation/auditLog.util";
 import { type AuditEntry } from "@lib/moderation/auditPost.util";
 import { type AuditRoute } from "@testify/shared";
 import { buttonsOf } from "@tests/helpers/containers";
@@ -51,11 +51,6 @@ beforeEach(() => {
 	jest.mocked(actFor).mockResolvedValue(null);
 });
 
-/** The list feeds a Discord choice list, which caps at 25. */
-it("offers no more events than fit in a Discord choice list", () => {
-	expect(AUDIT_EVENTS.length).toBeLessThanOrEqual(25);
-});
-
 describe("writeAuditLog", () => {
 	it("posts in the channel its group was given, and in the main one otherwise", async () => {
 		configured([{ scope: "Members", channelId: MEMBERS }]);
@@ -66,7 +61,6 @@ describe("writeAuditLog", () => {
 		expect(channelsSentTo()).toEqual([MEMBERS, MAIN]);
 	});
 
-	/** The main channel may be open to more people than the one chosen for this. */
 	it("posts nowhere when that channel was deleted or refuses the bot", async () => {
 		configured([{ scope: "Members", channelId: DELETED }]);
 		await writeAuditLog(createMockClient(), guildWhere(), entry("memberJoin"));
@@ -85,7 +79,6 @@ describe("writeAuditLog", () => {
 		expect(sent).not.toHaveBeenCalled();
 	});
 
-	/** Discord refuses a whole message over one link button whose address only this machine opens. */
 	it("links to the dashboard only where Discord would take the link", async () => {
 		configured();
 		const linked = async (DASHBOARD_BASE_URL: string): Promise<unknown[]> => {

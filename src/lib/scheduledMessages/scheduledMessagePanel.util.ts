@@ -3,7 +3,7 @@ import { customId } from "@core/button";
 import { channelSelect, option, row, select } from "@lib/discord/components.util";
 import { container, containerMessage, divider, text, withoutPings } from "@lib/discord/containers.util";
 import { type ContainerMessage, type ContainerPart } from "@lib/discord/discord.types";
-import { discordTime, escapeMarkdown, truncate } from "@lib/format/format.util";
+import { discordMoment, oneLine, truncate } from "@lib/format/format.util";
 import { SCHEDULE_PANEL_ID } from "@lib/scheduledMessages/scheduledMessages.constants";
 import { REPEAT_LABELS } from "@lib/scheduledMessages/scheduledMessages.util";
 import { settingsScreen, type ScreenAction, type ScreenRow } from "@lib/settings/settingsScreen.util";
@@ -19,8 +19,7 @@ function utc(iso: string): string {
 }
 
 function when(iso: string): string {
-	const at = new Date(iso);
-	return `${discordTime(at, "f")} (${discordTime(at, "R")})`;
+	return discordMoment(new Date(iso));
 }
 
 /** Every scheduled message in the server, soonest first, picked from one menu. */
@@ -44,7 +43,7 @@ export function scheduleHub(messages: readonly ScheduledMessage[], ownerId: stri
 					.map(
 						(entry, index) =>
 							`${String(index + 1)}. <#${entry.channelId}> · ${when(entry.nextAt)} · ${REPEAT_LABELS[entry.repeat]}\n` +
-							`-# ${escapeMarkdown(truncate(flat(entry.message), 80))}`,
+							`-# ${oneLine(entry.message, 80)}`,
 					)
 					.join("\n"),
 			),

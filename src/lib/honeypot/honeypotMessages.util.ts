@@ -4,8 +4,7 @@ import { theme } from "@config/theme";
 import { linkButton, row } from "@lib/discord/components.util";
 import { container, containerMessage, text, withoutPings } from "@lib/discord/containers.util";
 import { type ContainerMessage } from "@lib/discord/discord.types";
-import { escapeMarkdown } from "@lib/format/format.util";
-import { when } from "@lib/moderation/auditParts.util";
+import { discordMoment, escapeMarkdown } from "@lib/format/format.util";
 import { HONEYPOT_HEADING, HONEYPOT_LIMITS } from "@testify/shared";
 
 /** What the honeypot says: the warning in the channel, and the note to whoever it removes. */
@@ -24,7 +23,7 @@ export function removalNotice(guild: Pick<Guild, "name">, channelName: string, i
 	const back =
 		invite === null
 			? "I could not make an invite for you, so ask somebody in the server for a new one."
-			: `This invite is yours. It works once and ends ${when(ends)}.\n${invite.url}`;
+			: `This invite is yours. It works once and ends ${discordMoment(ends)}.\n${invite.url}`;
 
 	return withoutPings(
 		containerMessage(

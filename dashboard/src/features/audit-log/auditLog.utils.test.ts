@@ -1,6 +1,7 @@
-import { AUDIT_EVENTS, type AuditLogConfigResponse } from "@testify/shared";
+import { AUDIT_EVENTS, type AuditLogConfigResponse, type AuditLogDraft } from "@testify/shared";
 import {
 	auditSummary,
+	carryEdits,
 	channelWarning,
 	patchFrom,
 	refusedPick,
@@ -36,7 +37,6 @@ describe("setGroup", () => {
 });
 
 describe("patchFrom", () => {
-	/** A channel sent along with it could be refused, and the log would stay on. */
 	it("sends nothing but the switch when the log is turned off", () => {
 		expect(patchFrom(auditLogConfig, { ...auditLogConfig, enabled: false, channelId: LOGS })).toEqual({
 			enabled: false,
@@ -48,6 +48,19 @@ describe("patchFrom", () => {
 
 		expect(patchFrom(off, { ...off, events: [] })).toBeNull();
 	});
+});
+
+it("lays edits over what somebody else saved since, and leaves a log they turned off as off", () => {
+	const was: AuditLogDraft = { enabled: true, channelId: LOGS, events: ["roleCreate", "banAdd"], routes: [] };
+	const draft: AuditLogDraft = { ...was, channelId: MEMBER_LOGS, events: ["banAdd"] };
+	const now: AuditLogDraft = {
+		...was,
+		events: ["roleCreate", "banAdd", "voiceUpdate"],
+		routes: [{ scope: "Roles", channelId: HIDDEN }],
+	};
+
+	expect(carryEdits(draft, was, now)).toEqual({ ...now, channelId: MEMBER_LOGS, events: ["banAdd", "voiceUpdate"] });
+	expect(carryEdits(draft, was, { ...now, enabled: false }).enabled).toBe(false);
 });
 
 describe("channelWarning", () => {
@@ -69,7 +82,6 @@ describe("refusedPick", () => {
 	const both = { channelId: LOGS, routes: [{ scope: "Members" as const, channelId: MEMBER_LOGS }] };
 	const refusal = (message: string, code = "invalid"): ApiError => new ApiError(400, { error: { code, message } });
 
-	/** One channel's name can start another's, and the refusal belongs beside the one it names. */
 	it("finds the picker whose channel the refusal names", () => {
 		expect(refusedPick(both, refusal("I need these in #logs-members: Embed Links"), CHANNELS, t)?.picker).toBe(
 			"Members",

@@ -3,8 +3,6 @@ import auditPost from "@buttons/auditPost";
 import { disabledInGuild } from "@database/repositories/commandToggleRepository";
 import { createMockClient, createMockGuild, createMockMember, createMockUser } from "@tests/helpers/mocks";
 
-/** A log post stays pressable for ever by anybody who can read the channel, so the press is where all the asking is. */
-
 jest.mock("@database/repositories/blacklistRepository", () => ({
 	findBlacklistEntry: jest.fn(() => Promise.resolve(null)),
 }));

@@ -14,7 +14,7 @@ import {
 	takeIdeaNumber,
 } from "@database/repositories/ideaRepository";
 import { canPostIn } from "@lib/discord/channels.util";
-import { formatNumber } from "@lib/format/format.util";
+import { channelUrl, formatNumber } from "@lib/format/format.util";
 import { decisionText, ideaPost } from "@lib/ideas/ideaPanel.util";
 import { IDEA_PAUSE_MS } from "@lib/ideas/ideas.constants";
 import {
@@ -134,9 +134,7 @@ async function refreshIdeaPost(guild: Guild, idea: StoredIdea): Promise<void> {
 }
 
 export function ideaLink(idea: Pick<StoredIdea, "guildId" | "channelId" | "messageId">): string | null {
-	return idea.messageId === null
-		? null
-		: `https://discord.com/channels/${idea.guildId}/${idea.channelId}/${idea.messageId}`;
+	return idea.messageId === null ? null : channelUrl(idea.guildId, idea.channelId, idea.messageId);
 }
 
 /** Records the decision, updates the post, and tells the author; a closed DM costs only the DM. */

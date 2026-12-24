@@ -20,7 +20,7 @@ export async function buildGuildEmbed(
 	const fields = [
 		{
 			name: "Server",
-			value: `**${escapeMarkdown(guild.name)}**\n\`${guild.id}\`\n-# Made ${discordTime(Number(SnowflakeUtil.timestampFrom(guild.id)), "R")}`,
+			value: `**${escapeMarkdown(guild.name)}**\n\`${guild.id}\`\n-# Made ${discordTime(SnowflakeUtil.timestampFrom(guild.id), "R")}`,
 			inline: true,
 		},
 		{

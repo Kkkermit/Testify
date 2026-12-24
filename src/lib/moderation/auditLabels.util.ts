@@ -13,7 +13,7 @@ export const AUDIT_EVENT_LABELS: Record<AuditEvent, { label: string; describes: 
 	roleUpdate: { label: "Role updated", describes: "A role's name, colour or permissions changed" },
 	memberJoin: { label: "Member joined", describes: "Someone joined the server" },
 	memberLeave: { label: "Member left", describes: "Someone left or was removed" },
-	memberUpdate: { label: "Member updated", describes: "Nickname or roles changed" },
+	memberUpdate: { label: "Member updated", describes: "Nickname, roles, timeout or boost changed" },
 	banAdd: { label: "Member banned", describes: "Someone was banned" },
 	banRemove: { label: "Member unbanned", describes: "A ban was lifted" },
 	honeypotCatch: { label: "Honeypot catch", describes: "Someone was removed for posting in the trap" },

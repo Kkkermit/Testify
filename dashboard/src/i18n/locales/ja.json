@@ -667,7 +667,7 @@
 		"memberLeave": "メンバーが退出",
 		"memberLeaveAbout": "誰かが退出した、または外された",
 		"memberUpdate": "メンバーを更新",
-		"memberUpdateAbout": "ニックネームやロールが変わった",
+		"memberUpdateAbout": "ニックネーム、ロール、タイムアウト、ブーストのどれかが変わった",
 		"messageDelete": "メッセージを削除",
 		"messageDeleteAbout": "誰かのメッセージが削除された",
 		"messageUpdate": "メッセージを編集",

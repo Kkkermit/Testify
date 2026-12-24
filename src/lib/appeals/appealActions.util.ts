@@ -19,6 +19,7 @@ import {
 import { takesAppeals } from "@lib/appeals/appealLink.util";
 import { appealDecisionText, appealPost } from "@lib/appeals/appealPanel.util";
 import { canPostIn } from "@lib/discord/channels.util";
+import { channelUrl } from "@lib/format/format.util";
 import { TimedCache } from "@lib/infra/timedCache.util";
 import { moderatorOf, unbanUser } from "@lib/moderation/sanctions.util";
 import {
@@ -267,7 +268,7 @@ export async function decideOnAppeal(
 function appealPostUrl(appeal: Pick<StoredAppeal, "guildId" | "channelId" | "messageId">): string | null {
 	return appeal.channelId === null || appeal.messageId === null
 		? null
-		: `https://discord.com/channels/${appeal.guildId}/${appeal.channelId}/${appeal.messageId}`;
+		: channelUrl(appeal.guildId, appeal.channelId, appeal.messageId);
 }
 
 export function toAppealRow(appeal: StoredAppeal): AppealRow {

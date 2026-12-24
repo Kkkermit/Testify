@@ -1,8 +1,7 @@
 import { type Message } from "discord.js";
-import { shownIn } from "@lib/discord/forwards.util";
 import { cleanupWords } from "@lib/honeypot/honeypotPanel.util";
-import { filesOf } from "@lib/moderation/auditMessages.util";
-import { aboutPerson, line, madeAt, personText, when } from "@lib/moderation/auditParts.util";
+import { contentsOf } from "@lib/moderation/auditMessages.util";
+import { aboutPerson, line, madeAt, personText } from "@lib/moderation/auditParts.util";
 import { type AuditEntry } from "@lib/moderation/auditPost.util";
 import { type HoneypotCleanup } from "@testify/shared";
 
@@ -19,7 +18,7 @@ export interface Caught {
 
 export function honeypotCaught(message: Message<true>, caught: Caught): AuditEntry {
 	const { author, channelId } = message;
-	const said = shownIn(message);
+	const said = contentsOf(message);
 
 	return {
 		event: "honeypotCatch",
@@ -29,7 +28,7 @@ export function honeypotCaught(message: Message<true>, caught: Caught): AuditEnt
 		lines: [
 			...line("Member", personText(author)),
 			...line("Posted in", `<#${channelId}>`),
-			...line("Account made", when(madeAt(author.id))),
+			...line("Account made", madeAt(author.id)),
 			...line(
 				"Ban",
 				caught.lifted
@@ -38,9 +37,9 @@ export function honeypotCaught(message: Message<true>, caught: Caught): AuditEnt
 			),
 			...line("Deleted", `Everything they posted in this server in ${cleanupWords(caught.cleanupHours)}`),
 			...line("Note to them", noteSent(caught)),
-			...filesOf(said.attachments, said.stickers),
+			...said.lines,
 		],
-		...(said.content === "" ? {} : { quotes: [{ label: "What they posted", text: said.content }] }),
+		quotes: said.quotes,
 		...aboutPerson(author, caught.lifted ? "gone" : "banned"),
 		screen: "/honeypot",
 		ids: { User: author.id },

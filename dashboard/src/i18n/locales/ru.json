@@ -733,7 +733,7 @@
 		"memberLeave": "Участник вышел",
 		"memberLeaveAbout": "Кто-то вышел или был удалён",
 		"memberUpdate": "Участник обновлён",
-		"memberUpdateAbout": "Изменились ник или роли",
+		"memberUpdateAbout": "Изменились ник, роли, тайм-аут или буст",
 		"messageDelete": "Сообщение удалено",
 		"messageDeleteAbout": "Чьё-то сообщение было удалено",
 		"messageUpdate": "Сообщение изменено",

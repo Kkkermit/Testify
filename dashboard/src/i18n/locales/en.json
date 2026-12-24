@@ -689,7 +689,7 @@
 		"memberLeave": "Member left",
 		"memberLeaveAbout": "Someone left or was removed",
 		"memberUpdate": "Member updated",
-		"memberUpdateAbout": "Nickname or roles changed",
+		"memberUpdateAbout": "Nickname, roles, timeout or boost changed",
 		"messageDelete": "Message deleted",
 		"messageDeleteAbout": "Someone’s message was removed",
 		"messageUpdate": "Message edited",

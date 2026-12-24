@@ -31,7 +31,7 @@ import {
 	type StoredModmailSettings,
 } from "@database/repositories/modmailRepository";
 import { shownIn } from "@lib/discord/forwards.util";
-import { escapeMarkdown } from "@lib/format/format.util";
+import { channelUrl, escapeMarkdown } from "@lib/format/format.util";
 import { MODMAIL_COMMAND } from "@lib/modmail/modmail.constants";
 import { offerPanel, openedNotice, openingPost, staffSignature, threadName } from "@lib/modmail/modmailPanel.util";
 import { pingProblem } from "@lib/roles/roleReach.util";
@@ -408,9 +408,7 @@ export function clearModmailOffers(): void {
 }
 
 function threadLink(conversation: Pick<StoredConversation, "guildId" | "threadId">): string | null {
-	return conversation.threadId === null
-		? null
-		: `https://discord.com/channels/${conversation.guildId}/${conversation.threadId}`;
+	return conversation.threadId === null ? null : channelUrl(conversation.guildId, conversation.threadId);
 }
 
 export function toConversationRow(conversation: StoredConversation): ModmailConversation {

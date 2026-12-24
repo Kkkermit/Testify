@@ -689,7 +689,7 @@
 		"memberLeave": "Lid vertrokken",
 		"memberLeaveAbout": "Iemand vertrok of werd verwijderd",
 		"memberUpdate": "Lid bijgewerkt",
-		"memberUpdateAbout": "Bijnaam of rollen gewijzigd",
+		"memberUpdateAbout": "Bijnaam, rollen, time-out of boost gewijzigd",
 		"messageDelete": "Bericht verwijderd",
 		"messageDeleteAbout": "Iemands bericht werd verwijderd",
 		"messageUpdate": "Bericht bewerkt",

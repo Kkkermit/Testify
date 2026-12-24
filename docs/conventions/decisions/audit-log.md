@@ -17,6 +17,7 @@ groups and the rule for where each goes are in `shared/src/auditLog.ts`, so the 
   on or off, never which are on: a page or a menu opened before somebody else's change would otherwise put back what they
   switched off. The menu's own ticks, which Discord sends with the press, say what this person was shown. `changeAuditLog`
   changes only what it is given, in one update, and answers false, writing nothing, when the log was turned off since.
+  The page lays edits not saved yet over what arrives meanwhile (`carryEdits`), so neither person's are lost there.
 - **Only turning it on creates the record**, with `$setOnInsert`, so of two managers turning it on together the second
   changes what the first set up rather than wiping it. "Move the main channel" on an old panel is a different press from
   choosing the first one, and never turns back on a log that somebody turned off.
@@ -32,7 +33,7 @@ groups and the rule for where each goes are in `shared/src/auditLog.ts`, so the 
   and refuses the whole post past it, so a long edit would go missing exactly when it mattered. Quotes are cut after
   escaping, since escaping makes them longer, and the shorter one gives its room to the other.
 - **Names and typed text are escaped, and nobody is pinged.** A line's `value` is markdown the bot wrote, so a name goes
-  into one through `safely`, `named` or `personText`. `escapeMarkdown` adds small print (`-#`), which discord.js leaves
+  into one through `oneLine`, `named` or `personText`. `escapeMarkdown` adds small print (`-#`), which discord.js leaves
   alone and a quoted message could use to look like the bot's own footer.
 - **A honeypot's catch is one post** (`honeypotCaught`), and while `honeypotCatch` is on, the ban, the leaving, the
   unban and the deletions it sets off are not posted beside it. `expectCatch` names the person as the ban is asked for,

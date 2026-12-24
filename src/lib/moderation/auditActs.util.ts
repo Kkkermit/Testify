@@ -4,8 +4,8 @@ import { SECOND_MS } from "@config/constants";
 import { type AuditEvent } from "@testify/shared";
 
 /**
- * Who did what, from the entries Discord sends as it writes them to its own audit log. They arrive on their own, a
- * moment before or after the change they are about, so the last few seconds are kept and a log waits briefly for its own.
+ * Who did what, from Discord's own audit entries. Each arrives a moment before or after the change it is about, so the
+ * last few seconds of them are kept and a post waits briefly for its own.
  */
 
 export interface AuditAct {
@@ -20,17 +20,14 @@ export interface AuditAct {
 	changes: Record<string, { old?: unknown; new?: unknown }>;
 }
 
-/** Which of Discord's own audit entries says who did something; every field given has to match. */
+/** Which of Discord's audit entries explains a change; every field given has to match. */
 export interface AuditSource {
 	actions: readonly AuditLogEvent[];
-	/** Null when the bot could not tell who or what it was, which only ever matches nobody. */
+	/** Null when the bot could not tell, which matches nobody. */
 	targetId?: string | null;
 	channelId?: string;
 	inviteCode?: string;
-	/**
-	 * What changed, by Discord's name for it, and what it became where that tells two people's changes apart: a value, or
-	 * ids of which one has to be there. An entry about anything else is somebody else's change to the same thing.
-	 */
+	/** By Discord's name for it, what it became: a value, ids of which one has to be there, or undefined for anything. */
 	changed?: Record<string, unknown>;
 }
 
@@ -52,21 +49,21 @@ interface Recent {
 	deletions: Deletion[];
 }
 
-/** How far apart Discord may send a change and its audit entry, and so the longest a post is held back. */
+/** How far apart Discord may send a change and its entry, and so the longest a post is held back. */
 export const ACT_WAIT_MS = 1.5 * SECOND_MS;
 const KEPT_MS = 5 * SECOND_MS;
 const MOST_KEPT = 100;
 
 const servers = new Map<string, Recent>();
 
-/** Settled and replaced as each entry arrives, which is what everything waiting for one looks again on. */
+/** Settled and replaced as each entry arrives, to wake whatever is waiting for one. */
 let arrival = Promise.withResolvers<boolean>();
 
 export function clearAuditActs(): void {
 	servers.clear();
 }
 
-export function namesActors(guild: Guild): boolean {
+export function canReadAuditLog(guild: Guild): boolean {
 	return guild.members.me?.permissions.has(PermissionFlagsBits.ViewAuditLog) === true;
 }
 
@@ -135,14 +132,14 @@ function became(expected: unknown, is: unknown): boolean {
 	return Array.isArray(is) && (is as { id: string }[]).some(({ id }) => expected.includes(id));
 }
 
-/** The entry that explains a change seen at `at`, or null when there is none or it could be another's. */
+/** Null when no entry explains the change, or entries by two people could. */
 export async function actFor(
 	guild: Guild,
 	event: AuditEvent,
 	source: AuditSource,
 	at: number,
 ): Promise<AuditAct | null> {
-	if (!namesActors(guild)) return null;
+	if (!canReadAuditLog(guild)) return null;
 	if (source.actions.includes(AuditLogEvent.MessageDelete)) return deleterOf(guild.id, source, at);
 
 	const settled = untilSettled(at);

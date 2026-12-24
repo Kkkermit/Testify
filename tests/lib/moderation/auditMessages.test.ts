@@ -48,13 +48,13 @@ describe("a deleted message", () => {
 		expect(text).toContain("> hello");
 	});
 
-	it("keeps the words of a forward, and says so when the bot never saw it", () => {
+	it("quotes what a forward passed on, and says so when the bot never saw it", () => {
 		const forwarded = message({
 			content: "",
 			messageSnapshots: new Collection([["1", { content: "passed on", attachments: files(), stickers: files() }]]),
 		});
 
-		expect(drawn(messageDeleted(forwarded, GUILD))).toContain("passed on");
+		expect(drawn(messageDeleted(forwarded, GUILD))).toContain("What it forwarded**\n> passed on");
 		expect(drawn(messageDeleted(unseen(), GUILD))).toContain("Unknown, as I had not seen it");
 	});
 });
@@ -70,7 +70,6 @@ describe("an edited message", () => {
 		expect(drawn(messageEdited(unseen(), after, GUILD, now))).toContain("Before:** Unknown");
 	});
 
-	/** Discord sends the same event when a link's preview loads or a message is pinned, months later included. */
 	it("is not an edit when nothing somebody wrote changed", () => {
 		const now = Date.now();
 		const old = message({ editedTimestamp: now - 86_400_000 });

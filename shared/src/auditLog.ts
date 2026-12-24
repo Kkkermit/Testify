@@ -73,7 +73,7 @@ export function collapseEnabled(events: AuditEvent[]): string[] {
 	return events.length === AUDIT_EVENTS.length ? ["all"] : events;
 }
 
-/** What a channel of its own can be given to: a whole group of events, or one event. */
+/** What can be given a channel of its own. */
 export const AUDIT_SCOPES = [...AUDIT_GROUPS, ...AUDIT_EVENTS] as const;
 
 export type AuditScope = (typeof AUDIT_SCOPES)[number];
@@ -96,19 +96,16 @@ export function auditRouteOf(routes: readonly AuditRoute[], scope: AuditScope): 
 	return routes.find((route) => route.scope === scope)?.channelId ?? null;
 }
 
-/** Where one event is posted: its own channel, or its group's, or the main one. */
 export function auditChannelFor(config: AuditChannels, event: AuditEvent): string {
 	return (
 		auditRouteOf(config.routes, event) ?? auditRouteOf(config.routes, AUDIT_EVENT_GROUP[event]) ?? config.channelId
 	);
 }
 
-/** Every channel the events that are on would be posted in, each once. */
 export function auditChannelsInUse(config: AuditChannels, events: readonly AuditEvent[]): string[] {
 	return [...new Set(events.map((event) => auditChannelFor(config, event)))];
 }
 
-/** The routes with one scope pointed at a channel, or at nothing, in the order `AUDIT_SCOPES` lists them. */
 export function withAuditRoute(
 	routes: readonly AuditRoute[],
 	scope: AuditScope,
@@ -119,7 +116,6 @@ export function withAuditRoute(
 	return next.sort((a, b) => AUDIT_SCOPES.indexOf(a.scope) - AUDIT_SCOPES.indexOf(b.scope));
 }
 
-/** A channel the log uses and the bot cannot post in, so what should be there is being lost. */
 export interface AuditChannelProblem {
 	channelId: string;
 	/** True when the channel has been deleted; otherwise `missing` names the permissions the bot lacks there. */
@@ -141,13 +137,11 @@ export interface AuditLogConfigResponse {
 	namesActor: boolean;
 }
 
-/** What a test sent to every channel in use did, one line per channel. */
 export interface AuditLogTestResult {
 	/** `reason` is why nothing arrived, in words to show as they are; null when the channel is gone, which says it all. */
 	results: { channelId: string; delivered: boolean; reason: string | null }[];
 }
 
-/** The whole log as a form holds it, before anything is saved. */
 export interface AuditLogDraft {
 	enabled: boolean;
 	channelId: string | null;
@@ -155,12 +149,11 @@ export interface AuditLogDraft {
 	routes: AuditRoute[];
 }
 
-/** Only what changes, so a channel somebody else chose, or one deleted since, is never sent back to be refused. */
+/** Only what changes, so a channel deleted since is never sent back to be refused, and nobody else's change is undone. */
 export const auditLogPatchSchema = z
 	.object({
 		enabled: z.boolean().optional(),
 		channelId: snowflake.optional(),
-		/** The events switched on or off; one left out stays as it is, even if somebody else has just changed it. */
 		events: z.partialRecord(z.enum(AUDIT_EVENTS), z.boolean()).optional(),
 		/** Null takes a scope's own channel away. */
 		routes: z
@@ -173,7 +166,10 @@ export const auditLogPatchSchema = z
 
 export type AuditLogPatch = z.infer<typeof auditLogPatchSchema>;
 
-/** What would turn `saved` into `draft`, or null when they already agree. */
+export const EVERY_AUDIT_EVENT: AuditLogPatch["events"] = Object.fromEntries(
+	AUDIT_EVENTS.map((event) => [event, true]),
+);
+
 export function auditLogPatchOf(saved: AuditLogDraft, draft: AuditLogDraft): AuditLogPatch | null {
 	const patch: AuditLogPatch = {};
 	if (saved.enabled !== draft.enabled) patch.enabled = draft.enabled;

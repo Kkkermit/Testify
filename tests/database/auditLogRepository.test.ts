@@ -51,7 +51,6 @@ describeWithMongo("auditLogRepository", () => {
 		});
 	});
 
-	/** Two managers can both open the panel while it is off, and the second must not wipe what the first then chose. */
 	it("is turned on once, and leaves what is there when somebody else got there first", async () => {
 		const made = await Promise.all([MAIN, JOINS].map((channel) => setAuditLogConfig(GUILD, channel, ["all"])));
 		expect(made.filter(Boolean)).toHaveLength(1);
@@ -65,7 +64,6 @@ describeWithMongo("auditLogRepository", () => {
 		});
 	});
 
-	/** The panel and the page say what they switched, so two people switching different events must not undo each other. */
 	it("switches events without touching the others, and stores every one as all", async () => {
 		await setAuditLogConfig(GUILD, MAIN, ["all"]);
 		await Promise.all([
