@@ -70,7 +70,6 @@ describe("an edited message", () => {
 		expect(drawn(messageEdited(unseen(), after, GUILD, now))).toContain("Before:** Unknown");
 	});
 
-	/** Discord sends the same event when a link's preview loads or a message is pinned, months later included. */
 	it("is not an edit when nothing somebody wrote changed", () => {
 		const now = Date.now();
 		const old = message({ editedTimestamp: now - 86_400_000 });

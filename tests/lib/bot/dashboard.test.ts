@@ -12,7 +12,6 @@ describe("dashboardUrl", () => {
 	});
 });
 
-/** Discord refuses a whole message over one link button whose address it does not like. */
 it("gives a link button only an address other machines could open", () => {
 	const linked = (DASHBOARD_BASE_URL: string): string | null => dashboardLink(envFor({ DASHBOARD_BASE_URL }), "/x");
 

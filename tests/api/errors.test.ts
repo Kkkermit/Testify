@@ -24,7 +24,6 @@ describe("asProblem", () => {
 		expect(message).toBe("Not in #general, nor a channel you cannot see, nor <#3>.");
 	});
 
-	/** The page shows a message as it comes, so a permission arrived wearing the backticks Discord would have drawn. */
 	it("takes off the bold and code marks only Discord would draw", () => {
 		const { message } = asProblem(new UserFacingError("I need `send messages`. Use **`/setup`** or **Reset**, 2 * 3."));
 

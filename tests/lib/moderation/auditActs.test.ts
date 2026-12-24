@@ -117,7 +117,6 @@ describe("two people changing the same thing at once", () => {
 	});
 });
 
-/** Discord writes nothing when somebody deletes their own message, so any doubt has to name nobody. */
 describe("who deleted a message", () => {
 	it("is named when one message and one entry fit each other", async () => {
 		const guild = server();

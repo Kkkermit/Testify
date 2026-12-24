@@ -54,7 +54,6 @@ describe("writeAuditLog", () => {
 		expect(channelsSentTo()).toEqual([MEMBERS, MAIN]);
 	});
 
-	/** The main channel may be open to more people than the one chosen for this. */
 	it("posts nowhere when that channel was deleted or refuses the bot", async () => {
 		configured([{ scope: "Members", channelId: DELETED }]);
 		await writeAuditLog(createMockClient(), guildWhere(), entry("memberJoin"));
@@ -73,7 +72,6 @@ describe("writeAuditLog", () => {
 		expect(sent).not.toHaveBeenCalled();
 	});
 
-	/** Discord refuses a whole message over one link button whose address only this machine opens. */
 	it("links to the dashboard only where Discord would take the link", async () => {
 		configured();
 		const linked = async (DASHBOARD_BASE_URL: string): Promise<unknown[]> => {
