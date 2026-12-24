@@ -12,6 +12,7 @@ import {
 	auditRouteOf,
 	type AuditScope,
 	type ChannelSummary,
+	withAuditRoute,
 } from "@testify/shared";
 import { type TFunction } from "i18next";
 import { permissionLabel } from "@/features/commands/permissions.labels";
@@ -36,6 +37,17 @@ export function draftFrom({ enabled, channelId, events, routes }: AuditLogConfig
 export function patchFrom(saved: AuditLogConfigResponse, draft: AuditLogDraft): AuditLogPatch | null {
 	if (!draft.enabled) return saved.enabled ? { enabled: false } : null;
 	return auditLogPatchOf(draftFrom(saved), draft);
+}
+
+/** What was edited of one saved log, laid over another. */
+export function carryEdits(draft: AuditLogDraft, was: AuditLogDraft, now: AuditLogDraft): AuditLogDraft {
+	const { enabled, channelId, events, routes = [] } = auditLogPatchOf(was, draft) ?? {};
+	return {
+		enabled: enabled ?? now.enabled,
+		channelId: channelId ?? now.channelId,
+		events: AUDIT_EVENTS.filter((event) => events?.[event] ?? now.events.includes(event)),
+		routes: routes.reduce((kept, route) => withAuditRoute(kept, route.scope, route.channelId), now.routes),
+	};
 }
 
 export function pickedChannel(draft: AuditLogDraft, picker: AuditPicker): string | null {

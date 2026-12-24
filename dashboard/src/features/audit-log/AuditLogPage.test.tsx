@@ -166,6 +166,36 @@ describe("the audit log page", () => {
 		expect(screen.getByText("Member banned goes to #mod-log")).toBeInTheDocument();
 	});
 
+	/** The answer to a save, or somebody else's change arriving, used to take every edit not saved yet with it. */
+	it("keeps what was edited while a save was on its way", async () => {
+		const user = userEvent.setup();
+		let answer = (): void => undefined;
+		const answered = new Promise<void>((resolve) => {
+			answer = resolve;
+		});
+		const saved = { ...auditLogConfig, routes: [{ scope: "Members" as const, channelId: MEMBER_LOGS }] };
+		renderPage();
+		const roles = await screen.findByRole("checkbox", { name: "Roles" });
+
+		server.use(
+			http.patch("/api/guilds/:guildId/audit-log", async () => {
+				await answered;
+				return HttpResponse.json(saved);
+			}),
+			http.get("/api/guilds/:guildId/audit-log", () => HttpResponse.json(saved)),
+		);
+		await user.selectOptions(picker("Channel for Members"), "#member-logs");
+		await user.click(save());
+		await user.click(roles);
+		answer();
+
+		await waitFor(() => {
+			expect(save()).toBeEnabled();
+		});
+		expect(roles).toBeChecked();
+		expect(picker(/^Channel for Members/)).toHaveDisplayValue("#member-logs");
+	});
+
 	/** A channel that broke since is a warning, never a reason to refuse the rest of the page. */
 	it("marks each channel losing logs until another is picked, and still saves everything else", async () => {
 		const user = userEvent.setup();

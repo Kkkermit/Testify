@@ -1,6 +1,7 @@
-import { AUDIT_EVENTS, type AuditLogConfigResponse } from "@testify/shared";
+import { AUDIT_EVENTS, type AuditLogConfigResponse, type AuditLogDraft } from "@testify/shared";
 import {
 	auditSummary,
+	carryEdits,
 	channelWarning,
 	patchFrom,
 	refusedPick,
@@ -48,6 +49,19 @@ describe("patchFrom", () => {
 
 		expect(patchFrom(off, { ...off, events: [] })).toBeNull();
 	});
+});
+
+it("lays edits over what somebody else saved since, and leaves a log they turned off as off", () => {
+	const was: AuditLogDraft = { enabled: true, channelId: LOGS, events: ["roleCreate", "banAdd"], routes: [] };
+	const draft: AuditLogDraft = { ...was, channelId: MEMBER_LOGS, events: ["banAdd"] };
+	const now: AuditLogDraft = {
+		...was,
+		events: ["roleCreate", "banAdd", "voiceUpdate"],
+		routes: [{ scope: "Roles", channelId: HIDDEN }],
+	};
+
+	expect(carryEdits(draft, was, now)).toEqual({ ...now, channelId: MEMBER_LOGS, events: ["banAdd", "voiceUpdate"] });
+	expect(carryEdits(draft, was, { ...now, enabled: false }).enabled).toBe(false);
 });
 
 describe("channelWarning", () => {
