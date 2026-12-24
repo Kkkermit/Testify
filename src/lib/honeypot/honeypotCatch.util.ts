@@ -14,9 +14,12 @@ import { ErrorThrottle } from "@core/resilience";
 import { countHoneypotCatch, getHoneypot } from "@database/repositories/honeypotRepository";
 import { createSoftban, finishSoftban } from "@database/repositories/moderationRepository";
 import { recordAction } from "@lib/bot/shardlens.util";
+import { type Caught, honeypotCaught } from "@lib/honeypot/honeypotAudit.util";
 import { createWayBack } from "@lib/honeypot/honeypotInvite.util";
 import { removalNotice } from "@lib/honeypot/honeypotMessages.util";
 import { mayPostInTrap, normaliseHoneypot } from "@lib/honeypot/honeypotSettings.util";
+import { expectCatch } from "@lib/moderation/auditCatches.util";
+import { writeAuditLog } from "@lib/moderation/auditLog.util";
 import { banInOrder } from "@lib/moderation/banOrder.util";
 import { recordCase } from "@lib/moderation/caseActions.util";
 import { auditReason } from "@lib/moderation/moderationActions.util";
@@ -70,7 +73,7 @@ export async function liftHoneypotBan(guild: Guild, userId: string): Promise<"li
 	return "lifted";
 }
 
-/** The trap as it is now, or null when it no longer catches them, since a manager can change it at any moment. */
+/** Read again, since a manager can change it at any moment. Null when it no longer catches them. */
 async function trapStillSet(guild: Guild, trapId: string, member: GuildMember): Promise<HoneypotSettings | null> {
 	const trap = normaliseHoneypot(await getHoneypot(guild.id));
 	const catches = trap.enabled && trap.channelId === trapId && !mayPostInTrap(member, trap.exemptPermission);
@@ -106,14 +109,14 @@ export async function watchHoneypot(message: Message, client: TestifyClient): Pr
 
 		if (beingRemoved.has(key)) return true;
 		beingRemoved.add(key);
-		let reason: string | null;
+		let caught: Caught | null;
 		try {
-			reason = await softbanPoster(message, trap.channelId, client);
+			caught = await softbanPoster(message, trap.channelId, client);
 		} finally {
 			beingRemoved.delete(key);
 		}
 		// Once they are let go, since somebody quick can be back and posting again before their case is written.
-		if (reason !== null) await recordCatch(message, reason, client);
+		if (caught !== null) await recordCatch(message, caught, client);
 	} catch (error) {
 		if (reportDatabaseTrouble(client.logger, "HONEYPOT", error)) return true;
 		const repeats = throttle.repeats(key);
@@ -127,8 +130,7 @@ export async function watchHoneypot(message: Message, client: TestifyClient): Pr
 	return true;
 }
 
-/** Removes them, and answers with the reason for their case, or null when they were left as they are. */
-async function softbanPoster(message: TrapMessage, trapId: string, client: TestifyClient): Promise<string | null> {
+async function softbanPoster(message: TrapMessage, trapId: string, client: TestifyClient): Promise<Caught | null> {
 	const { guild, author } = message;
 	const member = await memberNow(guild, author.id);
 	// What they posted before they were last removed is not held against them once they are back.
@@ -148,38 +150,64 @@ async function softbanPoster(message: TrapMessage, trapId: string, client: Testi
 		...(note !== null && invite === null ? ["No invite could be made, so they were told to ask for one."] : []),
 	].join(" ");
 	try {
-		const outcome = await banInOrder(guild.id, author.id, () => banAndLift(message, trapId, member, reason, client));
-		if (outcome === "lifted") return reason;
-		if (outcome === "banned") return `${reason} The ban could not be lifted straight away, so it is being tried again.`;
-		await takeBack();
-		return null;
+		const removal = await banInOrder(guild.id, author.id, () => banAndLift(message, trapId, member, reason, client));
+		if (removal === null) {
+			await takeBack();
+			return null;
+		}
+		return {
+			...removal,
+			reason: removal.lifted
+				? reason
+				: `${reason} The ban could not be lifted straight away, so it is being tried again.`,
+			noted: note !== null,
+			invited: note !== null && invite !== null,
+		};
 	} catch (error) {
 		await Promise.allSettled([takeBack(), message.delete()]);
 		throw error;
 	}
 }
 
-/** "left" when the trap no longer catches them, or a moderator's own ban is on them and stands. */
+/** Null when the trap no longer catches them, or a moderator's own ban is on them and stands. */
 async function banAndLift(
 	message: TrapMessage,
 	trapId: string,
 	member: GuildMember,
 	reason: string,
 	client: TestifyClient,
-): Promise<"lifted" | "banned" | "left"> {
+): Promise<Pick<Caught, "lifted" | "cleanupHours"> | null> {
 	const { guild, author } = message;
 	const trap = await trapStillSet(guild, trapId, member);
-	if (trap === null || (await banOn(guild, author.id)) !== null) return "left";
+	if (trap === null || (await banOn(guild, author.id)) !== null) return null;
 
-	const softban = { guildId: guild.id, userId: author.id, expiresAt: new Date(Date.now() + LIFTED_BY_JOB_AFTER_MS) };
+	const removing = softban(message, trap.cleanupHours, reason, client);
+	const wentThrough = removing.then(
+		(outcome) => outcome !== "theirs",
+		() => false,
+	);
+	expectCatch(guild.id, author.id, wentThrough);
+
+	const outcome = await removing;
+	return outcome === "theirs" ? null : { lifted: outcome === "lifted", cleanupHours: trap.cleanupHours };
+}
+
+async function softban(
+	message: TrapMessage,
+	cleanupHours: number,
+	reason: string,
+	client: TestifyClient,
+): Promise<"lifted" | "banned" | "theirs"> {
+	const { guild, author } = message;
+	const record = { guildId: guild.id, userId: author.id, expiresAt: new Date(Date.now() + LIFTED_BY_JOB_AFTER_MS) };
 	try {
-		await createSoftban({ ...softban, moderatorId: message.client.user.id, reason });
+		await createSoftban({ ...record, moderatorId: message.client.user.id, reason });
 		await guild.members.ban(author.id, {
 			reason: auditReason(reason),
-			deleteMessageSeconds: (trap.cleanupHours * HOUR_MS) / SECOND_MS,
+			deleteMessageSeconds: (cleanupHours * HOUR_MS) / SECOND_MS,
 		});
 	} catch (error) {
-		await finishSoftban(softban).catch(() => undefined);
+		await finishSoftban(record).catch(() => undefined);
 		throw error;
 	}
 
@@ -194,17 +222,23 @@ async function banAndLift(
 		return "banned";
 	}
 	// Left open when this fails, and the job closes it.
-	await finishSoftban(softban).catch(() => undefined);
-	return outcome === "theirs" ? "left" : "lifted";
+	await finishSoftban(record).catch(() => undefined);
+	return outcome;
 }
 
 /** They are out and free to come back by now, so what fails here is only the record of it. */
-async function recordCatch(message: TrapMessage, reason: string, client: TestifyClient): Promise<void> {
+async function recordCatch(message: TrapMessage, caught: Caught, client: TestifyClient): Promise<void> {
 	const { guild, author } = message;
 	const by = message.client.user;
 
 	recordAction(client, "honeypot_catch", guild.id);
-	await recordCase(guild, { action: "softban", user: author, moderator: { id: by.id, name: by.username }, reason });
+	await writeAuditLog(client, guild, honeypotCaught(message, caught));
+	await recordCase(guild, {
+		action: "softban",
+		user: author,
+		moderator: { id: by.id, name: by.username },
+		reason: caught.reason,
+	});
 	await countHoneypotCatch(guild.id).catch((error: unknown) => {
 		if (reportDatabaseTrouble(client.logger, "HONEYPOT", error)) return;
 		client.logger.error(

@@ -4,8 +4,8 @@
 
 - **`recordCase` is the one write.** `kickMember`, `banUser`, `unbanUser`, `timeoutMember`, `removeTimeout`,
   `issueWarning` and the step it takes, the softban, `revokeSoftban` and the honeypot all call it, so `/kick`, the
-  dashboard and a warning's automatic step number the same way. The number comes from one `$inc` counter in `modcasecounters`, with
-  a unique `{ guildId, number }` index, so two actions at once cannot share one.
+  dashboard and a warning's automatic step number the same way. The number comes from one `$inc` counter in
+  `modcasecounters`, with a unique `{ guildId, number }` index, so two actions at once cannot share one.
 - **A case never fails the action it records.** The kick has already happened, so `recordCase` catches every
   failure, logs it and returns null. Its post to the log channel goes out with `allowedMentions: { parse: [] }`.
 - **Warnings written before cases existed are migrated on read.** `readCases` merges in every warning with no

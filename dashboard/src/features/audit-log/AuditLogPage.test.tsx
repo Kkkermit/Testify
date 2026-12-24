@@ -95,7 +95,7 @@ describe("the audit log page", () => {
 		expect(asksBeforeUnload()).toBe(false);
 	});
 
-	/** One checkbox per part of the server, so eighteen events are five decisions rather than eighteen. */
+	/** One checkbox per part of the server, so nineteen events are five decisions rather than nineteen. */
 	it("ticks a whole group at once, and leaves the others alone", async () => {
 		const user = userEvent.setup();
 		renderPage();

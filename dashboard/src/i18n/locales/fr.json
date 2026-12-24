@@ -687,6 +687,8 @@
 		"banAddAbout": "Quelqu’un a été banni",
 		"banRemove": "Membre débanni",
 		"banRemoveAbout": "Un bannissement a été levé",
+		"honeypotCatch": "Prise du honeypot",
+		"honeypotCatchAbout": "Quelqu’un a été expulsé pour avoir écrit dans le piège",
 		"channelCreate": "Salon créé",
 		"channelCreateAbout": "Un nouveau salon est apparu",
 		"channelDelete": "Salon supprimé",

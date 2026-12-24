@@ -643,6 +643,8 @@
 		"banAddAbout": "誰かが BAN された",
 		"banRemove": "メンバーの BAN を解除",
 		"banRemoveAbout": "BAN が解除された",
+		"honeypotCatch": "ハニーポットの捕獲",
+		"honeypotCatchAbout": "おとりに書き込んだ人が追い出された",
 		"channelCreate": "チャンネルを作成",
 		"channelCreateAbout": "新しいチャンネルができた",
 		"channelDelete": "チャンネルを削除",

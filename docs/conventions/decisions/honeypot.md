@@ -1,7 +1,7 @@
 # The honeypot removes whoever posts in the trap, and gives them a way back
 
 `/honeypot` and the **Honeypot** screen. Members read the warning and stay out; spam bots and hacked accounts post in
-every channel they can see. Nine things about it are load-bearing:
+every channel they can see. Ten things about it are load-bearing:
 
 - **A catch is a ban and an unban straight after, never a lasting ban**, because the person whose account was used did
   nothing wrong. It deletes what they posted anywhere in the server over the chosen hours, which a kick cannot.
@@ -19,14 +19,16 @@ every channel they can see. Nine things about it are load-bearing:
   goes through `banInOrder`, so a `/ban` or `/softban` at the same moment waits for the catch or is seen by it. A ban
   given by hand is looked for just before the honeypot's, and the unban, here and in `softbanExpiry`, lifts only a ban
   whose reason starts with the honeypot's own words. If Discord does not say whether somebody is banned, nobody is
-  banned. **What is left:** a ban given by hand, or by another bot, within a request or two of the honeypot's own can still be
-  lifted. Just after it if Discord keeps the first ban's reason, just before it if Discord takes the latest; which it
-  does is undocumented and has not been checked against a live server.
+  banned. **What is left:** a ban given by hand, or by another bot, within a request or two of the honeypot's own can
+  still be lifted: one just after it if Discord keeps the first ban's reason, or one just before it if Discord takes the
+  latest. Which it does is undocumented and has not been checked against a live server.
 - **What is true is asked again at the last moment.** Membership comes from Discord, because a message sent just before
   somebody was removed puts them back in discord.js's cache. The trap's settings are read again after the DM, so
   turning it off, moving it or letting somebody through takes effect on a catch under way. A message older than its
   author's latest join is ignored, and the claim on somebody (`beingRemoved`) ends before their case is written, so
   coming back and posting again is a new catch.
+- **One catch is one audit log post**, which takes the place of the ban, the leaving, the unban and the deletions
+  ([audit-log.md](audit-log.md)). It is written after the ban, so a catch that was taken back is never announced.
 - **It runs before every other message handler** (`order: -1`) and stops the rest, so a caught message earns no XP,
   runs no command and counts towards nothing. Somebody the bot cannot ban has their message deleted instead, and is
   logged once.

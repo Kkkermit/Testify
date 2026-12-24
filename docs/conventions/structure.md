@@ -50,8 +50,8 @@ src/
 │       honeypot/ site/ notices/ account/ appeals/ modmail/ invites/
 ├── database/
 │   ├── connection.ts, indexes.util.ts
-│   ├── models/           51 Mongoose schemas, one file per feature
-│   ├── repositories/     52 query layers, one per feature. Commands never touch a model directly.
+│   ├── models/           53 Mongoose schemas, one file per feature
+│   ├── repositories/     55 query layers, one per feature. Commands never touch a model directly.
 │   └── readCache.util.ts, duplicateKey.util.ts, recordFilter.util.ts — what every repository shares
 ├── jobs/                 12 scheduled jobs (lottery, income, bot stats, softbans, heartbeat, casino hands, reminders,
 │                         scheduled messages, join-to-create channels, birthdays, music download folders, thumbs up)

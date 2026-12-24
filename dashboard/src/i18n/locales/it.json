@@ -687,6 +687,8 @@
 		"banAddAbout": "Qualcuno è stato bandito",
 		"banRemove": "Membro riammesso",
 		"banRemoveAbout": "Un ban è stato revocato",
+		"honeypotCatch": "Cattura dell’honeypot",
+		"honeypotCatchAbout": "Qualcuno è stato espulso per aver scritto nella trappola",
 		"channelCreate": "Canale creato",
 		"channelCreateAbout": "È comparso un nuovo canale",
 		"channelDelete": "Canale eliminato",

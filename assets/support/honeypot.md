@@ -5,14 +5,14 @@ topic: moderation
 keywords: honeypot, honey pot, trap, trap channel, bait channel, spam bot, spambots, scam, hacked account, compromised account, free nitro, removed for posting
 questions: How do I catch spam bots? | What is a honeypot channel? | Why was I removed for posting in a channel? | How do I stop hacked accounts spamming?
 commands: honeypot
-related: raid-protection, bans, moderation-cases
+related: raid-protection, bans, moderation-cases, audit-log
 ---
 A honeypot is a channel nobody should post in. Spam bots and hacked accounts post in every channel they can see, so whoever posts there is removed at once and their recent messages are deleted across the server.
 
 ### What happens to somebody it catches
 1. {bot} sends them a message saying why, with an invite back that works once and lasts {fact:honeypot.inviteLasts}.
 2. They are banned, which deletes their recent messages, and unbanned straight away.
-3. It is recorded as a softban you can look up with `/case`.
+3. It is recorded as a softban you can look up with `/case`, and the audit log posts it as one **Honeypot catch**.
 
 Bots, webhooks, the server's owner and staff with the permission you choose are left alone.
 

@@ -27,7 +27,7 @@ const PREVIEW = 300;
 
 const DAY_HOURS = 24;
 
-function cleanupWords(hours: number): string {
+export function cleanupWords(hours: number): string {
 	if (hours === 1) return "the last hour";
 	return hours <= DAY_HOURS ? `the last ${String(hours)} hours` : `the last ${String(hours / DAY_HOURS)} days`;
 }

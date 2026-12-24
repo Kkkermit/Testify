@@ -709,6 +709,8 @@
 		"banAddAbout": "Кого-то забанили",
 		"banRemove": "Бан снят",
 		"banRemoveAbout": "Бан был снят",
+		"honeypotCatch": "Попался в ханипот",
+		"honeypotCatchAbout": "Кого-то убрали с сервера за сообщение в ловушке",
 		"channelCreate": "Канал создан",
 		"channelCreateAbout": "Появился новый канал",
 		"channelDelete": "Канал удалён",

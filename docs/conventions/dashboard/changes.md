@@ -17,8 +17,9 @@ and three things about it are load-bearing:
 
 **A settings change can be put back, through the route that made it, and only while nothing has changed since.**
 `RESTORABLE` in `shared/src/restore.ts` lists the nineteen settings writes this covers — welcome, goodbye, birthdays,
-levelling, the starboard, the idea board, join to create, raid protection, the honeypot, cases, verification, music, treasure, the
-lottery and the settings page's five sections — each with its route, where it is read and the fields it may send.
+levelling, the starboard, the idea board, join to create, raid protection, the honeypot, cases, verification, music,
+treasure, the lottery and the settings page's five sections — each with its route, where it is read and the fields it
+may send.
 Four things about Put back are load-bearing:
 
 - **Every one of those writes keeps what it replaced.** `auditSettings` records every restorable field as stored

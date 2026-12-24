@@ -11,6 +11,9 @@ import { type TestifyClient } from "@core/client";
 import { countHoneypotCatch, getHoneypot } from "@database/repositories/honeypotRepository";
 import { createSoftban, finishSoftban } from "@database/repositories/moderationRepository";
 import { watchHoneypot } from "@lib/honeypot/honeypotCatch.util";
+import { expectCatch } from "@lib/moderation/auditCatches.util";
+import { writeAuditLog } from "@lib/moderation/auditLog.util";
+import { auditPost } from "@lib/moderation/auditPost.util";
 import { banInOrder } from "@lib/moderation/banOrder.util";
 import { recordCase } from "@lib/moderation/caseActions.util";
 import { DEFAULT_HONEYPOT } from "@testify/shared";
@@ -24,6 +27,8 @@ jest.mock("@database/repositories/moderationRepository", () => ({
 	createSoftban: jest.fn(),
 	finishSoftban: jest.fn(() => Promise.resolve()),
 }));
+jest.mock("@lib/moderation/auditCatches.util", () => ({ expectCatch: jest.fn() }));
+jest.mock("@lib/moderation/auditLog.util", () => ({ writeAuditLog: jest.fn(() => Promise.resolve()) }));
 jest.mock("@lib/moderation/caseActions.util", () => ({ recordCase: jest.fn(() => Promise.resolve(null)) }));
 
 const TRAP = "400000000000000001";
@@ -88,6 +93,7 @@ function world(options: { holds?: PermissionResolvable; bannable?: boolean } = {
 		id: String(100000000000000000n + BigInt(person)),
 		username: "mallory",
 		bot: false,
+		displayAvatarURL: () => "https://cdn.discordapp.com/a.png",
 		send: jest.fn(did("message", note)),
 	};
 	jest.mocked(createSoftban).mockImplementation(did("record", {} as never));
@@ -103,6 +109,11 @@ function world(options: { holds?: PermissionResolvable; bannable?: boolean } = {
 		system: false,
 		createdTimestamp: 2,
 		channel: { id: TRAP, isThread: () => false },
+		channelId: TRAP,
+		content: "Free nitro",
+		attachments: new Collection(),
+		stickers: new Collection(),
+		messageSnapshots: new Collection(),
 		delete: jest.fn(() => Promise.resolve()),
 		...more,
 	});
@@ -134,6 +145,23 @@ beforeEach(() => {
 });
 
 describe("a message in the trap", () => {
+	/** Whatever it sets off before it is announced would be posted beside it. */
+	it("is told to the audit log before the ban, and in one post after it", async () => {
+		const { steps, guild, author, client, post, watch } = world();
+		jest.mocked(expectCatch).mockImplementationOnce(() => steps.push("expect"));
+
+		await watch(post());
+
+		expect(steps.indexOf("expect")).toBeLessThan(steps.indexOf("ban"));
+		const [guildId, userId, wentThrough] = jest.mocked(expectCatch).mock.calls[0]!;
+		expect([guildId, userId, await wentThrough]).toEqual([guild.id, author.id, true]);
+		expect(writeAuditLog).toHaveBeenCalledTimes(1);
+		const entry = jest.mocked(writeAuditLog).mock.calls[0]![2]!;
+		expect(entry).toMatchObject({ event: "honeypotCatch", screen: "/honeypot", person: { id: author.id, is: "gone" } });
+		expect(textOf(auditPost(entry, { at: 0, act: null, screenUrl: null }))).toMatch(/invite back[^]*Free nitro/);
+		expect(client.logger.error).not.toHaveBeenCalled();
+	});
+
 	/** They cannot be messaged once they are out, and a ban with no record would have nothing to lift it after a crash. */
 	it("tells its author, then bans and unbans them, with the softban recorded in between", async () => {
 		const { steps, guild, author, client, post, watch } = world();
@@ -264,6 +292,8 @@ describe("when something is in the way", () => {
 		for (const undone of [invite.delete, note.delete, message.delete, finishSoftban]) expect(undone).toHaveBeenCalled();
 		expect(guild.bans.remove).not.toHaveBeenCalled();
 		expect(recordCase).not.toHaveBeenCalled();
+		expect(writeAuditLog).not.toHaveBeenCalled();
+		await expect(jest.mocked(expectCatch).mock.calls[0]![2]).resolves.toBe(false);
 		expect(client.logger.error).toHaveBeenCalledTimes(1);
 	});
 
@@ -289,6 +319,8 @@ describe("when something is in the way", () => {
 			expect(guild.bans.remove).not.toHaveBeenCalled();
 			for (const undone of [invite.delete, note.delete]) expect(undone).toHaveBeenCalled();
 		}
+		expect(writeAuditLog).not.toHaveBeenCalled();
+		await expect(jest.mocked(expectCatch).mock.calls[0]![2]).resolves.toBe(false);
 		expect(finishSoftban).toHaveBeenCalledTimes(1);
 		expect(countHoneypotCatch).not.toHaveBeenCalled();
 	});

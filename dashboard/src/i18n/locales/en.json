@@ -665,6 +665,8 @@
 		"banAddAbout": "Someone was banned",
 		"banRemove": "Member unbanned",
 		"banRemoveAbout": "A ban was lifted",
+		"honeypotCatch": "Honeypot catch",
+		"honeypotCatchAbout": "Someone was removed for posting in the trap",
 		"channelCreate": "Channel created",
 		"channelCreateAbout": "A new channel appeared",
 		"channelDelete": "Channel deleted",

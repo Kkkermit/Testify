@@ -1,5 +1,7 @@
 import { Collection, PermissionsBitField } from "discord.js";
 import { getAuditLogConfig } from "@database/repositories/auditLogRepository";
+import { type AuditAct, actFor } from "@lib/moderation/auditActs.util";
+import { clearAuditCatches, expectCatch } from "@lib/moderation/auditCatches.util";
 import { AUDIT_EVENTS, writeAuditLog } from "@lib/moderation/auditLog.util";
 import { type AuditEntry } from "@lib/moderation/auditPost.util";
 import { type AuditRoute } from "@testify/shared";
@@ -7,6 +9,7 @@ import { buttonsOf } from "@tests/helpers/containers";
 import { createMockChannel, createMockClient, createMockGuild } from "@tests/helpers/mocks";
 
 jest.mock("@database/repositories/auditLogRepository", () => ({ getAuditLogConfig: jest.fn() }));
+jest.mock("@lib/moderation/auditActs.util", () => ({ actFor: jest.fn() }));
 
 const MAIN = "400000000000000001";
 const MEMBERS = "400000000000000002";
@@ -42,7 +45,11 @@ const entry = (event: AuditEntry["event"], more: Partial<AuditEntry> = {}): Audi
 
 const channelsSentTo = (): string[] => sent.mock.calls.map(([channelId]) => channelId);
 
-beforeEach(() => jest.clearAllMocks());
+beforeEach(() => {
+	jest.clearAllMocks();
+	clearAuditCatches();
+	jest.mocked(actFor).mockResolvedValue(null);
+});
 
 /** The list feeds a Discord choice list, which caps at 25. */
 it("offers no more events than fit in a Discord choice list", () => {
@@ -101,5 +108,73 @@ describe("writeAuditLog", () => {
 
 		await expect(writeAuditLog(client, guildWhere(), entry("memberJoin"))).resolves.toBeUndefined();
 		expect(client.logger.warn).toHaveBeenCalled();
+	});
+});
+
+/** One catch is a ban, a leaving, an unban and up to a channel's worth of deletions, which its own post tells at once. */
+describe("what a honeypot's catch sets off", () => {
+	const CAUGHT = "100000000000000001";
+	const OTHER = "100000000000000002";
+	const guild = guildWhere();
+	const client = createMockClient();
+	const SET_OFF = ["memberLeave", "banAdd", "banRemove", "messageDelete"] as const;
+
+	const about = (event: AuditEntry["event"], id = CAUGHT): AuditEntry =>
+		entry(event, { title: event, person: { id, bot: false, is: "gone" }, source: { actions: [] } });
+	const cleared = (...writers: string[]): AuditEntry =>
+		entry("messageDelete", { title: "cleared", writers, source: { actions: [] } });
+	const by = (id: string): AuditAct => ({ by: { id, name: null }, reason: null, rule: null }) as AuditAct;
+	const posted = async (...entries: AuditEntry[]): Promise<number> => {
+		sent.mockClear();
+		for (const one of entries) await writeAuditLog(client, guild, one);
+		return sent.mock.calls.length;
+	};
+
+	it("is not posted beside it, while a ban of somebody else is", async () => {
+		configured();
+		expectCatch(guild.id, CAUGHT, Promise.resolve(true));
+
+		expect(await posted(...SET_OFF.map((event) => about(event)), about("messageDelete"), cleared(CAUGHT))).toBe(0);
+		expect(await posted(...SET_OFF.map((event) => about(event, OTHER)))).toBe(4);
+		expect(await posted(cleared(CAUGHT, OTHER), cleared(), about("memberJoin"))).toBe(3);
+		expect(await posted(about("honeypotCatch"))).toBe(1);
+	});
+
+	it("is posted as usual when the catch's own post is off, or it did not go through", async () => {
+		configured([], [...SET_OFF]);
+		expectCatch(guild.id, CAUGHT, Promise.resolve(true));
+		expect(await posted(...SET_OFF.map((event) => about(event)))).toBe(4);
+
+		configured();
+		expectCatch(guild.id, CAUGHT, Promise.resolve(false));
+		expect(await posted(...SET_OFF.map((event) => about(event)))).toBe(4);
+	});
+
+	it("is told from a moderator's ban of the same person, by who gave it or by coming second", async () => {
+		configured();
+		expectCatch(guild.id, CAUGHT, Promise.resolve(true));
+
+		jest.mocked(actFor).mockResolvedValueOnce(by(OTHER));
+		expect(await posted(about("banAdd"))).toBe(1);
+		jest.mocked(actFor).mockResolvedValueOnce(by(client.user!.id));
+		expect(await posted(about("banAdd"))).toBe(0);
+		expect(await posted(about("banAdd"))).toBe(1);
+		jest.mocked(actFor).mockResolvedValueOnce(by(client.user!.id));
+		expect(await posted(cleared(CAUGHT))).toBe(1);
+	});
+
+	it("is over a few seconds after the unban, however long the ban took", async () => {
+		jest.useFakeTimers();
+		configured();
+		const { promise, resolve } = Promise.withResolvers<boolean>();
+		expectCatch(guild.id, CAUGHT, promise);
+		jest.advanceTimersByTime(60_000);
+		const waiting = posted(about("banAdd"));
+		resolve(true);
+		expect(await waiting).toBe(0);
+
+		jest.advanceTimersByTime(6_000);
+		expect(await posted(about("memberLeave"))).toBe(1);
+		jest.useRealTimers();
 	});
 });

@@ -20,7 +20,10 @@ type Seen = Message | PartialMessage;
 const NAME_LENGTH = 60;
 const MOST_AUTHORS = 10;
 
-function filesOf(attachments: Collection<string, Attachment>, stickers?: Collection<string, Sticker>): AuditLine[] {
+export function filesOf(
+	attachments: Collection<string, Attachment>,
+	stickers?: Collection<string, Sticker>,
+): AuditLine[] {
 	return [
 		...listed(
 			"Files",
@@ -150,6 +153,7 @@ export function messagesCleared(
 			...(sent.length === 0 ? [] : line("Oldest", when(Math.min(...sent)))),
 			...(sent.length < 2 ? [] : line("Newest", when(Math.max(...sent)))),
 		],
+		writers: [...authors.keys()],
 		ids: { Channel: channel.id },
 		jump: { label: "Go to the channel", url: channelUrl(channel.guild.id, channel.id) },
 		source: { actions: [AuditLogEvent.MessageBulkDelete], targetId: channel.id },

@@ -665,6 +665,8 @@
 		"banAddAbout": "Jemand wurde gebannt",
 		"banRemove": "Bann aufgehoben",
 		"banRemoveAbout": "Ein Bann wurde aufgehoben",
+		"honeypotCatch": "Fang im Honeypot",
+		"honeypotCatchAbout": "Jemand wurde entfernt, weil er in die Falle geschrieben hat",
 		"channelCreate": "Kanal erstellt",
 		"channelCreateAbout": "Ein neuer Kanal ist entstanden",
 		"channelDelete": "Kanal gelöscht",

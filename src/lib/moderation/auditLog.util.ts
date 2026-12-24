@@ -6,6 +6,7 @@ import { getAuditLogConfig } from "@database/repositories/auditLogRepository";
 import { dashboardLink } from "@lib/bot/dashboard.util";
 import { canPostNow } from "@lib/discord/channels.util";
 import { actFor } from "@lib/moderation/auditActs.util";
+import { catchBehind, toldByCatch } from "@lib/moderation/auditCatches.util";
 import { type AuditEntry, auditPost } from "@lib/moderation/auditPost.util";
 import { AUDIT_LOG_NEEDS } from "@lib/moderation/moderation.constants";
 import { AUDIT_EVENTS, auditChannelFor, type AuditEvent, screenIsOff } from "@testify/shared";
@@ -34,6 +35,7 @@ function screenUrl(client: TestifyClient, guild: Guild, screen: string | undefin
 export async function writeAuditLog(client: TestifyClient, guild: Guild, entry: AuditEntry | null): Promise<void> {
 	if (entry === null) return;
 	const at = Date.now();
+	const caught = catchBehind(guild.id, entry);
 
 	try {
 		const config = await getAuditLogConfig(guild.id);
@@ -43,6 +45,9 @@ export async function writeAuditLog(client: TestifyClient, guild: Guild, entry: 
 		if (channel === null) return;
 
 		const act = entry.source === undefined ? null : await actFor(guild, entry.event, entry.source, at);
+		if (caught !== null && isEnabled(config.enabledLogs, "honeypotCatch")) {
+			if (await toldByCatch(caught, entry.event, act, client.user?.id)) return;
+		}
 		await channel.send(auditPost(entry, { at, act, screenUrl: screenUrl(client, guild, entry.screen) }));
 	} catch (error) {
 		if (reportDatabaseTrouble(client.logger, "AUDIT_LOG", error)) return;

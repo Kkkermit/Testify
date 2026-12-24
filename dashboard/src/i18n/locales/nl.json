@@ -665,6 +665,8 @@
 		"banAddAbout": "Iemand werd verbannen",
 		"banRemove": "Ban van lid opgeheven",
 		"banRemoveAbout": "Een ban werd opgeheven",
+		"honeypotCatch": "Vangst in de honeypot",
+		"honeypotCatchAbout": "Iemand is verwijderd na een bericht in de val",
 		"channelCreate": "Kanaal gemaakt",
 		"channelCreateAbout": "Er verscheen een nieuw kanaal",
 		"channelDelete": "Kanaal verwijderd",

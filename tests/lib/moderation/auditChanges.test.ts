@@ -17,6 +17,7 @@ it("writes every kind of event the panel offers", () => {
 		...["auditChanges", "auditMembers", "auditMessages"].map((name) =>
 			join(SOURCES, "lib", "moderation", `${name}.util.ts`),
 		),
+		join(SOURCES, "lib", "honeypot", "honeypotAudit.util.ts"),
 		...readdirSync(join(SOURCES, "events"), { recursive: true, encoding: "utf8" })
 			.filter((file) => file.endsWith(".event.ts"))
 			.map((file) => join(SOURCES, "events", file)),

@@ -1,6 +1,6 @@
 # The audit log: one post per event, in the channel chosen for it
 
-`/audit-logging` and the dashboard's Audit log screen choose where 18 kinds of server event are posted. The events, their
+`/audit-logging` and the dashboard's Audit log screen choose where 19 kinds of server event are posted. The events, their
 groups and the rule for where each goes are in `shared/src/auditLog.ts`, so the panel, the page and the bot agree.
 
 ## Where a post goes
@@ -34,6 +34,13 @@ groups and the rule for where each goes are in `shared/src/auditLog.ts`, so the 
 - **Names and typed text are escaped, and nobody is pinged.** A line's `value` is markdown the bot wrote, so a name goes
   into one through `safely`, `named` or `personText`. `escapeMarkdown` adds small print (`-#`), which discord.js leaves
   alone and a quoted message could use to look like the bot's own footer.
+- **A honeypot's catch is one post** (`honeypotCaught`), and while `honeypotCatch` is on, the ban, the leaving, the
+  unban and the deletions it sets off are not posted beside it. `expectCatch` names the person as the ban is asked for,
+  in memory, until five seconds after the unban, and `writeAuditLog` asks `toldByCatch` before it posts about them. The
+  rest of it keeps anybody else's act from going missing. Those posts wait to hear that the catch went through, and go
+  up as usual when Discord refused it or a moderator's ban stood. The ban, the leaving and the unban are each left out
+  once, and never when Discord's own entry says somebody else did it. Cleared messages the bot had never seen are
+  posted, since it cannot tell whose they were.
 - **An unknown is said, not guessed.** A message or member the bot never saw arrives as a partial, and its post says so.
   An edit the bot did not see the start of counts only within a minute of Discord's edit time, because Discord sends the
   same event when a link's preview loads or a message is pinned.

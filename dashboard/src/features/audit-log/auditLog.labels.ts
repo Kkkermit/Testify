@@ -15,6 +15,7 @@ export const EVENT_LABELS: Record<AuditEvent, { label: TranslationKey; describes
 	memberUpdate: { label: "auditLog.memberUpdate", describes: "auditLog.memberUpdateAbout" },
 	banAdd: { label: "auditLog.banAdd", describes: "auditLog.banAddAbout" },
 	banRemove: { label: "auditLog.banRemove", describes: "auditLog.banRemoveAbout" },
+	honeypotCatch: { label: "auditLog.honeypotCatch", describes: "auditLog.honeypotCatchAbout" },
 	emojiUpdate: { label: "auditLog.emojiUpdate", describes: "auditLog.emojiUpdateAbout" },
 	guildUpdate: { label: "auditLog.guildUpdate", describes: "auditLog.guildUpdateAbout" },
 	inviteUpdate: { label: "auditLog.inviteUpdate", describes: "auditLog.inviteUpdateAbout" },

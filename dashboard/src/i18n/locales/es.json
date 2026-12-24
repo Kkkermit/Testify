@@ -687,6 +687,8 @@
 		"banAddAbout": "Alguien fue baneado",
 		"banRemove": "Miembro desbaneado",
 		"banRemoveAbout": "Se levantó un baneo",
+		"honeypotCatch": "Captura del honeypot",
+		"honeypotCatchAbout": "Se expulsó a alguien por escribir en la trampa",
 		"channelCreate": "Canal creado",
 		"channelCreateAbout": "Apareció un canal nuevo",
 		"channelDelete": "Canal eliminado",
