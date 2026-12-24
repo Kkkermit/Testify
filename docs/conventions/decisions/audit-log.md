@@ -35,13 +35,19 @@ groups and the rule for where each goes are in `shared/src/auditLog.ts`, so the 
 - **Names and typed text are escaped, and nobody is pinged.** A line's `value` is markdown the bot wrote, so a name goes
   into one through `oneLine`, `named` or `personText`. `escapeMarkdown` adds small print (`-#`), which discord.js leaves
   alone and a quoted message could use to look like the bot's own footer.
-- **A honeypot's catch is one post** (`honeypotCaught`), and while `honeypotCatch` is on, the ban, the leaving, the
-  unban and the deletions it sets off are not posted beside it. `expectCatch` names the person as the ban is asked for,
+- **A honeypot's catch is one post** (`honeypotCaught`), and while `honeypotCatch` is on and its channel can be posted
+  in, the ban, the leaving, the unban and the deletions it sets off are not posted beside it. `expectCatch` names the person as the ban is asked for,
   in memory, until five seconds after the unban, and `writeAuditLog` asks `toldByCatch` before it posts about them. The
   rest of it keeps anybody else's act from going missing. Those posts wait to hear that the catch went through, and go
   up as usual when Discord refused it or a moderator's ban stood. The ban, the leaving and the unban are each left out
   once, and never when Discord's own entry says somebody else did it. Cleared messages the bot had never seen are
-  posted, since it cannot tell whose they were.
+  posted, since it cannot tell whose they were. A server that picked its own events before the catch had one keeps its
+  list, so the panel and the page say where to turn it on (`catchHasNoPost`).
+- **An invite the honeypot made is never posted**, created or deleted, whether or not the catch went through, because
+  whoever read the code in the log could use it before the person it is for. `expectWayBack` is told as the invite is
+  asked for, since Discord can announce one before it answers with it. The newest 1,000 are known, in memory, for a day
+  longer than one lasts. After a restart they are forgotten, so one used after that is posted as deleted, by when its
+  code no longer works. One somebody else deletes is posted.
 - **An unknown is said, not guessed.** A message or member the bot never saw arrives as a partial, and its post says so.
   An edit the bot did not see the start of counts only within a minute of Discord's edit time, because Discord sends the
   same event when a link's preview loads or a message is pinned.

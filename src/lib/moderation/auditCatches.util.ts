@@ -1,9 +1,9 @@
-import { SECOND_MS } from "@config/constants";
+import { DAY_MS, SECOND_MS } from "@config/constants";
 import { type AuditAct } from "@lib/moderation/auditActs.util";
 import { type AuditEntry } from "@lib/moderation/auditPost.util";
-import { type AuditEvent } from "@testify/shared";
+import { type AuditEvent, HONEYPOT_LIMITS } from "@testify/shared";
 
-/** A honeypot's catch has a post of its own, so what its ban and unban set off is not posted beside it. */
+/** A honeypot's catch has a post of its own, so what it sets off is not posted beside it. */
 
 interface Catch {
 	userId: string;
@@ -21,8 +21,42 @@ const ONCE: readonly AuditEvent[] = ["memberLeave", "banAdd", "banRemove"];
 
 const servers = new Map<string, Catch[]>();
 
+interface WayBack {
+	guildId: string;
+	code: Promise<string | null>;
+	until: number;
+}
+
+const MOST_WAYS_BACK = 1_000;
+
+/** A day more than one lasts, for Discord to say it has ended. */
+const WAY_BACK_KNOWN_MS = (HONEYPOT_LIMITS.inviteDays + 1) * DAY_MS;
+
+let waysBack: WayBack[] = [];
+
 export function clearAuditCatches(): void {
 	servers.clear();
+	waysBack = [];
+}
+
+/** Called as the honeypot asks for the invite, since Discord can announce one before it answers with it. */
+export function expectWayBack(guildId: string, making: Promise<{ code: string } | null>): void {
+	const now = Date.now();
+	const known = waysBack.filter(({ until }) => now <= until);
+	const code = making.then((invite) => invite?.code ?? null);
+	waysBack = [...known, { guildId, code, until: now + WAY_BACK_KNOWN_MS }].slice(-MOST_WAYS_BACK);
+}
+
+/** Whether an entry is about one of those invites, whose code is only for the person it was sent to. */
+export async function isWayBack(
+	guildId: string,
+	{ inviteCode }: AuditEntry,
+	act: AuditAct | null,
+	botId: string | undefined,
+): Promise<boolean> {
+	if (inviteCode === undefined || (act !== null && act.by?.id !== botId)) return false;
+	const codes = await Promise.all(waysBack.filter((way) => way.guildId === guildId).map(({ code }) => code));
+	return codes.includes(inviteCode);
 }
 
 /** Called as the ban is asked for, so that nothing it sets off can arrive first. */

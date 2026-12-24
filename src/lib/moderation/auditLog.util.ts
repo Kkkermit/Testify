@@ -6,10 +6,10 @@ import { getAuditLogConfig } from "@database/repositories/auditLogRepository";
 import { dashboardLink } from "@lib/bot/dashboard.util";
 import { canPostNow } from "@lib/discord/channels.util";
 import { actFor } from "@lib/moderation/auditActs.util";
-import { catchBehind, toldByCatch } from "@lib/moderation/auditCatches.util";
+import { catchBehind, isWayBack, toldByCatch } from "@lib/moderation/auditCatches.util";
 import { type AuditEntry, auditPost } from "@lib/moderation/auditPost.util";
 import { AUDIT_LOG_NEEDS } from "@lib/moderation/moderation.constants";
-import { auditChannelFor, resolveEnabled, screenIsOff } from "@testify/shared";
+import { auditChannelFor, type AuditEvent, resolveEnabled, screenIsOff } from "@testify/shared";
 
 /** Never falls back to the main channel, which may be open to more people than the one chosen for this. */
 function logChannel(guild: Guild, channelId: string): GuildTextBasedChannel | null {
@@ -34,14 +34,17 @@ export async function writeAuditLog(client: TestifyClient, guild: Guild, entry: 
 		const config = await getAuditLogConfig(guild.id);
 		if (config === null) return;
 		const enabled = resolveEnabled(config.enabledLogs);
-		if (!enabled.includes(entry.event)) return;
+		const channelFor = (event: AuditEvent): GuildTextBasedChannel | null =>
+			enabled.includes(event) ? logChannel(guild, auditChannelFor(config, event)) : null;
 
-		const channel = logChannel(guild, auditChannelFor(config, entry.event));
+		const channel = channelFor(entry.event);
 		if (channel === null) return;
 
 		const act = entry.source === undefined ? null : await actFor(guild, entry.event, entry.source, at);
-		if (caught !== null && enabled.includes("honeypotCatch")) {
-			if (await toldByCatch(caught, entry.event, act, client.user?.id)) return;
+		const botId = client.user?.id;
+		if (await isWayBack(guild.id, entry, act, botId)) return;
+		if (caught !== null && channelFor("honeypotCatch") !== null) {
+			if (await toldByCatch(caught, entry.event, act, botId)) return;
 		}
 		await channel.send(auditPost(entry, { at, act, screenUrl: screenUrl(client, guild, entry.screen) }));
 	} catch (error) {

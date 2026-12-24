@@ -18,7 +18,7 @@ import { type Caught, honeypotCaught } from "@lib/honeypot/honeypotAudit.util";
 import { createWayBack } from "@lib/honeypot/honeypotInvite.util";
 import { removalNotice } from "@lib/honeypot/honeypotMessages.util";
 import { mayPostInTrap, normaliseHoneypot } from "@lib/honeypot/honeypotSettings.util";
-import { expectCatch } from "@lib/moderation/auditCatches.util";
+import { expectCatch, expectWayBack } from "@lib/moderation/auditCatches.util";
 import { writeAuditLog } from "@lib/moderation/auditLog.util";
 import { banInOrder } from "@lib/moderation/banOrder.util";
 import { recordCase } from "@lib/moderation/caseActions.util";
@@ -138,7 +138,9 @@ async function softbanPoster(message: TrapMessage, trapId: string, client: Testi
 	if ((await trapStillSet(guild, trapId, member)) === null) return null;
 
 	const trapName = guild.channels.cache.get(trapId)?.name ?? "honeypot";
-	const invite = await createWayBack(guild, trapId, author.username);
+	const making = createWayBack(guild, trapId, author.username);
+	expectWayBack(guild.id, making);
+	const invite = await making;
 	// The note goes first, because once they are out of the server the bot can no longer reach them.
 	const note = await author.send(removalNotice(guild, trapName, invite)).catch(() => null);
 	if (note === null) await invite?.delete().catch(() => undefined);

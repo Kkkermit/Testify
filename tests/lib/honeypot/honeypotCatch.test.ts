@@ -11,7 +11,7 @@ import { type TestifyClient } from "@core/client";
 import { countHoneypotCatch, getHoneypot } from "@database/repositories/honeypotRepository";
 import { createSoftban, finishSoftban } from "@database/repositories/moderationRepository";
 import { watchHoneypot } from "@lib/honeypot/honeypotCatch.util";
-import { expectCatch } from "@lib/moderation/auditCatches.util";
+import { expectCatch, expectWayBack } from "@lib/moderation/auditCatches.util";
 import { writeAuditLog } from "@lib/moderation/auditLog.util";
 import { auditPost } from "@lib/moderation/auditPost.util";
 import { banInOrder } from "@lib/moderation/banOrder.util";
@@ -27,7 +27,7 @@ jest.mock("@database/repositories/moderationRepository", () => ({
 	createSoftban: jest.fn(),
 	finishSoftban: jest.fn(() => Promise.resolve()),
 }));
-jest.mock("@lib/moderation/auditCatches.util", () => ({ expectCatch: jest.fn() }));
+jest.mock("@lib/moderation/auditCatches.util", () => ({ expectCatch: jest.fn(), expectWayBack: jest.fn() }));
 jest.mock("@lib/moderation/auditLog.util", () => ({ writeAuditLog: jest.fn(() => Promise.resolve()) }));
 jest.mock("@lib/moderation/caseActions.util", () => ({ recordCase: jest.fn(() => Promise.resolve(null)) }));
 
@@ -147,12 +147,13 @@ beforeEach(() => {
 describe("a message in the trap", () => {
 	/** Whatever it sets off before it is announced would be posted beside it. */
 	it("is told to the audit log before the ban, and in one post after it", async () => {
-		const { steps, guild, author, client, post, watch } = world();
+		const { steps, guild, author, invite, client, post, watch } = world();
 		jest.mocked(expectCatch).mockImplementationOnce(() => steps.push("expect"));
 
 		await watch(post());
 
 		expect(steps.indexOf("expect")).toBeLessThan(steps.indexOf("ban"));
+		expect(await jest.mocked(expectWayBack).mock.calls[0]![1]).toBe(invite);
 		const [guildId, userId, wentThrough] = jest.mocked(expectCatch).mock.calls[0]!;
 		expect([guildId, userId, await wentThrough]).toEqual([guild.id, author.id, true]);
 		expect(writeAuditLog).toHaveBeenCalledTimes(1);

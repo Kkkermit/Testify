@@ -5,12 +5,12 @@ topic: setup
 keywords: audit log, logging, logs, log channel, record events, message deleted, edited messages, joins, leaves, bans, track changes, separate log channels, who deleted, who banned
 questions: How do I set up logging? | How do I log deleted messages? | How do I see who changed something? | How do I send different logs to different channels? | Why does the log not say who did it?
 commands: audit-logging
-related: moderation
+related: moderation, honeypot
 ---
 The audit log posts server events to a channel you choose, so moderators can see what happened and who did it.
 
 ### What it can record
-Deleted and edited messages; channels, roles and threads being created, changed or deleted; members joining, leaving and changing; bans and unbans; emoji, invite and server changes; and voice channel activity.
+Deleted and edited messages; channels, roles and threads being created, changed or deleted; members joining, leaving and changing; bans and unbans; emoji, invite and server changes; voice channel activity; and honeypot catches.
 
 ### Setting it up
 - **In Discord:** run `/audit-logging` and choose a channel. Everything is logged from then on, and each change you make in the panel saves straight away.

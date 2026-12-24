@@ -1,7 +1,7 @@
 import { Collection, PermissionsBitField } from "discord.js";
 import { getAuditLogConfig } from "@database/repositories/auditLogRepository";
 import { type AuditAct, actFor } from "@lib/moderation/auditActs.util";
-import { clearAuditCatches, expectCatch } from "@lib/moderation/auditCatches.util";
+import { clearAuditCatches, expectCatch, expectWayBack } from "@lib/moderation/auditCatches.util";
 import { writeAuditLog } from "@lib/moderation/auditLog.util";
 import { type AuditEntry } from "@lib/moderation/auditPost.util";
 import { type AuditRoute } from "@testify/shared";
@@ -133,14 +133,33 @@ describe("what a honeypot's catch sets off", () => {
 		expect(await posted(about("honeypotCatch"))).toBe(1);
 	});
 
-	it("is posted as usual when the catch's own post is off, or it did not go through", async () => {
+	it("is posted as usual when the catch's own post is off or has nowhere to go, or it did not go through", async () => {
 		configured([], [...SET_OFF]);
 		expectCatch(guild.id, CAUGHT, Promise.resolve(true));
+		expect(await posted(...SET_OFF.map((event) => about(event)))).toBe(4);
+
+		configured([{ scope: "honeypotCatch", channelId: DELETED }]);
 		expect(await posted(...SET_OFF.map((event) => about(event)))).toBe(4);
 
 		configured();
 		expectCatch(guild.id, CAUGHT, Promise.resolve(false));
 		expect(await posted(...SET_OFF.map((event) => about(event)))).toBe(4);
+	});
+
+	/** Whoever read the code in the log could use it first, and Discord can announce an invite before it answers with one. */
+	it("never shows an invite the honeypot made, until somebody else deletes it", async () => {
+		const invited = (inviteCode: string): AuditEntry => entry("inviteUpdate", { inviteCode, source: { actions: [] } });
+		configured([], ["inviteUpdate"]);
+		const { promise, resolve } = Promise.withResolvers<{ code: string }>();
+		expectWayBack(guild.id, promise);
+		expectWayBack(guild.id, Promise.resolve(null));
+
+		const announced = posted(invited("back"));
+		resolve({ code: "back" });
+		expect(await announced).toBe(0);
+		expect(await posted(invited("back"), invited("theirs"))).toBe(1);
+		jest.mocked(actFor).mockResolvedValueOnce(by(OTHER));
+		expect(await posted(invited("back"))).toBe(1);
 	});
 
 	it("is told from a moderator's ban of the same person, by who gave it or by coming second", async () => {
