@@ -11,7 +11,7 @@ import { type TFunction } from "i18next";
 export type GroupState = "none" | "some" | "all";
 
 export function draftFrom(config: AuditLogConfigResponse): AuditLogPut {
-	return { enabled: config.enabled, channelId: config.channelId, events: config.events };
+	return { enabled: config.enabled, channelId: config.channelId, events: config.events, routes: config.routes };
 }
 
 function ordered(events: Iterable<AuditEvent>): AuditEvent[] {

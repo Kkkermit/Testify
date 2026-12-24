@@ -69,6 +69,60 @@ export function collapseEnabled(events: AuditEvent[]): string[] {
 	return events.length === AUDIT_EVENTS.length ? ["all"] : events;
 }
 
+/** What a channel of its own can be given to: a whole group of events, or one event. */
+export const AUDIT_SCOPES = [...AUDIT_GROUPS, ...AUDIT_EVENTS] as const;
+
+export type AuditScope = (typeof AUDIT_SCOPES)[number];
+
+export interface AuditRoute {
+	scope: AuditScope;
+	channelId: string;
+}
+
+interface AuditChannels {
+	channelId: string;
+	routes: AuditRoute[];
+}
+
+export function isAuditScope(value: string): value is AuditScope {
+	return (AUDIT_SCOPES as readonly string[]).includes(value);
+}
+
+export function auditRouteOf(routes: readonly AuditRoute[], scope: AuditScope): string | null {
+	return routes.find((route) => route.scope === scope)?.channelId ?? null;
+}
+
+/** Where one event is posted: its own channel, or its group's, or the main one. */
+export function auditChannelFor(config: AuditChannels, event: AuditEvent): string {
+	return (
+		auditRouteOf(config.routes, event) ?? auditRouteOf(config.routes, AUDIT_EVENT_GROUP[event]) ?? config.channelId
+	);
+}
+
+/** Every channel the events that are on would be posted in, each once. */
+export function auditChannelsInUse(config: AuditChannels, events: readonly AuditEvent[]): string[] {
+	return [...new Set(events.map((event) => auditChannelFor(config, event)))];
+}
+
+/** The routes with one scope pointed at a channel, or at nothing, in the order `AUDIT_SCOPES` lists them. */
+export function withAuditRoute(
+	routes: readonly AuditRoute[],
+	scope: AuditScope,
+	channelId: string | null,
+): AuditRoute[] {
+	const next = routes.filter((route) => route.scope !== scope);
+	if (channelId !== null) next.push({ scope, channelId });
+	return next.sort((a, b) => AUDIT_SCOPES.indexOf(a.scope) - AUDIT_SCOPES.indexOf(b.scope));
+}
+
+/** A channel the log uses and the bot cannot post in, so what should be there is being lost. */
+export interface AuditChannelProblem {
+	channelId: string;
+	/** True when the channel has been deleted; otherwise `missing` names the permissions the bot lacks there. */
+	gone: boolean;
+	missing: string[];
+}
+
 export interface AuditLogConfigResponse {
 	/** False when no record exists at all, which is how the bot stores "off". */
 	enabled: boolean;
@@ -76,12 +130,21 @@ export interface AuditLogConfigResponse {
 	events: AuditEvent[];
 	/** True when the guild is on the `all` shorthand, and so opted in to events added later. */
 	all: boolean;
+	/** The groups and events with a channel of their own; everything else goes to `channelId`. */
+	routes: AuditRoute[];
+	problems: AuditChannelProblem[];
+	/** False when the bot lacks View Audit Log, so a post cannot say who made the change. */
+	namesActor: boolean;
 }
 
 export const auditLogPutSchema = z.object({
 	enabled: z.boolean(),
 	channelId: snowflake.nullable(),
 	events: z.array(z.enum(AUDIT_EVENTS)).max(AUDIT_EVENTS.length),
+	routes: z
+		.array(z.object({ scope: z.enum(AUDIT_SCOPES), channelId: snowflake }))
+		.max(AUDIT_SCOPES.length)
+		.refine((routes) => new Set(routes.map((route) => route.scope)).size === routes.length, "one channel each"),
 });
 
 export type AuditLogPut = z.infer<typeof auditLogPutSchema>;
@@ -89,5 +152,12 @@ export type AuditLogPut = z.infer<typeof auditLogPutSchema>;
 export function auditLogChanged(saved: AuditLogConfigResponse, draft: AuditLogPut): boolean {
 	if (saved.enabled !== draft.enabled || saved.channelId !== draft.channelId) return true;
 
-	return saved.events.length !== draft.events.length || draft.events.some((event) => !saved.events.includes(event));
+	if (saved.events.length !== draft.events.length || draft.events.some((event) => !saved.events.includes(event))) {
+		return true;
+	}
+
+	return (
+		saved.routes.length !== draft.routes.length ||
+		draft.routes.some((route) => auditRouteOf(saved.routes, route.scope) !== route.channelId)
+	);
 }

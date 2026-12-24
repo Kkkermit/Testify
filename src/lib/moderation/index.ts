@@ -3,6 +3,7 @@ export * from "./antiLinkPanel.util";
 export * from "./auditChanges.util";
 export * from "./auditLabels.util";
 export * from "./auditLog.util";
+export * from "./auditLogActions.util";
 export * from "./auditPanel.util";
 export * from "./automodActions.util";
 export * from "./banList.util";

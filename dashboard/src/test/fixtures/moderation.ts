@@ -28,6 +28,9 @@ export const auditLogConfig: AuditLogConfigResponse = {
 	channelId: "400000000000000001",
 	events: ["messageDelete", "banAdd"],
 	all: false,
+	routes: [],
+	problems: [],
+	namesActor: true,
 };
 
 export const automodRules: AutomodRules = {

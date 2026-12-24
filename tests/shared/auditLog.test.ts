@@ -4,11 +4,13 @@ import {
 	AUDIT_EVENTS,
 	AUDIT_GROUPS,
 	type AuditLogConfigResponse,
+	auditChannelFor,
 	auditEventsIn,
 	auditLogChanged,
 	auditLogPutSchema,
 	collapseEnabled,
 	resolveEnabled,
+	withAuditRoute,
 } from "@testify/shared";
 
 const saved: AuditLogConfigResponse = {
@@ -16,6 +18,9 @@ const saved: AuditLogConfigResponse = {
 	channelId: "400000000000000001",
 	events: ["banAdd", "roleCreate"],
 	all: false,
+	routes: [{ scope: "Members", channelId: "400000000000000002" }],
+	problems: [],
+	namesActor: true,
 };
 
 describe("the event list", () => {
@@ -46,9 +51,7 @@ describe("the all shorthand", () => {
 describe("auditLogChanged", () => {
 	/** The two lists come from different places, so a reorder must not read as an edit. */
 	it("ignores the order the events are in", () => {
-		expect(
-			auditLogChanged(saved, { enabled: true, channelId: saved.channelId, events: ["roleCreate", "banAdd"] }),
-		).toBe(false);
+		expect(auditLogChanged(saved, { ...saved, events: ["roleCreate", "banAdd"] })).toBe(false);
 	});
 
 	/** Same length, different members — a comparison that only counted would miss this. */
@@ -57,14 +60,44 @@ describe("auditLogChanged", () => {
 	});
 });
 
+describe("where an event is posted", () => {
+	const config = {
+		channelId: "main",
+		routes: [
+			{ scope: "Members" as const, channelId: "members" },
+			{ scope: "memberJoin" as const, channelId: "joins" },
+		],
+	};
+
+	it("prefers the event's own channel, then its group's, then the main one", () => {
+		expect(auditChannelFor(config, "memberJoin")).toBe("joins");
+		expect(auditChannelFor(config, "memberLeave")).toBe("members");
+		expect(auditChannelFor(config, "messageDelete")).toBe("main");
+	});
+
+	it("replaces, adds and takes away one scope's channel and leaves the rest", () => {
+		expect(withAuditRoute(config.routes, "Members", "new")).toContainEqual({ scope: "Members", channelId: "new" });
+		expect(withAuditRoute(config.routes, "Members", null)).toEqual([{ scope: "memberJoin", channelId: "joins" }]);
+	});
+
+	it("counts a channel of its own as a change", () => {
+		expect(auditLogChanged(saved, { ...saved, routes: [] })).toBe(true);
+		expect(auditLogChanged(saved, { ...saved, routes: [{ scope: "Roles", channelId: "400000000000000002" }] })).toBe(
+			true,
+		);
+	});
+});
+
 describe("auditLogPutSchema", () => {
 	it("rejects an event the bot cannot log", () => {
-		expect(auditLogPutSchema.safeParse({ enabled: true, channelId: null, events: ["dropDatabase"] }).success).toBe(
-			false,
-		);
+		expect(
+			auditLogPutSchema.safeParse({ enabled: true, channelId: null, events: ["dropDatabase"], routes: [] }).success,
+		).toBe(false);
 	});
 
 	it("rejects a channel that is not a snowflake", () => {
-		expect(auditLogPutSchema.safeParse({ enabled: true, channelId: "nope", events: [] }).success).toBe(false);
+		expect(auditLogPutSchema.safeParse({ enabled: true, channelId: "nope", events: [], routes: [] }).success).toBe(
+			false,
+		);
 	});
 });
