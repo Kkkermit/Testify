@@ -46,7 +46,7 @@ src/
 │   ├── roles/            role menus, and who may have the bot hand out which role
 │   └── economy/ levelling/ moderation/ music/ settings/ welcome/ giveaways/ tickets/ info/ games/
 │       reminders/ ideas/ starboard/ tempVoice/ afk/ polls/ autoResponders/ scheduledMessages/ birthdays/ raid/
-│       site/ notices/ account/ appeals/ modmail/ invites/
+│       honeypot/ site/ notices/ account/ appeals/ modmail/ invites/
 ├── database/
 │   ├── connection.ts, indexes.util.ts
 │   ├── models/           51 Mongoose schemas, one file per feature

@@ -23,6 +23,7 @@ One file per feature or rule, holding what about it is load-bearing. Most points
 | [birthdays.md](birthdays.md)                       | Day and month only, one post a year, who is pinged                                     |
 | [cases.md](cases.md)                               | `recordCase`, numbering, warnings from before cases existed                            |
 | [raid-protection.md](raid-protection.md)           | Holds as timeouts, join counting in memory, one alert per spike                        |
+| [honeypot.md](honeypot.md)                         | The trap channel: which may be one, the order of a catch, the way back                 |
 | [appeals.md](appeals.md)                           | Who can appeal, one open appeal, claiming the decision                                 |
 | [modmail.md](modmail.md)                           | One open conversation per person, nothing written is stored, relays                    |
 | [tickets.md](tickets.md)                           | Transcripts: the words stay in Discord, who may read and delete one, the file's safety |

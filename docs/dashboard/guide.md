@@ -754,6 +754,7 @@ a gap; jsdom computes no styles, so it pins the class and a browser measurement 
 | `/guilds/:id/bans`                | Everybody banned, searched, with Unban beside each                                             |
 | `/guilds/:id/channel-tools`       | Lock a channel or set its slowmode, and every channel restricted now                           |
 | `/guilds/:id/raid-protection`     | The minimum account age, the spike alert and who it pings                                      |
+| `/guilds/:id/honeypot`            | The trap channel, who may post in it, what a catch deletes and the warning                     |
 | `/guilds/:id/role-menus`          | Menus members pick roles from; nothing above you or that moderates                             |
 | `/guilds/:id/ideas`               | The idea board's channel and switch, every idea, and the decision on it                        |
 | `/guilds/:id/starboard`           | Where starred messages go, the stars it takes, and the author's own star                       |

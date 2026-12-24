@@ -10,6 +10,7 @@ import { getFixedStats } from "@database/repositories/botStatsRepository";
 import { getCaseSettings } from "@database/repositories/caseRepository";
 import { getCounting } from "@database/repositories/countingRepository";
 import { getGoodbyeSettings } from "@database/repositories/goodbyeRepository";
+import { getHoneypot } from "@database/repositories/honeypotRepository";
 import { getIdeaSettings } from "@database/repositories/ideaRepository";
 import { getInviteSettings } from "@database/repositories/inviteRepository";
 import { getLevelSettings } from "@database/repositories/levelRepository";
@@ -26,6 +27,7 @@ import { getWelcome } from "@database/repositories/welcomeRepository";
 import { readCasinoSettings } from "@lib/casino/casinoSettings.util";
 import { readLottery } from "@lib/economy/lotteryActions.util";
 import { readTreasure } from "@lib/economy/treasureActions.util";
+import { normaliseHoneypot } from "@lib/honeypot/honeypotSettings.util";
 import { normaliseSettings } from "@lib/levelling/levelling.util";
 import { ageOnDisk } from "@lib/raid/raidActions.util";
 import { isReady, normaliseVerify } from "@lib/settings/verifyPanel.util";
@@ -172,6 +174,18 @@ export const FEATURE_SOURCES: readonly FeatureSource[] = [
 				enabled: on,
 				detail: on ? (age > 0 ? { kind: "holding", minutes: age } : { kind: "watching" }) : null,
 				places: at("logs", raid?.alertChannelId),
+			};
+		},
+	},
+	{
+		key: "honeypot",
+		label: "Honeypot",
+		async read(guild) {
+			const trap = normaliseHoneypot(await getHoneypot(guild.id));
+			return {
+				enabled: trap.enabled,
+				detail: trap.enabled && trap.channelId !== null ? posting(trap.channelId) : null,
+				places: at("trap", trap.channelId),
 			};
 		},
 	},

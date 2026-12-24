@@ -164,6 +164,8 @@ const PARAPHRASES: [string, string[]][] = [
 	["wish people happy birthday", ["birthdays", "command-birthday"]],
 	["see a member's punishment history", ["moderation-cases", "command-case"]],
 	["stop a raid of brand new accounts", ["raid-protection", "command-raid-protection"]],
+	["a channel that catches spam bots", ["honeypot", "command-honeypot"]],
+	["I was removed for posting in a trap channel", ["honeypot"]],
 ];
 
 /** Typos and half-typed words, which is what people actually send. */

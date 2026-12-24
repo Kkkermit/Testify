@@ -1,7 +1,7 @@
 # A backup is the reader's own reads, and bringing one in is the screens' own writes
 
 `/guilds/:id/backup` downloads a server's settings as a file, brings a file back in, or copies another server's
-setup, all over the eighteen sections `RESTORABLE` already lists for Put back. Five things about it are load-bearing:
+setup, all over the nineteen sections `RESTORABLE` already lists for Put back. Five things about it are load-bearing:
 
 - **It has no route of its own.** `readServerSettings` asks each section's own read route as the reader, and
   `useApplyBackup` sends each section to its own write route, in turn, so `requireGuild`, `requireReach`, the

@@ -4,7 +4,7 @@ import { activity } from "@lib/info";
 /** Counts a message towards the server's insights; the text itself is never read or kept. */
 export default defineMessageHandler({
 	name: "activity",
-	// First, because a prefix command stops the handlers after it and is still somebody talking.
+	// Ahead of the prefix commands, because one stops the handlers after it and is still somebody talking.
 	order: 0,
 	withoutDatabase: true,
 	run(message) {

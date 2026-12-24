@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { snowflake } from "./schemas";
+import { plainText } from "./text";
 
 /** Who may post in the honeypot, least powerful first: choosing one lets through whoever holds it or any after it. */
 export const HONEYPOT_EXEMPT = [
@@ -26,6 +27,9 @@ export const HONEYPOT_LIMITS = {
 	busyPosters: 3,
 	busyHours: 24,
 } as const;
+
+/** Above the warning whatever it says, so nobody can reword the trap into looking like an ordinary channel. */
+export const HONEYPOT_HEADING = "## 🚫 Do not post in this channel";
 
 export const DEFAULT_HONEYPOT_MESSAGE =
 	"This channel is a trap for spam bots and hacked accounts. **Anybody who posts here is removed from the server straight away**, and their recent messages are deleted.\n\nThere is nothing to see or do here, so please talk in another channel.";
@@ -76,7 +80,7 @@ export const honeypotPatch = z
 		exemptPermission: z.enum(HONEYPOT_EXEMPT).optional(),
 		cleanupHours: z.literal(HONEYPOT_CLEANUP_HOURS).optional(),
 		/** Blank puts the usual warning back. */
-		message: z.string().trim().max(HONEYPOT_LIMITS.maxMessage).optional(),
+		message: plainText(0, HONEYPOT_LIMITS.maxMessage).optional(),
 	})
 	.refine((patch) => Object.values(patch).some((value) => value !== undefined), "nothing to change");
 

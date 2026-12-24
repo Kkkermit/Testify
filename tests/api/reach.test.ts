@@ -168,6 +168,8 @@ describe("an action that needs more than Manage Server", () => {
 		["renaming the bot", "PATCH", "/settings/nickname", { nickname: "Robo" }],
 		["making a role menu", "POST", "/role-menus", { ...MENU, roleIds: [BELOW_YOU] }],
 		["changing raid protection", "PATCH", "/raid-protection", { minAccountAgeMinutes: 10080 }],
+		["changing the honeypot", "PATCH", "/honeypot", { cleanupHours: 24 }],
+		["posting the honeypot's warning again", "POST", "/honeypot/warning", undefined],
 		["lifting a ban", "POST", `/bans/${TARGET}/unban`, {}],
 		["timing a member out", "POST", `/members/${TARGET}/timeout`, { minutes: 60, reason: "spam", confirm: "x" }],
 		["lifting a timeout", "DELETE", `/members/${TARGET}/timeout`, {}],

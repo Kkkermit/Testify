@@ -7,6 +7,7 @@ import { getFixedStats, setFixedStats } from "@database/repositories/botStatsRep
 import { getCounting, setCounting } from "@database/repositories/countingRepository";
 import { getGoodbyeSettings, saveGoodbyeSettings } from "@database/repositories/goodbyeRepository";
 import { purgeGuild } from "@database/repositories/guildRepository";
+import { getHoneypot, saveHoneypot } from "@database/repositories/honeypotRepository";
 import { getPrefixConfig, setPrefix } from "@database/repositories/prefixRepository";
 import { getRaidSettings, saveRaidSettings } from "@database/repositories/raidRepository";
 import { createSchedule, listSchedules } from "@database/repositories/scheduledMessageRepository";
@@ -39,6 +40,7 @@ async function configure(guildId: string): Promise<void> {
 		createSchedule(guildId, { channelId: CHANNEL, message: "Hello", repeat: "daily", nextAt: new Date() }, ADMIN),
 		saveBirthdaySettings(guildId, { enabled: true, channelId: CHANNEL }, ADMIN),
 		saveRaidSettings(guildId, { enabled: true, minAccountAgeMinutes: 10080 }, ADMIN),
+		saveHoneypot(guildId, { enabled: true, channelId: CHANNEL }, ADMIN),
 	]);
 }
 
@@ -59,6 +61,7 @@ async function settingsOf(guildId: string) {
 		schedules: await listSchedules(guildId),
 		birthdays: await getBirthdaySettings(guildId),
 		raid: await getRaidSettings(guildId),
+		honeypot: await getHoneypot(guildId),
 	};
 }
 
@@ -85,6 +88,7 @@ describeWithMongo("guildRepository", () => {
 			schedules: [],
 			birthdays: null,
 			raid: null,
+			honeypot: null,
 		});
 	});
 

@@ -179,6 +179,7 @@
 	"heist --stake": "How much each member puts in, from 100. 500 unless you say.",
 	"help": "Everything the bot can do, category by category.",
 	"help --query": "A command or category name.",
+	"honeypot": "Sets a trap channel that removes spam bots and hacked accounts.",
 	"how": "Calculates how much of something you are. Results are definitely accurate.",
 	"how gay": "Shows how gay someone is.",
 	"how gay --user": "Who to measure. Defaults to you.",

@@ -9,8 +9,13 @@ import { type InviteSnapshot, newUses } from "@testify/shared";
 
 /** Which invite brought each member, told apart by comparing every invite's use count before and after a join. */
 
+interface SeenInvite extends InviteSnapshot {
+	/** Null for one that never ends. */
+	endsAt: number | null;
+}
+
 interface ServerInvites {
-	invites: Map<string, InviteSnapshot>;
+	invites: Map<string, SeenInvite>;
 	vanityUses: number | null;
 }
 
@@ -26,8 +31,13 @@ export function canReadInvites(guild: Guild): boolean {
 	return guild.members.me?.permissions.has(PermissionFlagsBits.ManageGuild) === true;
 }
 
-function snapshotOf(invite: Invite): InviteSnapshot {
-	return { uses: invite.uses ?? 0, inviterId: invite.inviterId ?? null, inviterName: invite.inviter?.username ?? null };
+function snapshotOf(invite: Invite): SeenInvite {
+	return {
+		uses: invite.uses ?? 0,
+		inviterId: invite.inviterId ?? null,
+		inviterName: invite.inviter?.username ?? null,
+		endsAt: invite.expiresTimestamp,
+	};
 }
 
 /** Null when Discord will not list them, which it refuses without Manage Server. */
@@ -66,7 +76,9 @@ export function forgetInvite(invite: Invite): void {
 }
 
 function usesBetween(guild: Guild, before: ServerInvites, after: ServerInvites): Map<string, number> {
-	const uses = newUses(before.invites, after.invites);
+	// One that ran out vanishes just as one that was used up does, and nobody joined with it.
+	const running = [...before.invites].filter(([, invite]) => invite.endsAt === null || invite.endsAt > Date.now());
+	const uses = newUses(new Map(running), after.invites);
 	if (guild.vanityURLCode !== null && before.vanityUses !== null && after.vanityUses !== null) {
 		const more = after.vanityUses - before.vanityUses;
 		if (more > 0) uses.set(guild.vanityURLCode, more);
@@ -103,20 +115,22 @@ export async function trackJoin(client: TestifyClient, member: GuildMember): Pro
 		const code = before === null || after === null ? null : codeForJoin(guild.id, usesBetween(guild, before, after));
 		const vanity = code !== null && code === guild.vanityURLCode;
 		const invite = code === null ? null : (after?.invites.get(code) ?? before?.invites.get(code) ?? null);
+		// The bot's own invites, such as the honeypot's way back, are nobody's to be credited with.
+		const mine = invite !== null && invite.inviterId === client.user?.id;
 
 		await recordJoin({
 			guildId: guild.id,
 			memberId: member.id,
 			memberName: member.user.username,
-			inviterId: invite?.inviterId ?? null,
-			inviterName: invite?.inviterName ?? null,
+			inviterId: mine ? null : (invite?.inviterId ?? null),
+			inviterName: mine ? null : (invite?.inviterName ?? null),
 			code,
 			vanity,
 			joinedAt: new Date(),
 		});
 
 		if (settings.logChannelId !== null) {
-			await postJoin(client, guild, settings.logChannelId, member, { code, vanity, invite });
+			await postJoin(client, guild, settings.logChannelId, member, { code, vanity, mine, invite });
 		}
 	}).catch((error: unknown) => {
 		client.logger.warn({ err: toError(error), guildId: guild.id }, "[INVITES] Could not record how a member joined.");
@@ -128,7 +142,7 @@ async function postJoin(
 	guild: Guild,
 	channelId: string,
 	member: GuildMember,
-	how: { code: string | null; vanity: boolean; invite: InviteSnapshot | null },
+	how: { code: string | null; vanity: boolean; mine: boolean; invite: InviteSnapshot | null },
 ): Promise<void> {
 	const channel = await guild.channels.fetch(channelId).catch(() => null);
 	if (channel?.isSendable() !== true) {
@@ -139,6 +153,7 @@ async function postJoin(
 	const inviterId = how.invite?.inviterId ?? null;
 	let line = `📨 ${member} (${escapeMarkdown(member.user.username)}) joined`;
 	if (how.vanity) line += " with the server's own link.";
+	else if (how.mine) line += ` with an invite I made, \`${how.code ?? ""}\`.`;
 	else if (inviterId === null) line += ", but I could not tell which invite they used.";
 	else {
 		const { joins, left } = await standingOf(guild.id, inviterId);
