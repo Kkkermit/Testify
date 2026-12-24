@@ -7,6 +7,7 @@ export * from "./auditLogActions.util";
 export * from "./auditPanel.util";
 export * from "./automodActions.util";
 export * from "./banList.util";
+export * from "./banOrder.util";
 export * from "./blacklistActions.util";
 export * from "./caseActions.util";
 export * from "./channelTools.util";

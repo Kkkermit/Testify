@@ -1,7 +1,7 @@
 # The honeypot removes whoever posts in the trap, and gives them a way back
 
 `/honeypot` and the **Honeypot** screen. Members read the warning and stay out; spam bots and hacked accounts post in
-every channel they can see. Seven things about it are load-bearing:
+every channel they can see. Nine things about it are load-bearing:
 
 - **A catch is a ban and an unban straight after, never a lasting ban**, because the person whose account was used did
   nothing wrong. It deletes what they posted anywhere in the server over the chosen hours, which a kick cannot.
@@ -14,16 +14,26 @@ every channel they can see. Seven things about it are load-bearing:
   comes before the ban because the bot cannot reach somebody it shares no server with. The softban is recorded with
   an end a minute away before the ban is given, so `softbanExpiry` lifts it if the bot stops in between or Discord
   refuses the unban. A refused ban takes back the invite, the DM and the record. A catch cut short by a restart is
-  lifted but gets no case.
-- **Whether they are a member is asked of Discord, not the cache.** A message sent just before somebody was removed puts
-  them back in discord.js's cache, and acting on it would remove them twice. A ban a moderator gave in the meantime is
-  looked for too, because the unban would lift it.
+  lifted but gets no case, and one cut short between the DM and the ban leaves them in the server with the DM.
+- **A moderator's ban stands** (`banAndLift`, `liftHoneypotBan`). Every ban, softban and unban Testify gives one person
+  goes through `banInOrder`, so a `/ban` or `/softban` at the same moment waits for the catch or is seen by it. A ban
+  given by hand is looked for just before the honeypot's, and the unban, here and in `softbanExpiry`, lifts only a ban
+  whose reason starts with the honeypot's own words. If Discord does not say whether somebody is banned, nobody is
+  banned. **What is left:** a ban given by hand, or by another bot, within a request or two of the honeypot's own can still be
+  lifted. Just after it if Discord keeps the first ban's reason, just before it if Discord takes the latest; which it
+  does is undocumented and has not been checked against a live server.
+- **What is true is asked again at the last moment.** Membership comes from Discord, because a message sent just before
+  somebody was removed puts them back in discord.js's cache. The trap's settings are read again after the DM, so
+  turning it off, moving it or letting somebody through takes effect on a catch under way. A message older than its
+  author's latest join is ignored, and the claim on somebody (`beingRemoved`) ends before their case is written, so
+  coming back and posting again is a new catch.
 - **It runs before every other message handler** (`order: -1`) and stops the rest, so a caught message earns no XP,
   runs no command and counts towards nothing. Somebody the bot cannot ban has their message deleted instead, and is
   logged once.
 - **The invite leads somewhere everybody can see, never into the trap** (`landingChannel`), works once and lasts seven
   days. Without one the DM says to ask for a new one. The invite tracker credits it to nobody
   ([invites.md](invites.md)).
+- **The panel's button says on or off, never "the other one"**, so two managers pressing it at once agree.
 - **There is only ever one warning.** Changes to a server's trap run one at a time (`inOrder`): turning on posts it,
   rewording edits it, moving posts the new one before the old is deleted, and turning off deletes it. A save that fails
   takes back what it posted.

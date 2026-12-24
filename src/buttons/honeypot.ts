@@ -95,12 +95,13 @@ export default recordsSettings(
 				if (cleanupHours === undefined) return;
 				patch = { cleanupHours };
 				note = "How much is deleted is saved.";
-			} else if (interaction.isButton() && context.action === "toggle") {
-				const { enabled } = await readHoneypotOverview(guild);
-				patch = { enabled: !enabled };
-				note = enabled
-					? "The honeypot is off, and its warning is taken down."
-					: "The honeypot is on, and its warning is posted.";
+			} else if (interaction.isButton() && (context.action === "on" || context.action === "off")) {
+				const enabled = context.action === "on";
+				const { enabled: already } = await readHoneypotOverview(guild);
+				patch = { enabled };
+				if (already === enabled) note = `The honeypot is already ${enabled ? "on" : "off"}.`;
+				else if (enabled) note = "The honeypot is on, and its warning is posted.";
+				else note = "The honeypot is off, and its warning is taken down.";
 			} else {
 				return;
 			}

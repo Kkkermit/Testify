@@ -155,7 +155,8 @@ export function honeypotPanel(
 				},
 			],
 			actions: [
-				switchAction(trap.enabled, trap.channelId !== null),
+				// Says which it wants, so a second manager's press, or one on an old panel, cannot undo the first.
+				{ ...switchAction(trap.enabled, trap.channelId !== null), action: trap.enabled ? "off" : "on" },
 				{ action: "repost", label: "Post the warning again", disabled: !trap.enabled },
 			],
 			footer: `Whoever posts there is banned and unbanned at once, and sent an invite back that works once within ${String(HONEYPOT_LIMITS.inviteDays)} days. Bots and webhooks are ignored.`,

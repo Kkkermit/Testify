@@ -11,6 +11,7 @@ import { type TestifyClient } from "@core/client";
 import { countHoneypotCatch, getHoneypot } from "@database/repositories/honeypotRepository";
 import { createSoftban, finishSoftban } from "@database/repositories/moderationRepository";
 import { watchHoneypot } from "@lib/honeypot/honeypotCatch.util";
+import { banInOrder } from "@lib/moderation/banOrder.util";
 import { recordCase } from "@lib/moderation/caseActions.util";
 import { DEFAULT_HONEYPOT } from "@testify/shared";
 import { textOf } from "@tests/helpers/containers";
@@ -48,10 +49,13 @@ function world(options: { holds?: PermissionResolvable; bannable?: boolean } = {
 	const member = {
 		bannable: options.bannable ?? true,
 		permissions: new PermissionsBitField(options.holds ?? []),
+		joinedTimestamp: 1,
 	};
 	const invite = { url: "https://discord.gg/back", expiresAt: new Date(), delete: jest.fn(() => Promise.resolve()) };
 	const note = { delete: jest.fn(() => Promise.resolve()) };
 	const seen = { permissionsFor: () => new PermissionsBitField(PermissionsBitField.All) };
+	/** The ban on them as Discord has it, which is what a lookup answers. */
+	let banned: { reason: string | null } | null = null;
 	const guild = {
 		id: "900000000000000001",
 		name: "Kitchen",
@@ -62,11 +66,21 @@ function world(options: { holds?: PermissionResolvable; bannable?: boolean } = {
 		members: {
 			me: {},
 			fetch: jest.fn(() => Promise.resolve(member)),
-			ban: jest.fn(did("ban", undefined)),
+			ban: jest.fn((_id: string, { reason }: { reason: string }) => {
+				steps.push("ban");
+				banned ??= { reason };
+				return Promise.resolve();
+			}),
 		},
 		bans: {
-			fetch: jest.fn(() => Promise.reject(refusal(RESTJSONErrorCodes.UnknownBan))),
-			remove: jest.fn(did("unban", undefined)),
+			fetch: jest.fn(() =>
+				banned === null ? Promise.reject(refusal(RESTJSONErrorCodes.UnknownBan)) : Promise.resolve(banned),
+			),
+			remove: jest.fn(() => {
+				steps.push("unban");
+				banned = null;
+				return Promise.resolve();
+			}),
 		},
 		invites: { create: jest.fn(did("invite", invite)) },
 	};
@@ -87,6 +101,7 @@ function world(options: { holds?: PermissionResolvable; bannable?: boolean } = {
 		client: { user: BOT },
 		webhookId: null,
 		system: false,
+		createdTimestamp: 2,
 		channel: { id: TRAP, isThread: () => false },
 		delete: jest.fn(() => Promise.resolve()),
 		...more,
@@ -97,20 +112,25 @@ function world(options: { holds?: PermissionResolvable; bannable?: boolean } = {
 		logger: { warn: jest.fn(), error: jest.fn() },
 	};
 	const watch = (message: unknown) => watchHoneypot(message as Message, client as unknown as TestifyClient);
-	return { steps, guild, member, author, invite, note, client, post, watch };
+	const banByHand = () => {
+		banned = { reason: "By hand" };
+	};
+	return { steps, guild, member, author, invite, note, client, post, watch, banByHand };
 }
+
+const TRAP_SET = {
+	...DEFAULT_HONEYPOT,
+	enabled: true,
+	channelId: TRAP,
+	warningChannelId: null,
+	warningMessageId: null,
+	caught: 0,
+	lastCaughtAt: null,
+};
 
 beforeEach(() => {
 	jest.clearAllMocks();
-	jest.mocked(getHoneypot).mockResolvedValue({
-		...DEFAULT_HONEYPOT,
-		enabled: true,
-		channelId: TRAP,
-		warningChannelId: null,
-		warningMessageId: null,
-		caught: 0,
-		lastCaughtAt: null,
-	});
+	jest.mocked(getHoneypot).mockResolvedValue(TRAP_SET);
 });
 
 describe("a message in the trap", () => {
@@ -154,6 +174,29 @@ describe("a message in the trap", () => {
 
 		expect(guild.members.ban).toHaveBeenCalledTimes(1);
 		expect(countHoneypotCatch).toHaveBeenCalledTimes(1);
+	});
+
+	it("catches somebody who is back and posting before their first case is written, but not for an old message", async () => {
+		const { guild, member, post, watch } = world();
+		let written = (): void => undefined;
+		jest.mocked(recordCase).mockReturnValueOnce(
+			new Promise((resolve) => {
+				written = () => {
+					resolve(null);
+				};
+			}),
+		);
+		const first = watch(post());
+		while (jest.mocked(recordCase).mock.calls.length === 0) await new Promise((resolve) => setImmediate(resolve));
+		member.joinedTimestamp = 10;
+
+		await watch(post());
+		expect(guild.members.ban).toHaveBeenCalledTimes(1);
+		await watch(post({ createdTimestamp: 11 }));
+		expect(guild.members.ban).toHaveBeenCalledTimes(2);
+
+		written();
+		await first;
 	});
 
 	it("counts one in a thread of the trap", async () => {
@@ -213,7 +256,7 @@ describe("when something is in the way", () => {
 
 	it("takes back the invite, the note and the record when Discord refuses the ban", async () => {
 		const { guild, invite, note, client, post, watch } = world();
-		guild.members.ban.mockRejectedValue(refusal(RESTJSONErrorCodes.MissingPermissions));
+		guild.members.ban.mockRejectedValueOnce(refusal(RESTJSONErrorCodes.MissingPermissions));
 		const message = post();
 
 		await expect(watch(message)).resolves.toBe(true);
@@ -224,16 +267,80 @@ describe("when something is in the way", () => {
 		expect(client.logger.error).toHaveBeenCalledTimes(1);
 	});
 
-	/** Unbanning them would lift a ban a moderator had just given. */
-	it("leaves somebody a moderator banned first as they are", async () => {
-		const { guild, invite, post, watch } = world();
-		guild.bans.fetch.mockResolvedValue({} as never);
+	/** Unbanning them would lift a ban a moderator had just given, whether it came before the honeypot's or with it. */
+	it("leaves a moderator's ban standing, and takes back the note and the invite", async () => {
+		for (const when of ["before", "during"] as const) {
+			const { guild, author, invite, note, post, watch, banByHand } = world();
+			if (when === "before") {
+				author.send.mockImplementationOnce(() => {
+					banByHand();
+					return Promise.resolve(note);
+				});
+			} else {
+				jest.mocked(createSoftban).mockImplementationOnce(() => {
+					banByHand();
+					return Promise.resolve({} as never);
+				});
+			}
+
+			await watch(post());
+
+			expect(guild.members.ban).toHaveBeenCalledTimes(when === "before" ? 0 : 1);
+			expect(guild.bans.remove).not.toHaveBeenCalled();
+			for (const undone of [invite.delete, note.delete]) expect(undone).toHaveBeenCalled();
+		}
+		expect(finishSoftban).toHaveBeenCalledTimes(1);
+		expect(countHoneypotCatch).not.toHaveBeenCalled();
+	});
+
+	it("bans nobody when Discord will not say whether they are banned already", async () => {
+		const { guild, invite, note, post, watch } = world();
+		guild.bans.fetch.mockRejectedValue(refusal(RESTJSONErrorCodes.GeneralError));
 
 		await watch(post());
 
 		expect(guild.members.ban).not.toHaveBeenCalled();
-		expect(guild.bans.remove).not.toHaveBeenCalled();
-		expect(invite.delete).toHaveBeenCalled();
+		for (const undone of [invite.delete, note.delete]) expect(undone).toHaveBeenCalled();
+	});
+
+	it("waits for a ban a command is giving the same person", async () => {
+		const { guild, author, post, watch, banByHand } = world();
+		const command = banInOrder(guild.id, author.id, async () => {
+			await new Promise((resolve) => setImmediate(resolve));
+			banByHand();
+		});
+
+		await Promise.all([command, watch(post())]);
+
+		expect(guild.members.ban).not.toHaveBeenCalled();
+	});
+
+	it("lets somebody stay when the trap is turned off while they are being messaged", async () => {
+		const { guild, author, note, post, watch } = world();
+		author.send.mockImplementationOnce(() => {
+			jest.mocked(getHoneypot).mockResolvedValue({ ...TRAP_SET, enabled: false });
+			return Promise.resolve(note);
+		});
+
+		const message = post();
+		await watch(message);
+
+		expect(guild.members.ban).not.toHaveBeenCalled();
+		expect(note.delete).toHaveBeenCalled();
+		for (const untouched of [message.delete, createSoftban]) expect(untouched).not.toHaveBeenCalled();
+	});
+
+	it("says what failed when somebody is out but not counted", async () => {
+		const { client, post, watch } = world();
+		jest.mocked(countHoneypotCatch).mockRejectedValueOnce(new Error("no"));
+
+		await watch(post());
+
+		expect(client.logger.error).toHaveBeenCalledTimes(1);
+		expect(client.logger.error).toHaveBeenCalledWith(
+			expect.anything(),
+			expect.stringContaining("add them to the count"),
+		);
 	});
 
 	it("leaves the record open for the softban job when the ban cannot be lifted, and says so in the case", async () => {

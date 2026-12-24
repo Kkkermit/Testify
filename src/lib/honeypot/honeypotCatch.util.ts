@@ -1,4 +1,11 @@
-import { DiscordAPIError, type Guild, type GuildMember, type Message, RESTJSONErrorCodes } from "discord.js";
+import {
+	DiscordAPIError,
+	type Guild,
+	type GuildBan,
+	type GuildMember,
+	type Message,
+	RESTJSONErrorCodes,
+} from "discord.js";
 import { HOUR_MS, MINUTE_MS, SECOND_MS } from "@config/constants";
 import { type TestifyClient } from "@core/client";
 import { reportDatabaseTrouble } from "@core/databaseDown";
@@ -10,6 +17,7 @@ import { recordAction } from "@lib/bot/shardlens.util";
 import { createWayBack } from "@lib/honeypot/honeypotInvite.util";
 import { removalNotice } from "@lib/honeypot/honeypotMessages.util";
 import { mayPostInTrap, normaliseHoneypot } from "@lib/honeypot/honeypotSettings.util";
+import { banInOrder } from "@lib/moderation/banOrder.util";
 import { recordCase } from "@lib/moderation/caseActions.util";
 import { auditReason } from "@lib/moderation/moderationActions.util";
 import { type HoneypotSettings } from "@testify/shared";
@@ -24,18 +32,49 @@ const beingRemoved = new Set<string>();
 
 const throttle = new ErrorThrottle();
 
+/** How the reason for every ban of the honeypot's own starts, which is what tells one from a moderator's. */
+const OUR_BAN = "Caught by the honeypot";
+
 type TrapMessage = Message<true>;
 
 function isInTrap({ channel }: TrapMessage, trapId: string): boolean {
 	return channel.id === trapId || (channel.isThread() && channel.parentId === trapId);
 }
 
-/** Asked of Discord rather than the cache, which a message sent before somebody was removed puts them back into. */
-async function memberNow(guild: Guild, userId: string): Promise<GuildMember | null> {
-	return guild.members.fetch({ user: userId, force: true }).catch((error: unknown) => {
-		if (error instanceof DiscordAPIError && error.code === RESTJSONErrorCodes.UnknownMember) return null;
+/** Null for the one answer that means there is nothing there. Any other error is thrown, since guessing removes people. */
+async function unlessUnknown<T>(work: Promise<T>, code: number): Promise<T | null> {
+	return work.catch((error: unknown) => {
+		if (error instanceof DiscordAPIError && error.code === code) return null;
 		throw error;
 	});
+}
+
+/** Asked of Discord rather than the cache, which a message sent before somebody was removed puts them back into. */
+async function memberNow(guild: Guild, userId: string): Promise<GuildMember | null> {
+	return unlessUnknown(guild.members.fetch({ user: userId, force: true }), RESTJSONErrorCodes.UnknownMember);
+}
+
+/** Kept out of the cache, where a `/ban` straight after would find it and say they are already banned. */
+async function banOn(guild: Guild, userId: string): Promise<GuildBan | null> {
+	return unlessUnknown(guild.bans.fetch({ user: userId, force: true, cache: false }), RESTJSONErrorCodes.UnknownBan);
+}
+
+/** Lifts a ban the honeypot gave. One a moderator gave in the meantime is theirs, and stands. */
+export async function liftHoneypotBan(guild: Guild, userId: string): Promise<"lifted" | "theirs"> {
+	const ban = await banOn(guild, userId);
+	if (ban === null) return "lifted";
+	if (ban.reason?.startsWith(OUR_BAN) !== true) return "theirs";
+
+	const lifting = guild.bans.remove(userId, "Honeypot: removed once, and free to come back.");
+	await unlessUnknown(lifting, RESTJSONErrorCodes.UnknownBan);
+	return "lifted";
+}
+
+/** The trap as it is now, or null when it no longer catches them, since a manager can change it at any moment. */
+async function trapStillSet(guild: Guild, trapId: string, member: GuildMember): Promise<HoneypotSettings | null> {
+	const trap = normaliseHoneypot(await getHoneypot(guild.id));
+	const catches = trap.enabled && trap.channelId === trapId && !mayPostInTrap(member, trap.exemptPermission);
+	return catches ? trap : null;
 }
 
 /** Returns true for every message in the trap from somebody it is for, so that no other handler reacts to one. */
@@ -67,11 +106,14 @@ export async function watchHoneypot(message: Message, client: TestifyClient): Pr
 
 		if (beingRemoved.has(key)) return true;
 		beingRemoved.add(key);
+		let reason: string | null;
 		try {
-			await softbanPoster(message, trap, trap.channelId, client);
+			reason = await softbanPoster(message, trap.channelId, client);
 		} finally {
 			beingRemoved.delete(key);
 		}
+		// Once they are let go, since somebody quick can be back and posting again before their case is written.
+		if (reason !== null) await recordCatch(message, reason, client);
 	} catch (error) {
 		if (reportDatabaseTrouble(client.logger, "HONEYPOT", error)) return true;
 		const repeats = throttle.repeats(key);
@@ -85,78 +127,89 @@ export async function watchHoneypot(message: Message, client: TestifyClient): Pr
 	return true;
 }
 
-async function isBanned(guild: Guild, userId: string): Promise<boolean> {
-	return guild.bans.fetch({ user: userId, force: true }).then(
-		() => true,
-		() => false,
-	);
-}
-
-async function liftBan(client: TestifyClient, guild: Guild, userId: string): Promise<boolean> {
-	try {
-		await guild.bans.remove(userId, "Honeypot: removed once, and free to come back.");
-		return true;
-	} catch (error) {
-		if (error instanceof DiscordAPIError && error.code === RESTJSONErrorCodes.UnknownBan) return true;
-		client.logger.warn(
-			{ err: toError(error), guildId: guild.id, userId },
-			"[HONEYPOT] Could not lift a ban straight away. The softban job tries again within two minutes.",
-		);
-		return false;
-	}
-}
-
-async function softbanPoster(
-	message: TrapMessage,
-	trap: HoneypotSettings,
-	trapId: string,
-	client: TestifyClient,
-): Promise<void> {
+/** Removes them, and answers with the reason for their case, or null when they were left as they are. */
+async function softbanPoster(message: TrapMessage, trapId: string, client: TestifyClient): Promise<string | null> {
 	const { guild, author } = message;
 	const member = await memberNow(guild, author.id);
-	if (member === null || mayPostInTrap(member, trap.exemptPermission)) return;
+	// What they posted before they were last removed is not held against them once they are back.
+	if (member === null || (member.joinedTimestamp ?? 0) > message.createdTimestamp) return null;
+	if ((await trapStillSet(guild, trapId, member)) === null) return null;
 
 	const trapName = guild.channels.cache.get(trapId)?.name ?? "honeypot";
 	const invite = await createWayBack(guild, trapId, author.username);
 	// The note goes first, because once they are out of the server the bot can no longer reach them.
 	const note = await author.send(removalNotice(guild, trapName, invite)).catch(() => null);
 	if (note === null) await invite?.delete().catch(() => undefined);
-
-	const by = message.client.user;
-	const softban = { guildId: guild.id, userId: author.id, expiresAt: new Date(Date.now() + LIFTED_BY_JOB_AFTER_MS) };
-	const undo = async (): Promise<void> => {
-		await Promise.allSettled([note?.delete(), invite?.delete(), message.delete(), finishSoftban(softban)]);
-	};
-
-	// Lifting a ban a moderator gave in the meantime would undo theirs.
-	if (await isBanned(guild, author.id)) return undo();
+	const takeBack = () => Promise.allSettled([note?.delete(), invite?.delete()]);
 
 	const reason = [
-		`Posted in #${trapName}, the honeypot.`,
+		`${OUR_BAN}: posted in #${trapName}.`,
 		...(note === null ? ["They could not be messaged, so they have no invite back."] : []),
 		...(note !== null && invite === null ? ["No invite could be made, so they were told to ask for one."] : []),
 	].join(" ");
 	try {
-		await createSoftban({ ...softban, moderatorId: by.id, reason });
+		const outcome = await banInOrder(guild.id, author.id, () => banAndLift(message, trapId, member, reason, client));
+		if (outcome === "lifted") return reason;
+		if (outcome === "banned") return `${reason} The ban could not be lifted straight away, so it is being tried again.`;
+		await takeBack();
+		return null;
+	} catch (error) {
+		await Promise.allSettled([takeBack(), message.delete()]);
+		throw error;
+	}
+}
+
+/** "left" when the trap no longer catches them, or a moderator's own ban is on them and stands. */
+async function banAndLift(
+	message: TrapMessage,
+	trapId: string,
+	member: GuildMember,
+	reason: string,
+	client: TestifyClient,
+): Promise<"lifted" | "banned" | "left"> {
+	const { guild, author } = message;
+	const trap = await trapStillSet(guild, trapId, member);
+	if (trap === null || (await banOn(guild, author.id)) !== null) return "left";
+
+	const softban = { guildId: guild.id, userId: author.id, expiresAt: new Date(Date.now() + LIFTED_BY_JOB_AFTER_MS) };
+	try {
+		await createSoftban({ ...softban, moderatorId: message.client.user.id, reason });
 		await guild.members.ban(author.id, {
 			reason: auditReason(reason),
 			deleteMessageSeconds: (trap.cleanupHours * HOUR_MS) / SECOND_MS,
 		});
 	} catch (error) {
-		await undo();
+		await finishSoftban(softban).catch(() => undefined);
 		throw error;
 	}
 
-	const lifted = await liftBan(client, guild, author.id);
-	// Left open when this fails too, and the job closes it.
-	if (lifted) await finishSoftban(softban).catch(() => undefined);
+	let outcome: "lifted" | "theirs";
+	try {
+		outcome = await liftHoneypotBan(guild, author.id);
+	} catch (error) {
+		client.logger.warn(
+			{ err: toError(error), guildId: guild.id, userId: author.id },
+			"[HONEYPOT] Could not lift a ban straight away. The softban job tries again within two minutes.",
+		);
+		return "banned";
+	}
+	// Left open when this fails, and the job closes it.
+	await finishSoftban(softban).catch(() => undefined);
+	return outcome === "theirs" ? "left" : "lifted";
+}
+
+/** They are out and free to come back by now, so what fails here is only the record of it. */
+async function recordCatch(message: TrapMessage, reason: string, client: TestifyClient): Promise<void> {
+	const { guild, author } = message;
+	const by = message.client.user;
 
 	recordAction(client, "honeypot_catch", guild.id);
-	await recordCase(guild, {
-		action: "softban",
-		user: author,
-		moderator: { id: by.id, name: by.username },
-		reason: lifted ? reason : `${reason} The ban could not be lifted straight away, so it is being tried again.`,
+	await recordCase(guild, { action: "softban", user: author, moderator: { id: by.id, name: by.username }, reason });
+	await countHoneypotCatch(guild.id).catch((error: unknown) => {
+		if (reportDatabaseTrouble(client.logger, "HONEYPOT", error)) return;
+		client.logger.error(
+			{ err: toError(error), guildId: guild.id, userId: author.id },
+			"[HONEYPOT] Removed somebody who posted in the trap channel, but could not add them to the count.",
+		);
 	});
-	await countHoneypotCatch(guild.id);
 }

@@ -1,11 +1,12 @@
 import { DiscordAPIError, RESTJSONErrorCodes } from "discord.js";
-import { claimExpiredSoftban, finishSoftban } from "@database/repositories/moderationRepository";
+import { claimExpiredSoftban, finishSoftban, getActiveSoftban } from "@database/repositories/moderationRepository";
 import { processExpiredSoftbans } from "@jobs/softbanExpiry.util";
-import { createMockClient, GUILD_ID, mockCollection, USER_ID } from "@tests/helpers/mocks";
+import { BOT_ID, createMockClient, GUILD_ID, mockCollection, USER_ID } from "@tests/helpers/mocks";
 
 jest.mock("@database/repositories/moderationRepository", () => ({
 	claimExpiredSoftban: jest.fn(),
 	finishSoftban: jest.fn(() => Promise.resolve()),
+	getActiveSoftban: jest.fn(),
 }));
 
 const claimed = jest.mocked(claimExpiredSoftban);
@@ -27,14 +28,17 @@ function discordError(code: number): DiscordAPIError {
 	return new DiscordAPIError({ message: "refused", code }, code, 403, "DELETE", "u", {});
 }
 
-async function expire(unban: jest.Mock): Promise<void> {
+async function expire(unban: jest.Mock, entry = softban, reason: string | null = null): Promise<void> {
 	claimed.mockReset();
-	claimed.mockResolvedValueOnce(softban).mockResolvedValue(null);
-	const guild = { id: GUILD_ID, bans: { remove: unban } };
+	claimed.mockResolvedValueOnce(entry).mockResolvedValue(null);
+	const guild = { id: GUILD_ID, bans: { remove: unban, fetch: jest.fn(() => Promise.resolve({ reason })) } };
 	await processExpiredSoftbans(createMockClient({ guilds: { cache: mockCollection([[GUILD_ID, guild]]) } } as never));
 }
 
-beforeEach(() => jest.clearAllMocks());
+beforeEach(() => {
+	jest.clearAllMocks();
+	jest.mocked(getActiveSoftban).mockResolvedValue(softban);
+});
 
 describe("lifting expired softbans", () => {
 	it("leaves one Discord refused active, to be tried again later", async () => {
@@ -60,6 +64,30 @@ describe("lifting expired softbans", () => {
 		await expire(jest.fn(() => Promise.reject(discordError(RESTJSONErrorCodes.UnknownBan))));
 		await expire(jest.fn(() => Promise.resolve()));
 
+		expect(finished).toHaveBeenCalledTimes(2);
+	});
+
+	/** Lifting it then would undo a ban somebody had just made permanent, or cut a longer softban short. */
+	it("leaves a ban that a command changed after this softban ran out", async () => {
+		const unban = jest.fn(() => Promise.resolve());
+		jest.mocked(getActiveSoftban).mockResolvedValue(null);
+		await expire(unban);
+		jest.mocked(getActiveSoftban).mockResolvedValue({ ...softban, expiresAt: new Date("2027-01-01T00:00:00.000Z") });
+		await expire(unban);
+
+		expect(unban).not.toHaveBeenCalled();
+	});
+
+	/** The bot can stop between recording a honeypot's softban and giving it, and a moderator can ban them meanwhile. */
+	it("lifts a ban of the honeypot's own, and never a moderator's in its place", async () => {
+		const theirs = { ...softban, moderatorId: BOT_ID };
+		jest.mocked(getActiveSoftban).mockResolvedValue(theirs);
+		const unban = jest.fn(() => Promise.resolve());
+
+		await expire(unban, theirs, "Caught by the honeypot: posted in #trap.");
+		expect(unban).toHaveBeenCalledTimes(1);
+		await expire(unban, theirs, "mod: bad");
+		expect(unban).toHaveBeenCalledTimes(1);
 		expect(finished).toHaveBeenCalledTimes(2);
 	});
 });

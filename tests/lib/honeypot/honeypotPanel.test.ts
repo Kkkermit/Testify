@@ -67,6 +67,14 @@ describe("the honeypot panel", () => {
 		expect(text.match(/⚠️/g)).toHaveLength(1);
 	});
 
+	/** A button that only flipped the switch turned the trap off for the second of two managers turning it on. */
+	it("has a button that says which way it turns the trap", () => {
+		expect(labelled(honeypotPanel(WORKING, OWNER), "Turn off")?.custom_id).toBe(`honeypot:off:${OWNER}`);
+		expect(labelled(honeypotPanel({ ...WORKING, enabled: false }, OWNER), "Turn on")?.custom_id).toBe(
+			`honeypot:on:${OWNER}`,
+		);
+	});
+
 	it("fits in one message with every problem showing", () => {
 		const broken = { ...WORKING, canBan: false, canInvite: false, canPost: false, isOpen: false, caught: 1_200 };
 
@@ -110,7 +118,7 @@ describe("pressing it", () => {
 		async (held) => {
 			const press = pressed("button", { permissions: new PermissionsBitField(held) });
 
-			await expect(honeypotButton.run(press as never, context("toggle"))).rejects.toThrow(/Ban Members/);
+			await expect(honeypotButton.run(press as never, context("off"))).rejects.toThrow(/Ban Members/);
 			await expect(honeypotButton.run(press as never, context("repost"))).rejects.toThrow(/Ban Members/);
 			expect(applyHoneypot).not.toHaveBeenCalled();
 			expect(repostHoneypotWarning).not.toHaveBeenCalled();
@@ -118,7 +126,9 @@ describe("pressing it", () => {
 	);
 
 	it.each<[string, ReturnType<typeof pressed>, unknown]>([
-		["toggle", pressed("button"), { enabled: false }],
+		["off", pressed("button"), { enabled: false }],
+		// It was on already, so this is a second manager's press, or an old panel's, and must not turn it off.
+		["on", pressed("button"), { enabled: true }],
 		["channel", pressed("channel", { values: ["400000000000000009"] }), { channelId: "400000000000000009" }],
 		["channel", pressed("channel"), { channelId: null }],
 		["exempt", pressed("string", { values: ["BanMembers"] }), { exemptPermission: "BanMembers" }],

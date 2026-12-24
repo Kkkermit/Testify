@@ -14,6 +14,7 @@ import {
 import { appealFields } from "@lib/appeals/appealLink.util";
 import { embed } from "@lib/discord/embeds.util";
 import { escapeMarkdown, formatDurationLong } from "@lib/format/format.util";
+import { banInOrder } from "@lib/moderation/banOrder.util";
 import { recordCase } from "@lib/moderation/caseActions.util";
 import { auditReason, dmEmbed, notifyTarget } from "@lib/moderation/moderationActions.util";
 import {
@@ -110,7 +111,12 @@ export async function applyWarnStep(
 
 	if (step.action === "ban") {
 		if (member !== null && !member.bannable) return "outranked";
-		return attempt(guild.members.ban(user.id, { reason: fitted }).then(() => deactivateSoftban(guild.id, user.id)));
+		return attempt(
+			banInOrder(guild.id, user.id, async () => {
+				await guild.members.ban(user.id, { reason: fitted });
+				await deactivateSoftban(guild.id, user.id);
+			}),
+		);
 	}
 
 	if (member === null) return "left";
