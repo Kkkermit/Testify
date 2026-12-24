@@ -44,6 +44,7 @@ export const keys = {
 		cases: (page: number, query: string, action: string) => ["guild", id, "cases", page, query, action] as const,
 		caseSettings: () => ["guild", id, "case-settings"] as const,
 		raid: () => ["guild", id, "raid-protection"] as const,
+		honeypot: () => ["guild", id, "honeypot"] as const,
 		bans: () => ["guild", id, "bans"] as const,
 		channelTools: () => ["guild", id, "channel-tools"] as const,
 		banPage: (page: number, query: string) => ["guild", id, "bans", page, query] as const,

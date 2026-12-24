@@ -3,6 +3,7 @@ import { type TFunction } from "i18next";
 import { RESTORE_FIELD_LABELS } from "@/features/changes/restore.labels";
 import { permissionLabel } from "@/features/commands/permissions.labels";
 import { FREQUENCY_LABELS } from "@/features/lottery/lottery.labels";
+import { ageText } from "@/features/raid-protection/raid.utils";
 import { STYLE_LABELS } from "@/features/welcome/welcome.utils";
 import { type TranslationKey } from "@/i18n";
 import { channelLabel } from "@/lib/channels";
@@ -33,10 +34,11 @@ export function describeValue(field: string, value: unknown, { channels, roles, 
 		if (field === "frequency" && value in FREQUENCY_LABELS) {
 			return t(FREQUENCY_LABELS[value as keyof typeof FREQUENCY_LABELS]);
 		}
-		if (field === "bypassPermission") return permissionLabel(value, t);
+		if (field === "bypassPermission" || field === "exemptPermission") return permissionLabel(value, t);
 		return value;
 	}
 	if (typeof value === "number") {
+		if (field.endsWith("Hours")) return ageText(value * 60);
 		return field.endsWith("Ms") ? formatUnit(value / 60_000, "minute", { display: "long" }) : formatNumber(value);
 	}
 
