@@ -47,7 +47,7 @@ const TOPIC_LENGTH = 300;
 const MOST_OVERWRITES = 8;
 const MOST_PERMISSIONS = 10;
 
-/** Discord's own names for what each line reports, which is how its audit entry for the change is told from another. */
+/** Discord's names for what each line reports, by which its audit entry for the change is found. */
 const CHANNEL_KEYS = {
 	Name: ["name"],
 	Kind: ["type"],
@@ -116,7 +116,6 @@ function slowMode(channel: object): string {
 	return seconds === 0 ? "Off" : formatDurationLong(seconds * SECOND_MS);
 }
 
-/** Whether Discord hides it from everybody who has not been let in. */
 function isPrivate(channel: GuildChannel | NonThreadGuildBasedChannel): boolean {
 	return channel.permissionOverwrites.cache.get(channel.guild.id)?.deny.has(PermissionFlagsBits.ViewChannel) === true;
 }
@@ -210,7 +209,6 @@ export function channelChange(
 	};
 }
 
-/** One line per role or person whose permissions here changed, saying where each one stands now. */
 function permissionLines(before: NonThreadGuildBasedChannel, after: NonThreadGuildBasedChannel): AuditLine[] {
 	const old = before.permissionOverwrites.cache;
 	const now = after.permissionOverwrites.cache;
@@ -234,7 +232,6 @@ function permissionLines(before: NonThreadGuildBasedChannel, after: NonThreadGui
 
 type Overwrite = PermissionOverwrites | undefined;
 
-/** Whose permissions in a channel are not what they were. */
 function overwritten(before: NonThreadGuildBasedChannel, after: NonThreadGuildBasedChannel): string[] {
 	const [old, now] = [before.permissionOverwrites.cache, after.permissionOverwrites.cache];
 	const same = (id: string): boolean =>

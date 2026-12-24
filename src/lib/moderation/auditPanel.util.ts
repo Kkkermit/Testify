@@ -29,9 +29,7 @@ import {
 export interface AuditPanelView {
 	ownerId: string;
 	language: BotLanguage;
-	/** Where the same thing can be set up in a browser, when the dashboard is on. */
 	hint?: string | null;
-	/** What the last press did, or why it did nothing. */
 	note?: string;
 }
 
@@ -129,7 +127,6 @@ function groupLines(state: On, group: AuditGroup): string {
 	);
 }
 
-/** The events in a group that do not go where it goes. */
 function elsewhere(state: On, group: AuditGroup): string {
 	return auditEventsIn(group)
 		.flatMap((event) => {
@@ -282,7 +279,6 @@ export function auditOffPanel(state: AuditLogConfigResponse, view: AuditPanelVie
 	]);
 }
 
-/** The note a test leaves on the home screen: one line per channel, what went wrong first. */
 export function auditTestNote({ results }: AuditLogTestResult): string {
 	const [arrived, lost] = [results.filter(({ delivered }) => delivered), results.filter((one) => !one.delivered)];
 	const lines = [...lost, ...arrived]

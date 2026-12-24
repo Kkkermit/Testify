@@ -101,7 +101,6 @@ export function discordTime(date: Date | number, style: TimestampStyle = "f"): s
 	return `<t:${seconds}:${style}>`;
 }
 
-/** The moment itself, then how far from now it is. */
 export function discordMoment(at: Date | number): string {
 	return `${discordTime(at, "f")} (${discordTime(at, "R")})`;
 }

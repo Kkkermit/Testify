@@ -8,12 +8,11 @@ interface Edit<Draft> {
 	value: Draft;
 }
 
-/** The edit made of `was`, made of `now` instead. */
 type Carry<Draft> = (value: Draft, was: Draft, now: Draft) => Draft;
 
 /**
  * An edit of a saved value that lasts until that value itself changes, so another setting saving on the page keeps it.
- * A page that saves only what changed passes `carry`, and then the edit outlasts that too.
+ * A page that saves only what changed passes `carry`, which lays the same edit over the new value instead.
  */
 export function useDraft<Draft>(saved: Draft, carry?: Carry<Draft>): [draft: Draft, setDraft: SetDraft<Draft>];
 export function useDraft<Draft>(

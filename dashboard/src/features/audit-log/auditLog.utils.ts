@@ -21,7 +21,6 @@ import { channelLabel } from "@/lib/channels";
 
 export type GroupState = "none" | "some" | "all";
 
-/** A picker on the page: the main channel's, or the one a group or an event has of its own. */
 export type AuditPicker = "main" | AuditScope;
 
 interface PickedChannel {
@@ -33,13 +32,12 @@ export function draftFrom({ enabled, channelId, events, routes }: AuditLogConfig
 	return { enabled, channelId, events, routes };
 }
 
-/** What Save would send, or null for nothing. Turning the log off forgets the rest, so it goes alone. */
+/** Turning the log off forgets the rest, so that goes alone. */
 export function patchFrom(saved: AuditLogConfigResponse, draft: AuditLogDraft): AuditLogPatch | null {
 	if (!draft.enabled) return saved.enabled ? { enabled: false } : null;
 	return auditLogPatchOf(draftFrom(saved), draft);
 }
 
-/** What was edited of one saved log, laid over another. */
 export function carryEdits(draft: AuditLogDraft, was: AuditLogDraft, now: AuditLogDraft): AuditLogDraft {
 	const { enabled, channelId, events, routes = [] } = auditLogPatchOf(was, draft) ?? {};
 	return {
@@ -77,7 +75,7 @@ export function groupState(events: AuditEvent[], group: AuditGroup): GroupState 
 	return chosen === inGroup.length ? "all" : "some";
 }
 
-/** The choice of having no channel of its own, naming the channel that leaves it on. */
+/** For the choice of no channel of its own, naming the channel that leaves it on. */
 export function inheritedLabel(
 	same: string,
 	channelId: string | null,
@@ -89,7 +87,6 @@ export function inheritedLabel(
 		: t("auditLog.sameIn", { same, channel: channelLabel(channels, channelId, t, "title") });
 }
 
-/** What the server found wrong with a channel the log is losing posts in, or null when it found nothing. */
 export function channelWarning(
 	channelId: string,
 	problems: readonly AuditChannelProblem[],
@@ -108,7 +105,7 @@ export function channelWarning(
 
 const ABOUT_A_CHANNEL: ReadonlySet<string> = new Set(["invalid", "channel_out_of_reach", "bot_missing_permission"]);
 
-/** The picker a refused save was about: the one whose channel the refusal names, or the only channel it sent. */
+/** The picker whose channel the refusal names, or the only channel that was sent. */
 export function refusedPick(
 	patch: AuditLogPatch | undefined,
 	error: Error | null,

@@ -37,7 +37,6 @@ export function moved(label: string, before: string | null, after: string | null
 	return before === after ? [] : [{ label, value: `${before ?? "None"} → ${after ?? "None"}` }];
 }
 
-/** As many as read well on one line, then how many more there are. */
 export function listed(label: string, items: string[]): AuditLine[] {
 	const kept: string[] = [];
 	for (const item of items.slice(0, MOST_LISTED)) {
@@ -58,7 +57,6 @@ export function personText(user: User | PartialUser): string {
 	return user.username === null ? `<@${user.id}>` : mentionWithName(user.id, user.username);
 }
 
-/** Their picture, their buttons and their page on the dashboard. */
 export function aboutPerson(
 	user: User | PartialUser,
 	is: AuditPerson["is"],
@@ -70,12 +68,12 @@ export function aboutPerson(
 	};
 }
 
-/** When the thing with this id was made, which every id Discord gives says. */
+/** Every id Discord gives says when it was made. */
 export function madeAt(id: string): string {
 	return discordMoment(SnowflakeUtil.timestampFrom(id));
 }
 
-/** The two largest parts, as "3 months" is what somebody wants to know rather than the seconds after it. */
+/** The two largest parts, such as "40 days, 3 hours". */
 export function roughly(ms: number): string {
 	return formatDurationLong(ms).split(", ").slice(0, 2).join(", ");
 }

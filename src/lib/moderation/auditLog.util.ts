@@ -23,7 +23,7 @@ function screenUrl(client: TestifyClient, guild: Guild, screen: string | undefin
 		: dashboardLink(client.env, path);
 }
 
-/** Posts one entry where the server sends its kind; nothing when it is off, or there is nothing to report. Never rejects. */
+/** Never rejects, so nothing fails because it could not be logged. */
 export async function writeAuditLog(client: TestifyClient, guild: Guild, entry: AuditEntry | null): Promise<void> {
 	if (entry === null) return;
 	const at = Date.now();

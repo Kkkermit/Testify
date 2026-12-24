@@ -32,7 +32,7 @@ import {
 	TEST_POST_LIMITS,
 } from "@testify/shared";
 
-/** Reading and saving where a server's log goes, shared by the panel and the dashboard so both refuse the same things. */
+/** Where a server's log goes, read and saved here for the panel and the dashboard, so both refuse the same things. */
 
 function problemWith(guild: Guild, channelId: string): AuditChannelProblem | null {
 	const channel = guild.channels.cache.get(channelId);
@@ -73,10 +73,7 @@ export async function readAuditLogOverview(guild: Guild): Promise<AuditLogConfig
 
 export const AUDIT_LOG_OFF = "Audit logging has been turned off since. Turn it on again before changing it.";
 
-/**
- * Changes only what the patch names, into whatever is stored by then, so two people changing different things both keep
- * theirs, and a channel nobody touched is never checked again.
- */
+/** Checks only the channels the patch names, so one that broke since never blocks changing something else. */
 export async function applyAuditLog(
 	guild: Guild,
 	patch: AuditLogPatch,
@@ -116,12 +113,11 @@ export function clearAuditTests(): void {
 	tests = new RateLimiter({ limit: TEST_POST_LIMITS.perMinute, windowMs: MINUTE_MS });
 }
 
-/** One allowance for the panel and the dashboard together, by server and person, since a test posts in every channel. */
+/** One allowance for the panel and the dashboard together, since a test posts in every channel. */
 export function checkAuditTest(guildId: string, personId: string): ReturnType<RateLimiter["check"]> {
 	return tests.check(`${guildId}:${personId}`);
 }
 
-/** Posts a sample in every channel the log uses now, and says of each whether it arrived. */
 export async function sendAuditLogTest(
 	client: TestifyClient,
 	guild: Guild,

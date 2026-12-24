@@ -167,7 +167,7 @@ async function createLogChannel(guild: Guild, actor: SetupActor): Promise<TextCh
 	}
 }
 
-/** False when somebody else set it up meanwhile. A log with every event off is stored already, so it is changed instead. */
+/** False when it was set up meanwhile. A log with every event off is stored already, so that one is changed instead. */
 async function turnLogOn(guildId: string, channelId: string): Promise<boolean> {
 	if (await setAuditLogConfig(guildId, channelId, collapseEnabled([...AUDIT_EVENTS]))) return true;
 

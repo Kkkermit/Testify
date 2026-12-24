@@ -187,7 +187,6 @@ function memberUpdated(member: GuildMember, kinds: Kind[]): AuditEntry | null {
 const changedIn = (kinds: Kind[]): Record<string, unknown> =>
 	Object.assign({}, ...kinds.map((kind) => kind.changed)) as Record<string, unknown>;
 
-/** Named after the one thing that changed, or after the member when several did. */
 function told(member: GuildMember, kinds: Kind[]): Pick<AuditEntry, "emoji" | "title" | "tone" | "lines"> {
 	const [first] = kinds;
 	const { emoji, title, tone } =
@@ -236,7 +235,6 @@ function unseenMemberChange(after: GuildMember): AuditEntry {
 	};
 }
 
-/** The same kinds of change, read from Discord's audit entry. */
 function kindsIn({ changes }: AuditAct): Kind[] {
 	const roles = (key: string): string[] => {
 		const value = changes[key]?.new;

@@ -25,7 +25,7 @@ export async function getAuditLogConfig(guildId: string): Promise<AuditLogSettin
 	return cache.read(guildId, async () => normalise(await AuditLogConfig.findOne({ guildId }).lean<OnDisk>().exec()));
 }
 
-/** Turns the log on; false, writing nothing, when somebody else already has. */
+/** False, writing nothing, when it is already on. */
 export async function setAuditLogConfig(
 	guildId: string,
 	channelId: string,
@@ -46,13 +46,12 @@ export async function setAuditLogConfig(
 
 export interface AuditLogChanges {
 	channelId?: string | undefined;
-	/** The events to switch on or off. */
 	events?: Partial<Record<AuditEvent, boolean>> | undefined;
 	/** Null takes a scope's own channel away. */
 	routes?: { scope: AuditScope; channelId: string | null }[] | undefined;
 }
 
-/** Changes only what is given, in one write, so two managers changing different things both keep theirs; false when off. */
+/** One write, so two managers changing different things both keep theirs; false when the log is off. */
 export async function changeAuditLog(guildId: string, changes: AuditLogChanges): Promise<boolean> {
 	const { channelId, events = {}, routes = [] } = changes;
 	const switched = Object.keys(events).filter(isAuditEvent);

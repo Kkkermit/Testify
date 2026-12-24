@@ -82,7 +82,6 @@ export function userInfoEmbed(user: User, member: GuildMember | null): EmbedBuil
 	});
 }
 
-/** What `/user-info` answers with, and the audit log's Member info button. */
 export function userInfoCard(user: User, member: GuildMember | null, viewerId: string): RenderedScreen {
 	return {
 		embeds: [userInfoEmbed(user, member)],

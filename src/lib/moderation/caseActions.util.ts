@@ -86,7 +86,6 @@ export function caseEmbed(modCase: ModCase): EmbedBuilder {
 	});
 }
 
-/** The newest cases, or one person's, as `/case list` and the audit log's Cases button show them. */
 export function caseListEmbed(page: CasePage, username: string | null): EmbedBuilder {
 	const lines = page.items.map(
 		(modCase) =>
