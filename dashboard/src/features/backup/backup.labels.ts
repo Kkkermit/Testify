@@ -10,6 +10,7 @@ export const BACKUP_SECTION_LABELS: Record<RestorableAction, TranslationKey> = {
 	"ideas.update": "nav.ideas",
 	"temp-voice.update": "nav.tempVoice",
 	"raid.update": "nav.raid",
+	"honeypot.update": "nav.honeypot",
 	"cases.settings": "nav.cases",
 	"verification.update": "settings.verifyTitle",
 	"music.update": "nav.music",

@@ -176,6 +176,8 @@
 		"channelToolsHint": "Verrouiller un salon ou le ralentir",
 		"raid": "Protection anti-raid",
 		"raidHint": "Retenir les nouveaux comptes, être prévenu des pics d’arrivées",
+		"honeypot": "Honeypot",
+		"honeypotHint": "Un salon piège qui écarte les bots de spam",
 		"docs": "Docs",
 		"docsHint": "Comment faire tourner, utiliser et modifier le bot",
 		"source": "Code source",
@@ -956,6 +958,14 @@
 		"colourRed": "Rouge",
 		"colourWhite": "Blanc",
 		"colourYellow": "Jaune"
+	},
+	"honeypot": {
+		"title": "Honeypot",
+		"enabled": "Surveiller le salon piège",
+		"channel": "Salon piège",
+		"exempt": "Qui peut y écrire",
+		"cleanup": "Messages à supprimer",
+		"message": "Avertissement dans le salon"
 	},
 	"raid": {
 		"summaryHoldAlert": "Les comptes de moins de {{age}} sont retenus, et un pic d’arrivées est signalé dans {{channel}}.",
@@ -3545,6 +3555,7 @@
 		"roleLobby": "Utilise ce salon comme salle d’attente",
 		"roleCounter": "Affiche un nombre dans le nom de ce salon",
 		"roleListens": "Lit ce que les membres écrivent ici",
+		"roleTrap": "Softbannit quiconque écrit ici",
 		"allChannels": "Tous les salons"
 	},
 	"notices": {

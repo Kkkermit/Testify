@@ -45,6 +45,13 @@ export const RESTORE_FIELD_LABELS: {
 		spikeJoins: "raid.joins",
 		spikeMinutes: "raid.minutes",
 	},
+	"honeypot.update": {
+		enabled: "honeypot.enabled",
+		channelId: "honeypot.channel",
+		exemptPermission: "honeypot.exempt",
+		cleanupHours: "honeypot.cleanup",
+		message: "honeypot.message",
+	},
 	"cases.settings": { logChannelId: "cases.logChannel" },
 	"verification.update": {
 		enabled: "settings.verifyOn",
@@ -89,6 +96,7 @@ export const RESTORE_SCREENS: Record<RestorableAction, string> = {
 	"ideas.update": "/ideas",
 	"temp-voice.update": "/temp-voice",
 	"raid.update": "/raid-protection",
+	"honeypot.update": "/honeypot",
 	"cases.settings": "/cases",
 	"verification.update": "/settings",
 	"music.update": "/music",

@@ -174,6 +174,8 @@
 		"channelToolsHint": "Vergrendel een kanaal of vertraag het",
 		"raid": "Raidbeveiliging",
 		"raidHint": "Houd nieuwe accounts tegen, hoor van piekende aanmeldingen",
+		"honeypot": "Honeypot",
+		"honeypotHint": "Een valkanaal dat spambots verwijdert",
 		"docs": "Documentatie",
 		"docsHint": "Hoe je de bot draait, gebruikt en aanpast",
 		"source": "Broncode",
@@ -928,6 +930,14 @@
 		"colourRed": "Rood",
 		"colourWhite": "Wit",
 		"colourYellow": "Geel"
+	},
+	"honeypot": {
+		"title": "Honeypot",
+		"enabled": "Het valkanaal in de gaten houden",
+		"channel": "Valkanaal",
+		"exempt": "Wie daar mag posten",
+		"cleanup": "Te verwijderen berichten",
+		"message": "Waarschuwing in het kanaal"
 	},
 	"raid": {
 		"summaryHoldAlert": "Accounts jonger dan {{age}} worden tegengehouden, en een piek in aanmeldingen wordt gemeld in {{channel}}.",
@@ -3455,6 +3465,7 @@
 		"roleLobby": "Gebruikt dit als lobby",
 		"roleCounter": "Toont een telling in de naam van dit kanaal",
 		"roleListens": "Leest wat leden hier typen",
+		"roleTrap": "Geeft iedereen die hier post een softban",
 		"allChannels": "Alle kanalen"
 	},
 	"notices": {

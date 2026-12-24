@@ -25,6 +25,7 @@ export * from "./music";
 export * from "./notices";
 export * from "./polls";
 export * from "./raid";
+export * from "./honeypot";
 export * from "./reminders";
 export * from "./roles";
 export * from "./scheduledMessages";

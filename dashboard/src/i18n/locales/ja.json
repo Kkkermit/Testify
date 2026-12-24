@@ -172,6 +172,8 @@
 		"channelToolsHint": "チャンネルをロック、または低速モードに",
 		"raid": "レイド対策",
 		"raidHint": "新しいアカウントを保留し、参加の急増を知らせる",
+		"honeypot": "ハニーポット",
+		"honeypotHint": "スパムボットを追い出すおとりチャンネル",
 		"docs": "ドキュメント",
 		"docsHint": "ボットの動かし方、使い方、変え方",
 		"source": "ソースコード",
@@ -900,6 +902,14 @@
 		"colourRed": "レッド",
 		"colourWhite": "ホワイト",
 		"colourYellow": "イエロー"
+	},
+	"honeypot": {
+		"title": "ハニーポット",
+		"enabled": "おとりチャンネルを監視",
+		"channel": "おとりチャンネル",
+		"exempt": "書き込める人",
+		"cleanup": "削除するメッセージ",
+		"message": "チャンネル内の警告"
 	},
 	"raid": {
 		"summaryHoldAlert": "作成から {{age}} 未満のアカウントは保留され、参加の急増は {{channel}} に報告されます。",
@@ -3365,6 +3375,7 @@
 		"roleLobby": "ロビーとして使用",
 		"roleCounter": "このチャンネル名に数を表示",
 		"roleListens": "メンバーがここに書いた内容を読む",
+		"roleTrap": "ここに書いた人をソフトBANする",
 		"allChannels": "すべてのチャンネル"
 	},
 	"notices": {

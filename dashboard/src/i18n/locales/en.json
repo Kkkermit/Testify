@@ -174,6 +174,8 @@
 		"channelToolsHint": "Lock a channel or slow it down",
 		"raid": "Raid protection",
 		"raidHint": "Hold back new accounts, hear about join spikes",
+		"honeypot": "Honeypot",
+		"honeypotHint": "A trap channel that removes spam bots",
 		"docs": "Docs",
 		"docsHint": "How to run, use and change the bot",
 		"source": "Source code",
@@ -928,6 +930,14 @@
 		"colourRed": "Red",
 		"colourWhite": "White",
 		"colourYellow": "Yellow"
+	},
+	"honeypot": {
+		"title": "Honeypot",
+		"enabled": "Watch the trap channel",
+		"channel": "Trap channel",
+		"exempt": "Who may post there",
+		"cleanup": "Messages to delete",
+		"message": "Warning in the channel"
 	},
 	"raid": {
 		"summaryHoldAlert": "Accounts younger than {{age}} are held back, and a spike in joins is reported in {{channel}}.",
@@ -3455,6 +3465,7 @@
 		"roleLobby": "Uses this as its lobby",
 		"roleCounter": "Shows a count in this channel’s name",
 		"roleListens": "Reads what members type here",
+		"roleTrap": "Softbans whoever posts here",
 		"allChannels": "Every channel"
 	},
 	"notices": {

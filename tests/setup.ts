@@ -9,6 +9,7 @@ const RESETS: readonly (readonly [module: string, name: string])[] = [
 	["@database/repositories/auditLogRepository", "clearAuditLogCache"],
 	["@database/repositories/autoResponderRepository", "clearAutoResponderCache"],
 	["@database/repositories/blacklistRepository", "clearBlacklistCache"],
+	["@database/repositories/honeypotRepository", "clearHoneypotCache"],
 	["@database/repositories/inviteRepository", "clearInviteCache"],
 	["@database/repositories/modmailRepository", "clearModmailCache"],
 	["@database/repositories/noticeRepository", "clearNoticeCache"],

@@ -176,6 +176,8 @@
 		"channelToolsHint": "Bloquea un canal o ralentízalo",
 		"raid": "Protección contra raids",
 		"raidHint": "Retén cuentas nuevas y entérate de los picos de entradas",
+		"honeypot": "Honeypot",
+		"honeypotHint": "Un canal trampa que expulsa a los bots de spam",
 		"docs": "Documentación",
 		"docsHint": "Cómo ejecutar, usar y cambiar el bot",
 		"source": "Código fuente",
@@ -956,6 +958,14 @@
 		"colourRed": "Rojo",
 		"colourWhite": "Blanco",
 		"colourYellow": "Amarillo"
+	},
+	"honeypot": {
+		"title": "Honeypot",
+		"enabled": "Vigilar el canal trampa",
+		"channel": "Canal trampa",
+		"exempt": "Quién puede escribir ahí",
+		"cleanup": "Mensajes que se borran",
+		"message": "Aviso en el canal"
 	},
 	"raid": {
 		"summaryHoldAlert": "Las cuentas con menos de {{age}} se retienen, y un pico de entradas se avisa en {{channel}}.",
@@ -3545,6 +3555,7 @@
 		"roleLobby": "Usa este canal como sala de espera",
 		"roleCounter": "Muestra un número en el nombre de este canal",
 		"roleListens": "Lee lo que escriben los miembros aquí",
+		"roleTrap": "Aplica un softban a quien escriba aquí",
 		"allChannels": "Todos los canales"
 	},
 	"notices": {

@@ -28,6 +28,7 @@ export * from "./discordMarkdown";
 export * from "./durations";
 export * from "./giveaways";
 export * from "./goodbye";
+export * from "./honeypot";
 export * from "./ideas";
 export * from "./inbox";
 export * from "./insights";

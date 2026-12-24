@@ -1,6 +1,6 @@
 import { type FeatureStatus } from "./api";
 
-export type PlaceRole = "posts" | "logs" | "panel" | "lobby" | "counter" | "listens";
+export type PlaceRole = "posts" | "logs" | "panel" | "lobby" | "counter" | "listens" | "trap";
 
 export interface Place {
 	channelId: string;
@@ -26,6 +26,7 @@ export const FEATURE_PLACES = {
 	modmail: { reach: "channel" },
 	invites: { reach: "channel" },
 	"raid-protection": { reach: "everywhere" },
+	honeypot: { reach: "channel" },
 	"anti-link": { reach: "everywhere" },
 	counting: { reach: "channel" },
 	"auto-roles": { reach: "everywhere" },

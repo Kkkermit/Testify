@@ -2,6 +2,7 @@ import { type ZodType } from "zod";
 import { birthdayPatch } from "./birthdays";
 import { casePatch } from "./cases";
 import { goodbyePatch } from "./goodbye";
+import { honeypotPatch } from "./honeypot";
 import { ideaSettingsPatch } from "./ideas";
 import { levellingPatchSchema } from "./levelling";
 import { lotteryPatch } from "./lottery";
@@ -70,6 +71,12 @@ export const RESTORABLE = {
 		method: "PATCH",
 		fields: ["enabled", "alertChannelId", "pingRoleId", "minAccountAgeMinutes", "spikeJoins", "spikeMinutes"],
 		schema: raidPatch,
+	},
+	"honeypot.update": {
+		path: "/honeypot",
+		method: "PATCH",
+		fields: ["enabled", "channelId", "exemptPermission", "cleanupHours", "message"],
+		schema: honeypotPatch,
 	},
 	"cases.settings": { path: "/cases/settings", method: "PUT", fields: ["logChannelId"], schema: casePatch },
 	"verification.update": {

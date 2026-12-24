@@ -10,6 +10,7 @@ import { getWelcome } from "@database/repositories/welcomeRepository";
 import { readBirthdayOverview } from "@lib/birthdays/birthdayActions.util";
 import { readLottery } from "@lib/economy/lotteryActions.util";
 import { readTreasure } from "@lib/economy/treasureActions.util";
+import { readHoneypotOverview } from "@lib/honeypot/honeypotSettings.util";
 import { readIdeaSettings } from "@lib/ideas/ideaActions.util";
 import { normaliseSettings } from "@lib/levelling/levelling.util";
 import { readCaseSettings } from "@lib/moderation/caseActions.util";
@@ -107,6 +108,7 @@ export const SETTING_READERS: Record<RestorableAction, (guild: Guild) => Promise
 	"ideas.update": readIdeaSettings,
 	"temp-voice.update": readTempVoiceSettings,
 	"raid.update": readRaidOverview,
+	"honeypot.update": readHoneypotOverview,
 	"cases.settings": readCaseSettings,
 	"verification.update": readVerificationConfig,
 	"music.update": async (guild) => readMusicSettings(guild.id),
