@@ -10,7 +10,7 @@ import { getWelcome } from "@database/repositories/welcomeRepository";
 import { readBirthdayOverview } from "@lib/birthdays/birthdayActions.util";
 import { readLottery } from "@lib/economy/lotteryActions.util";
 import { readTreasure } from "@lib/economy/treasureActions.util";
-import { readHoneypotOverview } from "@lib/honeypot/honeypotSettings.util";
+import { readHoneypotOverview } from "@lib/honeypot/honeypotOverview.util";
 import { readIdeaSettings } from "@lib/ideas/ideaActions.util";
 import { normaliseSettings } from "@lib/levelling/levelling.util";
 import { readCaseSettings } from "@lib/moderation/caseActions.util";

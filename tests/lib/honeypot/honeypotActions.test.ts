@@ -7,8 +7,10 @@ import {
 	PermissionFlagsBits,
 	PermissionsBitField,
 	RESTJSONErrorCodes,
+	SnowflakeUtil,
 } from "discord.js";
 import { HOUR_MS } from "@config/constants";
+import { getAuditLogConfig } from "@database/repositories/auditLogRepository";
 import {
 	getHoneypot,
 	saveHoneypot,
@@ -16,8 +18,9 @@ import {
 	type StoredHoneypot,
 } from "@database/repositories/honeypotRepository";
 import { applyHoneypot, repostHoneypotWarning } from "@lib/honeypot/honeypotActions.util";
+import { readHoneypotOverview } from "@lib/honeypot/honeypotOverview.util";
 import { placesOf } from "@lib/settings/featureStatus.util";
-import { DEFAULT_HONEYPOT, DEFAULT_HONEYPOT_MESSAGE } from "@testify/shared";
+import { DEFAULT_HONEYPOT, DEFAULT_HONEYPOT_MESSAGE, type FeaturePlaces } from "@testify/shared";
 import { textOf } from "@tests/helpers/containers";
 
 jest.mock("@database/repositories/honeypotRepository", () => ({
@@ -25,6 +28,7 @@ jest.mock("@database/repositories/honeypotRepository", () => ({
 	saveHoneypot: jest.fn(),
 	setHoneypotWarning: jest.fn(),
 }));
+jest.mock("@database/repositories/auditLogRepository", () => ({ getAuditLogConfig: jest.fn() }));
 jest.mock("@lib/settings/featureStatus.util", () => ({ placesOf: jest.fn(() => Promise.resolve([])) }));
 
 const TRAP = "400000000000000001";
@@ -46,9 +50,9 @@ interface Post {
 	bot?: boolean;
 }
 
-function channelOf(id: string, guild: () => unknown, options: { type?: ChannelType; posts?: Post[] } = {}) {
-	const messages = new Collection(
-		(options.posts ?? []).map((post, index) => [
+function messagesOf(posts: Post[]) {
+	return new Collection(
+		posts.map((post, index) => [
 			String(900 - index),
 			{
 				author: { id: post.by, bot: post.bot ?? false },
@@ -58,6 +62,17 @@ function channelOf(id: string, guild: () => unknown, options: { type?: ChannelTy
 			},
 		]),
 	);
+}
+
+function threadOf(posts: Post[], hoursAgo: number) {
+	return {
+		lastMessageId: String(SnowflakeUtil.generate({ timestamp: Date.now() - hoursAgo * HOUR_MS })),
+		messages: { fetch: jest.fn(() => Promise.resolve(messagesOf(posts))) },
+	};
+}
+
+function channelOf(id: string, guild: () => unknown, options: { type?: ChannelType; posts?: Post[] } = {}) {
+	const messages = messagesOf(options.posts ?? []);
 	return {
 		id,
 		type: options.type ?? ChannelType.GuildText,
@@ -67,6 +82,7 @@ function channelOf(id: string, guild: () => unknown, options: { type?: ChannelTy
 		},
 		isThread: () => false,
 		isTextBased: () => true,
+		threads: { cache: new Collection<string, ReturnType<typeof threadOf>>() },
 		permissionsFor: jest.fn(() => ALL),
 		send: jest.fn(() => Promise.resolve({ id: `posted-in-${id}` })),
 		messages: {
@@ -138,6 +154,15 @@ beforeEach(() => {
 	});
 });
 
+const COUNTING: FeaturePlaces = {
+	key: "counting",
+	label: "Counting",
+	enabled: true,
+	detail: null,
+	reach: "channel",
+	places: [{ channelId: TRAP, role: "listens" }],
+};
+
 const people = (...ids: string[]): Post[] => ids.map((by) => ({ by }));
 
 describe("choosing the trap channel", () => {
@@ -147,6 +172,15 @@ describe("choosing the trap channel", () => {
 
 		await expect(applyHoneypot(guild, { channelId: TRAP }, ADMIN)).rejects.toThrow(/^4 members posted in <#4/);
 		expect(saveHoneypot).not.toHaveBeenCalled();
+	});
+
+	it("counts whoever posted in its threads today, where the trap would catch them too", async () => {
+		const { guild, trap } = world({ posts: people("1") });
+		const quiet = threadOf(people("5", "6", "7"), 25);
+		trap.threads.cache.set("1", threadOf(people("2", "3"), 1)).set("2", quiet);
+
+		await expect(applyHoneypot(guild, { channelId: TRAP }, ADMIN)).rejects.toThrow(/^3 members posted in/);
+		expect(quiet.messages.fetch).not.toHaveBeenCalled();
 	});
 
 	/** Discord answers no request for more, so a channel this busy would be one the check never finished. */
@@ -181,8 +215,7 @@ describe("choosing the trap channel", () => {
 		await expect(applyHoneypot(guild, { channelId: TRAP }, ADMIN)).rejects.toThrow(/this server's rules channel/);
 
 		raw.rulesChannelId = null;
-		const counting = { key: "counting", label: "Counting", enabled: true, detail: null, reach: "channel" } as const;
-		jest.mocked(placesOf).mockResolvedValue([{ ...counting, places: [{ channelId: TRAP, role: "listens" }] }]);
+		jest.mocked(placesOf).mockResolvedValue([COUNTING]);
 		await expect(applyHoneypot(guild, { channelId: TRAP }, ADMIN)).rejects.toThrow(/^Counting already uses/);
 	});
 
@@ -223,6 +256,29 @@ describe("turning it on and off", () => {
 		await applyHoneypot(guild, { enabled: false }, ADMIN);
 		expect(trap.messages.delete).toHaveBeenCalledWith(`posted-in-${TRAP}`);
 		expect(stored).toMatchObject({ enabled: false, warningChannelId: null, warningMessageId: null });
+	});
+
+	it("names a feature that has started using the channel, unless it is off or the honeypot itself", async () => {
+		stored = ON;
+		const { guild } = world();
+		const usedBy = async (...features: FeaturePlaces[]) => {
+			jest.mocked(placesOf).mockResolvedValueOnce(features);
+			return (await readHoneypotOverview(guild)).usedBy;
+		};
+
+		expect(await usedBy({ ...COUNTING, key: "honeypot" }, COUNTING)).toEqual({ key: "counting", label: "Counting" });
+		expect(await usedBy({ ...COUNTING, enabled: false })).toBeNull();
+	});
+
+	it("says a catch has no post only while the audit log is on without it", async () => {
+		const { guild } = world();
+		const noPost = async (enabledLogs: string[]) => {
+			jest.mocked(getAuditLogConfig).mockResolvedValueOnce({ enabledLogs } as never);
+			return (await readHoneypotOverview(guild)).catchHasNoPost;
+		};
+
+		expect(await noPost(["banAdd"])).toBe(true);
+		for (const events of [["all"], ["honeypotCatch"], []]) expect(await noPost(events)).toBe(false);
 	});
 
 	it("turns off when its channel is taken away", async () => {
@@ -277,7 +333,10 @@ describe("the warning", () => {
 
 		await repostHoneypotWarning(guild);
 		expect(trap.send).toHaveBeenCalledTimes(1);
-		expect(setHoneypotWarning).toHaveBeenCalledWith(guild.id, { channelId: TRAP, messageId: `posted-in-${TRAP}` });
+		expect(setHoneypotWarning).toHaveBeenCalledWith(guild.id, {
+			warningChannelId: TRAP,
+			warningMessageId: `posted-in-${TRAP}`,
+		});
 		expect(trap.messages.delete).toHaveBeenCalledWith("old");
 
 		stored = { ...ON, enabled: false };

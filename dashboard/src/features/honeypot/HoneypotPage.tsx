@@ -31,6 +31,8 @@ import { channelLabel } from "@/lib/channels";
 import { since } from "@/lib/datetime";
 import { formatUnit } from "@/lib/intl";
 
+const LINK = "text-accent underline underline-offset-2";
+
 export function HoneypotPage(): React.JSX.Element {
 	const { t } = useTranslation();
 	const { guildId = "" } = useParams();
@@ -54,6 +56,7 @@ export function HoneypotPage(): React.JSX.Element {
 	const channel = channelLabel(postable, settings.channelId, t);
 	const channelGone = settings.channelId !== null && !postable.some((entry) => entry.id === settings.channelId);
 	const hasChannel = settings.channelId !== null && !channelGone;
+	const watching = settings.enabled && hasChannel;
 	const write = (patch: HoneypotPatch): void => {
 		save.mutate(patch);
 	};
@@ -88,6 +91,17 @@ export function HoneypotPage(): React.JSX.Element {
 				{!settings.canInvite && (
 					<Warning>{t("honeypot.cannotInvite", { permission: permissionLabel("CreateInstantInvite", t) })}</Warning>
 				)}
+				{settings.catchHasNoPost && (
+					<Warning>
+						<Trans
+							i18nKey="honeypot.catchNoPost"
+							values={{ event: t("auditLog.honeypotCatch") }}
+							components={{
+								log: mayOpen("audit-log") ? <Link to={`/guilds/${guildId}/audit-log`} className={LINK} /> : <span />,
+							}}
+						/>
+					</Warning>
+				)}
 			</div>
 
 			{(settings.enabled || settings.caught > 0) && (
@@ -105,7 +119,7 @@ export function HoneypotPage(): React.JSX.Element {
 							<Trans
 								i18nKey="honeypot.whoCaught"
 								components={{
-									cases: <Link to={`/guilds/${guildId}/cases`} className="text-accent underline underline-offset-2" />,
+									cases: <Link to={`/guilds/${guildId}/cases`} className={LINK} />,
 								}}
 							/>
 						</p>
@@ -135,6 +149,17 @@ export function HoneypotPage(): React.JSX.Element {
 							channels={postable}
 							value={settings.channelId}
 							noneLabel={t("honeypot.noChannel")}
+							problem={
+								watching && !settings.canPost ? (
+									<Warning>
+										{t("honeypot.cannotWarn", {
+											channel,
+											view: permissionLabel("ViewChannel", t),
+											send: permissionLabel("SendMessages", t),
+										})}
+									</Warning>
+								) : undefined
+							}
 							onChange={(channelId) => {
 								write({ channelId });
 							}}
@@ -178,7 +203,7 @@ export function HoneypotPage(): React.JSX.Element {
 					<WarningPanel
 						settings={settings}
 						channels={channels.data}
-						watching={settings.enabled && hasChannel}
+						watching={watching}
 						posting={post.isPending}
 						refusal={refusalOf("message") ?? post.error}
 						onSave={(message) => save.mutateAsync({ message })}

@@ -54,7 +54,7 @@ export interface HoneypotOverview extends HoneypotSettings {
 	/** How many people it has softbanned, and when it last did. */
 	caught: number;
 	lastCaughtAt: string | null;
-	/** What the bot lacks: `ban` stops it working at all, `invite` leaves the message with no way back, `post` has no warning. */
+	/** Without the first it removes nobody, without the second the note has no way back, without the third there is no warning. */
 	canBan: boolean;
 	canInvite: boolean;
 	canPost: boolean;
@@ -62,6 +62,25 @@ export interface HoneypotOverview extends HoneypotSettings {
 	isOpen: boolean;
 	/** Whether the warning is still in the channel; false once somebody deletes it. */
 	warningPosted: boolean;
+	/** Another feature working in the trap channel. While there is one, nobody is removed for posting there. */
+	usedBy: { key: string; label: string } | null;
+	/** True while the audit log is on without the event that tells a catch in one post. */
+	catchHasNoPost: boolean;
+}
+
+export type HoneypotState = "none" | "gone" | "off" | "used" | "stuck" | "oneWay" | "set";
+
+/** What posting in the trap does now, with whatever stops it outranking what it would do. */
+export function honeypotState(
+	trap: Pick<HoneypotOverview, "enabled" | "channelId" | "canBan" | "canInvite" | "isOpen" | "usedBy">,
+	channelGone: boolean,
+): HoneypotState {
+	if (trap.channelId === null) return "none";
+	if (channelGone) return "gone";
+	if (!trap.enabled) return "off";
+	if (trap.usedBy !== null) return "used";
+	if (!trap.canBan || !trap.isOpen) return "stuck";
+	return trap.canInvite ? "set" : "oneWay";
 }
 
 export function isHoneypotExempt(value: string): value is HoneypotExempt {

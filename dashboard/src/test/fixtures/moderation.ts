@@ -277,6 +277,8 @@ export const honeypotOverview: HoneypotOverview = {
 	canPost: true,
 	isOpen: true,
 	warningPosted: true,
+	usedBy: null,
+	catchHasNoPost: false,
 };
 
 export const casePage: CasePage = {

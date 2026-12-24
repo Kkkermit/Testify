@@ -6,6 +6,7 @@ import {
 	PermissionFlagsBits,
 	PermissionsBitField,
 	RESTJSONErrorCodes,
+	SnowflakeUtil,
 } from "discord.js";
 import { type TestifyClient } from "@core/client";
 import { countHoneypotCatch, getHoneypot } from "@database/repositories/honeypotRepository";
@@ -16,7 +17,8 @@ import { writeAuditLog } from "@lib/moderation/auditLog.util";
 import { auditPost } from "@lib/moderation/auditPost.util";
 import { banInOrder } from "@lib/moderation/banOrder.util";
 import { recordCase } from "@lib/moderation/caseActions.util";
-import { DEFAULT_HONEYPOT } from "@testify/shared";
+import { placesOf } from "@lib/settings/featureStatus.util";
+import { DEFAULT_HONEYPOT, type FeaturePlaces } from "@testify/shared";
 import { textOf } from "@tests/helpers/containers";
 
 jest.mock("@database/repositories/honeypotRepository", () => ({
@@ -29,6 +31,7 @@ jest.mock("@database/repositories/moderationRepository", () => ({
 }));
 jest.mock("@lib/moderation/auditCatches.util", () => ({ expectCatch: jest.fn(), expectWayBack: jest.fn() }));
 jest.mock("@lib/moderation/auditLog.util", () => ({ writeAuditLog: jest.fn(() => Promise.resolve()) }));
+jest.mock("@lib/settings/featureStatus.util", () => ({ placesOf: jest.fn() }));
 jest.mock("@lib/moderation/caseActions.util", () => ({ recordCase: jest.fn(() => Promise.resolve(null)) }));
 
 const TRAP = "400000000000000001";
@@ -63,6 +66,7 @@ function world(options: { holds?: PermissionResolvable; bannable?: boolean } = {
 	let banned: { reason: string | null } | null = null;
 	const guild = {
 		id: "900000000000000001",
+		client: { featuresOff: new Set() },
 		name: "Kitchen",
 		rulesChannel: { id: LANDING, ...seen },
 		systemChannel: null,
@@ -139,9 +143,21 @@ const TRAP_SET = {
 	lastCaughtAt: null,
 };
 
+const COUNTING_THERE: FeaturePlaces[] = [
+	{
+		key: "counting",
+		label: "Counting",
+		enabled: true,
+		detail: null,
+		reach: "channel",
+		places: [{ channelId: TRAP, role: "listens" }],
+	},
+];
+
 beforeEach(() => {
 	jest.clearAllMocks();
 	jest.mocked(getHoneypot).mockResolvedValue(TRAP_SET);
+	jest.mocked(placesOf).mockResolvedValue([]);
 });
 
 describe("a message in the trap", () => {
@@ -259,6 +275,19 @@ describe("a message in the trap", () => {
 		expect(guild.members.ban).toHaveBeenCalled();
 	});
 
+	/** Discord hands over late what the bot missed while it was disconnected. */
+	it("leaves alone what was posted before the warning went up", async () => {
+		const warnedAt = Date.now();
+		const warningMessageId = String(SnowflakeUtil.generate({ timestamp: warnedAt }));
+		jest.mocked(getHoneypot).mockResolvedValue({ ...TRAP_SET, warningChannelId: TRAP, warningMessageId });
+		const { guild, post, watch } = world();
+
+		expect(await watch(post({ createdTimestamp: warnedAt - 1 }))).toBe(false);
+		expect(guild.members.ban).not.toHaveBeenCalled();
+		expect(await watch(post({ createdTimestamp: warnedAt + 1 }))).toBe(true);
+		expect(guild.members.ban).toHaveBeenCalledTimes(1);
+	});
+
 	/** A late message puts its author back in the cache, so only Discord knows they have gone. */
 	it("does nothing about somebody who has already left", async () => {
 		const { steps, guild, client, post, watch } = world();
@@ -296,6 +325,17 @@ describe("when something is in the way", () => {
 		expect(writeAuditLog).not.toHaveBeenCalled();
 		await expect(jest.mocked(expectCatch).mock.calls[0]![2]).resolves.toBe(false);
 		expect(client.logger.error).toHaveBeenCalledTimes(1);
+	});
+
+	/** Discord can give a ban and then not answer, and only the record left open has that one lifted. */
+	it("leaves the record open for the softban job when Discord never says whether it banned them", async () => {
+		const { guild, post, watch } = world();
+		guild.members.ban.mockRejectedValueOnce(new Error("This operation was aborted"));
+
+		await watch(post());
+
+		expect(createSoftban).toHaveBeenCalled();
+		expect(finishSoftban).not.toHaveBeenCalled();
 	});
 
 	/** Unbanning them would lift a ban a moderator had just given, whether it came before the honeypot's or with it. */
@@ -348,10 +388,27 @@ describe("when something is in the way", () => {
 		expect(guild.members.ban).not.toHaveBeenCalled();
 	});
 
-	it("lets somebody stay when the trap is turned off while they are being messaged", async () => {
+	/** Members are meant to post there, and any screen, command or restored backup can point a feature at the trap. */
+	it("leaves everybody alone while another feature uses the channel, and lets that feature have the message", async () => {
+		jest.mocked(placesOf).mockResolvedValue(COUNTING_THERE);
+
+		for (const bannable of [true, false]) {
+			const { steps, post, watch } = world({ bannable });
+			const message = post();
+
+			expect(await watch(message)).toBe(false);
+			expect(steps).toEqual([]);
+			expect(message.delete).not.toHaveBeenCalled();
+		}
+	});
+
+	it.each([
+		["the trap is turned off", () => jest.mocked(getHoneypot).mockResolvedValue({ ...TRAP_SET, enabled: false })],
+		["another feature is pointed at it", () => jest.mocked(placesOf).mockResolvedValue(COUNTING_THERE)],
+	])("lets somebody stay when %s while they are being messaged", async (_change, change) => {
 		const { guild, author, note, post, watch } = world();
 		author.send.mockImplementationOnce(() => {
-			jest.mocked(getHoneypot).mockResolvedValue({ ...TRAP_SET, enabled: false });
+			change();
 			return Promise.resolve(note);
 		});
 

@@ -21,7 +21,6 @@ import {
 } from "@/components/form";
 import { Button, DiscordPreview } from "@/components/primitives";
 import { useBotLook } from "@/features/auth/useBot";
-import { permissionLabel } from "@/features/commands/permissions.labels";
 import { DiscordMarkdown } from "@/features/tickets/components/DiscordMarkdown";
 import { useAsksBeforeClosing } from "@/hooks/useAsksBeforeClosing";
 import { useDraft } from "@/hooks/useDraft";
@@ -93,15 +92,6 @@ export function WarningPanel({
 					/>
 					<Counter used={draft.length} max={HONEYPOT_LIMITS.maxMessage} />
 					{markup !== null && <Warning id={`${ID}-problem`}>{markup}</Warning>}
-					{watching && !settings.canPost && (
-						<Warning>
-							{t("honeypot.cannotWarn", {
-								channel,
-								view: permissionLabel("ViewChannel", t),
-								send: permissionLabel("SendMessages", t),
-							})}
-						</Warning>
-					)}
 					{gone && <Warning>{t("honeypot.warningGone", { channel })}</Warning>}
 
 					{(dirty || !usual || gone) && (

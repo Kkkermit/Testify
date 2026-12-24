@@ -12,11 +12,12 @@ import {
 	type HoneypotExempt,
 	honeypotExemptions,
 	type HoneypotOverview,
+	honeypotState,
 } from "@testify/shared";
 
 const EXEMPT_NAMES: Record<HoneypotExempt, string> = {
 	ManageMessages: "Manage Messages",
-	ModerateMembers: "Moderate Members",
+	ModerateMembers: "Timeout Members",
 	KickMembers: "Kick Members",
 	BanMembers: "Ban Members",
 	ManageGuild: "Manage Server",
@@ -41,9 +42,7 @@ function exemptWords(exempt: HoneypotExempt): string {
 function problems(trap: HoneypotOverview, channelGone: boolean): ScreenRow[] {
 	const rows: ScreenRow[] = [];
 	if (!trap.canBan) rows.push({ label: "⚠️ I cannot remove anybody", value: "Give me the Ban Members permission." });
-	if (channelGone) {
-		rows.push({ label: "⚠️ The trap channel has been deleted", value: "Pick another one below." });
-	} else if (trap.channelId !== null) {
+	if (trap.channelId !== null && !channelGone) {
 		if (!trap.canPost) {
 			rows.push({
 				label: "⚠️ I cannot post the warning there",
@@ -66,10 +65,37 @@ function problems(trap: HoneypotOverview, channelGone: boolean): ScreenRow[] {
 	if (!trap.canInvite) {
 		rows.push({
 			label: "⚠️ I cannot invite people back",
-			value: "Give me Create Invite in a channel @everyone can see, such as your rules channel.",
+			value: "Give me Create Invite in a channel @everyone can see, other than the trap, such as your rules channel.",
+		});
+	}
+	if (trap.catchHasNoPost) {
+		rows.push({
+			label: "⚠️ The audit log has no post for a catch",
+			value: "Turn on **Honeypot catch** in `/audit-logging` for one post that says who it was and what was done.",
 		});
 	}
 	return rows;
+}
+
+/** Whether anybody is being removed, and if not, why. */
+function statusWords(trap: HoneypotOverview, channelGone: boolean): string {
+	const place = `<#${trap.channelId ?? ""}>`;
+	switch (honeypotState(trap, channelGone)) {
+		case "none":
+			return `${statusDot(false)} — pick a trap channel below, then turn it on.`;
+		case "gone":
+			return "🟡 Not set — the trap channel has been deleted. Pick another one below.";
+		case "off":
+			return `${statusDot(false)} — posting in ${place} does nothing yet.`;
+		case "used":
+			return `🟡 On, but nobody is removed — **${trap.usedBy?.label ?? ""}** uses ${place} too. Move one of them to another channel.`;
+		case "stuck":
+			return "🟡 On, but nobody is removed — what stops it is marked below.";
+		case "oneWay":
+			return `${statusDot(true)} — anybody who posts in ${place} is removed, with no invite back.`;
+		case "set":
+			return `${statusDot(true)} — anybody who posts in ${place} is removed.`;
+	}
 }
 
 function caughtWords({ caught, lastCaughtAt }: HoneypotOverview): string {
@@ -83,20 +109,13 @@ export function honeypotPanel(
 	ownerId: string,
 	{ channelGone = false, note }: { channelGone?: boolean; note?: string } = {},
 ): ContainerMessage & { allowedMentions: { parse: [] } } {
-	const status =
-		trap.channelId === null
-			? `${statusDot(false)} — pick a trap channel below, then turn it on.`
-			: trap.enabled
-				? `${statusDot(true)} — anybody who posts in <#${trap.channelId}> is removed.`
-				: `${statusDot(false)} — posting in <#${trap.channelId}> does nothing yet.`;
-
 	return withoutPings(
 		settingsScreen({
 			id: HONEYPOT_PANEL_ID,
 			ownerId,
 			category: "moderation",
 			title: "🍯 Honeypot",
-			status,
+			status: statusWords(trap, channelGone),
 			...(note !== undefined ? { note } : {}),
 			rows: [
 				{ label: "Caught so far", value: caughtWords(trap) },

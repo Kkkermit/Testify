@@ -35,13 +35,10 @@ export async function saveHoneypot(
 /** Where the warning is now, which is not a change a manager made. */
 export async function setHoneypotWarning(
 	guildId: string,
-	warning: { channelId: string; messageId: string } | null,
+	warning: Pick<StoredHoneypot, "warningChannelId" | "warningMessageId">,
 ): Promise<void> {
 	try {
-		await HoneypotConfig.updateOne(
-			{ guildId },
-			{ $set: { warningChannelId: warning?.channelId ?? null, warningMessageId: warning?.messageId ?? null } },
-		).exec();
+		await HoneypotConfig.updateOne({ guildId }, { $set: warning }).exec();
 	} finally {
 		cache.forget(guildId);
 	}

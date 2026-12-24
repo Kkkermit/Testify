@@ -5,18 +5,20 @@ import {
 	type GuildMember,
 	type Message,
 	RESTJSONErrorCodes,
+	SnowflakeUtil,
 } from "discord.js";
 import { HOUR_MS, MINUTE_MS, SECOND_MS } from "@config/constants";
 import { type TestifyClient } from "@core/client";
 import { reportDatabaseTrouble } from "@core/databaseDown";
 import { toError } from "@core/errors";
 import { ErrorThrottle } from "@core/resilience";
-import { countHoneypotCatch, getHoneypot } from "@database/repositories/honeypotRepository";
+import { countHoneypotCatch, getHoneypot, type StoredHoneypot } from "@database/repositories/honeypotRepository";
 import { createSoftban, finishSoftban } from "@database/repositories/moderationRepository";
 import { recordAction } from "@lib/bot/shardlens.util";
 import { type Caught, honeypotCaught } from "@lib/honeypot/honeypotAudit.util";
 import { createWayBack } from "@lib/honeypot/honeypotInvite.util";
 import { removalNotice } from "@lib/honeypot/honeypotMessages.util";
+import { otherFeatureIn } from "@lib/honeypot/honeypotOverview.util";
 import { mayPostInTrap, normaliseHoneypot } from "@lib/honeypot/honeypotSettings.util";
 import { expectCatch, expectWayBack } from "@lib/moderation/auditCatches.util";
 import { writeAuditLog } from "@lib/moderation/auditLog.util";
@@ -42,6 +44,12 @@ type TrapMessage = Message<true>;
 
 function isInTrap({ channel }: TrapMessage, trapId: string): boolean {
 	return channel.id === trapId || (channel.isThread() && channel.parentId === trapId);
+}
+
+/** Discord hands over late what was posted while the bot was disconnected, which can be from before the trap was one. */
+function isFromBeforeWarning({ createdTimestamp }: TrapMessage, trap: StoredHoneypot | null): boolean {
+	const warning = trap?.warningMessageId ?? null;
+	return warning !== null && createdTimestamp < SnowflakeUtil.timestampFrom(warning);
 }
 
 /** Null for the one answer that means there is nothing there. Any other error is thrown, since guessing removes people. */
@@ -73,11 +81,11 @@ export async function liftHoneypotBan(guild: Guild, userId: string): Promise<"li
 	return "lifted";
 }
 
-/** Read again, since a manager can change it at any moment. Null when it no longer catches them. */
+/** Read again, since anything about it can change at any moment. Null when it no longer catches them. */
 async function trapStillSet(guild: Guild, trapId: string, member: GuildMember): Promise<HoneypotSettings | null> {
 	const trap = normaliseHoneypot(await getHoneypot(guild.id));
 	const catches = trap.enabled && trap.channelId === trapId && !mayPostInTrap(member, trap.exemptPermission);
-	return catches ? trap : null;
+	return catches && (await otherFeatureIn(guild, trapId)) === null ? trap : null;
 }
 
 /** Returns true for every message in the trap from somebody it is for, so that no other handler reacts to one. */
@@ -85,8 +93,10 @@ export async function watchHoneypot(message: Message, client: TestifyClient): Pr
 	if (!message.inGuild() || message.author.bot || message.webhookId !== null || message.system) return false;
 
 	const { guild, author } = message;
-	const trap = normaliseHoneypot(await getHoneypot(guild.id));
+	const stored = await getHoneypot(guild.id);
+	const trap = normaliseHoneypot(stored);
 	if (!trap.enabled || trap.channelId === null || !isInTrap(message, trap.channelId)) return false;
+	if (isFromBeforeWarning(message, stored)) return false;
 
 	const about = { guildId: guild.id, userId: author.id };
 	const key = `${guild.id}:${author.id}`;
@@ -94,6 +104,7 @@ export async function watchHoneypot(message: Message, client: TestifyClient): Pr
 		const member = message.member ?? (await memberNow(guild, author.id));
 		if (member === null) return true;
 		if (mayPostInTrap(member, trap.exemptPermission)) return false;
+		if ((await otherFeatureIn(guild, trap.channelId)) !== null) return false;
 
 		if (!member.bannable) {
 			await message.delete().catch(() => undefined);
@@ -209,7 +220,8 @@ async function softban(
 			deleteMessageSeconds: (cleanupHours * HOUR_MS) / SECOND_MS,
 		});
 	} catch (error) {
-		await finishSoftban(record).catch(() => undefined);
+		// Without an answer the ban may stand, and the job lifts it if it does.
+		if (error instanceof DiscordAPIError) await finishSoftban(record).catch(() => undefined);
 		throw error;
 	}
 

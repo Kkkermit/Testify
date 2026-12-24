@@ -29,6 +29,8 @@ const OFF: HoneypotOverview = {
 	canPost: false,
 	isOpen: false,
 	warningPosted: false,
+	usedBy: null,
+	catchHasNoPost: false,
 };
 
 async function send(method: string, path = "", body?: unknown): Promise<Response> {

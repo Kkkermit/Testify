@@ -22,7 +22,7 @@ describeWithMongo("honeypotRepository", () => {
 		await saveHoneypot(GUILD, { channelId: TRAP }, ADMIN);
 		expect(await getHoneypot(GUILD)).toMatchObject({ ...DEFAULT_HONEYPOT, channelId: TRAP, caught: 0 });
 
-		await setHoneypotWarning(GUILD, { channelId: TRAP, messageId: "1" });
+		await setHoneypotWarning(GUILD, { warningChannelId: TRAP, warningMessageId: "1" });
 		expect(await getHoneypot(GUILD)).toMatchObject({ warningChannelId: TRAP, warningMessageId: "1" });
 
 		await Promise.all([countHoneypotCatch(GUILD), countHoneypotCatch(GUILD)]);

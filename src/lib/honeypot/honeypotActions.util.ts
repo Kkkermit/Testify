@@ -1,14 +1,15 @@
 import {
+	type AnyThreadChannel,
 	ChannelType,
 	type Collection,
 	type Guild,
 	type Message,
 	type NewsChannel,
 	PermissionFlagsBits,
+	SnowflakeUtil,
 	type TextChannel,
 } from "discord.js";
 import { HOUR_MS } from "@config/constants";
-import { type TestifyClient } from "@core/client";
 import { UserFacingError } from "@core/errors";
 import {
 	getHoneypot,
@@ -18,14 +19,9 @@ import {
 } from "@database/repositories/honeypotRepository";
 import { requirePostable } from "@lib/discord/channels.util";
 import { honeypotWarning } from "@lib/honeypot/honeypotMessages.util";
-import {
-	mayPostInTrap,
-	normaliseHoneypot,
-	readHoneypotOverview,
-	saysDeleted,
-} from "@lib/honeypot/honeypotSettings.util";
+import { otherFeatureIn, readHoneypotOverview } from "@lib/honeypot/honeypotOverview.util";
+import { mayPostInTrap, normaliseHoneypot, saysDeleted } from "@lib/honeypot/honeypotSettings.util";
 import { inOrder } from "@lib/infra/inOrder.util";
-import { placesOf } from "@lib/settings/featureStatus.util";
 import {
 	DEFAULT_HONEYPOT,
 	HONEYPOT_LIMITS,
@@ -41,8 +37,9 @@ type TrapChannel = TextChannel | NewsChannel;
 
 const PAGE = 100;
 
-/** Enough of the channel's newest messages to tell a talked-in one from a quiet one, in a few requests. */
+/** Enough of the newest messages to tell a channel people talk in from a quiet one, in a few requests. */
 const PAGES = 5;
+const MOST_THREADS = 10;
 
 /** Discord names no more members than this in one request, and far fewer already make a channel busy. */
 const MOST_ASKED_ABOUT = 100;
@@ -69,13 +66,11 @@ function discordsUseOf(guild: Guild, channelId: string): string | null {
 	return null;
 }
 
-async function peopleTalkingIn(channel: TrapChannel, exempt: HoneypotExempt): Promise<number> {
-	const since = Date.now() - HONEYPOT_LIMITS.busyHours * HOUR_MS;
-	const authors = new Set<string>();
+async function addPosters(place: TrapChannel | AnyThreadChannel, since: number, authors: Set<string>): Promise<void> {
 	let before: string | undefined;
 
 	for (let page = 0; page < PAGES; page += 1) {
-		const found: Collection<string, Message<true>> = await channel.messages.fetch({
+		const found: Collection<string, Message<true>> = await place.messages.fetch({
 			limit: PAGE,
 			cache: false,
 			...(before === undefined ? {} : { before }),
@@ -87,6 +82,17 @@ async function peopleTalkingIn(channel: TrapChannel, exempt: HoneypotExempt): Pr
 		if (recent.size < PAGE) break;
 		before = found.lastKey();
 	}
+}
+
+/** Its threads count, because the trap catches whoever posts in one. */
+async function peopleTalkingIn(channel: TrapChannel, exempt: HoneypotExempt): Promise<number> {
+	const since = Date.now() - HONEYPOT_LIMITS.busyHours * HOUR_MS;
+	const threads = channel.threads.cache.filter(
+		({ lastMessageId }) => lastMessageId !== null && SnowflakeUtil.timestampFrom(lastMessageId) >= since,
+	);
+
+	const authors = new Set<string>();
+	for (const place of [channel, ...threads.first(MOST_THREADS)]) await addPosters(place, since, authors);
 	if (authors.size < HONEYPOT_LIMITS.busyPosters) return authors.size;
 
 	const members = await channel.guild.members.fetch({ user: [...authors].slice(0, MOST_ASKED_ABOUT) });
@@ -100,12 +106,8 @@ async function refuseUsedChannel(channel: TrapChannel, exempt: HoneypotExempt): 
 	const use = discordsUseOf(guild, channel.id);
 	if (use !== null) throw new UserFacingError(`${channel} is this server's ${use}. ${MADE_FOR_IT}`);
 
-	const features = await placesOf(guild, (guild.client as TestifyClient).featuresOff);
-	const feature = features.find(
-		({ key, enabled, places }) =>
-			key !== "honeypot" && enabled && places.some((place) => place.channelId === channel.id),
-	);
-	if (feature !== undefined) {
+	const feature = await otherFeatureIn(guild, channel.id);
+	if (feature !== null) {
 		throw new UserFacingError(`${feature.label} already uses ${channel}. ${MADE_FOR_IT}`);
 	}
 
@@ -117,14 +119,11 @@ async function refuseUsedChannel(channel: TrapChannel, exempt: HoneypotExempt): 
 	}
 }
 
-interface Warning {
-	warningChannelId: string | null;
-	warningMessageId: string | null;
-}
+type Warning = Pick<StoredHoneypot, "warningChannelId" | "warningMessageId">;
 
 const NO_WARNING: Warning = { warningChannelId: null, warningMessageId: null };
 
-async function postWarning(channel: TrapChannel, message: string): Promise<{ [Key in keyof Warning]: string }> {
+async function postWarning(channel: TrapChannel, message: string): Promise<Warning> {
 	const posted = await channel.send(honeypotWarning(message));
 	return { warningChannelId: channel.id, warningMessageId: posted.id };
 }
@@ -223,7 +222,7 @@ export async function repostHoneypotWarning(guild: Guild): Promise<HoneypotOverv
 
 		const posted = await postWarning(requireTrapChannel(guild, channelId), message);
 		try {
-			await setHoneypotWarning(guild.id, { channelId, messageId: posted.warningMessageId });
+			await setHoneypotWarning(guild.id, posted);
 		} catch (error) {
 			await takeDown(guild, posted);
 			throw error;

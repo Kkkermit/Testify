@@ -82,9 +82,15 @@ describe("the honeypot page", () => {
 
 	it.each<[string, Partial<HoneypotOverview>, RegExp]>([
 		["it cannot ban", { canBan: false }, /needs the Ban Members permission/],
-		["it cannot invite", { canInvite: false }, /can’t make the link back without the Create Invite permission/],
+		[
+			"it cannot invite",
+			{ canInvite: false },
+			/Give it Create Invite in a channel @everyone can see, other than the trap/,
+		],
 		["it cannot post", { canPost: false }, /can’t post in #general, so nothing there warns people/],
 		["nobody can post in the channel", { isOpen: false }, /Give @everyone View Channels and Send Messages there/],
+		["a catch has no post of its own", { catchHasNoPost: true }, /Turn on “Honeypot catch” in it to get one/],
+		["another feature uses the channel", { usedBy: { key: "counting", label: "Counting" } }, /because Counting uses/],
 		["the channel is gone", { channelId: "499999999999999999" }, /has been deleted\. Pick another one/],
 	])("says what to do when %s", async (_problem, stored, words) => {
 		renderPage(stored);

@@ -29,6 +29,8 @@ const FRESH: HoneypotOverview = {
 	canPost: false,
 	isOpen: false,
 	warningPosted: false,
+	usedBy: null,
+	catchHasNoPost: false,
 };
 const WORKING: HoneypotOverview = {
 	...FRESH,
@@ -38,6 +40,8 @@ const WORKING: HoneypotOverview = {
 	isOpen: true,
 	warningPosted: true,
 };
+
+const COUNTING = { key: "counting", label: "Counting" };
 
 const labelled = (panel: ReturnType<typeof honeypotPanel>, label: string) =>
 	buttonsOf(panel).find((button) => button.label === label);
@@ -59,12 +63,24 @@ describe("the honeypot panel", () => {
 		["it cannot post", { canPost: false }, false, /cannot post the warning/],
 		["nobody else can post", { isOpen: false }, false, /Nobody could fall for it/],
 		["the warning is gone", { warningPosted: false }, false, /warning has been deleted/],
-		["the channel is gone", { canPost: false, isOpen: false }, true, /trap channel has been deleted/],
+		["a catch has no post of its own", { catchHasNoPost: true }, false, /Honeypot catch.* in `\/audit-logging`/],
 	])("says so when %s, and only that", (_problem, state, channelGone, words) => {
 		const text = textOf(honeypotPanel({ ...WORKING, ...state }, OWNER, { channelGone }));
 
 		expect(text).toMatch(words);
 		expect(text.match(/⚠️/g)).toHaveLength(1);
+	});
+
+	/** It opened with "anybody who posts there is removed" above the reason why nobody was. */
+	it.each<[string, Partial<HoneypotOverview>, boolean, RegExp]>([
+		["it works", {}, false, /🟢 On — anybody who posts in <#\d+> is removed\./],
+		["it is off", { enabled: false }, false, /🔴 Off — posting in <#\d+> does nothing yet/],
+		["another feature uses the channel", { usedBy: COUNTING }, false, /nobody is removed — \*\*Counting\*\* uses/],
+		["it cannot ban", { canBan: false }, false, /On, but nobody is removed/],
+		["nobody else can post", { isOpen: false }, false, /On, but nobody is removed/],
+		["the channel is gone", { canPost: false, isOpen: false }, true, /Not set — the trap channel has been deleted/],
+	])("opens with whether anybody is removed when %s", (_state, state, channelGone, words) => {
+		expect(textOf(honeypotPanel({ ...WORKING, ...state }, OWNER, { channelGone }))).toMatch(words);
 	});
 
 	/** A button that only flipped the switch turned the trap off for the second of two managers turning it on. */
@@ -76,7 +92,16 @@ describe("the honeypot panel", () => {
 	});
 
 	it("fits in one message with every problem showing", () => {
-		const broken = { ...WORKING, canBan: false, canInvite: false, canPost: false, isOpen: false, caught: 1_200 };
+		const broken = {
+			...WORKING,
+			canBan: false,
+			canInvite: false,
+			canPost: false,
+			isOpen: false,
+			catchHasNoPost: true,
+			usedBy: COUNTING,
+			caught: 1_200,
+		};
 
 		expect(componentCountOf(honeypotPanel(broken, OWNER, { note: "Saved." }))).toBeLessThanOrEqual(40);
 	});
