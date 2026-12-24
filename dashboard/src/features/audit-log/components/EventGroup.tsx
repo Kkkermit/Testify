@@ -1,85 +1,151 @@
-import { type AuditEvent, type AuditGroup, auditEventsIn } from "@testify/shared";
-import { useEffect, useRef } from "react";
+import {
+	type AuditGroup,
+	auditEventsIn,
+	type AuditLogDraft,
+	auditRouteOf,
+	type AuditScope,
+	type ChannelSummary,
+	withAuditRoute,
+} from "@testify/shared";
+import { ChevronDown } from "lucide-react";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { CHECK_ROW } from "@/components/form";
+import { ChannelPicker, RowLayout } from "@/components/form";
+import { ROW_GRID, ROW_LABEL } from "@/components/form/rowLayout";
 import { INLINE_TARGET } from "@/components/primitives/targetStyles";
 import { EVENT_LABELS, GROUP_LABELS } from "@/features/audit-log/auditLog.labels";
-import { type GroupState } from "@/features/audit-log/auditLog.utils";
+import { groupState, inheritedLabel, setGroup, toggleEvent } from "@/features/audit-log/auditLog.utils";
+import { EventRow } from "@/features/audit-log/components/EventRow";
+import { channelLabel } from "@/lib/channels";
 import { cn } from "@/lib/cn";
 
 export function EventGroup({
 	group,
-	state,
-	events,
-	onToggleGroup,
-	onToggleEvent,
+	draft,
+	channels,
+	problemWith,
+	onChange,
 }: {
 	group: AuditGroup;
-	state: GroupState;
-	events: AuditEvent[];
-	onToggleGroup: (on: boolean) => void;
-	onToggleEvent: (event: AuditEvent) => void;
+	draft: AuditLogDraft;
+	channels: ChannelSummary[];
+	problemWith: (scope: AuditScope) => ReactNode;
+	onChange: (change: Partial<AuditLogDraft>) => void;
 }): React.JSX.Element {
 	const { t } = useTranslation();
-	const heading = useRef<HTMLInputElement>(null);
+	const inGroup = auditEventsIn(group);
+	const [open, setOpen] = useState(() => inGroup.some((event) => problemWith(event) !== undefined));
+	const tick = useRef<HTMLInputElement>(null);
+	const nameId = useId();
+	const buttonId = useId();
+	const listId = useId();
+
+	const state = groupState(draft.events, group);
+	const chosen = inGroup.filter((event) => draft.events.includes(event));
+	const elsewhere = inGroup.filter(
+		(event) =>
+			auditRouteOf(draft.routes, event) !== null && (chosen.includes(event) || problemWith(event) !== undefined),
+	);
 
 	// `indeterminate` is a property, not an attribute, so React cannot set it from JSX.
 	useEffect(() => {
-		if (heading.current !== null) heading.current.indeterminate = state === "some";
+		if (tick.current !== null) tick.current.indeterminate = state === "some";
 	}, [state]);
 
-	const inGroup = auditEventsIn(group);
-	const chosen = inGroup.filter((event) => events.includes(event)).length;
+	function route(scope: AuditScope, channelId: string | null): void {
+		onChange({ routes: withAuditRoute(draft.routes, scope, channelId) });
+	}
 
 	return (
-		<fieldset className="border-border bg-background/40 rounded-card min-w-0 border">
-			<legend className="sr-only">{t(GROUP_LABELS[group])}</legend>
-
-			{/* The count is beside the label rather than inside it: it is a status, not part of the tickbox's name. */}
-			<div className="border-border flex items-center gap-2 border-b px-3 py-2.5 text-sm font-semibold">
-				<label
-					className={cn(
-						INLINE_TARGET,
-						"hover:text-accent min-w-0 flex-1 cursor-pointer gap-2 transition-colors duration-150",
-					)}
-				>
-					<input
-						ref={heading}
-						type="checkbox"
-						checked={state === "all"}
-						onChange={(event) => {
-							onToggleGroup(event.target.checked);
+		<div role="group" aria-labelledby={nameId} className="flex flex-col gap-3">
+			<div className={ROW_GRID}>
+				<div className="flex flex-col items-start">
+					<label className={cn(INLINE_TARGET, "cursor-pointer gap-2")}>
+						<input
+							ref={tick}
+							type="checkbox"
+							checked={state === "all"}
+							onChange={(event) => {
+								onChange({ events: setGroup(draft.events, group, event.target.checked) });
+							}}
+						/>
+						<span id={nameId} className={ROW_LABEL}>
+							{t(GROUP_LABELS[group])}
+						</span>
+					</label>
+					<button
+						id={buttonId}
+						type="button"
+						aria-labelledby={`${nameId} ${buttonId}`}
+						aria-expanded={open}
+						aria-controls={listId}
+						onClick={() => {
+							setOpen((was) => !was);
 						}}
-					/>
-					<span className="min-w-0">{t(GROUP_LABELS[group])}</span>
-				</label>
-				<span className="text-muted-foreground text-xs font-normal tabular-nums">
-					{chosen}/{inGroup.length}
-				</span>
+						className={cn(INLINE_TARGET, "text-accent hover:text-foreground ml-6 gap-1 text-xs tabular-nums")}
+					>
+						{t("auditLog.groupEvents", { on: chosen.length, total: inGroup.length })}
+						<ChevronDown
+							size={14}
+							aria-hidden="true"
+							className={cn("shrink-0 transition-transform duration-200 ease-out", open && "rotate-180")}
+						/>
+					</button>
+				</div>
+
+				<RowLayout.Provider value={false}>
+					<div className="flex min-w-0 flex-col gap-2 md:max-w-md">
+						<ChannelPicker
+							label={t("auditLog.channelFor", { what: t(GROUP_LABELS[group]) })}
+							hideLabel
+							channels={channels}
+							value={auditRouteOf(draft.routes, group)}
+							noneLabel={inheritedLabel(t("auditLog.sameAsMain"), draft.channelId, channels, t)}
+							problem={problemWith(group)}
+							onChange={(channelId) => {
+								route(group, channelId);
+							}}
+						/>
+
+						{!open && elsewhere.length > 0 && (
+							<ul className="text-muted-foreground flex flex-col gap-1 text-sm">
+								{elsewhere.map((event) => (
+									<li key={event} className="wrap-anywhere">
+										{t("auditLog.eventElsewhere", {
+											event: t(EVENT_LABELS[event].label),
+											channel: channelLabel(channels, auditRouteOf(draft.routes, event), t),
+										})}
+										{problemWith(event)}
+									</li>
+								))}
+							</ul>
+						)}
+					</div>
+				</RowLayout.Provider>
 			</div>
 
-			<div className="flex flex-col p-1">
-				{inGroup.map((event) => {
-					const look = EVENT_LABELS[event];
-					const checked = events.includes(event);
-
-					return (
-						<label key={event} className={cn(CHECK_ROW, "hover:bg-muted cursor-pointer rounded-field py-2")}>
-							<input
-								type="checkbox"
-								checked={checked}
-								onChange={() => {
-									onToggleEvent(event);
-								}}
-							/>
-							<span className="min-w-0">
-								<span className="block font-medium">{t(look.label)}</span>
-								<span className="text-muted-foreground block text-xs">{t(look.describes)}</span>
-							</span>
-						</label>
-					);
-				})}
-			</div>
-		</fieldset>
+			<ul
+				id={listId}
+				hidden={!open}
+				className="border-border rounded-field grid items-start gap-1 border p-1 lg:grid-cols-2 [&>*]:min-w-0"
+			>
+				{open &&
+					inGroup.map((event) => (
+						<EventRow
+							key={event}
+							event={event}
+							draft={draft}
+							channels={channels}
+							problem={problemWith(event)}
+							onToggle={() => {
+								onChange({ events: toggleEvent(draft.events, event) });
+							}}
+							onChannel={(channelId) => {
+								route(event, channelId);
+							}}
+						/>
+					))}
+			</ul>
+		</div>
 	);
 }
