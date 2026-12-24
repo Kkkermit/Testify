@@ -18,6 +18,8 @@ export function ChannelPicker({
 	hint,
 	allowNone = true,
 	noneLabel,
+	hideLabel = false,
+	problem,
 	children,
 }: {
 	channels: ChannelSummary[];
@@ -27,6 +29,9 @@ export function ChannelPicker({
 	hint?: string;
 	allowNone?: boolean;
 	noneLabel?: string;
+	hideLabel?: boolean;
+	/** Shown in place of the picker's own warning, for a screen that knows more about what is wrong. */
+	problem?: ReactNode;
 	children?: ReactNode;
 }): React.JSX.Element {
 	const { t } = useTranslation();
@@ -37,7 +42,7 @@ export function ChannelPicker({
 	const gone = value !== null && chosen === undefined && !hidden && channels.length > 0;
 
 	return (
-		<Field label={label} {...(hint === undefined ? {} : { hint })}>
+		<Field label={label} hideLabel={hideLabel} {...(hint === undefined ? {} : { hint })}>
 			<select
 				className={SELECT}
 				value={value ?? ""}
@@ -68,10 +73,14 @@ export function ChannelPicker({
 				))}
 			</select>
 
-			{gone && <Warning>{t("common.channelGoneWarning")}</Warning>}
-			{hidden && <Warning>{t("common.hiddenChannelWarning")}</Warning>}
-			{chosen?.canSend === false && (
-				<Warning>{t("common.cannotPostIn", { channel: channelLabel(channels, chosen.id, t) })}</Warning>
+			{problem ?? (
+				<>
+					{gone && <Warning>{t("common.channelGoneWarning")}</Warning>}
+					{hidden && <Warning>{t("common.hiddenChannelWarning")}</Warning>}
+					{chosen?.canSend === false && (
+						<Warning>{t("common.cannotPostIn", { channel: channelLabel(channels, chosen.id, t) })}</Warning>
+					)}
+				</>
 			)}
 			{children}
 		</Field>

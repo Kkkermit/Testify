@@ -1,19 +1,10 @@
-import { ChannelType, Events, type NonThreadGuildBasedChannel } from "discord.js";
-import { type TestifyClient } from "@core/client";
+import { Events } from "discord.js";
 import { defineEvent } from "@core/event";
-import { writeAuditLog } from "@lib/moderation";
+import { channelCreated, writeAuditLog } from "@lib/moderation";
 
 export default defineEvent({
 	name: Events.ChannelCreate,
-	async run(client: TestifyClient, channel: NonThreadGuildBasedChannel) {
-		await writeAuditLog(client, channel.guild, {
-			event: "channelCreate",
-			title: "Channel created",
-			tone: "created",
-			fields: [
-				{ name: "Channel", value: `${channel} (\`${channel.name}\`)`, inline: true },
-				{ name: "Type", value: ChannelType[channel.type], inline: true },
-			],
-		});
+	async run(client, channel) {
+		await writeAuditLog(client, channel.guild, channelCreated(channel));
 	},
 });

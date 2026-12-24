@@ -4,10 +4,9 @@ import { toError } from "@core/errors";
 import { defineEvent } from "@core/event";
 import { removeAccess } from "@database/repositories/dashboardAccessRepository";
 import { forgetLeaver } from "@lib/birthdays";
-import { escapeMarkdown } from "@lib/format";
 import { countMove } from "@lib/info";
 import { trackLeave } from "@lib/invites";
-import { writeAuditLog } from "@lib/moderation";
+import { memberLeft, writeAuditLog } from "@lib/moderation";
 import { syncVoiceCounters } from "@lib/settings";
 import { sendGoodbye } from "@lib/welcome";
 
@@ -18,17 +17,7 @@ export default defineEvent({
 
 		// Each step stands alone, so a goodbye that fails cannot leave the member's birthday or dashboard access behind.
 		const steps: Record<string, () => Promise<unknown>> = {
-			auditLog: () =>
-				writeAuditLog(client, member.guild, {
-					event: "memberLeave",
-					title: "Member left",
-					tone: "left",
-					fields: [
-						{ name: "Member", value: `${escapeMarkdown(member.user.username)} (\`${member.id}\`)`, inline: true },
-						{ name: "Member count", value: String(member.guild.memberCount), inline: true },
-					],
-					thumbnail: member.user.displayAvatarURL(),
-				}),
+			auditLog: () => writeAuditLog(client, member.guild, memberLeft(member, Date.now())),
 			goodbye: () => sendGoodbye(client, member),
 			birthday: () => forgetLeaver(member.guild.id, member.id),
 			dashboardAccess: () => removeAccess(member.guild.id, member.id),

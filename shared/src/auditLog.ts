@@ -53,15 +53,17 @@ export function isAuditEvent(value: string): value is AuditEvent {
 	return (AUDIT_EVENTS as readonly string[]).includes(value);
 }
 
+export function isAuditGroup(value: string): value is AuditGroup {
+	return (AUDIT_GROUPS as readonly string[]).includes(value);
+}
+
 export function auditEventsIn(group: AuditGroup): AuditEvent[] {
 	return AUDIT_EVENTS.filter((event) => AUDIT_EVENT_GROUP[event] === group);
 }
 
 /** Expands the stored `all` shorthand so a menu or a checklist can tick each option. */
 export function resolveEnabled(enabled: string[]): AuditEvent[] {
-	if (enabled.includes("all")) return [...AUDIT_EVENTS];
-
-	return enabled.filter(isAuditEvent);
+	return AUDIT_EVENTS.filter((event) => enabled.includes("all") || enabled.includes(event));
 }
 
 /** Collapses a full selection to `all`, so events added later are logged too. */
@@ -137,27 +139,54 @@ export interface AuditLogConfigResponse {
 	namesActor: boolean;
 }
 
-export const auditLogPutSchema = z.object({
-	enabled: z.boolean(),
-	channelId: snowflake.nullable(),
-	events: z.array(z.enum(AUDIT_EVENTS)).max(AUDIT_EVENTS.length),
-	routes: z
-		.array(z.object({ scope: z.enum(AUDIT_SCOPES), channelId: snowflake }))
-		.max(AUDIT_SCOPES.length)
-		.refine((routes) => new Set(routes.map((route) => route.scope)).size === routes.length, "one channel each"),
-});
+/** What a test sent to every channel in use did, one line per channel. */
+export interface AuditLogTestResult {
+	/** `reason` is why nothing arrived, in words to show as they are; null when the channel is gone, which says it all. */
+	results: { channelId: string; delivered: boolean; reason: string | null }[];
+}
 
-export type AuditLogPut = z.infer<typeof auditLogPutSchema>;
+/** The whole log as a form holds it, before anything is saved. */
+export interface AuditLogDraft {
+	enabled: boolean;
+	channelId: string | null;
+	events: AuditEvent[];
+	routes: AuditRoute[];
+}
 
-export function auditLogChanged(saved: AuditLogConfigResponse, draft: AuditLogPut): boolean {
-	if (saved.enabled !== draft.enabled || saved.channelId !== draft.channelId) return true;
+/** Only what changes, so a channel somebody else chose, or one deleted since, is never sent back to be refused. */
+export const auditLogPatchSchema = z
+	.object({
+		enabled: z.boolean().optional(),
+		channelId: snowflake.optional(),
+		/** The events switched on or off; one left out stays as it is, even if somebody else has just changed it. */
+		events: z.partialRecord(z.enum(AUDIT_EVENTS), z.boolean()).optional(),
+		/** Null takes a scope's own channel away. */
+		routes: z
+			.array(z.object({ scope: z.enum(AUDIT_SCOPES), channelId: snowflake.nullable() }))
+			.max(AUDIT_SCOPES.length)
+			.refine((routes) => new Set(routes.map((route) => route.scope)).size === routes.length, "one channel each")
+			.optional(),
+	})
+	.refine((patch) => Object.values(patch).some((value) => value !== undefined), "nothing to change");
 
-	if (saved.events.length !== draft.events.length || draft.events.some((event) => !saved.events.includes(event))) {
-		return true;
+export type AuditLogPatch = z.infer<typeof auditLogPatchSchema>;
+
+/** What would turn `saved` into `draft`, or null when they already agree. */
+export function auditLogPatchOf(saved: AuditLogDraft, draft: AuditLogDraft): AuditLogPatch | null {
+	const patch: AuditLogPatch = {};
+	if (saved.enabled !== draft.enabled) patch.enabled = draft.enabled;
+	if (draft.channelId !== null && saved.channelId !== draft.channelId) patch.channelId = draft.channelId;
+
+	const switched = AUDIT_EVENTS.filter((event) => saved.events.includes(event) !== draft.events.includes(event));
+	if (switched.length > 0) {
+		patch.events = Object.fromEntries(switched.map((event) => [event, draft.events.includes(event)]));
 	}
 
-	return (
-		saved.routes.length !== draft.routes.length ||
-		draft.routes.some((route) => auditRouteOf(saved.routes, route.scope) !== route.channelId)
-	);
+	const routes = AUDIT_SCOPES.flatMap((scope) => {
+		const channelId = auditRouteOf(draft.routes, scope);
+		return channelId === auditRouteOf(saved.routes, scope) ? [] : [{ scope, channelId }];
+	});
+	if (routes.length > 0) patch.routes = routes;
+
+	return Object.keys(patch).length === 0 ? null : patch;
 }

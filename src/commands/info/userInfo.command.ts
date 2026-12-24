@@ -1,8 +1,6 @@
-import { ButtonStyle } from "discord.js";
-import { customId } from "@core/button";
 import { defineCommand } from "@core/command";
-import { button, reply, row } from "@lib/discord";
-import { userInfoEmbed } from "@lib/info";
+import { reply } from "@lib/discord";
+import { userInfoCard } from "@lib/info";
 
 export default defineCommand({
 	name: "user-info",
@@ -16,28 +14,6 @@ export default defineCommand({
 		const target = interaction.options.getUser("user") ?? interaction.user;
 		const member = interaction.guild ? await interaction.guild.members.fetch(target.id).catch(() => null) : null;
 
-		await reply(interaction, {
-			embeds: [userInfoEmbed(target, member)],
-			components: [
-				row(
-					button({
-						id: customId("userinfo", "info", target.id, interaction.user.id),
-						label: "User info",
-						style: ButtonStyle.Primary,
-						disabled: true,
-					}),
-					button({
-						id: customId("userinfo", "avatar", target.id, interaction.user.id),
-						label: "Avatar",
-						style: ButtonStyle.Secondary,
-					}),
-					button({
-						id: customId("userinfo", "banner", target.id, interaction.user.id),
-						label: "Banner",
-						style: ButtonStyle.Secondary,
-					}),
-				),
-			],
-		});
+		await reply(interaction, userInfoCard(target, member, interaction.user.id));
 	},
 });

@@ -33,8 +33,9 @@ answers first — so `tests/api/server.test.ts` reads Hono's route table instead
 
 **Two write shapes, the same split as the Discord panels ([project structure](../structure.md#the-panel-renderers-in-srclib)).** Levelling and
 welcome write on every control and re-read before each one, because each control is an independent decision.
-Audit logging holds a whole draft and writes once, because a channel and a set of events are one decision and
-half of it applied is not a state anyone wants. Pick by that test, not by which is less code.
+Audit logging holds a whole draft and writes once, because channels and a set of events are one decision and
+half of it applied is not a state anyone wants. Pick by that test, not by which is less code. A draft is sent as what
+changed in it (`auditLogPatchOf`), never whole, so a channel deleted since does not refuse the rest.
 
 **Native controls are restyled once, in `index.css`'s base layer, never per call site.** The scrollbars
 (`scrollbar-width` for Firefox _and_ `::-webkit-scrollbar` for WebKit — both, or a dark page gets a bright strip
@@ -82,14 +83,15 @@ A margin between siblings is nearly always the wrong tool — a flex column with
 it cannot leave a stray margin behind when a sibling is conditionally absent. **A grid of panels wants
 `items-start`** unless the cards should match heights: without it the shorter card stretches, and the
 dead space inside its border is the "massive gap" that keeps getting reported. The one legitimate margin is
-inside a CSS `columns` layout, where `gap` does not apply between items at all (`EventGroup`'s `mb-5`).
+inside a CSS `columns` layout, where `gap` does not apply between items at all (`AreaPicker`'s `mb-6`).
 
 **A two-column layout needs enough cards, of similar enough size, or it leaves holes.** Both mechanisms fail
 the same way and neither can be reasoned around:
 
 - **A `columns` balancer can only give a column a _prefix_ of the DOM order**, so with one card much taller than
-  the rest, source order decides how big the void is. It is the right tool with five panels of roughly one size
-  — the audit log's event groups balance to within 80px — and the wrong one with two.
+  the rest, source order decides how big the void is. It is the right tool with several panels of roughly one size,
+  such as the access screen's areas, and the wrong one with two. The audit log's groups left it for one row each once
+  a group had a channel to choose and could open.
 - **A `grid` with an odd number of cards orphans the last one**, leaving half a row empty under it. Give it
   `col-span-2` when it is the odd one out, as the usage tab's screens panel is.
 - **A grid item defaults to `min-width: auto`, so the widest card sets the whole track.** One guild card in the

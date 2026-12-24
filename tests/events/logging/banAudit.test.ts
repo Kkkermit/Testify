@@ -1,15 +1,23 @@
 import banned from "@events/logging/banAudit.event";
-import { writeAuditLog } from "@lib/moderation";
+import { namesActors, writeAuditLog } from "@lib/moderation";
 import { createMockClient, createMockUser } from "@tests/helpers/mocks";
 
-jest.mock("@lib/moderation", () => ({ writeAuditLog: jest.fn() }));
+jest.mock("@lib/moderation", () => ({
+	memberBanned: (ban: { reason?: string }) => ({ reason: ban.reason ?? null }),
+	namesActors: jest.fn(() => false),
+	writeAuditLog: jest.fn(),
+}));
 
-it("reads back the reason a ban was given", async () => {
+/** With View Audit Log the reason comes with who gave it, and reading every ban of a raid back would be a request each. */
+it("reads back the reason a ban was given only when the audit log cannot say it", async () => {
 	const ban = { guild: { id: "1" }, user: createMockUser(), partial: true };
+	const fetch = jest.fn(() => Promise.resolve({ ...ban, reason: "spam" }));
 
-	await banned.run(createMockClient(), { ...ban, fetch: () => Promise.resolve({ ...ban, reason: "spam" }) } as never);
+	await banned.run(createMockClient(), { ...ban, fetch } as never);
 	await banned.run(createMockClient(), { ...ban, fetch: () => Promise.reject(new Error("no access")) } as never);
+	expect(jest.mocked(writeAuditLog).mock.calls.map(([, , entry]) => entry?.reason)).toEqual(["spam", null]);
 
-	const reasons = jest.mocked(writeAuditLog).mock.calls.map(([, , entry]) => entry?.fields?.[1]?.value);
-	expect(reasons).toEqual(["spam", "No reason recorded"]);
+	jest.mocked(namesActors).mockReturnValueOnce(true);
+	await banned.run(createMockClient(), { ...ban, fetch } as never);
+	expect(fetch).toHaveBeenCalledTimes(1);
 });

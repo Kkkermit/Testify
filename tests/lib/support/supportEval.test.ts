@@ -34,6 +34,7 @@ const PARAPHRASES: [string, string[]][] = [
 	["greet new members with an image", ["welcome-styles", "welcome"]],
 	["log deleted messages", ["audit-log"]],
 	["how to set up logging", ["audit-log"]],
+	["send join logs and ban logs to different channels", ["audit-log"]],
 	["block bad words", ["automod"]],
 	["stop people spamming", ["automod"]],
 	["set up a support ticket system", ["tickets"]],
