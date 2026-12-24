@@ -32,7 +32,7 @@ A good order, from [the setup checklist](https://testify.lol/docs/guides/first-s
 
 1. **Pick a prefix**, or keep `t?`.
 2. **Greet people** with a welcome message and an image card.
-3. **Protect the server** with verification, AutoMod filters, link filtering, raid protection and an audit log.
+3. **Protect the server** with verification, AutoMod filters, link filtering, raid protection, a honeypot and an audit log.
 4. **Reward activity** with levelling and level rewards.
 5. **Give members a way to reach staff** with tickets or mod mail.
 6. **Tell your members** about `/help` and `/ask`.

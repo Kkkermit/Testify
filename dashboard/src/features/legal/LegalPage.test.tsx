@@ -76,7 +76,7 @@ describe("the legal pages", () => {
 	it("says when the text last changed, and sums it up before the detail", () => {
 		renderWithProviders(<LegalPage document={TERMS} />, { path: "/terms" });
 
-		expect(screen.getByText("Last updated 19 Dec 2026")).toBeInTheDocument();
+		expect(screen.getByText("Last updated 24 Dec 2026")).toBeInTheDocument();
 		expect(screen.getByRole("heading", { level: 2, name: "At a glance" })).toBeInTheDocument();
 		expect(screen.getByText(english("legal.termsGlanceCoinsV"))).toBeInTheDocument();
 	});
@@ -119,6 +119,8 @@ describe("the legal pages", () => {
 		expect(text).toMatch(/Moderation cases: kept like warnings after the bot is removed/);
 		// `JoinWatch` lives in memory, and `raidsettings` holds nothing about any member.
 		expect(text).toMatch(/Raid protection: only its settings\. .* never stored/);
+		// `honeypotsettings` counts who was caught and names nobody; the softban is an ordinary case.
+		expect(text).toMatch(/Honeypot: .* how many people it has caught .* never stored\. .* only as the softban/);
 		// The support desk logs no question and keeps none; `supportDesk.test.ts` pins the log half in the bot.
 		expect(text).toMatch(/It is not stored, and it is not written to the log/);
 		expect(text).toMatch(/sent to Anthropic/);

@@ -1,5 +1,6 @@
-import { type SupportReply, type WarnLadder } from "@testify/shared";
+import { type HoneypotPatch, type SupportReply, type WarnLadder } from "@testify/shared";
 import { http, HttpResponse } from "msw";
+import { withPatch } from "@/features/honeypot/honeypot.utils";
 import { helper, helperActivity } from "@/test/fixtures/access";
 import {
 	botStatus,
@@ -48,6 +49,7 @@ import {
 	channelTools,
 	raidOverview,
 	guildWarnings,
+	honeypotOverview,
 	inviteOverview,
 	memberDetail,
 	memberMatches,
@@ -162,6 +164,11 @@ export const handlers = [
 	http.get("/api/guilds/:guildId/cases/settings", () => HttpResponse.json(caseSettings)),
 	http.get("/api/guilds/:guildId/cases", () => HttpResponse.json(casePage)),
 	http.get("/api/guilds/:guildId/raid-protection", () => HttpResponse.json(raidOverview)),
+	http.get("/api/guilds/:guildId/honeypot", () => HttpResponse.json(honeypotOverview)),
+	http.patch("/api/guilds/:guildId/honeypot", async ({ request }) =>
+		HttpResponse.json(withPatch(honeypotOverview, (await request.json()) as HoneypotPatch)),
+	),
+	http.post("/api/guilds/:guildId/honeypot/warning", () => HttpResponse.json(honeypotOverview)),
 	http.get("/api/guilds/:guildId/bans", () => HttpResponse.json(banPage)),
 	http.get("/api/guilds/:guildId/appeals/settings", () => HttpResponse.json(appealSettings)),
 	http.patch("/api/guilds/:guildId/appeals/settings", () => HttpResponse.json(appealSettings)),

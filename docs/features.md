@@ -14,11 +14,13 @@ current. In Discord, `/help` shows the same list.
 - Warnings that escalate: a server chooses what the first, second and third warning do, from a timeout to a ban
 - Numbered moderation cases for every warning, timeout, kick and ban, whether it came from a command or the dashboard
 - Raid protection: brand-new accounts are held back and staff are told about a sudden wave of joins
+- A honeypot: a trap channel where any spam bot or hacked account that posts is removed at once, with its recent
+  messages, and sent an invite back
 - Ban appeals, written on the website and decided in Discord or on the dashboard
 - Mod mail: members message the bot and each conversation becomes a thread staff can answer
 - Right-click actions to warn or time out a member, report a message or add it to the starboard
 - Discord's own AutoMod filters for words, spam, mentions and links
-- Audit logging of 18 kinds of server event: who did it and why, before and after, and buttons to act on it, with a
+- Audit logging of 19 kinds of server event: who did it and why, before and after, and buttons to act on it, with a
   channel of its own for any group or event
 - Support tickets with panels, claiming, locking, and transcripts kept in Discord and readable on the dashboard
 
@@ -118,22 +120,22 @@ so the prefix version replies in the channel and deletes both messages after 20 
 
 ## Command categories
 
-| Category   | What is in it                                                                   |
-| ---------- | ------------------------------------------------------------------------------- |
-| Economy    | Balance, work, daily, rob, heist, shop, pets, lottery and leaderboards          |
-| Moderation | Ban, kick, mute, warn, cases, softban, lock, clear, roles and slowmode          |
-| Info       | User, server and role info, profiles, help, `/ask` and Delete my data           |
-| Settings   | AutoMod, raid protection, audit logging, auto-responders, schedules and welcome |
-| Community  | Birthdays, polls, reminders, ideas, the starboard, join to create and more      |
-| Fun        | ASCII art, fake tweets, IQ and other jokes                                      |
-| Levelling  | Rank cards and the levelling settings                                           |
-| Feedback   | Suggestions and bug reports, sent to the bot's developers                       |
-| Music      | Play, queue, loop, shuffle, skip, volume and DJ roles                           |
-| Casino     | Roulette, blackjack, slots, hi-lo, coinflip, dice, stats and bet limits         |
-| Games      | Guess the number, guess the Pokémon, fast typing, rock paper scissors, 8-ball   |
-| Giveaways  | Start, end, reroll and delete                                                   |
-| Tickets    | Set up, check and switch off support tickets                                    |
-| Owner      | Commands only the bot's owners can run                                          |
+| Category   | What is in it                                                                                 |
+| ---------- | --------------------------------------------------------------------------------------------- |
+| Economy    | Balance, work, daily, rob, heist, shop, pets, lottery and leaderboards                        |
+| Moderation | Ban, kick, mute, warn, cases, softban, lock, clear, roles and slowmode                        |
+| Info       | User, server and role info, profiles, help, `/ask` and Delete my data                         |
+| Settings   | AutoMod, raid protection, the honeypot, audit logging, auto-responders, schedules and welcome |
+| Community  | Birthdays, polls, reminders, ideas, the starboard, join to create and more                    |
+| Fun        | ASCII art, fake tweets, IQ and other jokes                                                    |
+| Levelling  | Rank cards and the levelling settings                                                         |
+| Feedback   | Suggestions and bug reports, sent to the bot's developers                                     |
+| Music      | Play, queue, loop, shuffle, skip, volume and DJ roles                                         |
+| Casino     | Roulette, blackjack, slots, hi-lo, coinflip, dice, stats and bet limits                       |
+| Games      | Guess the number, guess the Pokémon, fast typing, rock paper scissors, 8-ball                 |
+| Giveaways  | Start, end, reroll and delete                                                                 |
+| Tickets    | Set up, check and switch off support tickets                                                  |
+| Owner      | Commands only the bot's owners can run                                                        |
 
 Discord allows a bot at most 100 slash commands, so some, such as `/casino`, `/game` and `/fun`, hold many subcommands
 under one name.

@@ -20,6 +20,7 @@ export function ChannelPicker({
 	noneLabel,
 	hideLabel = false,
 	problem,
+	children,
 }: {
 	channels: ChannelSummary[];
 	value: string | null;
@@ -31,6 +32,7 @@ export function ChannelPicker({
 	hideLabel?: boolean;
 	/** Shown in place of the picker's own warning, for a screen that knows more about what is wrong. */
 	problem?: ReactNode;
+	children?: ReactNode;
 }): React.JSX.Element {
 	const { t } = useTranslation();
 	const postable = postableChannels(channels);
@@ -80,6 +82,7 @@ export function ChannelPicker({
 					)}
 				</>
 			)}
+			{children}
 		</Field>
 	);
 }

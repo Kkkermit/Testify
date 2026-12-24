@@ -15,6 +15,7 @@ const WRITERS: Record<RestorableAction, string[]> = {
 	"ideas.update": ["saveIdeaSettings", "applyIdeaSettings"],
 	"temp-voice.update": ["saveTempVoiceSettings", "applyTempVoiceSettings"],
 	"raid.update": ["saveRaidSettings", "applyRaidSettings"],
+	"honeypot.update": ["saveHoneypot", "applyHoneypot"],
 	"cases.settings": ["saveCaseSettings", "applyCaseSettings"],
 	"verification.update": ["saveVerifyConfig", "deleteVerifyConfig"],
 	"music.update": ["saveMusicSettings", "applyMusicSettings"],

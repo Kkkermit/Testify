@@ -1,4 +1,5 @@
 import {
+	DEFAULT_HONEYPOT,
 	type AppealRow,
 	type AppealSettings,
 	AUDIT_EVENTS,
@@ -11,6 +12,7 @@ import {
 	type ChannelToolList,
 	type DirectoryPage,
 	type GuildWarningsPage,
+	type HoneypotOverview,
 	type InviteOverview,
 	type MemberDetail,
 	type MemberMatch,
@@ -262,6 +264,21 @@ export const raidOverview: RaidOverview = {
 	canSend: true,
 	canHold: true,
 	canPing: true,
+};
+
+export const honeypotOverview: HoneypotOverview = {
+	...DEFAULT_HONEYPOT,
+	enabled: true,
+	channelId: "400000000000000001",
+	caught: 14,
+	lastCaughtAt: "2026-11-12T21:40:00.000Z",
+	canBan: true,
+	canInvite: true,
+	canPost: true,
+	isOpen: true,
+	warningPosted: true,
+	usedBy: null,
+	catchHasNoPost: false,
 };
 
 export const casePage: CasePage = {

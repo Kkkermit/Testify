@@ -756,7 +756,7 @@ function activity(days: number): BotActivityReport {
 		},
 		automatic: AUTOMATIC_ACTIONS.map((action, index) => ({
 			action,
-			count: Math.round(([3_100, 410, 5_200, 180, 940, 310, 85, 26][index] ?? 0) * scale),
+			count: Math.round(([3_100, 410, 5_200, 180, 940, 310, 85, 26, 14][index] ?? 0) * scale),
 		})),
 		changes: {
 			total: Math.round(560 * scale),

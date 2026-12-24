@@ -117,7 +117,7 @@ describe("auditSummary", () => {
 		const routes = [{ scope: "Members" as const, channelId: MEMBER_LOGS }];
 
 		expect(auditSummary({ ...saved, routes }, CHANNELS, t)).toBe(
-			"2 of 18 kinds of server event are recorded, across 2 channels.",
+			"2 of 19 kinds of server event are recorded, across 2 channels.",
 		);
 		expect(auditSummary(splitAuditLog, CHANNELS, t)).toMatch(/^The logs for 2 channels are being lost\./);
 	});

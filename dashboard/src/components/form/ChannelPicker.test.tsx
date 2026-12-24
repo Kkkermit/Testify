@@ -54,7 +54,7 @@ describe("ChannelPicker", () => {
 		renderPicker("400000000000000003");
 
 		expect(picker().selectedOptions[0]?.textContent).toBe("A channel you can’t see");
-		expect(screen.getByText(/only somebody who can may change it/)).toBeInTheDocument();
+		expect(screen.getByText(/then you can’t choose this one again/)).toBeInTheDocument();
 		expect(screen.queryByText(/no longer exists/)).not.toBeInTheDocument();
 		expect([...picker().options].filter((option) => !option.disabled).map((option) => option.value)).toEqual([
 			"400000000000000001",

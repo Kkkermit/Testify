@@ -78,7 +78,7 @@ describe("the audit panel", () => {
 			auditPanel(state({ events, routes: [{ scope: "memberJoin", channelId: JOINS }], all: false }), view),
 		);
 
-		expect(text).toMatch(new RegExp(`Members\\*\\* in <#${MAIN}>\\n-# 5 of 6 on\\n-# Member joined in <#${JOINS}>`));
+		expect(text).toMatch(new RegExp(`Members\\*\\* in <#${MAIN}>\\n-# 6 of 7 on\\n-# Member joined in <#${JOINS}>`));
 		expect(text).toMatch(/Roles\*\* in <#\d+>\n-# All off/);
 		expect(text).toMatch(/Server\*\* in <#\d+>\n-# All on/);
 	});

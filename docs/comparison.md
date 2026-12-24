@@ -35,8 +35,8 @@ Ask the same questions of any other bot, on its own website, before you choose.
 
 Testify is one bot for what many servers add several bots for:
 
-- **Moderation:** bans, timeouts, warnings that escalate, numbered cases, raid protection, Discord's own AutoMod
-  filters, audit logging, mod mail, ban appeals and support tickets
+- **Moderation:** bans, timeouts, warnings that escalate, numbered cases, raid protection, a honeypot channel that
+  catches spam bots, Discord's own AutoMod filters, audit logging, mod mail, ban appeals and support tickets
 - **Levelling:** XP, role rewards, XP boosts for chosen roles and drawn rank cards
 - **Community:** welcome cards, role menus, giveaways, a starboard, an idea board, reminders, birthdays, polls,
   auto-responders, scheduled messages and voice channels created on join

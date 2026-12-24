@@ -24,7 +24,7 @@ Everything you change applies to the one server you have open, and its name sits
 - **Overview**, **Inbox**, **This week**, **Channels**, **Members**, **Roles**, **Settings** and **Back up and copy** sit at the top. The leaderboards are a tab on **Members**.
 - **Community**: Welcome, Birthdays, Levelling, Role menus, Idea board, Starboard and Join to create.
 - **Messages**: Announcements, Scheduled messages, Sticky and Auto-responders.
-- **Moderation**: AutoMod, Raid protection, Warnings, Cases, Bans, Appeals, Mod mail, Channel tools, Tickets, Audit log and Changes.
+- **Moderation**: AutoMod, Raid protection, Honeypot, Warnings, Cases, Bans, Appeals, Mod mail, Channel tools, Tickets, Audit log and Changes.
 - **Stats**: Insights, Invites, Member count and Bot statistics.
 - **Economy**: Economy settings, Treasure, Lottery and Casino.
 - **Entertainment**: Music and Giveaways.

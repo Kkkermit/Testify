@@ -13,6 +13,7 @@ import { purgeCommandToggles } from "@database/repositories/commandToggleReposit
 import { purgeCounting } from "@database/repositories/countingRepository";
 import { purgeDashboardAccess } from "@database/repositories/dashboardAccessRepository";
 import { purgeGoodbye } from "@database/repositories/goodbyeRepository";
+import { purgeHoneypot } from "@database/repositories/honeypotRepository";
 import { purgeIdeas } from "@database/repositories/ideaRepository";
 import { purgeInvites } from "@database/repositories/inviteRepository";
 import { purgeWarnLadder } from "@database/repositories/moderationRepository";
@@ -46,6 +47,7 @@ export async function purgeGuild(guildId: string): Promise<void> {
 		purgeBirthdays(guildId),
 		purgeCaseSettings(guildId),
 		purgeRaidSettings(guildId),
+		purgeHoneypot(guildId),
 		purgeAntiLink(guildId),
 		purgeAuditLog(guildId),
 		purgeAutoRoles(guildId),

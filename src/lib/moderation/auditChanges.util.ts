@@ -536,6 +536,7 @@ export function inviteEntry(invite: Invite, happened: "created" | "deleted"): Au
 				: []),
 		],
 		...(invite.inviterId === null ? {} : { ids: { User: invite.inviterId } }),
+		inviteCode: invite.code,
 		screen: "/invites",
 		...(made
 			? {}

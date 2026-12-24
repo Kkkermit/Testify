@@ -100,6 +100,7 @@ describe("which commands answer privately", () => {
 				"prefix",
 				"privacy",
 				"profile",
+				"honeypot",
 				"raid-protection",
 				"remind list",
 				"remind me",

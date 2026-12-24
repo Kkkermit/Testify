@@ -60,6 +60,9 @@ export interface AuditEntry {
 	thumbnail?: { url: string; alt: string };
 	ids?: Record<string, string>;
 	person?: AuditPerson;
+	/** Everybody known to have written the messages it is about, when they were cleared together. */
+	writers?: string[];
+	inviteCode?: string;
 	/** Null when a reason belongs here and there is none; left out when Discord never gives one. */
 	reason?: string | null;
 	jump?: { label: string; url: string };

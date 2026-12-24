@@ -55,6 +55,8 @@ describe("loadEverything", () => {
 	it("sorts message handlers by their order", () => {
 		const orders = client.messageHandlers.map((handler) => handler.order ?? 100);
 		expect([...orders].sort((a, b) => a - b)).toEqual(orders);
+		// A caught message gets its author removed, so nothing may have reacted to it first.
+		expect(client.messageHandlers.at(0)?.name).toBe("honeypot");
 	});
 });
 

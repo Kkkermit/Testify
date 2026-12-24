@@ -24,20 +24,20 @@ t?ban @someone spamming
 
 ## What's there
 
-| Category      | For example                                                                  |
-| ------------- | ---------------------------------------------------------------------------- |
-| 💰 Economy    | `/balance`, `/work`, `/daily`, `/rob`, `/heist`, `/shop`, `/pet`, `/lottery` |
-| 🛡️ Moderation | `/ban`, `/kick`, `/mute`, `/warn`, `/case`, `/softban`, `/lock`, `/clear`    |
-| 📚 Info       | `/user-info`, `/server-info`, `/profile`, `/help`, `/ask`, `/delete-my-data` |
-| ⚙️ Settings   | `/automod`, `/raid-protection`, `/welcome`, `/auto-responder`, `/schedule`   |
-| 👥 Community  | `/birthday`, `/poll`, `/remind`, `/idea`, `/starboard`, `/temp-voice`        |
-| 📈 Levelling  | `/rank`, `/levelling`                                                        |
-| 🎵 Music      | `/play`, `/music`                                                            |
-| 🎰 Casino     | `/casino`: roulette, blackjack, slots, hi-lo, coinflip and dice              |
-| 🎮 Fun, games | `/fun`, `/game`                                                              |
-| 🎁 Giveaways  | `/giveaway`                                                                  |
-| 🎫 Tickets    | `/ticket`                                                                    |
-| 💬 Feedback   | `/suggest`, `/bug-report`                                                    |
+| Category      | For example                                                                             |
+| ------------- | --------------------------------------------------------------------------------------- |
+| 💰 Economy    | `/balance`, `/work`, `/daily`, `/rob`, `/heist`, `/shop`, `/pet`, `/lottery`            |
+| 🛡️ Moderation | `/ban`, `/kick`, `/mute`, `/warn`, `/case`, `/softban`, `/lock`, `/clear`               |
+| 📚 Info       | `/user-info`, `/server-info`, `/profile`, `/help`, `/ask`, `/delete-my-data`            |
+| ⚙️ Settings   | `/automod`, `/raid-protection`, `/honeypot`, `/welcome`, `/auto-responder`, `/schedule` |
+| 👥 Community  | `/birthday`, `/poll`, `/remind`, `/idea`, `/starboard`, `/temp-voice`                   |
+| 📈 Levelling  | `/rank`, `/levelling`                                                                   |
+| 🎵 Music      | `/play`, `/music`                                                                       |
+| 🎰 Casino     | `/casino`: roulette, blackjack, slots, hi-lo, coinflip and dice                         |
+| 🎮 Fun, games | `/fun`, `/game`                                                                         |
+| 🎁 Giveaways  | `/giveaway`                                                                             |
+| 🎫 Tickets    | `/ticket`                                                                               |
+| 💬 Feedback   | `/suggest`, `/bug-report`                                                               |
 
 Owner commands, such as `/blacklist`, only answer the bot's owners. Everybody else is refused.
 

@@ -103,6 +103,8 @@ const ASKS_MORE = new Set([
 	"PUT /members/:userId/roles",
 	"POST /modmail/conversations/:conversationId/close",
 	"PATCH /raid-protection",
+	"PATCH /honeypot",
+	"POST /honeypot/warning",
 	"POST /role-menus",
 	"PUT /role-menus/:menuId",
 	"POST /role-menus/:menuId/publish",

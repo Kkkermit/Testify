@@ -190,6 +190,9 @@ server, and each should be before it is relied on.
   with nobody pinged.
 - **Raid protection:** a timeout on a brand new account and the DM saying why, and one alert for a burst of joins that
   pings only the chosen role.
+- **The honeypot:** a softban with messages deleted across the server, the DM and its **Rejoin** button on a phone, and
+  whether Discord sends the event for a used-up invite before or after the join. Also whose reason a second ban on the
+  same person leaves, which decides when a ban given by hand at the same moment is seen.
 - **The bans screen:** a server with hundreds of bans, a softban lifted from the list, and the case that records it.
 - **Channel tools:** a lock showing at once on the page and in Discord, and a slowmode set from the dashboard.
 - **Announcements:** an embed and plain text, and `@everyone` refused to somebody without Mention Everyone.

@@ -39,7 +39,7 @@ export const FEATURES: readonly LandingFeature[] = [
 		look: "moderation",
 		titleKey: "landing.features.moderation",
 		bodyKey: "landing.features.moderationBody",
-		commands: ["warn", "case", "automod", "raid-protection"],
+		commands: ["warn", "case", "automod", "raid-protection", "honeypot"],
 	},
 	{
 		look: "levelling",

@@ -8,4 +8,5 @@ export const ROLE_LABELS: Record<PlaceRole, TranslationKey> = {
 	lobby: "channel.roleLobby",
 	counter: "channel.roleCounter",
 	listens: "channel.roleListens",
+	trap: "channel.roleTrap",
 };

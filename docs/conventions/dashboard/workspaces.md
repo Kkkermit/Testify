@@ -60,6 +60,7 @@ four tabs, three shared components and two testable modules.
 | `/guilds/:id/modmail`             | Where conversations become threads, who is pinged, and every one open now with Close        |
 | `/guilds/:id/channel-tools`       | Lock a channel or set its slowmode, and every channel restricted now                        |
 | `/guilds/:id/raid-protection`     | The minimum account age, the spike alert and who it pings                                   |
+| `/guilds/:id/honeypot`            | The trap channel, who may post in it, what a catch deletes and the warning                  |
 | `/guilds/:id/changes`             | Two weeks of changes, from the dashboard and Discord's audit log, searched                  |
 | `/guilds/:id/automod`             | Discord's own filters — no database behind it                                               |
 | `/guilds/:id/role-menus`          | Menus members pick roles from; nothing above you or that moderates                          |

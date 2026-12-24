@@ -33,6 +33,16 @@ function filesOf(attachments: Collection<string, Attachment>, stickers?: Collect
 	];
 }
 
+/** A forward is empty itself, and carries the words and files of the message it passes on. */
+export function contentsOf(message: Message): Required<Pick<AuditEntry, "lines" | "quotes">> {
+	const said = message.messageSnapshots.first() ?? message;
+	const label = said === message ? "What it said" : "What it forwarded";
+	return {
+		lines: filesOf(said.attachments, said.stickers),
+		quotes: said.content === "" ? [] : [{ label, text: said.content }],
+	};
+}
+
 function writer(message: Seen): string {
 	return message.author === null
 		? "Somebody I cannot name, as I had not seen this message"
@@ -50,7 +60,7 @@ function replyLine(message: Seen, guildId: string): AuditLine[] {
 
 export function messageDeleted(message: Seen, guildId: string): AuditEntry {
 	const { author } = message;
-	const said = message.partial ? null : (message.messageSnapshots.first() ?? message);
+	const said = message.partial ? null : contentsOf(message);
 	const poll = message.partial ? null : (message.poll?.question.text ?? null);
 
 	return {
@@ -65,11 +75,9 @@ export function messageDeleted(message: Seen, guildId: string): AuditEntry {
 			...replyLine(message, guildId),
 			...(said === null ? line("What it said", "Unknown, as I had not seen it") : []),
 			...line("Poll", poll === null ? null : oneLine(poll, 300)),
-			...(said === null ? [] : filesOf(said.attachments, said.stickers)),
+			...(said?.lines ?? []),
 		],
-		...(said === null || said.content === ""
-			? {}
-			: { quotes: [{ label: said === message ? "What it said" : "What it forwarded", text: said.content }] }),
+		quotes: said?.quotes ?? [],
 		...(author === null ? {} : aboutPerson(author, "here")),
 		ids: { ...(author === null ? {} : { User: author.id }), Message: message.id },
 		jump: { label: "Go to the channel", url: channelUrl(guildId, message.channelId) },
@@ -152,6 +160,7 @@ export function messagesCleared(
 			...(sent.length === 0 ? [] : line("Oldest", discordMoment(Math.min(...sent)))),
 			...(sent.length < 2 ? [] : line("Newest", discordMoment(Math.max(...sent)))),
 		],
+		writers: [...authors.keys()],
 		ids: { Channel: channel.id },
 		jump: { label: "Go to the channel", url: channelUrl(channel.guild.id, channel.id) },
 		source: { actions: [AuditLogEvent.MessageBulkDelete], targetId: channel.id },
