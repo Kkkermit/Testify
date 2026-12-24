@@ -149,6 +149,49 @@ export const auditLogPutSchema = z.object({
 
 export type AuditLogPut = z.infer<typeof auditLogPutSchema>;
 
+/** The whole log as a form holds it, before anything is saved. */
+export interface AuditLogDraft {
+	enabled: boolean;
+	channelId: string | null;
+	events: AuditEvent[];
+	routes: AuditRoute[];
+}
+
+/** Only what changes, so a channel somebody else chose, or one deleted since, is never sent back to be refused. */
+export const auditLogPatchSchema = z
+	.object({
+		enabled: z.boolean().optional(),
+		channelId: snowflake.optional(),
+		events: z.array(z.enum(AUDIT_EVENTS)).max(AUDIT_EVENTS.length).optional(),
+		/** Null takes a scope's own channel away. */
+		routes: z
+			.array(z.object({ scope: z.enum(AUDIT_SCOPES), channelId: snowflake.nullable() }))
+			.max(AUDIT_SCOPES.length)
+			.refine((routes) => new Set(routes.map((route) => route.scope)).size === routes.length, "one channel each")
+			.optional(),
+	})
+	.refine((patch) => Object.values(patch).some((value) => value !== undefined), "nothing to change");
+
+export type AuditLogPatch = z.infer<typeof auditLogPatchSchema>;
+
+/** What would turn `saved` into `draft`, or null when they already agree. */
+export function auditLogPatchOf(saved: AuditLogDraft, draft: AuditLogDraft): AuditLogPatch | null {
+	const patch: AuditLogPatch = {};
+	if (saved.enabled !== draft.enabled) patch.enabled = draft.enabled;
+	if (draft.channelId !== null && saved.channelId !== draft.channelId) patch.channelId = draft.channelId;
+	if (saved.events.length !== draft.events.length || draft.events.some((event) => !saved.events.includes(event))) {
+		patch.events = draft.events;
+	}
+
+	const routes = AUDIT_SCOPES.flatMap((scope) => {
+		const channelId = auditRouteOf(draft.routes, scope);
+		return channelId === auditRouteOf(saved.routes, scope) ? [] : [{ scope, channelId }];
+	});
+	if (routes.length > 0) patch.routes = routes;
+
+	return Object.keys(patch).length === 0 ? null : patch;
+}
+
 export function auditLogChanged(saved: AuditLogConfigResponse, draft: AuditLogPut): boolean {
 	if (saved.enabled !== draft.enabled || saved.channelId !== draft.channelId) return true;
 

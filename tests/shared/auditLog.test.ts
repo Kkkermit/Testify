@@ -7,6 +7,7 @@ import {
 	auditChannelFor,
 	auditEventsIn,
 	auditLogChanged,
+	auditLogPatchOf,
 	auditLogPutSchema,
 	collapseEnabled,
 	resolveEnabled,
@@ -85,6 +86,23 @@ describe("where an event is posted", () => {
 		expect(auditLogChanged(saved, { ...saved, routes: [{ scope: "Roles", channelId: "400000000000000002" }] })).toBe(
 			true,
 		);
+	});
+});
+
+describe("auditLogPatchOf", () => {
+	const draft = { enabled: true, channelId: saved.channelId, events: saved.events, routes: saved.routes };
+
+	it("names only the channels that changed, and says when one is taken away", () => {
+		const routes = [{ scope: "Roles" as const, channelId: "400000000000000003" }];
+
+		expect(auditLogPatchOf(saved, draft)).toBeNull();
+		expect(auditLogPatchOf(saved, { ...draft, events: ["banAdd"] })).toEqual({ events: ["banAdd"] });
+		expect(auditLogPatchOf(saved, { ...draft, routes })).toEqual({
+			routes: [
+				{ scope: "Roles", channelId: "400000000000000003" },
+				{ scope: "Members", channelId: null },
+			],
+		});
 	});
 });
 
