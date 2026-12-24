@@ -1,4 +1,4 @@
-import { Collection, PermissionsBitField } from "discord.js";
+import { Collection, type Guild, PermissionsBitField } from "discord.js";
 import { getInviteSettings, recordJoin } from "@database/repositories/inviteRepository";
 import { primeInvites, trackJoin } from "@lib/invites/inviteTracker.util";
 
@@ -13,7 +13,7 @@ const GUILD = "900000000000000001";
 const LOG = "400000000000000009";
 
 function invite(code: string, uses: number, inviterId = "100000000000000001") {
-	return [code, { code, uses, inviterId, inviter: { username: "kermit" } }] as const;
+	return [code, { code, uses, inviterId, inviter: { username: "kermit" }, expiresTimestamp: null }] as const;
 }
 
 function world(uses: { abc: number; def: number }[]) {
@@ -40,7 +40,7 @@ function world(uses: { abc: number; def: number }[]) {
 		user: { username: "__kate__", bot: false },
 		toString: () => "<@2>",
 	};
-	const client = { logger: { warn: jest.fn(), debug: jest.fn() } };
+	const client = { user: { id: "200000000000000001" }, logger: { warn: jest.fn(), debug: jest.fn() } };
 
 	return { guild: guild as never, member: member as never, client: client as never, channel };
 }
@@ -88,6 +88,35 @@ describe("trackJoin", () => {
 		await Promise.all([trackJoin(client, member), trackJoin(client, member), trackJoin(client, member)]);
 
 		expect(jest.mocked(recordJoin).mock.calls.map(([join]) => join.code)).toEqual(codes);
+	});
+
+	it("credits nobody with an invite the bot made, and says whose it was", async () => {
+		const { guild, member, client, channel } = world([]);
+		const own = (uses: number) => new Collection([invite("back", uses, "200000000000000001")]);
+		jest.mocked((guild as Guild).invites.fetch).mockResolvedValueOnce(own(0) as never);
+		await primeInvites(guild);
+		jest.mocked((guild as Guild).invites.fetch).mockResolvedValueOnce(own(1) as never);
+
+		await trackJoin(client, member);
+
+		expect(recordJoin).toHaveBeenCalledWith(expect.objectContaining({ inviterId: null, code: "back" }));
+		expect(channel.send).toHaveBeenCalledWith(
+			expect.objectContaining({ content: expect.stringContaining("an invite I made") }),
+		);
+	});
+
+	/** It vanishes from the list as one that was used up does, and an unused way back from the honeypot always runs out. */
+	it("does not take an invite that ran out for one that was used", async () => {
+		const { guild, member, client } = world([]);
+		const [code, ended] = invite("ended", 0);
+		const before = new Collection([[code, { ...ended, expiresTimestamp: Date.now() - 1 }]]);
+		jest.mocked((guild as Guild).invites.fetch).mockResolvedValueOnce(before as never);
+		await primeInvites(guild);
+		jest.mocked((guild as Guild).invites.fetch).mockResolvedValueOnce(new Collection() as never);
+
+		await trackJoin(client, member);
+
+		expect(recordJoin).toHaveBeenCalledWith(expect.objectContaining({ inviterId: null, code: null }));
 	});
 
 	/** After a restart nothing has been seen to compare with, so the join is recorded as unknown rather than guessed. */

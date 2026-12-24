@@ -5,7 +5,7 @@ topic: moderation
 keywords: moderation, moderate, punish, discipline, mod commands, moderator tools, rule breakers
 questions: What moderation commands are there? | How do I moderate my server?
 commands: warn, mute, kick, ban, softban, case, clear, lock, slowmode
-related: warnings, timeouts, bans, moderation-cases, raid-protection, audit-log
+related: warnings, timeouts, bans, moderation-cases, raid-protection, honeypot, audit-log
 ---
 {bot}'s moderation commands each need the matching Discord permission, and the bot needs it too.
 
@@ -15,7 +15,7 @@ related: warnings, timeouts, bans, moderation-cases, raid-protection, audit-log
 - **Kicks** remove someone who can rejoin: `/kick`.
 - **Bans** keep someone out: `/ban`, `/unban`, and `/softban` for a ban that lifts itself.
 
-Each of these is a numbered case you can look up later with `/case`, and `/raid-protection` holds back brand new accounts before they can cause trouble.
+Each of these is a numbered case you can look up later with `/case`, `/raid-protection` holds back brand new accounts before they can cause trouble, and `/honeypot` sets a trap channel that catches spam bots.
 
 ### Keeping channels tidy
 - `/clear` deletes recent messages in bulk.

@@ -6,7 +6,7 @@ import { APPEAL_ID, APPEAL_SETTINGS_ID } from "@lib/appeals/appeals.constants";
 import { button, channelSelect, option, row, select } from "@lib/discord/components.util";
 import { container, containerMessage, divider, text } from "@lib/discord/containers.util";
 import { type ContainerMessage, type ContainerPart } from "@lib/discord/discord.types";
-import { blockquote, discordTime, escapeMarkdown } from "@lib/format/format.util";
+import { blockquote, discordTime, escapeMarkdown, mentionWithName } from "@lib/format/format.util";
 import { settingsScreen, statusDot, switchAction } from "@lib/settings/settingsScreen.util";
 import { APPEAL_LIMITS, type AppealSettings } from "@testify/shared";
 
@@ -26,7 +26,7 @@ export function appealPost(appeal: StoredAppeal): ContainerMessage {
 	const parts: ContainerPart[] = [
 		text(`## ⚖️ Ban appeal\n${blockquote(appeal.text)}`),
 		text(
-			`-# From <@${appeal.userId}> (${escapeMarkdown(appeal.username)}) · ${appeal.userId} · ${discordTime(appeal.createdAt, "R")}`,
+			`-# From ${mentionWithName(appeal.userId, appeal.username)} · ${appeal.userId} · ${discordTime(appeal.createdAt, "R")}`,
 		),
 		divider(),
 		text(statusLine(appeal)),

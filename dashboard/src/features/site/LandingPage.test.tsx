@@ -187,7 +187,7 @@ describe("what the landing page explains", () => {
 	it("names the commands behind each feature, and links to every command", async () => {
 		renderWithProviders(<LandingPage />);
 
-		expect(chips(await card("Moderation"))).toEqual(["/warn", "/case", "/automod", "/raid-protection"]);
+		expect(chips(await card("Moderation"))).toEqual(["/warn", "/case", "/automod", "/raid-protection", "/honeypot"]);
 		expect(await screen.findByRole("link", { name: /see all \d+ commands/i })).toHaveAttribute(
 			"href",
 			"/docs/commands",

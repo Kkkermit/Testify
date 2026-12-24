@@ -23,6 +23,7 @@ const AREA_ROUTES: Record<AccessArea, readonly { methods?: readonly string[]; pa
 	"auto-responders": [{ path: under("auto-responders") }],
 	automod: [{ path: under("automod") }],
 	"raid-protection": [{ path: under("raid-protection") }],
+	honeypot: [{ path: under("honeypot") }],
 	// Warning somebody starts by finding them, which is the member search.
 	warnings: [{ path: under("warnings") }, { methods: ["GET"], path: /^\/members\/search$/ }],
 	cases: [{ path: under("cases") }],

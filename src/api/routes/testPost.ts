@@ -2,11 +2,11 @@ import { Hono } from "hono";
 import { auditChange } from "@api/audit";
 import { actorOf, type ApiBindings, areasOf, guildOf, readerOf } from "@api/context";
 import { featureOff, forbidden, tooManyRequests } from "@api/errors";
-import { RateLimiter } from "@api/middleware/rateLimit";
 import { requireGuild } from "@api/middleware/session";
 import { parseBody } from "@api/validate";
 import { MINUTE_MS, SECOND_MS } from "@config/constants";
 import { strings } from "@config/strings";
+import { RateLimiter } from "@core/rateLimiter";
 import { sendTestPost } from "@lib/settings";
 import { type AccessArea, screenIsOff, TEST_POST_LIMITS, type TestPost, testPostBody } from "@testify/shared";
 

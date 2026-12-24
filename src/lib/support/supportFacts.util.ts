@@ -16,6 +16,7 @@ import {
 	BIRTHDAY_LIMITS,
 	DIRECTORY_LIMITS,
 	GIVEAWAY_LIMITS,
+	HONEYPOT_LIMITS,
 	INVITE_PERMISSIONS,
 	LEVEL_LIMITS,
 	LOTTERY_LIMITS,
@@ -153,6 +154,8 @@ const FACTS: Readonly<Record<string, string>> = {
 
 	"raid.maxAccountAge": formatDurationLong(RAID_LIMITS.maxAccountAgeMinutes * MINUTE_MS),
 	"raid.alertEvery": formatDurationLong(RAID_LIMITS.alertEveryMinutes * MINUTE_MS),
+
+	"honeypot.inviteLasts": formatDurationLong(HONEYPOT_LIMITS.inviteDays * DAY_MS),
 
 	"directory.maxBatch": formatNumber(DIRECTORY_LIMITS.maxBatch),
 };

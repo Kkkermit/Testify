@@ -1,4 +1,5 @@
 import { type Guild } from "discord.js";
+import { type AuditLogSettings } from "@database/models/auditLog.schema";
 import { getAntiLink } from "@database/repositories/antiLinkRepository";
 import { getAppealSettings } from "@database/repositories/appealRepository";
 import { getAuditLogConfig } from "@database/repositories/auditLogRepository";
@@ -9,6 +10,7 @@ import { getFixedStats } from "@database/repositories/botStatsRepository";
 import { getCaseSettings } from "@database/repositories/caseRepository";
 import { getCounting } from "@database/repositories/countingRepository";
 import { getGoodbyeSettings } from "@database/repositories/goodbyeRepository";
+import { getHoneypot } from "@database/repositories/honeypotRepository";
 import { getIdeaSettings } from "@database/repositories/ideaRepository";
 import { getInviteSettings } from "@database/repositories/inviteRepository";
 import { getLevelSettings } from "@database/repositories/levelRepository";
@@ -25,11 +27,13 @@ import { getWelcome } from "@database/repositories/welcomeRepository";
 import { readCasinoSettings } from "@lib/casino/casinoSettings.util";
 import { readLottery } from "@lib/economy/lotteryActions.util";
 import { readTreasure } from "@lib/economy/treasureActions.util";
+import { normaliseHoneypot } from "@lib/honeypot/honeypotSettings.util";
 import { normaliseSettings } from "@lib/levelling/levelling.util";
 import { ageOnDisk } from "@lib/raid/raidActions.util";
 import { isReady, normaliseVerify } from "@lib/settings/verifyPanel.util";
 import { readTickets } from "@lib/tickets/ticketActions.util";
 import {
+	auditChannelsInUse,
 	type BotFeature,
 	CASINO_GAMES,
 	FEATURE_PLACES,
@@ -63,6 +67,12 @@ function at(role: PlaceRole, ...ids: (string | null | undefined)[]): Place[] {
 	return ids.filter((id): id is string => typeof id === "string").map((channelId) => ({ channelId, role }));
 }
 
+/** The main channel first, then any a group or an event has of its own. */
+function logChannels(audit: AuditLogSettings | null): string[] {
+	if (audit === null) return [];
+	return [...new Set([audit.channelId, ...auditChannelsInUse(audit, resolveEnabled(audit.enabledLogs))])];
+}
+
 export const FEATURE_SOURCES: readonly FeatureSource[] = [
 	{
 		key: "levelling",
@@ -86,7 +96,7 @@ export const FEATURE_SOURCES: readonly FeatureSource[] = [
 			return {
 				enabled: audit !== null && audit.enabledLogs.length > 0,
 				detail: audit === null ? null : counted("events", resolveEnabled(audit.enabledLogs).length),
-				places: at("logs", audit?.channelId),
+				places: at("logs", ...logChannels(audit)),
 			};
 		},
 	},
@@ -164,6 +174,18 @@ export const FEATURE_SOURCES: readonly FeatureSource[] = [
 				enabled: on,
 				detail: on ? (age > 0 ? { kind: "holding", minutes: age } : { kind: "watching" }) : null,
 				places: at("logs", raid?.alertChannelId),
+			};
+		},
+	},
+	{
+		key: "honeypot",
+		label: "Honeypot",
+		async read(guild) {
+			const trap = normaliseHoneypot(await getHoneypot(guild.id));
+			return {
+				enabled: trap.enabled,
+				detail: trap.enabled && trap.channelId !== null ? posting(trap.channelId) : null,
+				places: at("trap", trap.channelId),
 			};
 		},
 	},

@@ -179,6 +179,7 @@
 "heist --stake": "Hoeveel elk lid inlegt, vanaf 100. Anders 500.",
 "help": "Alles wat de bot kan, per categorie.",
 "help --query": "Een opdracht of categorie.",
+"honeypot": "Stelt een valkanaal in dat spambots en gehackte accounts verwijdert.",
 "how": "Berekent hoeveel je van iets bent. De uitkomsten kloppen zeker.",
 "how gay": "Laat zien hoe homo iemand is.",
 "how gay --user": "Wie er gemeten wordt. Standaard jij.",

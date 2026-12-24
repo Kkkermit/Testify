@@ -52,6 +52,30 @@ beforeEach(() => {
 	jest.clearAllMocks();
 });
 
+describe("two actions on the same person at once", () => {
+	it("finishes one before the next looks at whether they are banned", async () => {
+		const { user, member, guild } = world();
+		let release = (): void => undefined;
+		guild.members.ban.mockReturnValueOnce(
+			new Promise((resolve) => {
+				release = () => {
+					resolve();
+				};
+			}),
+		);
+
+		const first = softbanUser(guild as never, user as never, member as never, MOD, 60_000, "spam");
+		const second = banUser(guild as never, user as never, null, MOD, "spam");
+		while (guild.members.ban.mock.calls.length === 0) await new Promise((resolve) => setImmediate(resolve));
+		await new Promise((resolve) => setImmediate(resolve));
+		expect(guild.bans.fetch).toHaveBeenCalledTimes(1);
+
+		release();
+		await Promise.all([first, second]);
+		expect(guild.members.ban).toHaveBeenCalledTimes(2);
+	});
+});
+
 describe("kickMember", () => {
 	it("says they have gone when somebody else got there first", async () => {
 		const { member, guild } = world();

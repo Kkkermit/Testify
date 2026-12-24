@@ -23,15 +23,15 @@ Signing in only asks Discord who you are and which servers you're in. The dashbo
 
 The sidebar groups a server's screens by what they're for. The addresses are `/guilds/<server id>/<screen>`.
 
-| Section           | Screens                                                                                                        |
-| ----------------- | -------------------------------------------------------------------------------------------------------------- |
-| _Top_             | Overview, Inbox, This week, Channels, Members, Roles, Settings, Back up and copy                               |
-| **Community**     | Welcome and goodbye, Birthdays, Levelling, Role menus, Idea board, Starboard, Join to create                   |
-| **Messages**      | Announcements, Scheduled messages, Sticky messages, Auto-responders                                            |
-| **Moderation**    | AutoMod, Raid protection, Warnings, Cases, Bans, Appeals, Mod mail, Channel tools, Tickets, Audit log, Changes |
-| **Stats**         | Insights, Invites, Member count, Bot statistics                                                                |
-| **Economy**       | Economy settings, Treasure, Lottery, Casino                                                                    |
-| **Entertainment** | Music, Giveaways                                                                                               |
+| Section           | Screens                                                                                                                  |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| _Top_             | Overview, Inbox, This week, Channels, Members, Roles, Settings, Back up and copy                                         |
+| **Community**     | Welcome and goodbye, Birthdays, Levelling, Role menus, Idea board, Starboard, Join to create                             |
+| **Messages**      | Announcements, Scheduled messages, Sticky messages, Auto-responders                                                      |
+| **Moderation**    | AutoMod, Raid protection, Honeypot, Warnings, Cases, Bans, Appeals, Mod mail, Channel tools, Tickets, Audit log, Changes |
+| **Stats**         | Insights, Invites, Member count, Bot statistics                                                                          |
+| **Economy**       | Economy settings, Treasure, Lottery, Casino                                                                              |
+| **Entertainment** | Music, Giveaways                                                                                                         |
 
 A few screens worth knowing first:
 

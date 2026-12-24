@@ -1,4 +1,7 @@
-import { type APIEmbedField, type EmbedBuilder, type GuildMember, type User } from "discord.js";
+import { type APIEmbedField, ButtonStyle, type EmbedBuilder, type GuildMember, type User } from "discord.js";
+import { customId } from "@core/button";
+import { button, row } from "@lib/discord/components.util";
+import { type RenderedScreen } from "@lib/discord/discord.types";
 import { embed } from "@lib/discord/embeds.util";
 import { discordTime, escapeMarkdown } from "@lib/format/format.util";
 
@@ -77,4 +80,22 @@ export function userInfoEmbed(user: User, member: GuildMember | null): EmbedBuil
 		thumbnail: user.displayAvatarURL({ size: 512 }),
 		footer: `User ID: ${user.id}`,
 	});
+}
+
+export function userInfoCard(user: User, member: GuildMember | null, viewerId: string): RenderedScreen {
+	return {
+		embeds: [userInfoEmbed(user, member)],
+		components: [
+			row(
+				button({
+					id: customId("userinfo", "info", user.id, viewerId),
+					label: "User info",
+					style: ButtonStyle.Primary,
+					disabled: true,
+				}),
+				button({ id: customId("userinfo", "avatar", user.id, viewerId), label: "Avatar" }),
+				button({ id: customId("userinfo", "banner", user.id, viewerId), label: "Banner" }),
+			),
+		],
+	};
 }

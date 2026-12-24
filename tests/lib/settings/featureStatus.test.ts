@@ -48,6 +48,9 @@ jest.mock("@database/repositories/birthdayRepository", () => ({
 jest.mock("@database/repositories/caseRepository", () => ({
 	getCaseSettings: jest.fn(() => Promise.resolve(null)),
 }));
+jest.mock("@database/repositories/honeypotRepository", () => ({
+	getHoneypot: jest.fn(() => Promise.resolve(null)),
+}));
 jest.mock("@database/repositories/raidRepository", () => ({
 	getRaidSettings: jest.fn(() => Promise.resolve(null)),
 }));
@@ -145,7 +148,7 @@ describe("featuresOf", () => {
 	});
 
 	it("counts every event when the audit log records them all", async () => {
-		jest.mocked(getAuditLogConfig).mockResolvedValueOnce({ channelId: "1", enabledLogs: ["all"] } as never);
+		jest.mocked(getAuditLogConfig).mockResolvedValueOnce({ channelId: "1", enabledLogs: ["all"], routes: [] } as never);
 
 		const audit = (await byKey()).get("audit-logging");
 

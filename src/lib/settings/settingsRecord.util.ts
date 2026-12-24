@@ -57,6 +57,15 @@ const WORDS: { [Action in RestorableAction]: { noun: string; fields: Record<Labe
 			spikeMinutes: "minutes for a spike",
 		},
 	},
+	"honeypot.update": {
+		noun: "the honeypot",
+		fields: {
+			channelId: "channel",
+			exemptPermission: "permission that lets somebody post there",
+			cleanupHours: "messages deleted",
+			message: "warning",
+		},
+	},
 	"cases.settings": { noun: "moderation cases", fields: { logChannelId: "log channel" } },
 	"verification.update": {
 		noun: "verification",

@@ -19,6 +19,7 @@ import { DashboardSessions } from "@database/models/dashboardSession.schema";
 import { Economy } from "@database/models/economy.schema";
 import { Giveaway } from "@database/models/giveaway.schema";
 import { GoodbyeSettingsConfig } from "@database/models/goodbye.schema";
+import { HoneypotConfig } from "@database/models/honeypot.schema";
 import { Idea, IdeaSettingsConfig } from "@database/models/idea.schema";
 import { MemberDays, MemberMoves } from "@database/models/insights.schema";
 import { InviteJoin, InviteSettingsConfig } from "@database/models/invite.schema";
@@ -87,6 +88,8 @@ const NOT_A_PERSON = new Set([
 	"threadId",
 	"ticketId",
 	"transcriptChannelId",
+	"warningChannelId",
+	"warningMessageId",
 	"warnId",
 ]);
 
@@ -145,6 +148,7 @@ const SETTINGS = [
 	CasinoSettingsConfig,
 	CommandToggleConfig,
 	GoodbyeSettingsConfig,
+	HoneypotConfig,
 	IdeaSettingsConfig,
 	InviteSettingsConfig,
 	ModCaseSettings,

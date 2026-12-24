@@ -21,6 +21,7 @@ export const ACCESS_AREAS = [
 	"auto-responders",
 	"automod",
 	"raid-protection",
+	"honeypot",
 	"warnings",
 	"cases",
 	"bans",

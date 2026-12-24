@@ -5,7 +5,7 @@ Grouped by **technical role first, then domain**. One feature is spread across l
 ```
 src/
 ├── index.ts              Entry point. One async main() that awaits each step in order.
-├── core/                 The framework. 21 files, no domain logic.
+├── core/                 The framework. 24 files, no domain logic.
 │   ├── client.ts         TestifyClient — subclasses discord.js Client, declares its own fields
 │   ├── loader.ts         Finds and registers everything from disk. Globs live here.
 │   ├── command.ts        Command + CommandInput contract, defineCommand, asSubcommand
@@ -17,6 +17,7 @@ src/
 │   ├── event.ts          defineEvent
 │   ├── message.ts        Message-handler contract (automod, counting, levelling XP …)
 │   ├── checks.ts         Gates: permissions, cooldowns, guildOnly, ownerOnly, nsfw
+│   ├── rateLimiter.ts    So many a minute for one key, for the API and anything a press sends
 │   ├── errors.ts         UserFacingError, toError, runCommand wrapper
 │   ├── logger.ts         pino transport
 │   ├── shutdown.ts       Graceful shutdown + signal handlers
@@ -32,10 +33,10 @@ src/
 │   ├── permissionNames.ts What each language calls the permissions a refusal names
 │   └── strings.ts        User-facing copy
 ├── commands/<category>/  119 files. Deeper `subcommands/` folders are NOT auto-loaded.
-├── events/               36 handlers in command, community, create, logging, ready and message
-├── buttons/              54 component handlers, keyed by custom-ID prefix
+├── events/               53 handlers in command, community, create, logging, ready and message
+├── buttons/              55 component handlers, keyed by custom-ID prefix
 ├── menus/                4 right-click actions, on a member or a message
-├── lib/                  253 helpers in 34 domain folders, each behind its own index.ts barrel
+├── lib/                  241 helpers in 35 domain folders, each behind its own index.ts barrel
 │   ├── discord/          components, containers, embeds, reply, pagination, channel pickers
 │   ├── format/           numbers, durations, amounts, and the English for a shared refusal
 │   ├── canvas/           the drawing primitives and every image card
@@ -46,11 +47,11 @@ src/
 │   ├── roles/            role menus, and who may have the bot hand out which role
 │   └── economy/ levelling/ moderation/ music/ settings/ welcome/ giveaways/ tickets/ info/ games/
 │       reminders/ ideas/ starboard/ tempVoice/ afk/ polls/ autoResponders/ scheduledMessages/ birthdays/ raid/
-│       site/ notices/ account/ appeals/ modmail/ invites/
+│       honeypot/ site/ notices/ account/ appeals/ modmail/ invites/
 ├── database/
 │   ├── connection.ts, indexes.util.ts
-│   ├── models/           51 Mongoose schemas, one file per feature
-│   ├── repositories/     52 query layers, one per feature. Commands never touch a model directly.
+│   ├── models/           53 Mongoose schemas, one file per feature
+│   ├── repositories/     55 query layers, one per feature. Commands never touch a model directly.
 │   └── readCache.util.ts, duplicateKey.util.ts, recordFilter.util.ts — what every repository shares
 ├── jobs/                 12 scheduled jobs (lottery, income, bot stats, softbans, heartbeat, casino hands, reminders,
 │                         scheduled messages, join-to-create channels, birthdays, music download folders, thumbs up)
@@ -116,7 +117,7 @@ Each is a pure state→message function paired with a handler in `src/buttons/`.
 | Renderer                      | Handler                        | Pattern it demonstrates                                    |
 | ----------------------------- | ------------------------------ | ---------------------------------------------------------- |
 | `shopScreen.util.ts`          | `buttons/shop.ts`              | Paged catalogue, per-item buttons, confirm step            |
-| `auditPanel.util.ts`          | `buttons/auditLog.ts`          | Draft edits in a bit-packed custom ID, then Save           |
+| `auditPanel.util.ts`          | `buttons/auditLog.ts`          | A home screen, one per group and one per event             |
 | `levelPanel.util.ts`          | `buttons/levelling.ts`         | Tabs, per-row cycle buttons, pre-ticked role/channel menus |
 | `balancePanel.util.ts`        | `buttons/balance.ts`           | Hub panel, read-only mode for other users                  |
 | `moneyPanel.util.ts`          | `buttons/money.ts`             | A step that returns to the panel it was opened from        |
@@ -138,14 +139,9 @@ layout maths in pure exported functions (`rankCardText`, `barFill`, `boardHeight
 wrong are tested without a canvas or a network. `drawAvatarOrInitial` falls back to a lettered circle, so a card
 still renders when Discord's CDN is unreachable.
 
-**Two panels, two different answers about when to write.** Copy whichever fits:
-
-- **Save-button panels** (`auditPanel`) batch edits into a draft carried in the custom ID and write once. Use
-  this when the settings are one decision — the audit picker is "which events, where", and half of it applied is
-  not a state anyone wants.
-- **Apply-immediately panels** (`levelPanel`, `settingsPanel`) write on every press and re-read before each one.
-  Use this when each control is independent, which is most config: there is nothing to batch, and a Save button
-  would just be a step between the admin and the thing they already decided.
+**A panel writes on every press** (`levelPanel`, `settingsPanel`, `auditPanel`): it re-reads the record, changes only
+what was pressed and redraws. There is no Save button in Discord, because a draft held in a message writes back what
+somebody else changed since it was opened.
 
 One exception worth knowing: `buttons/treasure.ts` keeps its `treasurePanel` and `settingsOf` in the handler file
 rather than a separate renderer (it composes `settingsPanel.util.ts` instead). It is fine; new panels should prefer

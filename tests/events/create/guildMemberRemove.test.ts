@@ -9,7 +9,7 @@ jest.mock("@database/repositories/dashboardAccessRepository", () => ({ removeAcc
 jest.mock("@lib/birthdays", () => ({ forgetLeaver: jest.fn() }));
 jest.mock("@lib/info", () => ({ countMove: jest.fn() }));
 jest.mock("@lib/invites", () => ({ trackLeave: jest.fn() }));
-jest.mock("@lib/moderation", () => ({ writeAuditLog: jest.fn() }));
+jest.mock("@lib/moderation", () => ({ memberLeft: jest.fn(), writeAuditLog: jest.fn() }));
 jest.mock("@lib/settings", () => ({ syncVoiceCounters: jest.fn() }));
 jest.mock("@lib/welcome", () => ({ sendGoodbye: jest.fn() }));
 

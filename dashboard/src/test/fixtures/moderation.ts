@@ -1,7 +1,10 @@
 import {
+	DEFAULT_HONEYPOT,
 	type AppealRow,
 	type AppealSettings,
+	AUDIT_EVENTS,
 	type AuditLogConfigResponse,
+	type AuditLogTestResult,
 	type AutomodRules,
 	type BanPage,
 	type CasePage,
@@ -9,6 +12,7 @@ import {
 	type ChannelToolList,
 	type DirectoryPage,
 	type GuildWarningsPage,
+	type HoneypotOverview,
 	type InviteOverview,
 	type MemberDetail,
 	type MemberMatch,
@@ -28,6 +32,33 @@ export const auditLogConfig: AuditLogConfigResponse = {
 	channelId: "400000000000000001",
 	events: ["messageDelete", "banAdd"],
 	all: false,
+	routes: [],
+	problems: [],
+	namesActor: true,
+};
+
+/** Members in a channel the bot cannot post in, joins in one that has been deleted, and the rest on the main channel. */
+export const splitAuditLog: AuditLogConfigResponse = {
+	enabled: true,
+	channelId: "400000000000000001",
+	events: [...AUDIT_EVENTS],
+	all: true,
+	routes: [
+		{ scope: "Members", channelId: "400000000000000002" },
+		{ scope: "memberJoin", channelId: "400000000000000099" },
+	],
+	problems: [
+		{ channelId: "400000000000000002", gone: false, missing: ["SendMessages", "EmbedLinks"] },
+		{ channelId: "400000000000000099", gone: true, missing: [] },
+	],
+	namesActor: false,
+};
+
+export const auditLogTest: AuditLogTestResult = {
+	results: [
+		{ channelId: "400000000000000001", delivered: true, reason: null },
+		{ channelId: "400000000000000002", delivered: false, reason: "I need these permissions there: Send Messages" },
+	],
 };
 
 export const automodRules: AutomodRules = {
@@ -233,6 +264,21 @@ export const raidOverview: RaidOverview = {
 	canSend: true,
 	canHold: true,
 	canPing: true,
+};
+
+export const honeypotOverview: HoneypotOverview = {
+	...DEFAULT_HONEYPOT,
+	enabled: true,
+	channelId: "400000000000000001",
+	caught: 14,
+	lastCaughtAt: "2026-11-12T21:40:00.000Z",
+	canBan: true,
+	canInvite: true,
+	canPost: true,
+	isOpen: true,
+	warningPosted: true,
+	usedBy: null,
+	catchHasNoPost: false,
 };
 
 export const casePage: CasePage = {

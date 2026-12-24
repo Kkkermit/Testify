@@ -1,7 +1,8 @@
-import { AuditLogEvent, type Guild, PermissionFlagsBits } from "discord.js";
+import { AuditLogEvent, type Guild } from "discord.js";
 import { DAY_MS, MINUTE_MS } from "@config/constants";
 import { type DashboardAudit } from "@database/models/dashboardAudit.schema";
 import { type AuditAudience, auditsSince } from "@database/repositories/dashboardAuditRepository";
+import { canReadAuditLog } from "@lib/moderation/auditActs.util";
 import {
 	CHANGE_LIMITS,
 	type ChangeKind,
@@ -154,7 +155,7 @@ export async function readAuditWindow(read: AuditReader, since: number): Promise
 const discordCache = new Map<string, { at: number; read: DiscordRead }>();
 
 async function discordChanges(guild: Guild, now: number): Promise<DiscordRead> {
-	if (guild.members.me?.permissions.has(PermissionFlagsBits.ViewAuditLog) !== true) {
+	if (!canReadAuditLog(guild)) {
 		return { changes: [], readable: false, truncated: false };
 	}
 

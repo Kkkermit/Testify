@@ -4,7 +4,7 @@
 
 **Every command works as `/name` and as `t?name` — one implementation, two ways in.**
 
-![commands: 92](https://img.shields.io/badge/commands-92-8b5cf6?style=for-the-badge) ![subcommands: 153](https://img.shields.io/badge/subcommands-153-0ea5e9?style=for-the-badge) ![prefix aliases: 107](https://img.shields.io/badge/prefix%20aliases-107-16a34a?style=for-the-badge)
+![commands: 93](https://img.shields.io/badge/commands-93-8b5cf6?style=for-the-badge) ![subcommands: 153](https://img.shields.io/badge/subcommands-153-0ea5e9?style=for-the-badge) ![prefix aliases: 110](https://img.shields.io/badge/prefix%20aliases-110-16a34a?style=for-the-badge)
 
 </div>
 
@@ -23,7 +23,7 @@
 | [📈 Levelling](#-levelling)   |    2     |      6      |
 | [🛡️ Moderation](#️-moderation) |    20    |     22      |
 | [🎵 Music](#-music)           |    2     |     14      |
-| [⚙️ Settings](#️-settings)     |    14    |     18      |
+| [⚙️ Settings](#️-settings)     |    15    |     18      |
 | [🎫 Tickets](#-tickets)       |    1     |      3      |
 | [🎁 Giveaways](#-giveaways)   |    1     |      4      |
 | [💬 Feedback](#-feedback)     |    2     |      0      |
@@ -157,6 +157,7 @@
 | `/auto-role`       | Gives roles automatically to new members.                            | —                                                                    | `t?autorole`, `t?join-roles`                     | Manage roles                   |
 | `/automod`         | Creates Discord AutoMod rules.                                       | `flagged-words`, `spam`, `mention-spam`, `keyword`, `list`, `delete` | —                                                | Manage guild                   |
 | `/counting`        | Runs the counting game in a channel.                                 | —                                                                    | `t?count`                                        | Manage guild                   |
+| `/honeypot`        | Sets a trap channel that removes spam bots and hacked accounts.      | —                                                                    | `t?honey-pot`, `t?trap`, `t?trap-channel`        | Ban members; Manage guild      |
 | `/prefix`          | Shows and changes the prefix for text commands.                      | —                                                                    | —                                                | Manage guild                   |
 | `/raid-protection` | Holds back brand new accounts and alerts staff when joins spike.     | —                                                                    | `t?raid`, `t?anti-raid`                          | Manage guild; Moderate members |
 | `/role-menu`       | Posts menus members pick their own roles from.                       | —                                                                    | `t?rolemenu`, `t?self-roles`, `t?selfroles`      | Manage roles                   |

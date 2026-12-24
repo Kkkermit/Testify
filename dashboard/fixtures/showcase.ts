@@ -37,6 +37,7 @@ import {
 	type UsageReport,
 } from "@testify/shared";
 import { http, HttpResponse } from "msw";
+import { splitAuditLog } from "@/test/fixtures/moderation";
 import { overview } from "@/test/fixtures/server";
 
 /** A busy, made-up bot for looking round the owner console: every figure is invented, and the same on every reload. */
@@ -755,7 +756,7 @@ function activity(days: number): BotActivityReport {
 		},
 		automatic: AUTOMATIC_ACTIONS.map((action, index) => ({
 			action,
-			count: Math.round(([3_100, 410, 5_200, 180, 940, 310, 85, 26][index] ?? 0) * scale),
+			count: Math.round(([3_100, 410, 5_200, 180, 940, 310, 85, 26, 14][index] ?? 0) * scale),
 		})),
 		changes: {
 			total: Math.round(560 * scale),
@@ -1298,6 +1299,7 @@ export const showcaseHandlers = [
 	}),
 	http.get("/api/owner/notices", () => HttpResponse.json(showcaseNotices(givenHere))),
 	http.get("/api/commands", () => HttpResponse.json(catalogue)),
+	http.get("/api/guilds/:guildId/audit-log", () => HttpResponse.json(splitAuditLog)),
 	http.post("/api/screens", () => new HttpResponse(null, { status: 204 })),
 	http.get("/api/owner/stats", () => HttpResponse.json(stats)),
 	http.get("/api/owner/guilds", ({ request }) => HttpResponse.json(ownerGuilds(new URL(request.url)))),

@@ -17,6 +17,7 @@ import { DashboardSessions } from "@database/models/dashboardSession.schema";
 import { Economy } from "@database/models/economy.schema";
 import { Giveaway } from "@database/models/giveaway.schema";
 import { GoodbyeSettingsConfig } from "@database/models/goodbye.schema";
+import { HoneypotConfig } from "@database/models/honeypot.schema";
 import { Idea, IdeaSettingsConfig } from "@database/models/idea.schema";
 import { MemberDays, MemberMoves } from "@database/models/insights.schema";
 import { InviteJoin, InviteSettingsConfig } from "@database/models/invite.schema";
@@ -75,6 +76,7 @@ export const ERASURE = {
 	giveaways_x: { hostedBy: "anonymise", winnerIds: "anonymise" },
 	goodbyesettings: { updatedBy: "anonymise" },
 	guildChannelSchema: { userId: "anonymise" },
+	honeypotsettings: { updatedBy: "anonymise" },
 	ideas: { authorId: "delete", decidedBy: "anonymise", upVoters: "remove", downVoters: "remove" },
 	ideasettings: { updatedBy: "anonymise" },
 	invitejoins: { memberId: "delete", inviterId: "anonymise" },
@@ -232,6 +234,7 @@ export async function eraseUserData(userId: string): Promise<ErasedPost[]> {
 		ModCaseSettings.updateMany({ updatedBy: userId }, { $set: { updatedBy: null } }).exec(),
 		ModmailSettingsConfig.updateMany({ updatedBy: userId }, { $set: { updatedBy: null } }).exec(),
 		MusicSettingsConfig.updateMany({ updatedBy: userId }, { $set: { updatedBy: null } }).exec(),
+		HoneypotConfig.updateMany({ updatedBy: userId }, { $set: { updatedBy: null } }).exec(),
 		RaidSettingsConfig.updateMany({ updatedBy: userId }, { $set: { updatedBy: null } }).exec(),
 		RoleMenu.updateMany({ updatedBy: userId }, { $set: { updatedBy: null } }).exec(),
 		ScheduledPost.updateMany({ updatedBy: userId }, { $set: { updatedBy: null } }).exec(),

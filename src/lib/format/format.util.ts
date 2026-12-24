@@ -101,6 +101,19 @@ export function discordTime(date: Date | number, style: TimestampStyle = "f"): s
 	return `<t:${seconds}:${style}>`;
 }
 
+export function discordMoment(at: Date | number): string {
+	return `${discordTime(at, "f")} (${discordTime(at, "R")})`;
+}
+
+/** The mention for whoever's client still knows them, and the name for when it does not. */
+export function mentionWithName(userId: string, name: string): string {
+	return `<@${userId}> (${escapeMarkdown(name)})`;
+}
+
+export function channelUrl(guildId: string, channelId: string, messageId?: string): string {
+	return `https://discord.com/channels/${guildId}/${channelId}${messageId === undefined ? "" : `/${messageId}`}`;
+}
+
 /** Quotes every line, so a `#` or a list in somebody's text cannot turn into the bot's own heading. */
 export function blockquote(text: string): string {
 	return text
@@ -123,17 +136,25 @@ export function truncate(text: string, max: number): string {
 
 /**
  * discord.js leaves headings and lists alone by default, and a name can be either. Its own link escape marks only the
- * first of two links on a line, so every bracket is escaped here instead: no link can start at an escaped one.
+ * first of two links on a line, so every bracket is escaped here instead: no link can start at an escaped one. It does
+ * not know small print at all.
  */
 export function escapeMarkdown(text: string): string {
-	return djsEscapeMarkdown(text, { heading: true, bulletedList: true, numberedList: true }).replaceAll("[", "\\[");
+	return djsEscapeMarkdown(text, { heading: true, bulletedList: true, numberedList: true })
+		.replaceAll("[", "\\[")
+		.replaceAll(/^(\s*)-#/gm, "$1\\-#");
 }
 
-/** Fenced so that a backtick in the text does not end the code early. */
+/** Somebody else's words as one line of the bot's own text: flattened, cut and escaped. */
+export function oneLine(text: string, max: number): string {
+	return escapeMarkdown(truncate(text.replace(/\s+/g, " ").trim(), max));
+}
+
+/** Fenced so that a backtick in the text does not end the code early; two together are split when both fences are in it. */
 export function inlineCode(text: string): string {
 	if (!text.includes("`")) return `\`${text}\``;
-	const fence = /(?<!`)`(?!`)/.test(text) ? "``" : "`";
-	return `${fence} ${text} ${fence}`;
+	if (!/(?<!`)`(?!`)/.test(text)) return `\` ${text} \``;
+	return `\`\` ${text.replaceAll(/(?<!`)``(?!`)/g, "`\u200b`")} \`\``;
 }
 
 export function capitalise(text: string): string {
@@ -152,7 +173,7 @@ export function titleCase(text: string): string {
 export function humanisePermission(flag: string): string {
 	return flag
 		.replace(/_/g, " ")
-		.replace(/([a-z])([A-Z])/g, "$1 $2")
+		.replace(/([a-z])([A-Z])|([A-Z])([A-Z][a-z])/g, "$1$3 $2$4")
 		.toLowerCase()
 		.trim();
 }

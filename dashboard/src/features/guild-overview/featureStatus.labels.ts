@@ -14,6 +14,7 @@ const FEATURE_LABELS: Record<string, TranslationKey> = {
 	verification: "settings.verifyTitle",
 	cases: "cases.title",
 	"raid-protection": "raid.title",
+	honeypot: "honeypot.title",
 	"anti-link": "settings.linkTitle",
 	counting: "settings.countingTitle",
 	"auto-roles": "settings.autoRoleTitle",

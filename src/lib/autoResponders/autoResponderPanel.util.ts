@@ -5,16 +5,11 @@ import { ANSWER_EVERY_MS, MATCH_LABELS } from "@lib/autoResponders/autoResponder
 import { button, option, row, select } from "@lib/discord/components.util";
 import { container, containerMessage, divider, text, withoutPings } from "@lib/discord/containers.util";
 import { type ContainerMessage, type ContainerPart } from "@lib/discord/discord.types";
-import { escapeMarkdown, formatDurationLong, truncate } from "@lib/format/format.util";
+import { escapeMarkdown, formatDurationLong, oneLine, truncate } from "@lib/format/format.util";
 import { settingsScreen, type ScreenAction } from "@lib/settings/settingsScreen.util";
 import { AUTO_RESPONDER_LIMITS, type AutoResponder } from "@testify/shared";
 
 type QuietPanel = ContainerMessage & { allowedMentions: { parse: [] } };
-
-/** One line of a list, flattened, so a reply with a heading or a code block cannot reshape the panel around it. */
-function preview(value: string, max: number): string {
-	return escapeMarkdown(truncate(value.replace(/\s+/g, " "), max));
-}
 
 /** Every responder in the server, picked from one menu, since a button each would run past Discord's 40 components. */
 export function autoResponderHub(responders: readonly AutoResponder[], ownerId: string, note?: string): QuietPanel {
@@ -37,7 +32,7 @@ export function autoResponderHub(responders: readonly AutoResponder[], ownerId: 
 				responders
 					.map(
 						(responder, index) =>
-							`${String(index + 1)}. **${preview(responder.trigger, 40)}** → ${preview(responder.reply, 50)}`,
+							`${String(index + 1)}. **${oneLine(responder.trigger, 40)}** → ${oneLine(responder.reply, 50)}`,
 					)
 					.join("\n"),
 			),

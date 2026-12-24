@@ -1,8 +1,7 @@
 import { PermissionFlagsBits } from "discord.js";
 import { defineCommand, inGuild, textChannelOption } from "@core/command";
-import { embed, reply, successEmbed } from "@lib/discord";
-import { discordTime, escapeMarkdown, truncate } from "@lib/format";
-import { applyCaseSettings, CASE_ACTION_LABELS, caseEmbed, readCase, readCases } from "@lib/moderation";
+import { reply, successEmbed } from "@lib/discord";
+import { applyCaseSettings, caseEmbed, caseListEmbed, readCase, readCases } from "@lib/moderation";
 import { recordsSettings } from "@lib/settings";
 
 export default recordsSettings(
@@ -38,24 +37,8 @@ export default recordsSettings(
 					const user = interaction.options.getUser("user");
 					const page = await readCases(guild.id, user === null ? {} : { userId: user.id });
 
-					const lines = page.items.map(
-						(modCase) =>
-							`**${modCase.number === null ? "—" : `#${String(modCase.number)}`}** · ${CASE_ACTION_LABELS[modCase.action]} · <@${modCase.userId}> · ${truncate(modCase.reason, 60)} · ${discordTime(new Date(modCase.at), "R")}`,
-					);
-
 					await reply(interaction, {
-						embeds: [
-							embed({
-								category: "moderation",
-								title: user === null ? "Latest cases" : `Cases for ${escapeMarkdown(user.username)}`,
-								description: lines.length === 0 ? "No cases yet." : lines.join("\n"),
-								...(page.total > page.items.length
-									? {
-											footer: `The ${String(page.items.length)} newest of ${String(page.total)}. The dashboard lists them all.`,
-										}
-									: {}),
-							}),
-						],
+						embeds: [caseListEmbed(page, user?.username ?? null)],
 						allowedMentions: { parse: [] },
 					});
 				},

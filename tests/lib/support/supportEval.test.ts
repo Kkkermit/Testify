@@ -34,6 +34,7 @@ const PARAPHRASES: [string, string[]][] = [
 	["greet new members with an image", ["welcome-styles", "welcome"]],
 	["log deleted messages", ["audit-log"]],
 	["how to set up logging", ["audit-log"]],
+	["send join logs and ban logs to different channels", ["audit-log"]],
 	["block bad words", ["automod"]],
 	["stop people spamming", ["automod"]],
 	["set up a support ticket system", ["tickets"]],
@@ -164,6 +165,8 @@ const PARAPHRASES: [string, string[]][] = [
 	["wish people happy birthday", ["birthdays", "command-birthday"]],
 	["see a member's punishment history", ["moderation-cases", "command-case"]],
 	["stop a raid of brand new accounts", ["raid-protection", "command-raid-protection"]],
+	["a channel that catches spam bots", ["honeypot", "command-honeypot"]],
+	["I was removed for posting in a trap channel", ["honeypot"]],
 ];
 
 /** Typos and half-typed words, which is what people actually send. */

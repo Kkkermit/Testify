@@ -1,70 +1,57 @@
-import { type APIEmbedField, type ColorResolvable, type Guild, PermissionFlagsBits } from "discord.js";
-import { theme } from "@config/theme";
+import { type Guild, type GuildTextBasedChannel } from "discord.js";
 import { type TestifyClient } from "@core/client";
 import { reportDatabaseTrouble } from "@core/databaseDown";
 import { toError } from "@core/errors";
 import { getAuditLogConfig } from "@database/repositories/auditLogRepository";
+import { dashboardLink } from "@lib/bot/dashboard.util";
 import { canPostNow } from "@lib/discord/channels.util";
-import { embed } from "@lib/discord/embeds.util";
-import { AUDIT_EVENTS, type AuditEvent } from "@testify/shared";
+import { actFor } from "@lib/moderation/auditActs.util";
+import { catchBehind, isWayBack, toldByCatch } from "@lib/moderation/auditCatches.util";
+import { type AuditEntry, auditPost } from "@lib/moderation/auditPost.util";
+import { AUDIT_LOG_NEEDS } from "@lib/moderation/moderation.constants";
+import { auditChannelFor, type AuditEvent, resolveEnabled, screenIsOff } from "@testify/shared";
 
-/** The event list lives in `@testify/shared`, so the dashboard's checklist and this dispatch cannot drift. */
-export { AUDIT_EVENTS };
-
-/** The log's colour language: green appeared, red went, amber changed, dark red a moderator acted. */
-const TONES = {
-	created: theme.colours.success,
-	restored: theme.colours.success,
-	updated: theme.colours.warning,
-	deleted: theme.colours.error,
-	left: theme.colours.notice,
-	moderated: theme.colours.severe,
-} satisfies Record<string, ColorResolvable>;
-
-type AuditTone = keyof typeof TONES;
-
-export interface AuditEntry {
-	event: AuditEvent;
-	title: string;
-	description?: string;
-	fields?: APIEmbedField[];
-	tone?: AuditTone;
-	thumbnail?: string;
+/** Never falls back to the main channel, which may be open to more people than the one chosen for this. */
+function logChannel(guild: Guild, channelId: string): GuildTextBasedChannel | null {
+	const channel = guild.channels.cache.get(channelId);
+	return channel?.isTextBased() === true && canPostNow(channel, AUDIT_LOG_NEEDS) ? channel : null;
 }
 
-function isEnabled(enabled: string[], event: AuditEvent): boolean {
-	return enabled.includes("all") || enabled.includes(event);
+function screenUrl(client: TestifyClient, guild: Guild, screen: string | undefined): string | null {
+	const path = `/guilds/${guild.id}${screen ?? ""}`;
+	return screen === undefined || screenIsOff(client.featuresOff, path) !== null
+		? null
+		: dashboardLink(client.env, path);
 }
 
-/** Posts one audit entry, silently doing nothing when the guild has not opted in or there is nothing to report. */
+/** Never rejects, so nothing fails because it could not be logged. */
 export async function writeAuditLog(client: TestifyClient, guild: Guild, entry: AuditEntry | null): Promise<void> {
 	if (entry === null) return;
+	const at = Date.now();
+	const caught = catchBehind(guild.id, entry);
 
 	try {
 		const config = await getAuditLogConfig(guild.id);
-		if (!config || !isEnabled(config.enabledLogs, entry.event)) return;
+		if (config === null) return;
+		const enabled = resolveEnabled(config.enabledLogs);
+		const channelFor = (event: AuditEvent): GuildTextBasedChannel | null =>
+			enabled.includes(event) ? logChannel(guild, auditChannelFor(config, event)) : null;
 
-		const channel = await client.channels.fetch(config.channelId).catch(() => null);
-		if (!channel?.isTextBased() || !channel.isSendable()) return;
-		if (!canPostNow(channel, [PermissionFlagsBits.EmbedLinks])) return;
+		const channel = channelFor(entry.event);
+		if (channel === null) return;
 
-		await channel.send({
-			embeds: [
-				embed({
-					colour: entry.tone === undefined ? theme.colours.audit : TONES[entry.tone],
-					title: `${theme.emoji.auditLog} ${entry.title}`,
-					...(entry.description !== undefined ? { description: entry.description } : {}),
-					...(entry.fields !== undefined ? { fields: entry.fields } : {}),
-					...(entry.thumbnail !== undefined ? { thumbnail: entry.thumbnail } : {}),
-					footer: entry.event,
-				}),
-			],
-		});
+		const act = entry.source === undefined ? null : await actFor(guild, entry.event, entry.source, at);
+		const botId = client.user?.id;
+		if (await isWayBack(guild.id, entry, act, botId)) return;
+		if (caught !== null && channelFor("honeypotCatch") !== null) {
+			if (await toldByCatch(caught, entry.event, act, botId)) return;
+		}
+		await channel.send(auditPost(entry, { at, act, screenUrl: screenUrl(client, guild, entry.screen) }));
 	} catch (error) {
 		if (reportDatabaseTrouble(client.logger, "AUDIT_LOG", error)) return;
 
 		client.logger.warn(
-			{ err: toError(error), guildId: guild.id },
+			{ err: toError(error), guildId: guild.id, event: entry.event },
 			"[AUDIT_LOG] Could not write the audit log entry. Check the bot can post in the log channel.",
 		);
 	}

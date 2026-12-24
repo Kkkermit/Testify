@@ -5,7 +5,8 @@ import {
 	type UseMutationResult,
 	type UseQueryResult,
 } from "@tanstack/react-query";
-import { type AuditLogConfigResponse, type AuditLogPut } from "@testify/shared";
+import { type AuditLogConfigResponse, type AuditLogPatch, type AuditLogTestResult } from "@testify/shared";
+import { useDocumentMutation } from "@/hooks/useDocumentMutation";
 import { api } from "@/lib/api";
 import { keys } from "@/lib/queries";
 
@@ -16,16 +17,22 @@ export function useAuditLog(guildId: string): UseQueryResult<AuditLogConfigRespo
 	});
 }
 
-export function useSaveAuditLog(guildId: string): UseMutationResult<AuditLogConfigResponse, Error, AuditLogPut> {
+export function useSaveAuditLog(guildId: string): UseMutationResult<AuditLogConfigResponse, Error, AuditLogPatch> {
+	return useDocumentMutation(
+		keys.guild(guildId).auditLog(),
+		(patch) => api.patch<AuditLogConfigResponse>(`/guilds/${guildId}/audit-log`, patch),
+		[keys.guild(guildId).overview()],
+	);
+}
+
+/** Reads the settings again afterwards, since a channel a test could not reach is one the page should mark. */
+export function useTestAuditLog(guildId: string): UseMutationResult<AuditLogTestResult, Error, void> {
 	const client = useQueryClient();
 
 	return useMutation({
-		mutationFn: (next: AuditLogPut) => api.put<AuditLogConfigResponse>(`/guilds/${guildId}/audit-log`, next),
-		onSuccess: (config) => {
-			client.setQueryData(keys.guild(guildId).auditLog(), config);
-		},
+		mutationFn: () => api.post<AuditLogTestResult>(`/guilds/${guildId}/audit-log/test`),
 		onSettled: () => {
-			void client.invalidateQueries({ queryKey: keys.guild(guildId).overview() });
+			void client.invalidateQueries({ queryKey: keys.guild(guildId).auditLog() });
 		},
 	});
 }

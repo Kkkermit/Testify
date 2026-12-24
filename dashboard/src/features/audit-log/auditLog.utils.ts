@@ -1,17 +1,55 @@
 import {
 	AUDIT_EVENTS,
+	type AuditChannelProblem,
+	auditChannelsInUse,
 	type AuditEvent,
+	auditEventsIn,
 	type AuditGroup,
 	type AuditLogConfigResponse,
-	type AuditLogPut,
-	auditEventsIn,
+	type AuditLogDraft,
+	type AuditLogPatch,
+	auditLogPatchOf,
+	auditRouteOf,
+	type AuditScope,
+	type ChannelSummary,
+	withAuditRoute,
 } from "@testify/shared";
 import { type TFunction } from "i18next";
+import { permissionLabel } from "@/features/commands/permissions.labels";
+import { ApiError } from "@/lib/api";
+import { channelLabel } from "@/lib/channels";
 
 export type GroupState = "none" | "some" | "all";
 
-export function draftFrom(config: AuditLogConfigResponse): AuditLogPut {
-	return { enabled: config.enabled, channelId: config.channelId, events: config.events };
+export type AuditPicker = "main" | AuditScope;
+
+interface PickedChannel {
+	picker: AuditPicker;
+	channelId: string;
+}
+
+export function draftFrom({ enabled, channelId, events, routes }: AuditLogConfigResponse): AuditLogDraft {
+	return { enabled, channelId, events, routes };
+}
+
+/** Turning the log off forgets the rest, so that goes alone. */
+export function patchFrom(saved: AuditLogConfigResponse, draft: AuditLogDraft): AuditLogPatch | null {
+	if (!draft.enabled) return saved.enabled ? { enabled: false } : null;
+	return auditLogPatchOf(draftFrom(saved), draft);
+}
+
+export function carryEdits(draft: AuditLogDraft, was: AuditLogDraft, now: AuditLogDraft): AuditLogDraft {
+	const { enabled, channelId, events, routes = [] } = auditLogPatchOf(was, draft) ?? {};
+	return {
+		enabled: enabled ?? now.enabled,
+		channelId: channelId ?? now.channelId,
+		events: AUDIT_EVENTS.filter((event) => events?.[event] ?? now.events.includes(event)),
+		routes: routes.reduce((kept, route) => withAuditRoute(kept, route.scope, route.channelId), now.routes),
+	};
+}
+
+export function pickedChannel(draft: AuditLogDraft, picker: AuditPicker): string | null {
+	return picker === "main" ? draft.channelId : auditRouteOf(draft.routes, picker);
 }
 
 function ordered(events: Iterable<AuditEvent>): AuditEvent[] {
@@ -37,20 +75,80 @@ export function groupState(events: AuditEvent[], group: AuditGroup): GroupState 
 	return chosen === inGroup.length ? "all" : "some";
 }
 
-export function saveBlocked(draft: AuditLogPut, t: TFunction): string | null {
-	if (!draft.enabled) return null;
-	if (draft.channelId === null) return t("auditLog.pickChannel");
-	if (draft.events.length === 0) return t("auditLog.pickEvent");
-
-	return null;
+/** For the choice of no channel of its own, naming the channel that leaves it on. */
+export function inheritedLabel(
+	same: string,
+	channelId: string | null,
+	channels: readonly ChannelSummary[],
+	t: TFunction,
+): string {
+	return channelId === null
+		? same
+		: t("auditLog.sameIn", { same, channel: channelLabel(channels, channelId, t, "title") });
 }
 
+export function channelWarning(
+	channelId: string,
+	problems: readonly AuditChannelProblem[],
+	channels: readonly ChannelSummary[],
+	t: TFunction,
+): string | null {
+	const problem = problems.find((each) => each.channelId === channelId);
+	if (problem === undefined) return null;
+	if (problem.gone) return t("auditLog.channelDeleted");
+
+	return t("auditLog.channelBlocked", {
+		channel: channelLabel(channels, channelId, t),
+		permissions: problem.missing.map((flag) => permissionLabel(flag, t)).join(t("common.listSeparator")),
+	});
+}
+
+const ABOUT_A_CHANNEL: ReadonlySet<string> = new Set(["invalid", "channel_out_of_reach", "bot_missing_permission"]);
+
+/** The picker whose channel the refusal names, or the only channel that was sent. */
+export function refusedPick(
+	patch: AuditLogPatch | undefined,
+	error: Error | null,
+	channels: readonly ChannelSummary[],
+	t: TFunction,
+): PickedChannel | null {
+	if (patch === undefined || !(error instanceof ApiError) || !ABOUT_A_CHANNEL.has(error.code)) return null;
+
+	const main: PickedChannel[] = patch.channelId === undefined ? [] : [{ picker: "main", channelId: patch.channelId }];
+	const own = (patch.routes ?? []).flatMap(({ scope, channelId }) =>
+		channelId === null ? [] : [{ picker: scope, channelId }],
+	);
+	const picks: PickedChannel[] = [...main, ...own];
+
+	// The longest first, so #logs is not taken for the one named in a refusal about #logs-members.
+	const named = picks
+		.map((pick) => ({ pick, name: channelLabel(channels, pick.channelId, t) }))
+		.sort((a, b) => b.name.length - a.name.length)
+		.find(({ name }) => error.message.includes(name));
+	if (named !== undefined) return named.pick;
+
+	return new Set(picks.map((pick) => pick.channelId)).size === 1 ? (picks[0] ?? null) : null;
+}
+
+/** Leads with logs being lost, since a sentence saying where they are posted would be wrong. */
 export function auditSummary(
-	saved: Pick<AuditLogPut, "enabled" | "channelId" | "events">,
-	channel: string,
+	saved: AuditLogDraft & Pick<AuditLogConfigResponse, "problems">,
+	channels: readonly ChannelSummary[],
 	t: TFunction,
 ): string {
 	if (!saved.enabled || saved.channelId === null || saved.events.length === 0) return t("auditLog.summaryOff");
+	if (saved.problems.length > 0) return t("auditLog.summaryLost", { count: saved.problems.length });
+
+	const used = auditChannelsInUse({ channelId: saved.channelId, routes: saved.routes }, saved.events);
+	if (used.length > 1) {
+		return t("auditLog.summarySpread", {
+			recorded: saved.events.length,
+			total: AUDIT_EVENTS.length,
+			count: used.length,
+		});
+	}
+
+	const channel = channelLabel(channels, used[0] ?? null, t);
 	return saved.events.length === AUDIT_EVENTS.length
 		? t("auditLog.summaryAll", { channel })
 		: t("auditLog.summarySome", { count: saved.events.length, channel });

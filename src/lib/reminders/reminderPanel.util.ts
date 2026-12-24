@@ -4,7 +4,7 @@ import { type StoredReminder } from "@database/repositories/reminderRepository";
 import { button, navRow, row } from "@lib/discord/components.util";
 import { container, containerMessage, sectionWithButton, text, withoutPings } from "@lib/discord/containers.util";
 import { type ContainerMessage, type ContainerPart } from "@lib/discord/discord.types";
-import { blockquote, discordTime } from "@lib/format/format.util";
+import { blockquote, channelUrl, discordTime } from "@lib/format/format.util";
 import { REMINDER_ID, REMINDER_LIMITS } from "@lib/reminders/reminders.constants";
 
 /** What `/remind` answers with, the list it keeps, and the message it delivers. */
@@ -120,7 +120,7 @@ export function deliveredText(reminder: StoredReminder, where: "channel" | "dm")
 	];
 
 	if (where === "dm" && reminder.guildId !== null && reminder.channelId !== null) {
-		lines.push(`-# Set in https://discord.com/channels/${reminder.guildId}/${reminder.channelId}`);
+		lines.push(`-# Set in ${channelUrl(reminder.guildId, reminder.channelId)}`);
 	}
 
 	return lines.join("\n");

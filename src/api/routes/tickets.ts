@@ -7,6 +7,7 @@ import { holdsPermission, requirePermission } from "@api/middleware/reach";
 import { requireGuild } from "@api/middleware/session";
 import { parseBody, parseParams } from "@api/validate";
 import { disableTickets } from "@database/repositories/ticketRepository";
+import { channelUrl } from "@lib/format";
 import {
 	applyTickets,
 	closeTicketFrom,
@@ -94,7 +95,7 @@ tickets.get("/transcripts/:transcriptId", async (context) => {
 		summary: found.summary,
 		transcript: found.read.transcript,
 		images: found.read.images,
-		discordUrl: `https://discord.com/channels/${guild.id}/${found.record.channelId}/${found.record.messageId}`,
+		discordUrl: channelUrl(guild.id, found.record.channelId, found.record.messageId),
 		canDelete: found.canDelete,
 	};
 	return context.json(view);
