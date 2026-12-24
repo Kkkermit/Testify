@@ -116,7 +116,7 @@ Each is a pure state→message function paired with a handler in `src/buttons/`.
 | Renderer                      | Handler                        | Pattern it demonstrates                                    |
 | ----------------------------- | ------------------------------ | ---------------------------------------------------------- |
 | `shopScreen.util.ts`          | `buttons/shop.ts`              | Paged catalogue, per-item buttons, confirm step            |
-| `auditPanel.util.ts`          | `buttons/auditLog.ts`          | Draft edits in a bit-packed custom ID, then Save           |
+| `auditPanel.util.ts`          | `buttons/auditLog.ts`          | A home screen, one per group and one per event             |
 | `levelPanel.util.ts`          | `buttons/levelling.ts`         | Tabs, per-row cycle buttons, pre-ticked role/channel menus |
 | `balancePanel.util.ts`        | `buttons/balance.ts`           | Hub panel, read-only mode for other users                  |
 | `moneyPanel.util.ts`          | `buttons/money.ts`             | A step that returns to the panel it was opened from        |
@@ -138,14 +138,9 @@ layout maths in pure exported functions (`rankCardText`, `barFill`, `boardHeight
 wrong are tested without a canvas or a network. `drawAvatarOrInitial` falls back to a lettered circle, so a card
 still renders when Discord's CDN is unreachable.
 
-**Two panels, two different answers about when to write.** Copy whichever fits:
-
-- **Save-button panels** (`auditPanel`) batch edits into a draft carried in the custom ID and write once. Use
-  this when the settings are one decision — the audit picker is "which events, where", and half of it applied is
-  not a state anyone wants.
-- **Apply-immediately panels** (`levelPanel`, `settingsPanel`) write on every press and re-read before each one.
-  Use this when each control is independent, which is most config: there is nothing to batch, and a Save button
-  would just be a step between the admin and the thing they already decided.
+**A panel writes on every press** (`levelPanel`, `settingsPanel`, `auditPanel`): it re-reads the record, changes only
+what was pressed and redraws. There is no Save button in Discord, because a draft held in a message writes back what
+somebody else changed since it was opened.
 
 One exception worth knowing: `buttons/treasure.ts` keeps its `treasurePanel` and `settingsOf` in the handler file
 rather than a separate renderer (it composes `settingsPanel.util.ts` instead). It is fine; new panels should prefer

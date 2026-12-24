@@ -147,18 +147,6 @@ export interface AuditLogTestResult {
 	results: { channelId: string; delivered: boolean; reason: string | null }[];
 }
 
-export const auditLogPutSchema = z.object({
-	enabled: z.boolean(),
-	channelId: snowflake.nullable(),
-	events: z.array(z.enum(AUDIT_EVENTS)).max(AUDIT_EVENTS.length),
-	routes: z
-		.array(z.object({ scope: z.enum(AUDIT_SCOPES), channelId: snowflake }))
-		.max(AUDIT_SCOPES.length)
-		.refine((routes) => new Set(routes.map((route) => route.scope)).size === routes.length, "one channel each"),
-});
-
-export type AuditLogPut = z.infer<typeof auditLogPutSchema>;
-
 /** The whole log as a form holds it, before anything is saved. */
 export interface AuditLogDraft {
 	enabled: boolean;
@@ -200,17 +188,4 @@ export function auditLogPatchOf(saved: AuditLogDraft, draft: AuditLogDraft): Aud
 	if (routes.length > 0) patch.routes = routes;
 
 	return Object.keys(patch).length === 0 ? null : patch;
-}
-
-export function auditLogChanged(saved: AuditLogConfigResponse, draft: AuditLogPut): boolean {
-	if (saved.enabled !== draft.enabled || saved.channelId !== draft.channelId) return true;
-
-	if (saved.events.length !== draft.events.length || draft.events.some((event) => !saved.events.includes(event))) {
-		return true;
-	}
-
-	return (
-		saved.routes.length !== draft.routes.length ||
-		draft.routes.some((route) => auditRouteOf(saved.routes, route.scope) !== route.channelId)
-	);
 }

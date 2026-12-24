@@ -1,0 +1,60 @@
+# The audit log: one post per event, in the channel chosen for it
+
+`/audit-logging` and the dashboard's Audit log screen choose where 18 kinds of server event are posted. The events, their
+groups and the rule for where each goes are in `shared/src/auditLog.ts`, so the panel, the page and the bot agree.
+
+## Where a post goes
+
+- **Event beats group beats main** (`auditChannelFor`), and a broken channel is never replaced by the main one. The
+  main log may be open to more people than the channel chosen for bans, so what belongs in a deleted or closed channel
+  is lost and reported: the panel, the page and a test each say which channel, and what the bot lacks there.
+- **A save names only what changed.** `PATCH /audit-log` takes an `AuditLogPatch`, and `applyAuditLog` merges it into
+  what is stored by then. `requireReach` checks every channel a write names, so when the page sent the whole form back,
+  one deleted channel or one its manager could only read refused a save that ticked an event. The answer was to stop
+  naming channels nobody touched, never to exempt this route from `requireReach`.
+- **Two people changing two things both keep theirs.** `changeAuditLog` and `chooseAuditEvents` change one part of the
+  record in one update, and both answer false, writing nothing, when the log was turned off since. `chooseAuditEvents`
+  opens up `all` before taking an event out and stores a full list as `all` again, so a server that logs everything
+  goes on to log events added later.
+
+## What a post says
+
+- **One renderer, `auditPost`.** The builders (`auditMessages`, `auditMembers`, `auditChanges`) return a plain
+  `AuditEntry`, and `writeAuditLog` picks the channel, waits for who did it and sends it. A new event writes a builder
+  and calls `writeAuditLog`, and never sends a message itself.
+- **It fits whatever was typed.** Discord counts all the text in a Components V2 message together, 4,000 characters,
+  and refuses the whole post past it, so a long edit would go missing exactly when it mattered. Quotes are cut after
+  escaping, since escaping makes them longer, and the shorter one gives its room to the other.
+- **Names and typed text are escaped, and nobody is pinged.** A line's `value` is markdown the bot wrote, so a name goes
+  into one through `safely`, `named` or `personText`.
+- **An unknown is said, not guessed.** A message or member the bot never saw arrives as a partial, and its post says so.
+  An edit the bot did not see the start of counts only within a minute of Discord's edit time, because Discord sends the
+  same event when a link's preview loads or a message is pinned.
+
+## Who did it
+
+- **From `GuildAuditLogEntryCreate`, never a request.** Discord sends each of its own audit entries to a bot holding
+  View Audit Log. `auditActs` keeps five seconds of them per server, in memory only, and `actFor` waits at most
+  `ACT_WAIT_MS` for the one with the right action and target. A raid's worth of bans would otherwise be a request each.
+- **Nobody else waits for it.** Roles on join, the welcome and the raid check go ahead while the log is held back.
+- **Who deleted a message is named only when nothing else fits.** Discord writes no entry when somebody deletes their
+  own message, and counts repeats on an entry it already wrote. So `deleterOf` waits the whole time and names somebody
+  only when one deletion and one entry fit each other; a deleted message whose author the bot never knew counts as a
+  rival. Two different people who could each have done something means nobody is named.
+- **A kick or a ban is not a leave.** A leaving whose entry is a kick or a ban is titled so, with the moderator and the
+  reason. When the bot acted for somebody, its reason already starts with their name.
+
+## The buttons under it
+
+- **A post is pressable by anybody who can read the channel, for ever**, so `buttons/auditPost.ts` asks
+  `checkContextMenu` of whoever presses: the matching command's switches, their permission and the bot's. It reads
+  whether the person is still there, or still banned, again, and answers only to the one who pressed. The forms are the
+  [right-click actions'](right-click-actions.md) own, and Unban goes through `unbanUser`.
+- **A link button needs an address Discord takes.** It refuses the whole message over one link to `localhost`, so
+  `dashboardLink` gives none unless another machine could open it, and none for a screen that is switched off.
+
+## The test
+
+`Send a test` and `POST /audit-log/test` post one sample in every channel in use and answer for each, from
+`sendAuditLogTest`. A `reason` of null on one that did not arrive means the channel is gone. It is limited like a
+[test post](../dashboard/test-posts.md), three a minute per person per server, and audit-logged as `audit-log.test`.
