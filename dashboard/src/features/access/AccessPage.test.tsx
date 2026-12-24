@@ -48,12 +48,13 @@ describe("the dashboard access screen", () => {
 		await choose(user);
 		await user.click(screen.getByRole("checkbox", { name: "Moderation" }));
 		await user.click(screen.getByRole("checkbox", { name: "AutoMod" }));
-		await user.click(screen.getByRole("button", { name: /give access to 10 screens/i }));
+		await user.click(screen.getByRole("button", { name: /give access to 11 screens/i }));
 
 		expect(sent).toEqual({
 			userId: memberMatches[0]?.userId,
 			areas: [
 				"raid-protection",
+				"honeypot",
 				"warnings",
 				"cases",
 				"bans",

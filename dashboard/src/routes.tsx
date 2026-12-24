@@ -28,6 +28,7 @@ const StickyPage = page(async () => import("@/features/sticky/StickyPage"), "Sti
 const CasesPage = page(async () => import("@/features/cases/CasesPage"), "CasesPage");
 const BirthdaysPage = page(async () => import("@/features/birthdays/BirthdaysPage"), "BirthdaysPage");
 const RaidPage = page(async () => import("@/features/raid-protection/RaidPage"), "RaidPage");
+const HoneypotPage = page(async () => import("@/features/honeypot/HoneypotPage"), "HoneypotPage");
 const BansPage = page(async () => import("@/features/bans/BansPage"), "BansPage");
 const AnnouncementsPage = page(async () => import("@/features/announcements/AnnouncementsPage"), "AnnouncementsPage");
 const ChannelToolsPage = page(async () => import("@/features/channel-tools/ChannelToolsPage"), "ChannelToolsPage");
@@ -158,6 +159,7 @@ export const routes = [
 									{ path: "/guilds/:guildId/birthdays", element: lazily(<BirthdaysPage />) },
 									{ path: "/guilds/:guildId/cases", element: lazily(<CasesPage />) },
 									{ path: "/guilds/:guildId/raid-protection", element: lazily(<RaidPage />) },
+									{ path: "/guilds/:guildId/honeypot", element: lazily(<HoneypotPage />) },
 									{ path: "/guilds/:guildId/bans", element: lazily(<BansPage />) },
 									{ path: "/guilds/:guildId/appeals", element: lazily(<BanAppealsPage />) },
 									{ path: "/guilds/:guildId/modmail", element: lazily(<ModmailPage />) },

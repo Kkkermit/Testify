@@ -165,7 +165,7 @@ export const PARTNER_PLACE_LABELS: Record<PartnerPlacement | "other", Translatio
 	other: "owner.usageSections.partnerFromOther",
 };
 
-export const ACTION_LABELS: Record<AutomaticAction, TranslationKey> = {
+export const ACTION_LABELS: Record<AutomaticAction | "honeypot_catch", TranslationKey> = {
 	auto_reply: "owner.usageSections.actionAutoReply",
 	link_deleted: "owner.usageSections.actionLinkDeleted",
 	level_up: "owner.usageSections.actionLevelUp",
@@ -174,6 +174,7 @@ export const ACTION_LABELS: Record<AutomaticAction, TranslationKey> = {
 	schedule_post: "owner.usageSections.actionSchedule",
 	birthday_post: "owner.usageSections.actionBirthday",
 	raid_hold: "owner.usageSections.actionRaidHold",
+	honeypot_catch: "owner.usageSections.actionHoneypotCatch",
 };
 
 /** A key the table knows, translated; anything newer than the page is shown as the server sent it. */

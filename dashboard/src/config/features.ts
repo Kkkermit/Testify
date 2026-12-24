@@ -15,6 +15,7 @@ import {
 	Link as LinkIcon,
 	ListChecks,
 	Mailbox,
+	Magnet,
 	Mails,
 	MessageSquareReply,
 	MessageSquareWarning,
@@ -162,6 +163,11 @@ const LOOKS: Record<string, FeatureLook> = {
 		icon: Siren,
 		tint: "text-hue-red",
 		path: (guildId) => `/guilds/${guildId}/raid-protection`,
+	},
+	honeypot: {
+		icon: Magnet,
+		tint: "text-hue-red",
+		path: (guildId) => `/guilds/${guildId}/honeypot`,
 	},
 	moderation: { icon: Shield, tint: "text-hue-red" },
 	automod: {
