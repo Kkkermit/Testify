@@ -8,6 +8,8 @@ if (!account) throw new UserFacingError("You do not have an account yet. Use `/e
 
 - **`UserFacingError`** — the message is shown to the user verbatim. Use it for anything they did wrong or can
   fix. Write it as advice, not an accusation.
+  Discord's bold and code marks are fine in it: the API takes them off (`withoutMarks` in `src/api/errors.ts`), since
+  the dashboard shows a message as plain text.
 - **Any other throw** is a bug: caught by `runCommand`, logged with its stack, and the user gets a generic
   apology.
 - **Never interpolate a raw error into a user-visible embed.** It leaks internal paths and can exceed the
