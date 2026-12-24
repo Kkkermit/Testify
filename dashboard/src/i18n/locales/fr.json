@@ -707,7 +707,7 @@
 		"memberLeave": "Membre parti",
 		"memberLeaveAbout": "Quelqu’un est parti ou a été exclu",
 		"memberUpdate": "Membre mis à jour",
-		"memberUpdateAbout": "Le pseudo ou les rôles ont changé",
+		"memberUpdateAbout": "Le pseudo, les rôles, l’exclusion temporaire ou le boost ont changé",
 		"messageDelete": "Message supprimé",
 		"messageDeleteAbout": "Le message de quelqu’un a été supprimé",
 		"messageUpdate": "Message modifié",
