@@ -34,7 +34,7 @@ src/
 │   └── strings.ts        User-facing copy
 ├── commands/<category>/  119 files. Deeper `subcommands/` folders are NOT auto-loaded.
 ├── events/               36 handlers in command, community, create, logging, ready and message
-├── buttons/              54 component handlers, keyed by custom-ID prefix
+├── buttons/              55 component handlers, keyed by custom-ID prefix
 ├── menus/                4 right-click actions, on a member or a message
 ├── lib/                  253 helpers in 34 domain folders, each behind its own index.ts barrel
 │   ├── discord/          components, containers, embeds, reply, pagination, channel pickers
