@@ -1,4 +1,11 @@
-import { Collection, type Guild, type GuildMember, PermissionFlagsBits } from "discord.js";
+import {
+	Collection,
+	DiscordAPIError,
+	type Guild,
+	type GuildMember,
+	PermissionFlagsBits,
+	RESTJSONErrorCodes,
+} from "discord.js";
 import { Hono } from "hono";
 import { type ApiBindings } from "@api/context";
 import { members } from "@api/routes/members";
@@ -136,11 +143,13 @@ function app(options: Scene = {}): Hono<ApiBindings> {
 			displayAvatarURL: () => `https://cdn.example.test/${id}.png`,
 		}) as unknown as GuildMember;
 
+	const { UnknownBan } = RESTJSONErrorCodes;
+	const notBanned = new DiscordAPIError({ code: UnknownBan, message: "" }, UnknownBan, 404, "GET", "", {});
 	const guild = {
 		id: GUILD,
 		name: "Test Server",
 		ownerId: guildOwnerId,
-		bans: { remove: jest.fn(() => Promise.resolve({})), fetch: jest.fn(() => Promise.reject(new Error("none"))) },
+		bans: { remove: jest.fn(() => Promise.resolve({})), fetch: jest.fn(() => Promise.reject(notBanned)) },
 	} as unknown as Guild;
 
 	const me = member(BOT, botPosition, "Testify");
