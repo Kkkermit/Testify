@@ -11,6 +11,7 @@ import { PageSkeleton } from "@/components/primitives";
 // Eager: the route error screen already needs it, so a chunk of its own would save nothing.
 import { NotFoundPage } from "@/features/not-found/NotFoundPage";
 import { SiteShell } from "@/features/site/SiteShell";
+import { loadWords } from "@/i18n";
 import { followTrails } from "@/lib/trail";
 
 const GuildPickerPage = page(async () => import("@/features/guilds/GuildPickerPage"), "GuildPickerPage");
@@ -73,7 +74,10 @@ const LotteryPage = page(async () => import("@/features/lottery/LotteryPage"), "
 const MembersPage = page(async () => import("@/features/members/MembersPage"), "MembersPage");
 const MemberDetailPage = page(async () => import("@/features/members/MemberDetailPage"), "MemberDetailPage");
 const CommandsPage = page(async () => import("@/features/commands/CommandsPage"), "CommandsPage");
-const OwnerPage = page(async () => import("@/features/owner/OwnerPage"), "OwnerPage");
+const OwnerPage = page(
+	async () => (await Promise.all([import("@/features/owner/OwnerPage"), loadWords("owner")]))[0],
+	"OwnerPage",
+);
 const HelpPage = page(async () => import("@/features/help/HelpPage"), "HelpPage");
 const StatusPage = page(async () => import("@/features/status/StatusPage"), "StatusPage");
 const NotificationsPage = page(async () => import("@/features/notices/NotificationsPage"), "NotificationsPage");
@@ -90,12 +94,13 @@ function page<Name extends string, Props extends object>(
 	return lazy<ComponentType<Props>>(async () => ({ default: (await load())[name] }));
 }
 
-/** Each document comes with the page that prints it. */
+/** Each document and its words come with the page that prints it. */
 function legalPage(name: "PRIVACY" | "TERMS"): LazyExoticComponent<ComponentType> {
 	return lazy(async () => {
 		const [{ LegalPage }, documents] = await Promise.all([
 			import("@/features/legal/LegalPage"),
 			import("@/features/legal/legal.content"),
+			loadWords("legal"),
 		]);
 		return { default: () => <LegalPage document={documents[name]} /> };
 	});

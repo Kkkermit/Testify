@@ -30,7 +30,7 @@ once at start-up), because a Windows or macOS disk answered `/assets/ownerpage-�
 the owner's file under a name no check recognised. Two things keep it one chunk: nothing outside `features/owner` may import from it
 except `routes.tsx`'s lazy import (`ownerChunk.test.ts` — shared pieces live in `components/primitives`, `lib/` and
 `app/useOwnerAccess.ts`), and `verifyBundle` fails the build if the chunk is missing or anything imports it
-statically. A `manualChunks` rule for it is the wrong tool: Rollup pulls a manual chunk's dependencies into it, which
+statically. A chunk group of its own is the wrong tool: Rolldown pulls a group's dependencies into it, which
 put the shared primitives inside and made every page need the file. `tests/api/ownerPentest.test.ts` attacks all of this
 through the real app — forged and injected cookies, a former owner's session, spoofed headers, query and body fields,
 every other spelling and method, CSRF from a planted cookie — and each defence was removed in turn to watch it fail.

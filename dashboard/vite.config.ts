@@ -4,6 +4,7 @@ import { fileURLToPath, URL } from "node:url";
 import tailwind from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig, loadEnv, type Plugin } from "vite";
+import { wordsIn } from "./src/i18n/words.ts";
 
 const resolver = createRequire(import.meta.url);
 
@@ -48,12 +49,32 @@ function zodWithoutEval(): Plugin {
 	};
 }
 
+/** Answers `de.json?words=owner` with the owner console's words alone; see `src/i18n/words.ts` for the parts. */
+function localeWords(): Plugin {
+	return {
+		name: "locale-words",
+		enforce: "pre",
+		transform: {
+			filter: { id: /[\\/]locales[\\/]\w+\.json\?words=\w+$/ },
+			handler(code, id) {
+				const words = wordsIn(JSON.parse(code) as Parameters<typeof wordsIn>[0], id.split("?words=")[1] ?? "");
+				// As Vite writes a large JSON file, because a browser reads it from a string twice as fast as from an object.
+				return {
+					code: `export default JSON.parse(${JSON.stringify(JSON.stringify(words))});`,
+					moduleType: "js",
+					map: null,
+				};
+			},
+		},
+	};
+}
+
 export default defineConfig(({ command, mode }) => {
 	const env = loadEnv(mode, fileURLToPath(new URL("..", import.meta.url)), ["DASHBOARD_"]);
 	const port = env.DASHBOARD_PORT ?? "3000";
 
 	return {
-		plugins: [react(), tailwind(), pureConstants(), zodWithoutEval()],
+		plugins: [react(), tailwind(), pureConstants(), zodWithoutEval(), localeWords()],
 		define: { __DEV_ERRORS__: JSON.stringify(command === "serve") },
 		resolve: {
 			// The lockfile can still hold a React 18 at the root, so hoisted packages must resolve this workspace's React 19.
