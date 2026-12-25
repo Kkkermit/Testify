@@ -266,7 +266,11 @@ export async function startShardlens(client: TestifyClient): Promise<Shardlens |
 		logger: {
 			debug: (message) => client.logger.debug(sdkLine(message, target.inBot !== null)),
 			info: (message) => client.logger.info(sdkLine(message, target.inBot !== null)),
-			warn: (message) => client.logger.warn(sdkLine(message, target.inBot !== null)),
+			// The bot always offers the audit fields, so a collector left in privacy mode, the default, is no problem to report.
+			warn: (message) =>
+				client.logger[message.includes("the collector is in privacy mode") ? "debug" : "warn"](
+					sdkLine(message, target.inBot !== null),
+				),
 		},
 	});
 

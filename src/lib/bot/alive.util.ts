@@ -27,7 +27,7 @@ export function logAlive(client: TestifyClient, now = Date.now()): void {
 		commands,
 		failed,
 		...others,
-		gatewayPingMs: connected ? Math.round(client.ws.ping) : null,
+		gatewayPingMs: connected && client.ws.ping >= 0 ? Math.round(client.ws.ping) : null,
 		memoryMb: Math.round(process.memoryUsage.rss() / MB),
 		uptimeMs,
 		...(client.paused ? { paused: true } : {}),
