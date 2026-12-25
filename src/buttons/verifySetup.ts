@@ -93,7 +93,7 @@ export default recordsSettings(
 									id: "message",
 									label: "Shown above the Verify button",
 									paragraph: true,
-									value: config.message.slice(0, VERIFY_LIMITS.maxMessage),
+									value: config.message,
 									maxLength: VERIFY_LIMITS.maxMessage,
 								},
 							],

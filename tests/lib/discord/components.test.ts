@@ -130,6 +130,15 @@ describe("modalForm", () => {
 		expect(parseCustomId(modal.custom_id)).toEqual({ id: "treasure", action: "save-amount", args: ["guild-1"] });
 		expect(first?.component.value).toBe("10");
 	});
+
+	/** Discord refuses to open a form filled in past its own limit, so the words in it could never be changed. */
+	it("cuts what it is filled in with to what the field holds", () => {
+		const field = { id: "words", label: "Words", maxLength: 4, value: "longer" };
+		const modal = modalForm({ id: "a", action: "b", title: "T", fields: [field] }).toJSON();
+		const [input] = modal.components as unknown as { component: { value?: string } }[];
+
+		expect(input?.component.value).toBe("long");
+	});
 });
 
 describe("confirmRow", () => {
@@ -149,5 +158,13 @@ describe("select", () => {
 
 		expect(data.custom_id).toBe("pick");
 		expect(data.options).toHaveLength(2);
+	});
+
+	it("never offers more picks than it has options", () => {
+		expect(select({ id: "pick", options: [choice("a")], maxValues: 5 }).toJSON().max_values).toBe(1);
+	});
+
+	it("leaves out a blank description, which Discord refuses", () => {
+		expect(option({ label: "a", value: "a", description: " " }).toJSON().description).toBeUndefined();
 	});
 });

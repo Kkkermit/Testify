@@ -55,7 +55,8 @@ Gotchas found the hard way:
   stripe says which part of the bot it is; a colour discord.js cannot read falls back to `theme.colours.default`
   rather than throwing. A colour is never worth failing a message over.
 - **Component text is cut to Discord's caps in `components.util.ts`** — button labels, placeholders, option text,
-  modal titles and labels (`CAPS`) — because discord.js throws on longer text and the whole message fails.
+  modal titles and labels (`CAPS`) — because discord.js throws on longer text and the whole message fails. A form's
+  field is filled in with no more than its `maxLength`, and a menu never lets more be picked than it lists.
 - Discord caps a V2 message at 40 components (a section with a button is three) and at 4,000 characters of text in
   all, and a row at five buttons or one menu. `row()`, `select()` and `containerMessage()` throw past the counts, so
   give a panel's test its fullest state, or its first full server finds out instead. Page long lists (the shop uses 5 entries per page), or, for a list
