@@ -15,7 +15,7 @@ import { appealFields } from "@lib/appeals/appealLink.util";
 import { parseDuration } from "@lib/format/duration.util";
 import { discordTime, escapeMarkdown } from "@lib/format/format.util";
 import { banInOrder, banOn, confirmed, giveBan, NoAnswer, softbanReason } from "@lib/moderation/bans.util";
-import { recordCase } from "@lib/moderation/caseActions.util";
+import { type CaseInput, recordCase } from "@lib/moderation/caseActions.util";
 import {
 	actionEmbed,
 	auditReason,
@@ -61,8 +61,8 @@ async function unlessBeaten(action: Promise<unknown>): Promise<void> {
 	}
 }
 
-async function numbered(...[guild, input]: Parameters<typeof recordCase>): Promise<{ caseNumber: number | null }> {
-	return { caseNumber: (await recordCase(guild, input))?.number ?? null };
+async function caseNumberOf(guild: Guild, input: CaseInput): Promise<number | null> {
+	return (await recordCase(guild, input))?.number ?? null;
 }
 
 /** The note goes first, because once they are out the bot can no longer reach them, and is taken back if they stay. */
@@ -99,7 +99,8 @@ export async function kickMember(
 	const notified = await removeWithNote(member, note, () =>
 		unlessBeaten(confirmed(member.kick(auditReason(`${moderator.name}: ${reason}`)), hasGone)),
 	);
-	return { notified, ...(await numbered(guild, { action: "kick", user: member.user, moderator, reason })) };
+	const caseNumber = await caseNumberOf(guild, { action: "kick", user: member.user, moderator, reason });
+	return { notified, caseNumber };
 }
 
 /** Works on somebody who has already left, which a kick cannot cover, and makes a softban permanent. */
@@ -130,7 +131,7 @@ export async function banUser(
 		);
 		await deactivateSoftban(guild.id, user.id);
 
-		return { notified, ...(await numbered(guild, { action: "ban", user, moderator, reason })) };
+		return { notified, caseNumber: await caseNumberOf(guild, { action: "ban", user, moderator, reason }) };
 	});
 }
 
@@ -184,11 +185,8 @@ export async function softbanUser(
 			throw error;
 		}
 
-		return {
-			notified,
-			expiresAt,
-			...(await numbered(guild, { action: "softban", user, moderator, reason, durationMs })),
-		};
+		const caseNumber = await caseNumberOf(guild, { action: "softban", user, moderator, reason, durationMs });
+		return { notified, expiresAt, caseNumber };
 	});
 }
 
@@ -208,7 +206,7 @@ async function liftBan(
 		await deactivateSoftban(guild.id, userId);
 
 		const { user } = ban;
-		return { user, ...(await numbered(guild, { action: "unban", user, moderator, reason })) };
+		return { user, caseNumber: await caseNumberOf(guild, { action: "unban", user, moderator, reason }) };
 	});
 }
 
@@ -216,7 +214,6 @@ export async function unbanUser(guild: Guild, userId: string, moderator: Moderat
 	return (await liftBan(guild, userId, moderator, reason)).user;
 }
 
-/** Lifts a ban and says so, for `/unban` and the log post's button. */
 export async function unbanAndSay(
 	guild: Guild,
 	userId: string,
@@ -257,11 +254,10 @@ export async function timeoutMember(
 			extra: lengthFields(durationMs, endsAt),
 		}),
 	);
-	const given = { action: "timeout", user: member.user, moderator, reason, durationMs } as const;
-	return { notified: sent !== null, endsAt, ...(await numbered(guild, given)) };
+	const caseNumber = await caseNumberOf(guild, { action: "timeout", user: member.user, moderator, reason, durationMs });
+	return { notified: sent !== null, endsAt, caseNumber };
 }
 
-/** Times a member out and says so, for `/mute` and the Time out action. */
 export async function timeoutAndSay(
 	member: GuildMember,
 	moderator: User,
@@ -311,8 +307,8 @@ export async function removeTimeout(
 			reason,
 		}),
 	);
-	const lifted = { action: "untimeout", user: member.user, moderator, reason } as const;
-	return { notified: sent !== null, ...(await numbered(guild, lifted)) };
+	const caseNumber = await caseNumberOf(guild, { action: "untimeout", user: member.user, moderator, reason });
+	return { notified: sent !== null, caseNumber };
 }
 
 /** A ban Discord will not lift keeps its record, so its end still comes. */

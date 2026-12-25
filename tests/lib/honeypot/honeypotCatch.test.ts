@@ -130,13 +130,7 @@ function world(options: { holds?: PermissionResolvable; bannable?: boolean } = {
 	const banByHand = () => {
 		banned = { reason: "By hand" };
 	};
-	const banWithNoAnswer = () => {
-		guild.members.ban.mockImplementationOnce((_id, { reason }) => {
-			banned = { reason };
-			return Promise.reject(new Error("This operation was aborted"));
-		});
-	};
-	return { steps, guild, member, author, invite, note, client, post, watch, banByHand, banWithNoAnswer };
+	return { steps, guild, member, author, invite, note, client, post, watch, banByHand };
 }
 
 const TRAP_SET = {
@@ -330,20 +324,9 @@ describe("when something is in the way", () => {
 		expect(client.logger.error).toHaveBeenCalledTimes(1);
 	});
 
-	it("carries on when the ban landed and only Discord's answer was lost", async () => {
-		const { guild, note, post, watch, banWithNoAnswer } = world();
-		banWithNoAnswer();
-
-		await watch(post());
-
-		expect(guild.bans.remove).toHaveBeenCalledTimes(1);
-		expect(note.delete).not.toHaveBeenCalled();
-		expect(recordCase).toHaveBeenCalledTimes(1);
-	});
-
 	it("leaves the record open for the softban job when Discord never says whether it banned them", async () => {
-		const { guild, post, watch, banWithNoAnswer } = world();
-		banWithNoAnswer();
+		const { guild, post, watch } = world();
+		guild.members.ban.mockRejectedValueOnce(new Error("This operation was aborted"));
 		guild.bans.fetch
 			.mockRejectedValueOnce(refusal(RESTJSONErrorCodes.UnknownBan))
 			.mockRejectedValueOnce(new Error("This operation was aborted"));

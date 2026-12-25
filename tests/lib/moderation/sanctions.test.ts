@@ -232,7 +232,8 @@ describe("looking a ban up", () => {
 
 		await expect(softbanUser(guild as never, user as never, null, MOD, 60_000, "spam")).rejects.toThrow("aborted");
 		await expect(revokeSoftban(guild as never, user.id, MOD)).rejects.toThrow("aborted");
-		expect([jest.mocked(createSoftban).mock.calls, jest.mocked(deactivateSoftban).mock.calls]).toEqual([[], []]);
+		expect(createSoftban).not.toHaveBeenCalled();
+		expect(deactivateSoftban).not.toHaveBeenCalled();
 	});
 });
 
