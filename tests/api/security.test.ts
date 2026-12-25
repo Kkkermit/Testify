@@ -1,6 +1,7 @@
 import { DiscordAPIError, HTTPError, RESTJSONErrorCodes } from "discord.js";
 import { indexable } from "@api/middleware/security";
 import { createApi } from "@api/server";
+import { DAY_MS } from "@config/constants";
 import { type Env } from "@config/env";
 import { type TestifyClient } from "@core/client";
 import { UserFacingError } from "@core/errors";
@@ -344,15 +345,18 @@ describe("the CSRF check and the session it reads", () => {
 			DASHBOARD_BASE_URL: "https://dash.example.test",
 			DASHBOARD_SESSION_SECRET: "a-session-secret-long-enough-to-derive-from",
 			DASHBOARD_SESSION_TTL_DAYS: 7,
+			DASHBOARD_ENABLED: true,
 		});
 	}
 
-	function withSession(): TestifyClient {
+	function withSession(daysLeft = 1): TestifyClient {
+		jest.mocked(touchSession).mockClear();
 		jest.mocked(findSession).mockResolvedValue({
 			_id: "session-id",
 			userId: "100000000000000001",
 			username: "someone",
 			csrfSecret: SESSION_SECRET,
+			expiresAt: new Date(Date.now() + daysLeft * DAY_MS),
 		} as never);
 
 		return createMockClient({ isReady: () => true } as never);
@@ -378,6 +382,40 @@ describe("the CSRF check and the session it reads", () => {
 		expect(await response.text()).toBe("100000000000000001");
 	});
 
+	/** The cookies ran out a week after the sign-in however much they were used, though the setting is for an idle one. */
+	it("moves a session's end on with its use, cookies and all, and leaves one just moved alone", async () => {
+		const read = async (daysLeft: number): Promise<string[]> => {
+			const response = await apiFor(oauthEnv(), withSession(daysLeft)).request("/api/auth/me", {
+				headers: { cookie: "__Host-dash_session=session-id" },
+			});
+			return response.headers.getSetCookie();
+		};
+
+		expect(await read(6)).toEqual([
+			expect.stringMatching(/^__Host-dash_session=session-id; Max-Age=604800;.*HttpOnly/),
+			expect.stringMatching(new RegExp(`^__Host-dash_csrf=${SESSION_SECRET}; Max-Age=604800;`)),
+		]);
+		expect(touchSession).toHaveBeenCalledWith("session-id", 7);
+
+		expect(await read(7)).toEqual([]);
+		expect(touchSession).not.toHaveBeenCalled();
+	});
+
+	/** Both are on the one answer, and a browser keeps the last. */
+	it("clears the cookies last when a session about to be moved on signs out", async () => {
+		const response = await apiFor(oauthEnv(), withSession()).request("/api/auth/logout", {
+			method: "POST",
+			headers: {
+				cookie: `__Host-dash_session=session-id; __Host-dash_csrf=${SESSION_SECRET}`,
+				"x-csrf-token": SESSION_SECRET,
+			},
+		});
+		const last = new Map(response.headers.getSetCookie().map((cookie) => [cookie.split("=")[0], cookie]));
+
+		expect(last.get("__Host-dash_session")).toContain("Max-Age=0");
+		expect(last.get("__Host-dash_csrf")).toContain("Max-Age=0");
+	});
+
 	it("still opens the public pages for somebody signed in while the database is away", async () => {
 		jest.mocked(databaseLost).mockReturnValue(true);
 		const app = apiFor(oauthEnv(), withSession());
@@ -397,6 +435,6 @@ describe("the CSRF check and the session it reads", () => {
 			},
 		});
 
-		expect(response.status).not.toBe(403);
+		expect(response.status).toBe(204);
 	});
 });

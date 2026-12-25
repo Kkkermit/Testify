@@ -3,6 +3,7 @@ import { type ApiBindings } from "@api/context";
 import { cookieName, CSRF_COOKIE, SESSION_COOKIE } from "@api/cookies";
 import { asProblem, problemBody } from "@api/errors";
 import { type createApi } from "@api/server";
+import { DAY_MS } from "@config/constants";
 import { type Env } from "@config/env";
 import { type TestifyClient } from "@core/client";
 
@@ -29,7 +30,7 @@ export const CSRF_NAME = cookieName(API_ENV, CSRF_COOKIE);
 
 /** A live session document for `findSession` to hand back, keyed by the user it belongs to. */
 export function sessionOf(userId: string): never {
-	return { _id: userId, userId, csrfSecret: CSRF, expiresAt: new Date(Date.now() + 60_000) } as never;
+	return { _id: userId, userId, csrfSecret: CSRF, expiresAt: new Date(Date.now() + 7 * DAY_MS) } as never;
 }
 
 export interface Answer {

@@ -53,6 +53,9 @@ Rules that are easy to break and silent when broken:
 - **A session is stored as a digest of its cookie** (`storedSessionId`, SHA-256 in hex), and `findSession` takes the
   cookie and hashes it. The cookie was once the document's `_id`, so anybody holding a copy of the database could
   sign in as anybody, an owner included; every other session function takes the stored id a found session carries.
+- **A sign-in ends when it has been idle for `DASHBOARD_SESSION_TTL_DAYS`**, so `loadSession` moves the document's end
+  and both cookies' on together. The cookies once kept the end set at sign-in, and signed out somebody who used the
+  dashboard every day. It is done at most every five minutes, since each time is a write.
 - **A sign-in's callback clears only its own pending flow** (`clearOauthCookie`). Any site can send a browser to a
   callback that fails, so clearing every auth cookie there signed people out on somebody else's say-so; a callback
   that succeeds deletes the session the browser held before it, so a copy of the old cookie signs nobody in.
