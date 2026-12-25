@@ -1,6 +1,6 @@
 import { SnowflakeUtil, type User } from "discord.js";
 import { scrubSecrets } from "@core/logRing";
-import { discordTime, escapeMarkdown, oneLine, truncate } from "@lib/format/format.util";
+import { discordTime, escapeMarkdown, oneLine, profileLink, truncate } from "@lib/format/format.util";
 
 /** Who and where, written the same way in every log channel post. */
 
@@ -44,12 +44,8 @@ export function logAuthor(user: LoggedUser): { name: string; iconURL: string } {
 	return { name: `${name}${user.bot ? " · bot" : ""}`, iconURL: user.avatarUrl };
 }
 
-// A mention renders as a name only where the reader's client knows the user, so the name is written out too.
 export function loggedUserText(user: LoggedUser): string {
-	return (
-		`<@${user.id}>\n**@${escapeMarkdown(user.username)}**\n\`${user.id}\`\n` +
-		`-# Account made ${discordTime(user.createdAt, "R")}`
-	);
+	return `${profileLink(user.id, user.username)}\n\`${user.id}\`\n-# Account made ${discordTime(user.createdAt, "R")}`;
 }
 
 export function loggedGuildText(guild: LoggedPlace | null): string {

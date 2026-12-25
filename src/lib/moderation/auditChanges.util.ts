@@ -19,6 +19,7 @@ import {
 } from "discord.js";
 import { SECOND_MS } from "@config/constants";
 import { roleColour } from "@lib/discord/colours.util";
+import { personById } from "@lib/discord/people.util";
 import {
 	channelUrl,
 	discordMoment,
@@ -27,7 +28,7 @@ import {
 	humanisePermission,
 	oneLine,
 } from "@lib/format/format.util";
-import { changed, line, listed, madeAt, moved, named, personText } from "@lib/moderation/auditParts.util";
+import { changed, line, listed, madeAt, moved, named } from "@lib/moderation/auditParts.util";
 import { type AuditEntry, type AuditLine } from "@lib/moderation/auditPost.util";
 
 const CHANNEL_KINDS: Partial<Record<ChannelType, string>> = {
@@ -126,7 +127,7 @@ function channelLines(channel: GuildChannel | NonThreadGuildBasedChannel): Audit
 		...line("Kind", kindOf(channel)),
 		...line("Category", channel.parent === null ? null : named(channel.parent.name)),
 		...line("Topic", topic === null || topic === "" ? null : oneLine(topic, TOPIC_LENGTH)),
-		...line("Private", isPrivate(channel) ? "Yes" : "No"),
+		...line("Private", isPrivate(channel) ? "Yes" : null),
 		...line("Age-restricted", restricted(channel) ? "Yes" : null),
 	];
 }
@@ -220,7 +221,12 @@ function permissionLines(before: NonThreadGuildBasedChannel, after: NonThreadGui
 		].filter(({ names }) => names.length > 0);
 		if (states.length === 0) return [];
 
-		const who = id === after.guild.id ? "@everyone" : after.guild.roles.cache.has(id) ? `<@&${id}>` : `<@${id}>`;
+		const who =
+			id === after.guild.id
+				? "@everyone"
+				: after.guild.roles.cache.has(id)
+					? `<@&${id}>`
+					: personById(after.client, id);
 		return line("Permissions", `${who} ${states.map(({ label, names }) => `${label} ${inWords(names)}`).join(" ")}`);
 	});
 
@@ -268,7 +274,7 @@ export function threadEntry(thread: ThreadChannel, happened: "created" | "delete
 			...line("Thread", made ? `<#${thread.id}> (${named(thread.name)})` : named(thread.name)),
 			...line("In", thread.parentId === null ? null : `<#${thread.parentId}>`),
 			...line("Kind", kindOf(thread)),
-			...line("Started by", starter === null ? null : `<@${starter}>`),
+			...line("Started by", starter === null ? null : personById(thread.client, starter)),
 			...(made ? [] : line("Created", madeAt(thread.id))),
 			...(made || thread.totalMessageSent === null
 				? []
@@ -325,10 +331,10 @@ function permissionNames(role: Role): string[] {
 function roleLines(role: Role): AuditLine[] {
 	const names = permissionNames(role);
 	return [
-		...line("Colour", roleColour(role) ?? "None"),
+		...line("Colour", roleColour(role)),
 		...line("Shown separately", role.hoist ? "Yes" : null),
 		...line("Anyone can mention it", role.mentionable ? "Yes" : null),
-		...line("Belongs to", role.tags?.botId === undefined ? null : `<@${role.tags.botId}>`),
+		...line("Belongs to", role.tags?.botId === undefined ? null : personById(role.client, role.tags.botId)),
 		...listed("Permissions", names.length === 0 ? ["None of its own"] : names),
 	];
 }
@@ -446,7 +452,7 @@ export function guildChange(before: Guild, after: Guild): AuditEntry | null {
 			"Custom invite link": [before.vanityURLCode, after.vanityURLCode],
 			"Boost level": [before.premiumTier, after.premiumTier],
 		}),
-		...moved("Owner", `<@${before.ownerId}>`, `<@${after.ownerId}>`),
+		...moved("Owner", personById(after.client, before.ownerId), personById(after.client, after.ownerId)),
 		...moved("System messages in", channel(before.systemChannelId), channel(after.systemChannelId)),
 		...moved("Rules in", channel(before.rulesChannelId), channel(after.rulesChannelId)),
 		...moved("Away channel", channel(before.afkChannelId), channel(after.afkChannelId)),
@@ -526,7 +532,7 @@ export function inviteEntry(invite: Invite, happened: "created" | "deleted"): Au
 		tone: happened,
 		lines: [
 			...about,
-			...line("Made by", invite.inviterId === null ? null : inviter(invite)),
+			...line("Made by", invite.inviterId === null ? null : personById(invite.client, invite.inviterId)),
 			...(made
 				? [
 						...line("Ends", invite.expiresAt === null ? "Never" : discordMoment(invite.expiresAt)),
@@ -548,7 +554,7 @@ export function inviteEntry(invite: Invite, happened: "created" | "deleted"): Au
 						return {
 							lines: [
 								...about,
-								...line("Made by", typeof maker === "string" ? `<@${maker}>` : null),
+								...line("Made by", typeof maker === "string" ? personById(invite.client, maker) : null),
 								...line("Used", typeof uses === "number" ? `${formatNumber(uses)} time${uses === 1 ? "" : "s"}` : null),
 							],
 						};
@@ -556,9 +562,6 @@ export function inviteEntry(invite: Invite, happened: "created" | "deleted"): Au
 				}),
 	};
 }
-
-const inviter = ({ inviter: user, inviterId }: Invite): string =>
-	user === null ? `<@${String(inviterId)}>` : personText(user);
 
 const people = (most: number): string =>
 	most === 0 ? "Anybody" : `${formatNumber(most)} ${most === 1 ? "person" : "people"}`;

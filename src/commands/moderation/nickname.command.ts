@@ -2,7 +2,7 @@ import { PermissionFlagsBits } from "discord.js";
 import { strings } from "@config/strings";
 import { defineCommand, inGuild } from "@core/command";
 import { UserFacingError } from "@core/errors";
-import { reply, successEmbed } from "@lib/discord";
+import { personText, reply, successEmbed } from "@lib/discord";
 import { escapeMarkdown } from "@lib/format";
 import { assertModeratable, containsProfanity, memberIn } from "@lib/moderation";
 
@@ -44,8 +44,8 @@ export default defineCommand({
 			embeds: [
 				successEmbed(
 					nickname === null
-						? `Cleared ${target}'s nickname.`
-						: `${target}'s nickname is now **${escapeMarkdown(nickname)}**.`,
+						? `Cleared the nickname of ${personText(target)}.`
+						: `The nickname of ${personText(target)} is now **${escapeMarkdown(nickname)}**.`,
 				),
 			],
 		});

@@ -32,9 +32,15 @@ groups and the rule for where each goes are in `shared/src/auditLog.ts`, so the 
 - **It fits whatever was typed.** Discord counts all the text in a Components V2 message together, 4,000 characters,
   and refuses the whole post past it, so a long edit would go missing exactly when it mattered. Quotes are cut after
   escaping, since escaping makes them longer, and the shorter one gives its room to the other.
-- **Names and typed text are escaped, and nobody is pinged.** A line's `value` is markdown the bot wrote, so a name goes
-  into one through `oneLine`, `named` or `personText`. `escapeMarkdown` adds small print (`-#`), which discord.js leaves
-  alone and a quoted message could use to look like the bot's own footer.
+- **A member the bot had not seen is posted only when Discord says what changed.** `GuildMemberUpdate` is also sent for
+  a new avatar or a profile change, and with nothing to compare, each restart brought "Changed: Unknown" about people
+  who had changed nothing. Discord writes an entry for a nickname, a role and a timeout, so `needsAct` holds the post
+  back without one. It writes none for a boost, whose own date says it is new.
+- **A person is `profileLink`, not a mention.** The post pings nobody, so Discord does not send who a mention is about
+  with it, and a phone that has not met them shows "@unknown-user".
+- **Names and typed text are escaped or in a code box, and nobody is pinged.** A line's `value` is markdown the bot
+  wrote, so a name goes into one through `oneLine`, `named` or `personText`. `escapeMarkdown` adds small print (`-#`),
+  which discord.js leaves alone and a quoted message could use to look like the bot's own footer.
 - **A honeypot's catch is one post** (`honeypotCaught`), and while `honeypotCatch` is on and its channel can be posted
   in, the ban, the leaving, the unban and the deletions it sets off are not posted beside it. `expectCatch` names the person as the ban is asked for,
   in memory, until five seconds after the unban, and `writeAuditLog` asks `toldByCatch` before it posts about them. The
@@ -48,7 +54,7 @@ groups and the rule for where each goes are in `shared/src/auditLog.ts`, so the 
   asked for, since Discord can announce one before it answers with it. The newest 1,000 are known, in memory, for a day
   longer than one lasts. After a restart they are forgotten, so one used after that is posted as deleted, by when its
   code no longer works. One somebody else deletes is posted.
-- **An unknown is said, not guessed.** A message or member the bot never saw arrives as a partial, and its post says so.
+- **An unknown is said, not guessed.** A message the bot never saw arrives as a partial, and its post says so.
   An edit the bot did not see the start of counts only within a minute of Discord's edit time, because Discord sends the
   same event when a link's preview loads or a message is pinned.
 

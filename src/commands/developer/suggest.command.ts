@@ -40,7 +40,6 @@ export default defineCommand({
 					description: suggestion,
 					fields: whoAndWhere(interaction),
 					thumbnail: user.avatarUrl,
-					footer: `User ID ${user.id}`,
 				}),
 			],
 		});

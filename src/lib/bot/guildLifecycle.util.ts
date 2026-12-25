@@ -4,6 +4,7 @@ import { botName } from "@core/brand";
 import { type TestifyClient } from "@core/client";
 import { postToLogChannel } from "@lib/bot/logChannel.util";
 import { embed } from "@lib/discord/embeds.util";
+import { personText } from "@lib/discord/people.util";
 import { discordMoment, discordTime, escapeMarkdown, formatNumber } from "@lib/format/format.util";
 
 /** The embed `guildCreate` and `guildDelete` both post to the guild log. */
@@ -26,9 +27,7 @@ export async function buildGuildEmbed(
 		},
 		{
 			name: "Owner",
-			value: owner
-				? `<@${owner.id}>\n**@${escapeMarkdown(owner.username)}**\n\`${owner.id}\``
-				: `Unknown\n\`${guild.ownerId}\``,
+			value: owner ? `${personText(owner)}\n\`${owner.id}\`` : `Unknown\n\`${guild.ownerId}\``,
 			inline: true,
 		},
 		{ name: "Members", value: formatNumber(guild.memberCount), inline: true },

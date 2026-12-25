@@ -9,7 +9,7 @@ import {
 	removeOwnBirthday,
 	setOwnBirthday,
 } from "@lib/birthdays";
-import { embed, reply } from "@lib/discord";
+import { embed, peopleById, reply } from "@lib/discord";
 import { MONTHS } from "@testify/shared";
 
 export default defineCommand({
@@ -93,9 +93,12 @@ export default defineCommand({
 			private: true,
 			async run(interaction) {
 				const overview = await readBirthdayOverview(inGuild(interaction));
-				const lines = overview.upcoming
-					.slice(0, 10)
-					.map((entry) => `**${dayMonth(entry.day, entry.month)}** · <@${entry.userId}>`);
+				const next = overview.upcoming.slice(0, 10);
+				const nameOf = await peopleById(
+					interaction.client,
+					next.map(({ userId }) => userId),
+				);
+				const lines = next.map((entry) => `**${dayMonth(entry.day, entry.month)}** · ${nameOf(entry.userId)}`);
 
 				await reply(interaction, {
 					embeds: [

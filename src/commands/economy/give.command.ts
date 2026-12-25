@@ -4,7 +4,7 @@ import { defineCommand, inGuild } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import { adjustBank, adjustWallet } from "@database/repositories/economyRepository";
 import { addXp } from "@database/repositories/levelRepository";
-import { reply, successEmbed } from "@lib/discord";
+import { personText, reply, successEmbed } from "@lib/discord";
 import { formatNumber } from "@lib/format";
 
 export default defineCommand({
@@ -47,7 +47,7 @@ export default defineCommand({
 				await reply(interaction, {
 					embeds: [
 						successEmbed(
-							`Gave **${formatNumber(amount)}** to ${target}'s ${destination}.\nNew balance: **${formatNumber(updated.wallet + updated.bank)}**.`,
+							`Gave **${formatNumber(amount)}** to the ${destination} of ${personText(target)}.\nNew balance: **${formatNumber(updated.wallet + updated.bank)}**.`,
 						),
 					],
 				});
@@ -70,7 +70,9 @@ export default defineCommand({
 				const updated = await addXp(guild.id, target.id, amount);
 				await reply(interaction, {
 					embeds: [
-						successEmbed(`Gave **${formatNumber(amount)}** XP to ${target}. They are now level **${updated.level}**.`),
+						successEmbed(
+							`Gave **${formatNumber(amount)}** XP to ${personText(target)}. They are now level **${updated.level}**.`,
+						),
 					],
 				});
 			},

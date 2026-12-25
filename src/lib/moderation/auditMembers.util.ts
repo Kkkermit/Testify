@@ -7,21 +7,13 @@ import {
 	type VoiceState,
 	SnowflakeUtil,
 } from "discord.js";
-import { DAY_MS } from "@config/constants";
-import { channelUrl, discordMoment, discordTime, formatNumber, oneLine } from "@lib/format/format.util";
+import { DAY_MS, MINUTE_MS } from "@config/constants";
+import { personById, personText } from "@lib/discord/people.util";
+import { channelUrl, discordMoment, discordTime, formatNumber } from "@lib/format/format.util";
 import { type InviteUsed } from "@lib/invites/inviteTracker.util";
 import { type AuditAct, type AuditSource } from "@lib/moderation/auditActs.util";
-import {
-	aboutPerson,
-	changed,
-	line,
-	listed,
-	madeAt,
-	moved,
-	personText,
-	roughly,
-} from "@lib/moderation/auditParts.util";
-import { type AuditEntry, type AuditLine, NAME_LENGTH } from "@lib/moderation/auditPost.util";
+import { aboutPerson, changed, line, listed, madeAt, moved, roughly } from "@lib/moderation/auditParts.util";
+import { type AuditEntry, type AuditLine } from "@lib/moderation/auditPost.util";
 import { timedOutUntil } from "@lib/moderation/moderationActions.util";
 
 /** Younger than this when joining is what a raid or somebody dodging a ban looks like. */
@@ -35,7 +27,7 @@ export function memberJoined(member: GuildMember, count: number, using: InviteUs
 			? null
 			: using.vanity
 				? `The server's own link, \`${using.code}\``
-				: `\`${using.code}\`${using.inviterId === null ? "" : `, made by <@${using.inviterId}>`}`;
+				: `\`${using.code}\`${using.inviterId === null ? "" : `, made by ${personById(member.client, using.inviterId)}`}`;
 
 	return {
 		event: "memberJoin",
@@ -67,9 +59,9 @@ export function memberLeft(member: GuildMember | PartialGuildMember, now: number
 		lines: [
 			...line(user.bot ? "Bot" : "Member", personText(user)),
 			...(joined === null
-				? line("Joined", "Unknown, as I had not seen them since I started")
+				? line("Account made", madeAt(member.id))
 				: line("Joined", `${discordMoment(joined)}, so they were here for ${roughly(now - joined)}`)),
-			...(member.partial ? [] : listed("Roles they had", roles.length === 0 ? ["None"] : roles)),
+			...listed("Roles they had", roles),
 			...line("Members now", formatNumber(guild.memberCount)),
 		],
 		...aboutPerson(user, "gone"),
@@ -202,19 +194,17 @@ function told(member: GuildMember, kinds: Kind[]): Pick<AuditEntry, "emoji" | "t
 	};
 }
 
-/** The bot had not seen them before, so only Discord's own audit entry can say what changed. */
+/**
+ * The bot had not seen them before, so only Discord's own entry can say what changed. Without one it was nothing this
+ * log is about, such as a new avatar, except a boost, which Discord writes no entry for.
+ */
 function unseenMemberChange(after: GuildMember): AuditEntry {
-	const now = [
-		...line("Changed", "Unknown, as I had not seen them since I started"),
-		...line("Nickname now", after.nickname === null ? "None" : oneLine(after.nickname, NAME_LENGTH)),
-		...listed("Roles now", rolesOf(after)),
-	];
+	const boosted = (after.premiumSinceTimestamp ?? 0) > Date.now() - MINUTE_MS;
+	const boost: Kind[] = boosted ? [{ ...BOOST, lines: changed({ "Boosting the server": [false, true] }) }] : [];
 	return {
 		event: "memberUpdate",
-		emoji: "👤",
-		title: "Member updated",
-		tone: "updated",
-		lines: [...line("Member", personText(after.user)), ...now],
+		...told(after, boost),
+		...(boosted ? {} : { needsAct: true }),
 		...aboutPerson(after.user, "here"),
 		ids: { User: after.id },
 		source: {
@@ -228,10 +218,7 @@ function unseenMemberChange(after: GuildMember): AuditEntry {
 				$remove: [...after.guild.roles.cache.keys()].filter((id) => !after.roles.cache.has(id)),
 			},
 		},
-		knowing: (act) => {
-			const kinds = kindsIn(act);
-			return kinds.length === 0 ? {} : told(after, kinds);
-		},
+		knowing: (act) => told(after, [...kindsIn(act), ...boost]),
 	};
 }
 
@@ -298,7 +285,7 @@ export function voiceChange(before: VoiceState, after: VoiceState): AuditEntry |
 		event: "voiceUpdate",
 		...(from === null ? JOINED_VOICE : to === null ? LEFT_VOICE : MOVED_VOICE),
 		lines: [
-			...line("Member", user === undefined ? `<@${after.id}>` : personText(user)),
+			...line("Member", user === undefined ? personById(after.client, after.id) : personText(user)),
 			...(from === null || to === null
 				? line("Channel", seen === null ? null : mention(seen))
 				: moved("Channel", mention(from), mention(to))),

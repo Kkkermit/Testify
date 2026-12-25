@@ -65,7 +65,7 @@ describe("/rob", () => {
 
 		expect(built.title).toBe("💰 You robbed Bob");
 		expect(built.description).toBe("**Bob** lost **1,000**.");
-		expect(fields(built).Target).toContain("<@300000000000000003>");
+		expect(fields(built).Target).toContain("[@bob](https://discord.com/users/300000000000000003)");
 		expect(fields(built).Result).toBe("+1,000");
 		expect(fields(built)["Your wallet"]).toBe("2,000");
 		expect(built.thumbnail?.url).toBe("https://cdn.discord/avatar.png");

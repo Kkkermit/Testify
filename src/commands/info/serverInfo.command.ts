@@ -1,6 +1,6 @@
 import { ChannelType, GuildExplicitContentFilter, GuildNSFWLevel, GuildVerificationLevel } from "discord.js";
 import { defineCommand, inGuild } from "@core/command";
-import { embed, reply } from "@lib/discord";
+import { embed, peopleById, reply } from "@lib/discord";
 import { discordTime, escapeMarkdown, formatNumber, titleCase, truncate } from "@lib/format";
 import { listRoles, readMemberCounts } from "@lib/info";
 
@@ -25,21 +25,22 @@ export default defineCommand({
 		const count = (types: ChannelType[]): number =>
 			guild.channels.cache.filter((channel) => types.includes(channel.type)).size;
 
+		const nameOf = await peopleById(interaction.client, [guild.ownerId]);
 		const roles = listRoles(guild.roles.cache, guild.id);
 
 		const builder = embed({
 			category: "info",
 			title: escapeMarkdown(guild.name),
-			description: guild.description ?? "No description set.",
+			description: guild.description ?? undefined,
 			fields: [
 				{
 					name: "General",
 					value: [
-						`📜 **Created** ${discordTime(guild.createdAt, "R")}`,
-						`💳 **ID** ${guild.id}`,
-						`👑 **Owner** <@${guild.ownerId}>`,
+						`📜 **Created** ${discordTime(guild.createdAt, "D")} (${discordTime(guild.createdAt, "R")})`,
+						`💳 **ID** \`${guild.id}\``,
+						`👑 **Owner** ${nameOf(guild.ownerId)}`,
 						`🌍 **Language** ${localeName(guild.preferredLocale)}`,
-						`💻 **Vanity URL** ${guild.vanityURLCode ?? "None"}`,
+						...(guild.vanityURLCode === null ? [] : [`💻 **Vanity URL** discord.gg/${guild.vanityURLCode}`]),
 					].join("\n"),
 				},
 				{
@@ -92,7 +93,6 @@ export default defineCommand({
 					value: roles.text,
 				},
 			],
-			footer: `${guild.name} • ${guild.id}`,
 			...(guild.iconURL() !== null ? { thumbnail: guild.iconURL({ size: 1024 })! } : {}),
 			...(guild.bannerURL() !== null ? { image: guild.bannerURL({ size: 1024 })! } : {}),
 		});

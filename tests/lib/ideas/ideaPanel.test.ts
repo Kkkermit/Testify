@@ -58,7 +58,7 @@ describe("a posted idea", () => {
 		const decided = { ...DECIDED, authorName: "__alice__", decidedByName: "_kate_" };
 
 		expect(decisionText(decided, "**VIP**", null)).toContain("**\\*\\*VIP\\*\\***");
-		expect(textOf(ideaPost(decided))).toMatch(/\(\\_\\_alice\\_\\_\)[\s\S]*by \\_kate\\_/);
+		expect(textOf(ideaPost(decided))).toMatch(/\[@\\_\\_alice\\_\\_][\s\S]*by \\_kate\\_/);
 	});
 });
 

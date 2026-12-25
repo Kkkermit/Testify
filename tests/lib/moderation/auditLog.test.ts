@@ -79,6 +79,27 @@ describe("writeAuditLog", () => {
 		expect(sent).not.toHaveBeenCalled();
 	});
 
+	it("posts nothing when nobody can say what changed", async () => {
+		configured();
+		const unsure = entry("memberUpdate", { needsAct: true, source: { actions: [] } });
+		await writeAuditLog(createMockClient(), guildWhere(), unsure);
+		expect(sent).not.toHaveBeenCalled();
+
+		jest.mocked(actFor).mockResolvedValue({ by: null, reason: null, rule: null } as AuditAct);
+		await writeAuditLog(createMockClient(), guildWhere(), unsure);
+		expect(sent).toHaveBeenCalledTimes(1);
+	});
+
+	it("names a moderator the bot had not met", async () => {
+		configured();
+		const client = createMockClient({ users: { fetch: () => Promise.resolve({ username: "mandy" }) } } as never);
+		jest.mocked(actFor).mockResolvedValue({ by: { id: "2", name: null }, reason: null, rule: null } as AuditAct);
+
+		await writeAuditLog(client, guildWhere(), entry("banAdd", { source: { actions: [] } }));
+
+		expect(JSON.stringify(sent.mock.calls[0]?.[1])).toContain("[@mandy](https://discord.com/users/2)");
+	});
+
 	it("links to the dashboard only where Discord would take the link", async () => {
 		configured();
 		const linked = async (DASHBOARD_BASE_URL: string): Promise<unknown[]> => {
@@ -115,7 +136,7 @@ describe("what a honeypot's catch sets off", () => {
 		entry(event, { title: event, person: { id, bot: false, is: "gone" }, source: { actions: [] } });
 	const cleared = (...writers: string[]): AuditEntry =>
 		entry("messageDelete", { title: "cleared", writers, source: { actions: [] } });
-	const by = (id: string): AuditAct => ({ by: { id, name: null }, reason: null, rule: null }) as AuditAct;
+	const by = (id: string): AuditAct => ({ by: { id, name: "mandy" }, reason: null, rule: null }) as AuditAct;
 	const posted = async (...entries: AuditEntry[]): Promise<number> => {
 		sent.mockClear();
 		for (const one of entries) await writeAuditLog(client, guild, one);

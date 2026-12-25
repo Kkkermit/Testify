@@ -12,7 +12,8 @@ import { canPostInChannel } from "@lib/discord/channels.util";
 import { linkButton, modalForm, row } from "@lib/discord/components.util";
 import { embed } from "@lib/discord/embeds.util";
 import { shownIn } from "@lib/discord/forwards.util";
-import { channelUrl, discordTime, mentionWithName, truncate } from "@lib/format/format.util";
+import { personText } from "@lib/discord/people.util";
+import { channelUrl, discordTime, profileLink, truncate } from "@lib/format/format.util";
 import { REPORT_FORM_ID, REPORT_LIMITS } from "@lib/modmail/modmail.constants";
 import { readModmailSettings } from "@lib/modmail/modmailActions.util";
 
@@ -113,10 +114,10 @@ export function reportPost(report: {
 				fields: [
 					{
 						name: "Written by",
-						value: mentionWithName(message.author.id, message.author.username),
+						value: personText(message.author),
 						inline: true,
 					},
-					{ name: "Reported by", value: mentionWithName(reporter.id, reporter.username), inline: true },
+					{ name: "Reported by", value: profileLink(reporter.id, reporter.username), inline: true },
 					{ name: "Channel", value: `<#${message.channelId}>`, inline: true },
 					{ name: "Sent", value: discordTime(message.createdTimestamp, "f"), inline: true },
 					...(files > 0 ? [{ name: "Attachments", value: String(files), inline: true }] : []),

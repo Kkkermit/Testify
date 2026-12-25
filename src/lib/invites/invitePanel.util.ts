@@ -42,13 +42,13 @@ export function inviteSettingsPanel(settings: InviteSettings, ownerId: string, n
 }
 
 /** One line per inviter on `/invites top`, ranked by the members who stayed. */
-export function standingLines(top: readonly StoredStanding[]): string {
+export function standingLines(top: readonly StoredStanding[], nameOf: (userId: string) => string): string {
 	if (top.length === 0) return "Nobody has brought anybody in yet, as far as I have seen.";
 
 	return top
 		.map(
 			(standing, index) =>
-				`**${String(index + 1)}.** <@${standing.inviterId}> — ${formatNumber(standing.joins - standing.left)} still here, ${formatNumber(standing.left)} left`,
+				`**${String(index + 1)}.** ${nameOf(standing.inviterId)} — ${formatNumber(standing.joins - standing.left)} still here, ${formatNumber(standing.left)} left`,
 		)
 		.join("\n");
 }

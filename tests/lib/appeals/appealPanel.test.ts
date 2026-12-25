@@ -51,7 +51,7 @@ describe("appealPost", () => {
 		const decided = { ...APPEAL, username: "__kate__", status: "refused" as const, decidedByName: "_mod_" };
 
 		expect(appealDecisionText(decided, "**VIP**")).toContain("**\\*\\*VIP\\*\\***");
-		expect(textOf(appealPost(decided))).toMatch(/\(\\_\\_kate\\_\\_\)[\s\S]*by \\_mod\\_/);
+		expect(textOf(appealPost(decided))).toMatch(/\[@\\_\\_kate\\_\\_][\s\S]*by \\_mod\\_/);
 	});
 });
 

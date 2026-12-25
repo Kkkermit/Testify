@@ -1,7 +1,7 @@
 import { botName } from "@core/brand";
 import { defineCommand } from "@core/command";
 import { UserFacingError } from "@core/errors";
-import { embed, reply, successEmbed } from "@lib/discord";
+import { embed, personText, reply, successEmbed } from "@lib/discord";
 
 export default defineCommand({
 	name: "dm",
@@ -34,7 +34,7 @@ export default defineCommand({
 		}
 
 		await reply(interaction, {
-			embeds: [successEmbed(`Message delivered to ${target}.`)],
+			embeds: [successEmbed(`Message delivered to ${personText(target)}.`)],
 		});
 	},
 });
