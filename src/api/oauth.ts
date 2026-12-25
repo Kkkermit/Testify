@@ -12,13 +12,7 @@ export interface OauthConfig {
 	sessionTtlDays: number;
 }
 
-const REQUIRED = ["DISCORD_CLIENT_SECRET", "DASHBOARD_BASE_URL", "DASHBOARD_SESSION_SECRET"] as const;
-
-export function missingSettings(env: Env): string[] {
-	return REQUIRED.filter((key) => env[key] === undefined);
-}
-
-/** Null until the API can sign anyone in; a half-configured install starts anyway and shows what is missing. */
+/** Null only while the dashboard is off, since the environment refuses to load with it on and one of these missing. */
 export function oauthConfigFrom(env: Env): OauthConfig | null {
 	if (env.DISCORD_CLIENT_SECRET === undefined) return null;
 	if (env.DASHBOARD_BASE_URL === undefined) return null;
@@ -38,7 +32,7 @@ export function requireOauth(context: Context<ApiBindings>): OauthConfig {
 	const oauth = context.get("oauth");
 
 	if (oauth === null) {
-		throw new ApiProblem(503, "setup_required", "The dashboard has not been configured yet. See /setup.");
+		throw new ApiProblem(503, "setup_required", "The dashboard has not been configured yet.");
 	}
 
 	return oauth;

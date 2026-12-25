@@ -12,7 +12,6 @@ import {
 import {
 	authoriseUrl,
 	avatarUrl,
-	callbackUrl,
 	canManage,
 	exchangeCode,
 	fetchGuilds,
@@ -26,7 +25,7 @@ import {
 import { badRequest, unauthorised, UpstreamProblem } from "@api/errors";
 import { guildLists } from "@api/guildCache";
 import { requireAuth } from "@api/middleware/session";
-import { missingSettings, type OauthConfig, requireOauth } from "@api/oauth";
+import { type OauthConfig, requireOauth } from "@api/oauth";
 import { parseBody, parseQuery } from "@api/validate";
 import { type DashboardSession } from "@database/models/dashboardSession.schema";
 import { findBlacklistEntry } from "@database/repositories/blacklistRepository";
@@ -49,7 +48,6 @@ import {
 	type ManageableGuild,
 	type MeResponse,
 	returnTo as returnToSchema,
-	type SetupStatus,
 } from "@testify/shared";
 
 type ApiContext = Context<ApiBindings>;
@@ -68,20 +66,6 @@ const callbackQuery = z.object({
 });
 
 export const auth = new Hono<ApiBindings>();
-
-/** Unauthenticated: tells the sign-in page which variables are missing, never their values. */
-auth.get("/setup", (context) => {
-	const env = context.get("env");
-	const missing = missingSettings(env);
-
-	const body: SetupStatus = {
-		configured: missing.length === 0,
-		missing,
-		redirectUri: callbackUrl(env.DASHBOARD_BASE_URL ?? "http://localhost:5174"),
-	};
-
-	return context.json(body);
-});
 
 auth.get("/login", (context) => {
 	const oauth = requireOauth(context);
