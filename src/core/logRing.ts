@@ -17,8 +17,6 @@ export interface LogRecord {
 
 type LogInput = Omit<LogRecord, "seq">;
 
-export const LOG_RANK = LOG_LEVEL_RANK;
-
 /** Finds the text in a line's message or in its stringified context, so a guild id finds every line about it. */
 function lineFinder(text: string): (record: Pick<LogRecord, "message" | "context">) => boolean {
 	const needle = text.toLowerCase();
@@ -148,11 +146,11 @@ export class LogRing {
 		lines: LogRecord[];
 		matched: number;
 	} {
-		const floor = LOG_RANK[minLevel];
+		const floor = LOG_LEVEL_RANK[minLevel];
 		const wanted = search?.trim() ?? "";
 		const finds = wanted === "" ? () => true : lineFinder(wanted);
 
-		const found = this.records.filter((record) => LOG_RANK[record.level] >= floor && finds(record));
+		const found = this.records.filter((record) => LOG_LEVEL_RANK[record.level] >= floor && finds(record));
 
 		return { lines: found.slice(-limit).reverse(), matched: found.length };
 	}
@@ -181,7 +179,7 @@ export class LogRing {
 		let errors = 0;
 		let warnings = 0;
 		for (const record of this.records) {
-			if (LOG_RANK[record.level] >= LOG_RANK.error) errors += 1;
+			if (LOG_LEVEL_RANK[record.level] >= LOG_LEVEL_RANK.error) errors += 1;
 			else if (record.level === "warn") warnings += 1;
 		}
 

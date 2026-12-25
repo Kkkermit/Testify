@@ -1,8 +1,7 @@
 import { type QueryFilter } from "mongoose";
-import { LOG_RANK } from "@core/logRing";
 import { type LogLineRecord, LogLines, type LogRunRecord, LogRuns } from "@database/models/logHistory.schema";
 import { literalPattern } from "@database/query.util";
-import { LOG_LIMITS, logFieldPattern } from "@testify/shared";
+import { LOG_LEVEL_RANK, LOG_LIMITS, logFieldPattern } from "@testify/shared";
 
 export type LineInput = Omit<LogLineRecord, "run">;
 
@@ -111,8 +110,8 @@ export async function listLogRuns(search?: LineSearch): Promise<RunSummary[]> {
 			$group: {
 				_id: "$run",
 				lines: { $sum: 1 },
-				errors: { $sum: { $cond: [{ $gte: ["$rank", LOG_RANK.error] }, 1, 0] } },
-				warnings: { $sum: { $cond: [{ $eq: ["$rank", LOG_RANK.warn] }, 1, 0] } },
+				errors: { $sum: { $cond: [{ $gte: ["$rank", LOG_LEVEL_RANK.error] }, 1, 0] } },
+				warnings: { $sum: { $cond: [{ $eq: ["$rank", LOG_LEVEL_RANK.warn] }, 1, 0] } },
 				matched: { $sum: { $cond: [finds, 1, 0] } },
 			},
 		},

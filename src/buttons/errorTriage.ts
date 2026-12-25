@@ -18,11 +18,9 @@ export default defineButton({
 		const original = interaction.message.embeds[0];
 		if (!original) return;
 
-		// The reference stays, since it is what a bug report quotes.
-		const [reference = ""] = (original.footer?.text ?? "").split(" · ");
 		const updated = EmbedBuilder.from(original)
 			.setColor(COLOURS[context.action])
-			.setFooter({ text: `${reference} · Marked as ${context.action} by ${interaction.user.username}` });
+			.setFooter({ text: `Marked as ${context.action} by ${interaction.user.username}` });
 
 		await interaction.update({ embeds: [updated], components: [triageRow(context.action)] });
 	},
