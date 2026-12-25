@@ -125,9 +125,13 @@ describe("the lottery draw", () => {
 		expect(paid).not.toHaveBeenCalled();
 	});
 
-	it("draws the next server's lottery after one whose channel it can no longer post in", async () => {
+	/** A refused post threw out of the run, so every other server's draw waited behind one locked channel. */
+	it.each([
+		["it may not post in", new PermissionsBitField()],
+		["refuses the post", new PermissionsBitField(PermissionsBitField.All)],
+	])("draws the next server's lottery after one whose channel %s", async (_why, held) => {
 		const send = jest.fn(() => Promise.reject(new Error("Missing Permissions")));
-		const locked = createMockChannel({ permissionsFor: jest.fn(() => new PermissionsBitField()), send });
+		const locked = createMockChannel({ permissionsFor: jest.fn(() => held), send });
 		const due = lottery([{ userId: "a", tickets: 5 }], 1);
 		claimed.mockReset();
 		claimed
