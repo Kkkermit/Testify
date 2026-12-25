@@ -462,13 +462,3 @@ export function cardFontStatus(): CardFonts {
 	status = fontSources({ emoji: emoji.length > 0, cjk: CJK_PROBES.every(systemDraws) }, fallbackFonts());
 	return status;
 }
-
-/** The start-up report's warning when cards would draw boxes; null when every kind of character has a font. */
-export function missingFontsNote(fonts: CardFonts): string | null {
-	const missing = [
-		...(fonts.emoji === "missing" ? ["emoji"] : []),
-		...(fonts.cjk === "missing" ? ["Chinese, Japanese or Korean"] : []),
-	];
-	if (missing.length === 0) return null;
-	return `cards draw boxes for ${missing.join(" and ")} — run npm run fonts:fallback, or install the fonts the Dockerfile does`;
-}

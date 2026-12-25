@@ -2,11 +2,26 @@
 
 Two separate jobs. Keep them apart.
 
-**Transport — `src/core/logger.ts`.** `pino`, level from `LOG_LEVEL`, pretty and colourised when
-`process.stdout.isTTY`, structured JSON when it is not. The JSON names the level (`"level":"error"`), not pino's number:
-Railway and most collectors read a number as nothing and filed every error as info.
+**Transport — `src/core/logger.ts`.** `pino`, level from `LOG_LEVEL`. `readByAPerson()` in `src/core/terminal.ts` is the
+one decision about how a line is written: drawn by `logLine` for a terminal, a coloured pipe or a development bot, and
+one JSON object a line for everything else. **The JSON has the shape a host reads**: the sentence under `message`, the
+level by name and one of debug, info, warn and error, and every other field at the top, so Railway files an error as an
+error and `@guildId=…` or `@command=…` finds its lines. A line break inside an error stays inside its string. So never
+call a field `message`, `level` or `time`.
+
+**What `info` is for: a few dozen lines a day that show a healthy bot.** A bot that logged nothing between its start and
+its next failure looked the same as a stuck one for twenty-one hours. Info is the start (one `[START]` line a step, then
+`[READY]` with version, servers, commands and time taken), one `[ALIVE]` line an hour, servers joined and left, what a
+job did when it did something, and `[SHUTDOWN]` with the reason. **What happens too often for a line of its own is
+counted**: `countDone("hand_settled")` in `alive.util.ts` puts it on the next `[ALIVE]` line, whose fields must stay
+cheap to read, so nothing on it asks the database or Discord. A command that succeeds is not logged; one slower than
+`STATUS_LIMITS.commandSlowMs` is a `warn`, and a failed one an `error`, both with `command`, `surface`, `userId`,
+`guildId`, `channelId` and `durationMs` as fields. **A command's time is how long its first answer took**, which `reply()`
+notes with `noteAnswered`: `/fun hack` sleeps for twelve seconds on purpose and `/game fast-type` waits a minute for its
+players, and timed to the end of the run, one of either had the public status page call the bot degraded for an hour.
 
 - **`no-console: "error"`** in application code (off in `scripts/` and tests). Use `client.logger`.
+- **Facts go in fields, the sentence says what happened.** A number inside prose cannot be searched for or compared.
 - **Pass the error as structured context, never as a second string:**
   `logger.error({ err: toError(error) }, "[BAN] Failed to ban member")`. The original's logger took one argument
   and silently discarded the error object at five call sites, losing every stack trace.
@@ -33,12 +48,12 @@ script draws with the same `painter`, `box`, `badge` and `stepLine`. Three thing
 
 - **`colourEnabled()` is the one colour decision.** `NO_COLOR` wins, then `FORCE_COLOR`, then whether the stream
   is a terminal. `npm run dev:all` reads each half through a pipe and sets `FORCE_COLOR`, which is the only reason
-  its banner is coloured — and a development bot always prints pretty log lines rather than JSON, whatever the
-  colour, while production without a terminal writes JSON for a collector. `docker-compose.yml` sets `tty: true`
-  because `docker compose logs` is read by a person.
+  its banner is coloured. `docker-compose.yml` sets `tty: true` because `docker compose logs` is read by a person.
 - **Start-up is a list of steps, and a failure is a box, not a stack.** `BootReport` prints a line per step as it
   finishes — settings, database, modules, commands, dashboard, Discord — so a slow or failing one shows where it
-  happens. `explainStartupFailure` turns `EnvError` (each unset variable with where to find it), `SetupError`, and
+  happens. A host files every printed line as an entry of its own, so where nobody is watching the report goes through
+  the logger instead, the banner is left out and a failed start is one `[STARTUP_ERROR]` line: drawn, a start was
+  forty-five entries. `explainStartupFailure` turns `EnvError` (each unset variable with where to find it), `SetupError`, and
   Discord's 401, 10002 and 50001 into advice; only an error it does not recognise keeps its stack, because that is
   a bug. `exitOnFatalClose` catches gateway close codes 4004 and 4014: without it a bot missing the privileged
   intents logged one line and then waited for ever, never becoming ready. **A signal partway through start-up ends
@@ -57,7 +72,7 @@ script draws with the same `painter`, `box`, `badge` and `stepLine`. Three thing
 while blank. `CHANNEL_ERROR_LOG` gets command failures with their reference, `CHANNEL_GUILD_LOG` servers the bot
 joins and leaves, `CHANNEL_DM_LOG` direct messages to the bot (never one in an open mod mail conversation), and `CHANNEL_BUG_REPORT_LOG` and
 `CHANNEL_SUGGESTION_LOG` what `/bug-report` and `/suggest` send. Each is a channel ID, posted to through
-`postToLogChannel`; both feedback commands once handed that ID to `WebhookClient` as a URL, which refused it, so
+`postToLogChannel`, which pings nobody and says at `warn`, once a minute at most, when a channel cannot be posted in; both feedback commands once handed that ID to `WebhookClient` as a URL, which refused it, so
 neither had ever delivered, and `feedback.test.ts` now pins the channel each one uses.
 **The DM log's buttons belong to the bot's owners.** `dmLogMessage` in `dmLog.util.ts` draws the post, and
 `buttons/dmLog.ts` swaps it for the sender's details and back — rebuilt from the stored message by the post's own id
@@ -70,13 +85,15 @@ without the channel; [owner-console.md](dashboard/owner-console.md) has the rule
 run, within Discord's limits of five messages a flush, ten embeds a message and 6,000 characters across them, and
 once more at shutdown. A backlog past `COMMAND_LOG_LIMITS.maxWaiting` drops its oldest entries and says how many.
 
-**Every log post says who and where the same way**, through `logFields.util.ts`: the person's avatar, mention,
+**Every log post says who and where the same way**, through `whoAndWhere` in `logFields.util.ts`: the person's avatar, mention,
 username, id and account age, and the server and channel by name and id. The log channel usually sits in another
 server, where a mention renders as nobody, so the name is always written out beside it. A run's options are read by
 `givenOptions` in `src/core/command.ts` from the command's own declaration, on both surfaces, and appear in the
 command log and in an error post. **An option marked `unlogged: true` is named but its value never is** — `/ask`'s
 question, because the privacy notice promises it is not kept. The notice names both logs
-(`legal.commandsL3`, `legal.commandsL6`); change it with them. The error post carries the triage buttons
+(`legal.commandsL3`, `legal.commandsL6`); change it with them. Options, code and stacks go out through `scrubSecrets`:
+the channel can have more readers than the bot has owners. The error post is sent after the reader is answered, since
+Discord's rate limit on a busy channel would otherwise use up their three seconds. It carries the triage buttons
 (`triageRow`), which recolour it pending, solved or unsolved.
 
 **Owner-only commands refuse everybody else before anything else is asked, and say so.** `checkCommand` tests
@@ -85,7 +102,7 @@ always recorded: `reportOwnerAttempt` logs it at `warn` as `[OWNER_COMMAND]` wit
 `CHANNEL_EVAL_LOG`, falling back to `CHANNEL_ERROR_LOG`, at most once a minute per person and command with a count of
 the tries held back. `/eval` checks `client.isOwner` again inside `run`, so nothing that reaches it by another road can
 run code, and every run it does make is logged as `[EVAL]` and posted with its full code — attached as a file when it
-is too long for the embed — the output, redacted by `scrubSecrets` with every value `secretValues` lists (a name
+is too long for the embed — and its output, both redacted by `scrubSecrets` with every value `secretValues` lists (a name
 pattern once missed all four Shardlens keys), and the time taken. An owner-only command is registered with
 `default_member_permissions` of `0`, so only a server's administrators see it in the slash menu at all, and they are
 refused like anybody else. None of this is a bypassable layer: `DISCORD_OWNER_IDS` is the only thing that opens it.

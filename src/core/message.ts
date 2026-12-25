@@ -2,7 +2,7 @@ import { DiscordAPIError, type Message, RESTJSONErrorCodes } from "discord.js";
 import { type TestifyClient } from "@core/client";
 import { reportDatabaseTrouble } from "@core/databaseDown";
 import { toError } from "@core/errors";
-import { ErrorThrottle } from "@core/resilience";
+import { ErrorThrottle } from "@core/errorThrottle";
 import { databaseBack } from "@database/connection";
 
 export interface MessageHandler {

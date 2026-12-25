@@ -9,9 +9,9 @@ import { localiserFor, readCommandTranslations } from "@core/commandLocales";
 import { buildContextMenu, type ContextMenu } from "@core/contextMenu";
 import { reportDatabaseTrouble } from "@core/databaseDown";
 import { SetupError, toError } from "@core/errors";
+import { ErrorThrottle } from "@core/errorThrottle";
 import { type AnyEvent } from "@core/event";
 import { MESSAGE_HANDLER, type MessageHandler } from "@core/message";
-import { ErrorThrottle } from "@core/resilience";
 import { type BotFeature, partIsOff } from "@testify/shared";
 
 /** `__dirname` is `src/core` while developing and `dist/core` after a build, and both trees have the same shape. */

@@ -79,6 +79,7 @@ describe("the right-click forms on submit", () => {
 		await messageReport.run(report as never, { client, action: "send", args: ["5", "8", MODERATOR] });
 
 		expect(sendReport).toHaveBeenCalledWith({ id: MODERATOR }, "5", "8", "Spam");
-		expect(report.reply).toHaveBeenCalledWith(expect.objectContaining({ flags: 64 }));
+		expect(report.deferReply).toHaveBeenCalledWith({ flags: 64 });
+		expect(report.editReply).toHaveBeenCalledWith({ embeds: [expect.anything()] });
 	});
 });

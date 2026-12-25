@@ -275,14 +275,15 @@ describe("notifications with a time", () => {
 
 	/** Moving the start of one already up would take it down until then, which nobody asked for. */
 	it("will not move the start of one already up, but will post one that is waiting", async () => {
+		const up = notice("u", new Date(Date.now() - HOUR_MS).toISOString());
 		const soon = new Date(Date.now() + 2 * HOUR_MS).toISOString();
-		jest.mocked(findNotice).mockResolvedValue(NEWER);
-		jest.mocked(updateNotice).mockResolvedValue(NEWER);
+		jest.mocked(findNotice).mockResolvedValue(up);
+		jest.mocked(updateNotice).mockResolvedValue(up);
 
-		await expect(changeNotice(NEWER.id, { startsAt: soon })).rejects.toThrow(/already up/);
+		await expect(changeNotice(up.id, { startsAt: soon })).rejects.toThrow(/already up/);
 		expect(updateNotice).not.toHaveBeenCalled();
 
-		await changeNotice(NEWER.id, { endsAt: soon });
+		await changeNotice(up.id, { endsAt: soon });
 		jest.mocked(findNotice).mockResolvedValue(WAITING);
 		await changeNotice(WAITING.id, { startsAt: soon });
 		expect(updateNotice).toHaveBeenCalledTimes(2);

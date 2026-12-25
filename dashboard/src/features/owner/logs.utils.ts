@@ -1,4 +1,4 @@
-import { logRunParams, type LogRun } from "@testify/shared";
+import { LOG_TAG, logRunParams, type LogRun } from "@testify/shared";
 import { type TFunction } from "i18next";
 import { dateAndTime } from "@/lib/datetime";
 
@@ -36,37 +36,44 @@ function errorOf(key: string, value: unknown, depth = 0): ErrorBlock | null {
 	return { key, stack: text, fields, cause };
 }
 
-/** Splits a line's context into the errors it holds, each with its whole stack, and everything else. */
-export function errorsIn(context: Record<string, unknown>): {
+interface Field {
+	key: string;
+	text: string;
+}
+
+/** A field longer than this, or on several lines, is cut in the list and shown whole when its line is opened. */
+const FIELD_SHOWN = 120;
+
+/** A line's context as it is read: the errors, each field beside its name, and what was too long to show there. */
+export function readContext(context: Record<string, unknown>): {
 	errors: ErrorBlock[];
-	rest: Record<string, unknown>;
+	fields: Field[];
+	folded: Record<string, unknown>;
 } {
 	const errors: ErrorBlock[] = [];
-	const rest: Record<string, unknown> = {};
+	const fields: Field[] = [];
+	const folded: Record<string, unknown> = {};
 
 	for (const [key, value] of Object.entries(context)) {
 		const error = errorOf(key, value);
-		if (error === null) rest[key] = value;
-		else errors.push(error);
+		if (error !== null) {
+			errors.push(error);
+			continue;
+		}
+
+		const text = typeof value === "string" ? value : JSON.stringify(value);
+		const long = text.length > FIELD_SHOWN || text.includes("\n");
+		fields.push({ key, text: long ? `${text.slice(0, FIELD_SHOWN)}…` : text });
+		if (long) folded[key] = value;
 	}
 
-	return { errors, rest };
+	return { errors, fields, folded };
 }
 
-function inline(value: unknown): string {
-	if (value === null || value === undefined) return String(value);
-	if (typeof value === "string") return value;
-	if (typeof value === "number" || typeof value === "boolean") return String(value);
-
-	const message = isRecord(value) ? value.message : undefined;
-	return typeof message === "string" ? message : JSON.stringify(value).slice(0, 200);
-}
-
-/** One line of `key=value` pairs under the message; an error shows its message, and its stack is one click away. */
-export function contextSummary(context: Record<string, unknown>): string {
-	return Object.entries(context)
-		.map(([key, value]) => `${key}=${inline(value)}`)
-		.join("  ");
+/** The `[TAG]` a line opens with, apart from its sentence. */
+export function splitTag(message: string): { tag: string | null; said: string } {
+	const tag = LOG_TAG.exec(message);
+	return tag === null ? { tag: null, said: message } : { tag: tag[0].trim(), said: message.slice(tag[0].length) };
 }
 
 export function prettyJson(value: unknown): string {

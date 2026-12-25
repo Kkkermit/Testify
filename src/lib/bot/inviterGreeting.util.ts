@@ -15,7 +15,7 @@ import { type TestifyClient } from "@core/client";
 import { toError } from "@core/errors";
 import { findBlacklistEntry } from "@database/repositories/blacklistRepository";
 import { getPrefix } from "@database/repositories/prefixRepository";
-import { dashboardUrl } from "@lib/bot/dashboard.util";
+import { dashboardLink } from "@lib/bot/dashboard.util";
 import {
 	partnerButton,
 	partnerLink,
@@ -139,12 +139,11 @@ export async function greetInviter(client: TestifyClient, guild: Guild, options:
 	try {
 		if ((await findBlacklistEntry(found.user.id)) !== null) return;
 
-		const dashboard = dashboardUrl(client.env);
 		const message = inviterGreeting({
 			bot: botName(),
 			server: guild.name,
 			prefix: await getPrefix(guild.id),
-			setupUrl: dashboard === null ? null : `${dashboard}/guilds/${guild.id}`,
+			setupUrl: dashboardLink(client.env, `/guilds/${guild.id}`),
 			partner: partnerLink(client.env, "greeting"),
 		});
 

@@ -1,8 +1,9 @@
 import { theme } from "@config/theme";
 import { defineCommand } from "@core/command";
 import { SetupError } from "@core/errors";
-import { logAuthor, loggedUser, loggedUserText, postToLogChannel, placeFields } from "@lib/bot";
+import { logAuthor, loggedUser, postToLogChannel, whoAndWhere } from "@lib/bot";
 import { embed, reply, successEmbed } from "@lib/discord";
+import { oneLine } from "@lib/format";
 
 export default defineCommand({
 	name: "bug-report",
@@ -40,14 +41,14 @@ export default defineCommand({
 					colour: theme.colours.notice,
 					author: logAuthor(user),
 					title: "🐛 Bug report",
-					description: `### ${interaction.options.getString("summary", true)}\n${interaction.options.getString("details", true)}`,
-					fields: [{ name: "Reported by", value: loggedUserText(user), inline: true }, ...placeFields(interaction)],
+					description: `### ${oneLine(interaction.options.getString("summary", true), 200)}\n${interaction.options.getString("details", true)}`,
+					fields: whoAndWhere(interaction),
 					thumbnail: user.avatarUrl,
+					footer: `User ID ${user.id}`,
 				}),
 			],
-			allowedMentions: { parse: [] },
 		});
-		if (!landed) throw new SetupError("Bug reporting is set up with a channel the bot cannot post in.");
+		if (landed === null) throw new SetupError("Bug reporting is set up with a channel the bot cannot post in.");
 
 		await reply(interaction, {
 			embeds: [successEmbed("Thanks. Your report has been sent.")],

@@ -228,7 +228,7 @@ a secret is usually inside an error's text rather than under a telling key: `scr
 secret `main()` hands to `hideInLogs` (`secretValues` in `env.ts`) and anything shaped like a Discord token, a
 `/webhooks/<id>/<token>` path, an `Authorization` value, a login inside a URL or an API key. An error keeps its name,
 message, whole stack, every field it carries and its `cause`, except `requestBody`: what a failed request was sending
-can be words somebody wrote. The same redacted context is what pino prints, so the terminal and a host's log
+can be words somebody wrote. The same redacted context is what the terminal and pino print, so the terminal and a host's log
 collector never see more than the console — pino's own error serializer printed a failed reply's `url`, with the
 interaction's token in it, and its `requestBody`. Five things about the history are load-bearing:
 
@@ -250,7 +250,8 @@ interaction's token in it, and its `requestBody`. Five things about the history 
   them exactly when they are wanted.
 - **Search is literal and spans every run.** The ring and `readLogLines` both match the message and the stringified
   context, so a guild id or an error reference finds every line about it, and a search is escaped before it becomes
-  a pattern, so `(` or `.*` finds those characters. The runs list counts what the search finds in each run at the
+  a pattern, so `(` or `.*` finds those characters. The list shows a field as its name and its value, so
+  `logFieldPattern` in `shared/src/logs.ts` lets `guildId=9…` find the `"guildId":"9…"` it is kept as. The runs list counts what the search finds in each run at the
   level chosen (`matched`), which is how an old failure's reference is found without opening six runs.
 - **Deleting goes through `UndoProvider`, and Delete my data reaches every run.** `DELETE /control/logs/:runId`
   deletes a past run whole and empties the run going now, and is audit-logged as `logs.delete`. `eraseAccount` drops

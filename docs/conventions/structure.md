@@ -19,7 +19,9 @@ src/
 │   ├── checks.ts         Gates: permissions, cooldowns, guildOnly, ownerOnly, nsfw
 │   ├── rateLimiter.ts    So many a minute for one key, for the API and anything a press sends
 │   ├── errors.ts         UserFacingError, toError, runCommand wrapper
-│   ├── logger.ts         pino transport
+│   ├── errorThrottle.ts  The first of a repeated failure, then one summary a minute
+│   ├── logger.ts         pino: JSON for a host, or a drawn line for a person
+│   ├── logLine.ts        How a person reads a line: tag, commands, ids and times in colour
 │   ├── shutdown.ts       Graceful shutdown + signal handlers
 │   ├── paths.ts          Path resolution from __dirname (never the CWD)
 │   └── index.ts          Barrel
