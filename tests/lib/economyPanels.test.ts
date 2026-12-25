@@ -1,7 +1,6 @@
 import { MessageFlags } from "discord.js";
 import { type EconomyAccount } from "@database/models/economy.schema";
 import { balancePanel } from "@lib/economy/balancePanel.util";
-import { dailyReady } from "@lib/economy/economyActions.util";
 import { heldItems, inventoryScreen } from "@lib/economy/inventoryScreen.util";
 import { buttonsOf, textOf } from "@tests/helpers/containers";
 
@@ -19,17 +18,19 @@ function account(overrides: Partial<EconomyAccount> = {}): EconomyAccount {
 	} as unknown as EconomyAccount;
 }
 
-describe("dailyReady", () => {
-	it("is ready when it has never been claimed", () => {
-		expect(dailyReady(null)).toBe(true);
-	});
-});
-
 describe("the balance panel", () => {
 	const own = balancePanel(account(), ALICE, OWNER);
 
 	it("is a Components V2 message", () => {
 		expect(own.flags).toBe(MessageFlags.IsComponentsV2);
+	});
+
+	it("greys Daily out until it can be claimed again", () => {
+		const daily = (lastDaily: Date | null) =>
+			buttonsOf(balancePanel(account({ lastDaily }), ALICE, OWNER)).find((control) => control.label === "Daily");
+
+		expect(daily(null)?.disabled).not.toBe(true);
+		expect(daily(new Date())?.disabled).toBe(true);
 	});
 
 	/** You cannot spend someone else's money, so their card carries no controls. */

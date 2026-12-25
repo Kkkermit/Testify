@@ -5,15 +5,15 @@ import { type EconomyAccount } from "@database/models/economy.schema";
 import { button, row } from "@lib/discord/components.util";
 import { container, containerMessage, divider, sectionWithThumbnail, text } from "@lib/discord/containers.util";
 import { type ContainerMessage, type ContainerPart } from "@lib/discord/discord.types";
+import { readyAt } from "@lib/economy/cooldowns.util";
 import { BALANCE_PANEL_ID } from "@lib/economy/economy.constants";
-import { dailyReady } from "@lib/economy/economyActions.util";
 import { escapeMarkdown, formatNumber } from "@lib/format/format.util";
 
 /** The wallet, and the things you would do next. */
 
 /** `note` is a banner after an action, rather than a second message. Somebody else's balance has no buttons. */
 export function balancePanel(
-	account: Pick<EconomyAccount, "wallet" | "bank" | "lastDaily">,
+	account: EconomyAccount,
 	whose: Pick<User, "id" | "username" | "displayAvatarURL">,
 	ownerId: string,
 	note?: string,
@@ -56,7 +56,7 @@ export function balancePanel(
 						id: customId(BALANCE_PANEL_ID, "daily", ownerId),
 						label: "Daily",
 						style: ButtonStyle.Success,
-						disabled: !dailyReady(account.lastDaily),
+						disabled: Date.now() < readyAt(account, "daily"),
 					}),
 				),
 				row(

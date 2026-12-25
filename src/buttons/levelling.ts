@@ -1,8 +1,7 @@
-import { PermissionFlagsBits } from "discord.js";
 import { defineButton } from "@core/button";
 import { UserFacingError } from "@core/errors";
 import { deleteLevelSettings, getLevelSettings, saveLevelSettings } from "@database/repositories/levelRepository";
-import { modalForm, pickedChannelId, redrawPanel } from "@lib/discord";
+import { modalForm, pickedChannelId, redrawPanel, requireManageServer } from "@lib/discord";
 import { escapeMarkdown } from "@lib/format";
 import {
 	canAnnounce,
@@ -49,9 +48,7 @@ export default recordsSettings(
 			const { guild } = interaction;
 			if (guild === null) return;
 
-			if (interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild) !== true) {
-				throw new UserFacingError("You need the Manage Server permission to change the levelling settings.");
-			}
+			requireManageServer(interaction, "change the levelling settings");
 
 			const guildId = guild.id;
 			const ownerId = interaction.user.id;

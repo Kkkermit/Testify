@@ -1,8 +1,7 @@
-import { PermissionFlagsBits } from "discord.js";
 import { MINUTE_MS } from "@config/constants";
 import { defineButton } from "@core/button";
 import { UserFacingError } from "@core/errors";
-import { modalForm } from "@lib/discord";
+import { modalForm, requireManageServer } from "@lib/discord";
 import {
 	applyTreasure,
 	readTreasure,
@@ -84,9 +83,7 @@ export default recordsSettings(
 			const guildId = interaction.guild.id;
 			const userId = interaction.user.id;
 
-			if (interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild) !== true) {
-				throw new UserFacingError("You need the Manage Server permission to change these settings.");
-			}
+			requireManageServer(interaction, "change treasure drops");
 
 			const save = async (patch: TreasurePatch): Promise<TreasureSettings> => {
 				const result = await applyTreasure(guildId, patch, userId);

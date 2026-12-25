@@ -3,12 +3,9 @@ import {
 	ageInDays,
 	candidatesFor,
 	findBinaries,
-	findBinariesQuietly,
-	locate,
-	locateYtDlp,
-	pickNewest,
-	runs,
+	pickYtDlp,
 	statusLines,
+	versionOf,
 } from "@lib/music/musicBinaries.util";
 
 /** The file name the lookup tries first on this system, so the expectations hold on Windows too. */
@@ -42,76 +39,32 @@ describe("candidatesFor", () => {
 	});
 });
 
-describe("locate", () => {
-	/** A candidate that exists but will not run counts as missing. */
-	it("reports nothing when no candidate runs", () => {
-		expect(locate("yt-dlp", "/opt/broken", () => false)).toBeNull();
-	});
-});
-
 describe("findBinaries", () => {
-	/** FFmpeg being absent is a supported state, not a failure — most tracks still play without it. */
-	it("does not treat a missing FFmpeg as fatal", () => {
-		const nothing = { runs: () => false, version: () => null };
-
-		expect(() => findBinaries({}, nothing)).not.toThrow();
-		expect(findBinaries({}, nothing)).toEqual({ ytDlp: null, ffmpeg: null, ytDlpVersion: null });
-	});
-
-	/** The first search after a start waited for yt-dlp to print its version, and so did every other server. */
-	it("finds the same programs without stopping the bot while they answer", async () => {
-		const env = { MUSIC_YTDLP_PATH: process.execPath };
+	/** `MUSIC_YTDLP_PATH=yt-dlp-nightly` names no file from here, and waiting for it to answer stopped every server. */
+	it("runs a configured name that only PATH can find, and lets other work go on meanwhile", async () => {
 		let turns = 0;
 		const ticking = setInterval(() => (turns += 1), 1);
 
-		const found = await findBinariesQuietly(env);
+		const found = await findBinaries({ MUSIC_YTDLP_PATH: "node" });
 		clearInterval(ticking);
 
-		expect(turns).toBeGreaterThan(0);
-		expect(found).toMatchObject({ ytDlp: process.execPath, ytDlpVersion: process.version });
-		expect(found).toEqual(findBinaries(env));
-	});
-
-	/** `MUSIC_YTDLP_PATH=yt-dlp-nightly` names no file from here; only running it finds it on PATH. */
-	it("runs a configured name that only PATH can find", async () => {
-		const env = { MUSIC_YTDLP_PATH: "node" };
-
-		const found = await findBinariesQuietly(env);
-
 		expect(found.ytDlp).toBe("node");
-		expect(found).toEqual(findBinaries(env));
+		expect(turns).toBeGreaterThan(0);
 	});
 });
 
-describe("locateYtDlp", () => {
-	/** The newest copy runs wherever it lives, so `npm run music:setup` takes effect. */
-	it("runs the newest copy wherever it lives", () => {
-		const versions: Record<string, string> = {
-			[join("/repo", "node_modules", "youtube-dl-exec", "bin", "yt-dlp")]: "2026.05.01",
-			[join("/repo", "bin", "yt-dlp")]: "2026.09.15",
-		};
-		const found = locateYtDlp(undefined, (path) => versions[path] ?? null, "", "/repo");
+describe("pickYtDlp", () => {
+	const npm = { path: "/repo/node_modules/youtube-dl-exec/bin/yt-dlp", version: "2026.9.3" };
+	const fetched = { path: "/repo/bin/yt-dlp", version: "2026.10.01" };
 
-		expect(found).toEqual({ path: join("/repo", "bin", "yt-dlp"), version: "2026.09.15" });
+	/** `npm run music:setup` writes to the last place looked, and compared as text "2026.9.3" is the later release. */
+	it("runs the newest copy wherever it lives", () => {
+		expect(pickYtDlp([npm, fetched])).toBe(fetched);
 	});
 
 	/** An explicit setting is an explicit choice, however old the file it names. */
 	it("runs a configured path even when a newer one exists", () => {
-		const found = locateYtDlp("/opt/old", (path) => (path === "/opt/old" ? "2025.01.01" : "2026.09.15"));
-
-		expect(found).toEqual({ path: "/opt/old", version: "2025.01.01" });
-	});
-});
-
-describe("pickNewest", () => {
-	/** Compared as text, "2026.9.3" sorts after "2026.10.1"; padded, it does not. */
-	it("does not let an unpadded month sort as a later release", () => {
-		expect(
-			pickNewest([
-				{ path: "october", version: "2026.10.01" },
-				{ path: "september", version: "2026.9.3" },
-			])?.path,
-		).toBe("october");
+		expect(pickYtDlp([npm, fetched], npm.path)).toBe(npm);
 	});
 });
 
@@ -122,30 +75,12 @@ describe("ageInDays", () => {
 	});
 });
 
-describe("the version probe", () => {
-	it("asks each binary for its version the way that binary expects", () => {
-		const asked: Record<string, string[]> = {};
-		const probe = (path: string, args: string[]): boolean => {
-			asked[path] = args;
-			return false;
-		};
-
-		locate("ffmpeg", "/x/ffmpeg", probe);
-		locate("yt-dlp", "/x/yt-dlp", probe);
-
-		expect(asked["/x/ffmpeg"]).toEqual(["-version"]);
-		expect(asked["/x/yt-dlp"]).toEqual(["--version"]);
-	});
-
-	/** Node itself is the picky binary: it exits 0 for `--version` and 9 for `-version`, on every system. */
-	it("passes the flag through to the process rather than dropping it", () => {
-		const node = process.execPath;
-
-		expect(runs(node, ["--version"])).toBe(true);
-		expect(runs(node, ["-version"])).toBe(false);
-		expect(locate("yt-dlp", node)).toBe(node);
-		// A configured path that fails the probe falls through to PATH; this one was rejected.
-		expect(locate("ffmpeg", node)).not.toBe(node);
+describe("versionOf", () => {
+	/** Node is the picky program here: it exits 0 for `--version`, as yt-dlp does, and 9 for `-version`, as FFmpeg takes. */
+	it("asks each program the way it expects, and counts one that will not run as missing", async () => {
+		expect(await versionOf("yt-dlp", process.execPath)).toBe(process.version);
+		expect(await versionOf("ffmpeg", process.execPath)).toBeNull();
+		expect(await versionOf("yt-dlp", "/opt/missing")).toBeNull();
 	});
 });
 

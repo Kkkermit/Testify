@@ -1,5 +1,5 @@
 import { readFileSync, readdirSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { basename, join, resolve } from "node:path";
 import { brotliDecompressSync } from "node:zlib";
 import { createCanvas } from "@napi-rs/canvas";
 import { fontCharacters } from "../../../scripts/fallbackFonts";
@@ -131,22 +131,17 @@ describe("wrapLines", () => {
 	});
 });
 
-/** Every source file but the ones named whose text matches. */
-function filesMatching(pattern: RegExp, ...except: string[]): string[] {
-	const root = resolve(__dirname, "../../../src");
-
-	return readdirSync(root, { recursive: true, encoding: "utf8" })
-		.filter((path) => path.endsWith(".ts") && !except.some((name) => path.endsWith(name)))
-		.filter((path) => pattern.test(readFileSync(join(root, path), "utf8")));
-}
-
 describe("text on every card", () => {
 	/** A card that named `sans-serif` got whatever the host chose, which on Windows drew digits and no letters. */
 	it("is drawn through drawText and never with a font the host picks", () => {
 		// The transcript page's stylesheet is read by the reader's browser, where a generic family is the fallback.
 		const allowed = ["text.util.ts", "transcriptHtml.util.ts"];
+		const root = resolve(__dirname, "../../../src");
+		const offenders = readdirSync(root, { recursive: true, encoding: "utf8" })
+			.filter((path) => path.endsWith(".ts") && !allowed.includes(basename(path)))
+			.filter((path) => /\.(fillText|strokeText)\(|\.font\s*=|sans-serif/.test(readFileSync(join(root, path), "utf8")));
 
-		expect(filesMatching(/\.(fillText|strokeText)\(|\.font\s*=|sans-serif/, ...allowed)).toEqual([]);
+		expect(offenders).toEqual([]);
 	});
 });
 

@@ -1,7 +1,7 @@
-import { type GuildMember, PermissionFlagsBits } from "discord.js";
 import { type ComponentInteraction, defineButton } from "@core/button";
 import { musicGate, refusalText } from "@core/checks";
 import { UserFacingError } from "@core/errors";
+import { requireManageServer } from "@lib/discord";
 import {
 	applyMusicSettings,
 	clampVolume,
@@ -26,17 +26,11 @@ const NEXT_LOOP: Record<LoopMode, LoopMode> = { off: "track", track: "queue", qu
 
 const SYSTEM_ACTIONS = new Set(["system-on", "system-off", "djroles"]);
 
-function requireManager(member: GuildMember): void {
-	if (member.permissions.has(PermissionFlagsBits.ManageGuild)) return;
-
-	throw new UserFacingError("You need the Manage Server permission to change the music system.");
-}
-
 async function runSystemAction(interaction: ComponentInteraction, action: string): Promise<void> {
 	if (!interaction.inCachedGuild() || !interaction.isMessageComponent()) return;
 	const guild = interaction.guild;
 
-	requireManager(interaction.member);
+	requireManageServer(interaction, "change the music system");
 
 	let note: string;
 

@@ -449,7 +449,7 @@ export function fontSources(installed: { emoji: boolean; cjk: boolean }, fonts: 
 
 let status: CardFonts | null = null;
 
-/** Where the cards' emoji and Chinese, Japanese and Korean come from on this host, for the start-up report and console. */
+/** Where the cards' emoji and Chinese, Japanese and Korean come from on this host, for the owner console. */
 export function cardFontStatus(): CardFonts {
 	// The host's fonts do not change while the bot runs, so this is worked out once.
 	if (status !== null) return status;

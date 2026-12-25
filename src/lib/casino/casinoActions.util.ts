@@ -71,7 +71,7 @@ let reveals = 0;
 /** Players whose last game is still being drawn: a render takes a moment, and a player gets one at a time per server. */
 const drawing = new Set<string>();
 
-/** Settles the bet and what it returned in one update, then plays the animation and swaps it for the settled picture once it has run. */
+/** Settles the whole game in one update, then plays the animation and swaps it for the settled picture once it has run. */
 export async function playInstant(
 	responder: Responder,
 	client: TestifyClient,

@@ -14,7 +14,7 @@ export interface AnimationFrame {
 /** The last palette slot is kept for "unchanged", so a frame only carries the pixels that moved. */
 export const TRANSPARENT = 255;
 
-/** One number a pixel, over a plain buffer rather than the canvas's own array, which belongs to another realm. */
+/** One number for each pixel rather than four, which is quicker to compare. */
 function pixelsOf(ctx: SKRSContext2D, width: number, height: number): Uint32Array {
 	const { data } = ctx.getImageData(0, 0, width, height);
 
