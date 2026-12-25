@@ -16,7 +16,7 @@ appeal; banned members write theirs on the dashboard's `/appeals` page, which th
   `APPEAL_LIMITS.cooldownChoices`. A decided appeal is kept `keepDays` (180) under a TTL so the wait can still be
   read, and the privacy notice says so (`legal.storedL17`, `legal.retentionL18`).
 - **The decision is claimed before the unban.** `decideAppeal` moves only an open appeal, so two staff pressing
-  together cannot both act; an unban Discord refuses hands it back (`reopenAppeal`), and a ban lifted some other way
+  together cannot both act; an unban Discord refuses, or does not answer, hands it back (`reopenAppeal`), and a ban lifted some other way
   meanwhile still records the appeal as accepted. A refusal needs a reason, on the form and in `appealDecision`.
 - **Deciding asks Ban Members, everywhere.** The post's buttons ask it on the press and again on the form, and the
   dashboard's list and decision routes sit in `ASKS_MORE`; the settings ask Manage Server.

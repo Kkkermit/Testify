@@ -4,11 +4,13 @@ import { defineCommand, inGuild } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import { listActiveSoftbans } from "@database/repositories/moderationRepository";
 import { embed, reply, successEmbed } from "@lib/discord";
-import { discordTime, formatDurationLong, parseDuration } from "@lib/format";
+import { discordTime, parseDuration } from "@lib/format";
 import {
 	actionEmbed,
 	assertModeratable,
 	DEFAULT_REASON,
+	lengthFields,
+	memberIn,
 	moderatorOf,
 	revokeSoftban,
 	softbanUser,
@@ -49,10 +51,10 @@ export default defineCommand({
 					throw new UserFacingError("That duration is not valid. Try something like `12h` or `7d`.");
 				}
 
-				const member = await guild.members.fetch(target.id).catch(() => null);
+				const member = await memberIn(guild, target.id);
 				if (member) assertModeratable(interaction, member);
 
-				const { expiresAt } = await softbanUser(
+				const { expiresAt, notified, caseNumber } = await softbanUser(
 					guild,
 					target,
 					member,
@@ -66,14 +68,12 @@ export default defineCommand({
 						actionEmbed({
 							action: "User softbanned",
 							emoji: theme.emoji.moderation,
-							guild,
 							target,
 							moderator: interaction.user,
 							reason,
-							extra: [
-								{ name: "Duration", value: formatDurationLong(durationMs), inline: true },
-								{ name: "Expires", value: discordTime(expiresAt, "R"), inline: true },
-							],
+							caseNumber,
+							notified,
+							extra: lengthFields(durationMs, expiresAt),
 						}),
 					],
 				});

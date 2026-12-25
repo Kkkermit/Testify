@@ -1,10 +1,8 @@
 import { PermissionFlagsBits } from "discord.js";
-import { strings } from "@config/strings";
 import { theme } from "@config/theme";
-import { defineCommand, inGuild } from "@core/command";
-import { UserFacingError } from "@core/errors";
+import { defineCommand } from "@core/command";
 import { reply } from "@lib/discord";
-import { actionEmbed, assertModeratable, DEFAULT_REASON, moderatorOf, removeTimeout } from "@lib/moderation";
+import { actionEmbed, DEFAULT_REASON, memberToModerate, moderatorOf, removeTimeout } from "@lib/moderation";
 
 export default defineCommand({
 	name: "unmute",
@@ -19,26 +17,22 @@ export default defineCommand({
 	],
 
 	async run(interaction) {
-		const guild = inGuild(interaction);
 		const target = interaction.options.getUser("user", true);
 		const reason = interaction.options.getString("reason") ?? DEFAULT_REASON;
 
-		const member = await guild.members.fetch(target.id).catch(() => null);
-		if (!member) throw new UserFacingError(strings.moderation.memberNotFound);
-
-		assertModeratable(interaction, member);
-		const { notified: delivered } = await removeTimeout(guild, member, moderatorOf(interaction.user), reason);
+		const member = await memberToModerate(interaction, target.id);
+		const { notified, caseNumber } = await removeTimeout(member.guild, member, moderatorOf(interaction.user), reason);
 
 		await reply(interaction, {
 			embeds: [
 				actionEmbed({
 					action: "Timeout removed",
 					emoji: theme.emoji.success,
-					guild,
 					target,
 					moderator: interaction.user,
 					reason,
-					extra: [{ name: "Notified", value: delivered ? "Yes" : "No", inline: true }],
+					caseNumber,
+					notified,
 				}),
 			],
 		});

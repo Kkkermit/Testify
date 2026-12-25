@@ -14,7 +14,7 @@ import {
 import { appealFields } from "@lib/appeals/appealLink.util";
 import { embed } from "@lib/discord/embeds.util";
 import { escapeMarkdown, formatDurationLong } from "@lib/format/format.util";
-import { banInOrder } from "@lib/moderation/banOrder.util";
+import { banInOrder, giveBan } from "@lib/moderation/bans.util";
 import { recordCase } from "@lib/moderation/caseActions.util";
 import { auditReason, dmEmbed, notifyTarget } from "@lib/moderation/moderationActions.util";
 import {
@@ -113,7 +113,7 @@ export async function applyWarnStep(
 		if (member !== null && !member.bannable) return "outranked";
 		return attempt(
 			banInOrder(guild.id, user.id, async () => {
-				await guild.members.ban(user.id, { reason: fitted });
+				await giveBan(guild, user.id, reason);
 				await deactivateSoftban(guild.id, user.id);
 			}),
 		);
@@ -206,9 +206,9 @@ export async function issueWarning(options: {
 	const step = stepFor(ladder.steps, count);
 
 	// Sent before the step, because a member who has been kicked or banned can no longer be reached.
-	const notified =
+	const sent =
 		options.notify === false
-			? false
+			? null
 			: await notifyTarget(
 					user,
 					dmEmbed({
@@ -260,7 +260,7 @@ export async function issueWarning(options: {
 		entry.stepProblem = problem;
 	}
 
-	return { entry, outcome: { count, step, problem }, notified };
+	return { entry, outcome: { count, step, problem }, notified: sent !== null };
 }
 
 /** Every warning in a server, newest first, flattened out of the per-member records they are stored in. */

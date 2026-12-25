@@ -1,4 +1,4 @@
-import { type EmbedBuilder, type Guild } from "discord.js";
+import { type EmbedBuilder, type Guild, PermissionFlagsBits } from "discord.js";
 import { theme } from "@config/theme";
 import { type TestifyClient } from "@core/client";
 import { toError, UserFacingError } from "@core/errors";
@@ -12,7 +12,7 @@ import {
 	type StoredCase,
 } from "@database/repositories/caseRepository";
 import { listGuildWarnings } from "@database/repositories/moderationRepository";
-import { canPostIn } from "@lib/discord/channels.util";
+import { canPostIn, canPostNow } from "@lib/discord/channels.util";
 import { embed } from "@lib/discord/embeds.util";
 import { discordTime, escapeMarkdown, formatDurationLong, truncate } from "@lib/format/format.util";
 import {
@@ -104,15 +104,17 @@ export function caseListEmbed(page: CasePage, username: string | null): EmbedBui
 	});
 }
 
-async function postCase(guild: Guild, modCase: ModCase): Promise<void> {
+/** False when the server has no case log, or the bot cannot post in it now. */
+export async function postToCaseLog(guild: Guild, notice: EmbedBuilder): Promise<boolean> {
 	const channelId = (await getCaseSettings(guild.id))?.logChannelId ?? null;
-	if (channelId === null) return;
+	if (channelId === null) return false;
 
 	const channel = await guild.channels.fetch(channelId).catch(() => null);
-	if (channel?.isSendable() !== true) return;
+	if (channel?.isSendable() !== true || !canPostNow(channel, [PermissionFlagsBits.EmbedLinks])) return false;
 
 	// The reason is whatever the moderator typed, and the mentions are there to be read, not to ping.
-	await channel.send({ embeds: [caseEmbed(modCase)], allowedMentions: { parse: [] } });
+	await channel.send({ embeds: [notice], allowedMentions: { parse: [] } });
+	return true;
 }
 
 /** Never throws: the action it records has already happened, so a failure here is logged rather than reported as one. */
@@ -130,7 +132,7 @@ export async function recordCase(guild: Guild, input: CaseInput): Promise<ModCas
 				durationMs: input.durationMs ?? null,
 			}),
 		);
-		await postCase(guild, modCase).catch((error: unknown) => {
+		await postToCaseLog(guild, caseEmbed(modCase)).catch((error: unknown) => {
 			(guild.client as TestifyClient).logger.warn(
 				{ err: toError(error), guildId: guild.id },
 				"[CASES] A case could not be posted to the log channel. Check the bot can still send messages there.",

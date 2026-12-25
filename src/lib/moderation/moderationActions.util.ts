@@ -1,10 +1,17 @@
-import { type EmbedBuilder, type Guild, type GuildMember, type User } from "discord.js";
+import {
+	DiscordAPIError,
+	type EmbedBuilder,
+	type Guild,
+	type GuildMember,
+	type Message,
+	RESTJSONErrorCodes,
+	type User,
+} from "discord.js";
 import { strings } from "@config/strings";
-import { theme } from "@config/theme";
-import { asMember, type CommandInput } from "@core/command";
+import { asMember, type CommandInput, inGuild } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import { embed } from "@lib/discord/embeds.util";
-import { escapeMarkdown, formatDurationLong, truncate } from "@lib/format/format.util";
+import { discordTime, escapeMarkdown, formatDurationLong, truncate } from "@lib/format/format.util";
 import { type MemberBlock } from "@testify/shared";
 
 /** Discord refuses the whole action when its audit log reason passes 512 characters. */
@@ -12,6 +19,23 @@ const AUDIT_REASON_MAX = 512;
 
 export function auditReason(text: string): string {
 	return truncate(text, AUDIT_REASON_MAX);
+}
+
+/** Null for an answer that means there is nothing there. Any other error is thrown, since a guess bans or frees. */
+export async function unlessUnknown<T>(work: Promise<T>, ...codes: number[]): Promise<T | null> {
+	return work.catch((error: unknown) => {
+		if (error instanceof DiscordAPIError && codes.includes(Number(error.code))) return null;
+		throw error;
+	});
+}
+
+/** Null only when Discord says they are not here: a failed lookup read that way would skip every check on their roles. */
+export async function memberIn(guild: Guild, userId: string, force = false): Promise<GuildMember | null> {
+	return unlessUnknown(
+		guild.members.fetch({ user: userId, force }),
+		RESTJSONErrorCodes.UnknownMember,
+		RESTJSONErrorCodes.UnknownUser,
+	);
 }
 
 /** Why this moderator may not act on this target, as a code, or null; every surface asks here. */
@@ -56,30 +80,49 @@ export function assertModeratable(ctx: CommandInput, target: GuildMember): void 
 	if (problem !== null) throw new UserFacingError(problem);
 }
 
+/** The member a command is about, refusing one who has left or whom this moderator may not act on. */
+export async function memberToModerate(ctx: CommandInput, userId: string): Promise<GuildMember> {
+	const member = await memberIn(inGuild(ctx), userId);
+	if (member === null) throw new UserFacingError(strings.moderation.memberNotFound);
+
+	assertModeratable(ctx, member);
+	return member;
+}
+
 /** A timeout that has run out stays on the member until Discord next says otherwise, so the time decides. */
 export function timedOutUntil(member: GuildMember | null, now = Date.now()): string | null {
 	const until = member?.communicationDisabledUntilTimestamp ?? null;
 	return until !== null && until > now ? new Date(until).toISOString() : null;
 }
 
-/** Best-effort DM to the target. */
-export async function notifyTarget(user: User, builder: EmbedBuilder): Promise<boolean> {
-	try {
-		await user.send({ embeds: [builder] });
-		return true;
-	} catch {
-		return false;
-	}
+/** Null when they take no direct messages. */
+export async function notifyTarget(user: User, builder: EmbedBuilder): Promise<Message | null> {
+	return user.send({ embeds: [builder] }).catch(() => null);
 }
 
+interface Field {
+	name: string;
+	value: string;
+	inline?: boolean;
+}
+
+export function lengthFields(durationMs: number, endsAt: Date): Field[] {
+	return [
+		{ name: "Duration", value: formatDurationLong(durationMs), inline: true },
+		{ name: "Ends", value: discordTime(endsAt, "R"), inline: true },
+	];
+}
+
+/** What a moderator is answered with once something is done. */
 export function actionEmbed(options: {
 	action: string;
 	emoji: string;
-	guild: Guild;
 	target: User;
 	moderator: User;
 	reason: string;
-	extra?: { name: string; value: string; inline?: boolean }[];
+	caseNumber: number | null;
+	notified?: boolean;
+	extra?: Field[];
 }): EmbedBuilder {
 	return embed({
 		category: "moderation",
@@ -89,32 +132,12 @@ export function actionEmbed(options: {
 			{ name: "Moderator", value: `${options.moderator}`, inline: true },
 			{ name: "Reason", value: options.reason },
 			...(options.extra ?? []),
+			...(options.notified === undefined
+				? []
+				: [{ name: "Notified", value: options.notified ? "Yes" : "No", inline: true }]),
 		],
 		thumbnail: options.target.displayAvatarURL(),
-		footer: options.guild.name,
-	});
-}
-
-/** What `/mute` and the Time out action answer with. */
-export function timedOutEmbed(options: {
-	guild: Guild;
-	target: User;
-	moderator: User;
-	reason: string;
-	durationMs: number;
-	notified: boolean;
-}): EmbedBuilder {
-	return actionEmbed({
-		action: "Member timed out",
-		emoji: theme.emoji.moderation,
-		guild: options.guild,
-		target: options.target,
-		moderator: options.moderator,
-		reason: options.reason,
-		extra: [
-			{ name: "Duration", value: formatDurationLong(options.durationMs), inline: true },
-			{ name: "Notified", value: options.notified ? "Yes" : "No", inline: true },
-		],
+		...(options.caseNumber === null ? {} : { footer: `Case ${String(options.caseNumber)}` }),
 	});
 }
 
@@ -125,7 +148,7 @@ export function dmEmbed(
 		guild: Guild;
 		moderator: Pick<User, "username">;
 		reason: string;
-		extra?: { name: string; value: string; inline?: boolean }[];
+		extra?: Field[];
 	},
 ): EmbedBuilder {
 	return embed({

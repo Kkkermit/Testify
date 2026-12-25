@@ -21,7 +21,7 @@ jest.mock("@database/repositories/caseRepository", () => ({
 jest.mock("@database/repositories/moderationRepository", () => ({
 	listGuildWarnings: jest.fn(() => Promise.resolve([])),
 }));
-jest.mock("@lib/discord/channels.util", () => ({ canPostIn: jest.fn(() => true) }));
+jest.mock("@lib/discord/channels.util", () => ({ canPostIn: jest.fn(() => true), canPostNow: () => true }));
 
 const GUILD = "900000000000000001";
 const SAM = "100000000000000001";

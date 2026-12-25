@@ -1,10 +1,8 @@
 import { PermissionFlagsBits } from "discord.js";
-import { strings } from "@config/strings";
 import { theme } from "@config/theme";
-import { defineCommand, inGuild } from "@core/command";
-import { UserFacingError } from "@core/errors";
+import { defineCommand } from "@core/command";
 import { reply } from "@lib/discord";
-import { actionEmbed, assertModeratable, DEFAULT_REASON, kickMember, moderatorOf } from "@lib/moderation";
+import { actionEmbed, DEFAULT_REASON, kickMember, memberToModerate, moderatorOf } from "@lib/moderation";
 
 export default defineCommand({
 	name: "kick",
@@ -19,26 +17,22 @@ export default defineCommand({
 	],
 
 	async run(interaction) {
-		const guild = inGuild(interaction);
 		const target = interaction.options.getUser("user", true);
 		const reason = interaction.options.getString("reason") ?? DEFAULT_REASON;
 
-		const member = await guild.members.fetch(target.id).catch(() => null);
-		if (!member) throw new UserFacingError(strings.moderation.memberNotFound);
-
-		assertModeratable(interaction, member);
-		const { notified: delivered } = await kickMember(guild, member, moderatorOf(interaction.user), reason);
+		const member = await memberToModerate(interaction, target.id);
+		const { notified, caseNumber } = await kickMember(member.guild, member, moderatorOf(interaction.user), reason);
 
 		await reply(interaction, {
 			embeds: [
 				actionEmbed({
 					action: "Member kicked",
 					emoji: theme.emoji.moderation,
-					guild,
 					target,
 					moderator: interaction.user,
 					reason,
-					extra: [{ name: "Notified", value: delivered ? "Yes" : "No", inline: true }],
+					caseNumber,
+					notified,
 				}),
 			],
 		});
