@@ -39,6 +39,8 @@ describe("the role menus page", () => {
 		renderPage();
 
 		await userEvent.click(await screen.findByRole("button", { name: "Edit" }));
+		// The form is a phone's screen and a half below the list, so a press that left focus here seemed to do nothing.
+		expect(screen.getByLabelText("Title")).toHaveFocus();
 		await userEvent.click(screen.getByRole("button", { name: "Save changes" }));
 
 		expect(await screen.findByText("Saved, but the post was not updated.")).toBeInTheDocument();
