@@ -161,7 +161,5 @@ const economySchema = new Schema<EconomyAccount>(
 );
 
 economySchema.index({ guildId: 1, userId: 1 }, { unique: true });
-economySchema.index({ guildId: 1, wallet: -1 });
-economySchema.index({ guildId: 1, bank: -1 });
 
 export const Economy = model<EconomyAccount>("Economy", economySchema);

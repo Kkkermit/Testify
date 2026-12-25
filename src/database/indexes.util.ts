@@ -4,8 +4,15 @@ import { MINUTE_MS } from "@config/constants";
 import { toError } from "@core/errors";
 import { type Logger } from "@core/logger";
 
-/** Left by the JavaScript bot on a field nothing writes now, so only one server could ever save. */
-const OLD_UNIQUE_INDEX = { collection: "treasureconfigs", index: "Guild_1" };
+/** Built by an earlier version, and dropped at start because leaving one out of a schema does not remove it. */
+const RETIRED_INDEXES = [
+	// Left by the JavaScript bot on a field nothing writes now, so only one server could ever save.
+	{ collection: "treasureconfigs", index: "Guild_1" },
+	// No read gained from these, and every payment, purchase and case had to update them.
+	{ collection: "economies", index: "guildId_1_wallet_-1" },
+	{ collection: "economies", index: "guildId_1_bank_-1" },
+	{ collection: "modcases", index: "guildId_1_createdAt_-1" },
+];
 const NOTHING_TO_DROP = new Set(["IndexNotFound", "NamespaceNotFound"]);
 /** MongoDB finishes an index only once every member of a replica set has it, so one that is down would hold the login. */
 const LONGEST_WAIT_MS = MINUTE_MS;
@@ -20,7 +27,7 @@ export async function buildIndexes(logger: Logger, longestWaitMs = LONGEST_WAIT_
 }
 
 async function buildAll(logger: Logger): Promise<void> {
-	await dropOldUniqueIndex(logger);
+	for (const { collection, index } of RETIRED_INDEXES) await dropIndex(collection, index, logger);
 	await Promise.all(Object.values<AnyModel>(mongoose.models).map((model) => buildFor(model, logger)));
 }
 
@@ -62,9 +69,7 @@ async function buildOne(model: AnyModel, keys: IndexDefinition, options: IndexOp
 	}
 }
 
-async function dropOldUniqueIndex(logger: Logger): Promise<void> {
-	const { collection, index } = OLD_UNIQUE_INDEX;
-
+async function dropIndex(collection: string, index: string, logger: Logger): Promise<void> {
 	try {
 		await mongoose.connection.collection(collection).dropIndex(index);
 	} catch (error) {
