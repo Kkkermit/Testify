@@ -71,6 +71,12 @@ beforeEach(() => {
 });
 
 describe("/play autocomplete", () => {
+	// An answer queued for a keystroke nobody searched for would otherwise go to the next test.
+	beforeEach(() => {
+		resolveTracks.mockReset();
+		getBotSettings.mockResolvedValue({ musicSources: "youtube" });
+	});
+
 	/** A search that outruns the three-second window is answered anyway, rather than failing with 10062. */
 	it("answers a search that never finishes rather than letting the interaction expire", async () => {
 		jest.useFakeTimers();
