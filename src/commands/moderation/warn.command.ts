@@ -2,8 +2,8 @@ import { PermissionFlagsBits } from "discord.js";
 import { defineCommand, inGuild } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import { clearWarnings, editWarning, getWarnings, removeWarning } from "@database/repositories/moderationRepository";
-import { embed, reply, successEmbed } from "@lib/discord";
-import { discordTime, escapeMarkdown, mentionOf, truncate } from "@lib/format";
+import { embed, peopleById, personText, reply, successEmbed } from "@lib/discord";
+import { discordTime, escapeMarkdown, truncate } from "@lib/format";
 import {
 	assertModeratable,
 	issueWarning,
@@ -23,6 +23,9 @@ const WARN_ID_OPTION = {
 	required: true,
 	autocomplete: true,
 } as const;
+
+/** The newest, since each holds two reasons and a field has room for no more. */
+const EDITS_SHOWN = 4;
 
 export default defineCommand({
 	name: "warn",
@@ -90,11 +93,15 @@ export default defineCommand({
 				]);
 
 				if (!record || record.warnings.length === 0) {
-					await reply(interaction, { embeds: [successEmbed(`${target} has no warnings.`)] });
+					await reply(interaction, { embeds: [successEmbed(`${personText(target)} has no warnings.`)] });
 					return;
 				}
 
 				const expired = (warning: { timestamp: Date }): boolean => warningExpired(warning.timestamp, expireAfterDays);
+				const nameOf = await peopleById(
+					interaction.client,
+					record.warnings.slice(-15).map(({ executorId }) => executorId),
+				);
 				const counting = record.warnings.filter((warning) => !expired(warning)).length;
 				const total = String(record.warnings.length);
 
@@ -108,7 +115,7 @@ export default defineCommand({
 								.map(
 									(warning) =>
 										`\`${warning.warnId}\` — ${truncate(warning.reason, 80)}\n` +
-										`> by ${mentionOf(warning.executorId)} ${discordTime(warning.timestamp, "R")} · ${warningActionText(warning)}` +
+										`> by ${nameOf(warning.executorId)} ${discordTime(warning.timestamp, "R")} · ${warningActionText(warning)}` +
 										(expired(warning) ? " · no longer counts" : ""),
 								)
 								.join("\n\n"),
@@ -133,6 +140,10 @@ export default defineCommand({
 				]);
 				const warning = record?.warnings.find((candidate) => candidate.warnId === warnId);
 				if (!warning) throw new UserFacingError(`No warning with ID \`${warnId}\` for ${target}.`);
+				const nameOf = await peopleById(interaction.client, [
+					warning.executorId,
+					...warning.edits.map(({ editedById }) => editedById),
+				]);
 
 				await reply(interaction, {
 					embeds: [
@@ -140,8 +151,8 @@ export default defineCommand({
 							category: "moderation",
 							title: `Warning ${warning.warnId}`,
 							fields: [
-								{ name: "User", value: `${target}`, inline: true },
-								{ name: "Moderator", value: mentionOf(warning.executorId), inline: true },
+								{ name: "User", value: personText(target), inline: true },
+								{ name: "Moderator", value: nameOf(warning.executorId), inline: true },
 								{ name: "Issued", value: discordTime(warning.timestamp, "F"), inline: true },
 								{ name: "Action", value: warningActionText(warning), inline: true },
 								...(warningExpired(warning.timestamp, expireAfterDays)
@@ -153,9 +164,10 @@ export default defineCommand({
 									value:
 										warning.edits
 											.toReversed()
+											.slice(0, EDITS_SHOWN)
 											.map(
 												(edit) =>
-													`${discordTime(edit.editedAt, "R")} by <@${edit.editedById}>\n` +
+													`${discordTime(edit.editedAt, "R")} by ${nameOf(edit.editedById)}\n` +
 													`> "${truncate(edit.oldReason, 60)}" → "${truncate(edit.newReason, 60)}"`,
 											)
 											.join("\n") || "None",
@@ -221,7 +233,7 @@ export default defineCommand({
 				const cleared = await clearWarnings(guild.id, target.id);
 				if (!cleared) throw new UserFacingError(`${target} has no warnings.`);
 
-				await reply(interaction, { embeds: [successEmbed(`Cleared every warning for ${target}.`)] });
+				await reply(interaction, { embeds: [successEmbed(`Cleared every warning for ${personText(target)}.`)] });
 			},
 		},
 	],

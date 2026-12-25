@@ -1,12 +1,5 @@
 import { type PartialUser, SnowflakeUtil, type User } from "discord.js";
-import {
-	discordMoment,
-	formatDurationLong,
-	inlineCode,
-	mentionWithName,
-	oneLine,
-	truncate,
-} from "@lib/format/format.util";
+import { discordMoment, formatDurationLong, inlineCode, truncate } from "@lib/format/format.util";
 import { type AuditEntry, type AuditLine, type AuditPerson, NAME_LENGTH } from "@lib/moderation/auditPost.util";
 
 /** The pieces audit log posts are written from, so a name or a change reads the same in all of them. */
@@ -23,7 +16,10 @@ export function line(label: string, value: string | null): AuditLine[] {
 
 function shown(value: Shown): string {
 	if (typeof value === "boolean") return value ? "Yes" : "No";
-	return value === null || value === undefined || value === "" ? "None" : oneLine(String(value), VALUE_LENGTH);
+	const text = String(value ?? "")
+		.replace(/\s+/g, " ")
+		.trim();
+	return text === "" ? "None" : inlineCode(truncate(text, VALUE_LENGTH));
 }
 
 export function changed(rows: Record<string, [before: Shown, after: Shown]>): AuditLine[] {
@@ -51,10 +47,6 @@ export function listed(label: string, items: string[]): AuditLine[] {
 
 export function named(name: string): string {
 	return inlineCode(truncate(name, NAME_LENGTH));
-}
-
-export function personText(user: User | PartialUser): string {
-	return user.username === null ? `<@${user.id}>` : mentionWithName(user.id, user.username);
 }
 
 export function aboutPerson(

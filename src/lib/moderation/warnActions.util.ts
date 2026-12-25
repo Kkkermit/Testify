@@ -13,6 +13,7 @@ import {
 } from "@database/repositories/moderationRepository";
 import { appealFields } from "@lib/appeals/appealLink.util";
 import { embed } from "@lib/discord/embeds.util";
+import { personText } from "@lib/discord/people.util";
 import { escapeMarkdown, formatDurationLong } from "@lib/format/format.util";
 import { banInOrder, giveBan } from "@lib/moderation/bans.util";
 import { recordCase } from "@lib/moderation/caseActions.util";
@@ -181,7 +182,7 @@ export function warnedEmbed(target: User, reason: string, { entry, outcome, noti
 		category: "moderation",
 		title: `${theme.emoji.warning} Member warned`,
 		fields: [
-			{ name: "User", value: `${target}`, inline: true },
+			{ name: "User", value: personText(target), inline: true },
 			{ name: "Warning ID", value: `\`${entry.warnId}\``, inline: true },
 			{ name: "Notified", value: notified ? "Yes" : "No", inline: true },
 			{ name: "Reason", value: reason },

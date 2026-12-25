@@ -4,6 +4,7 @@ import { type TestifyClient } from "@core/client";
 import { toError } from "@core/errors";
 import { type SoftbanEntry } from "@database/models/moderation.schema";
 import { embed } from "@lib/discord/embeds.util";
+import { personById } from "@lib/discord/people.util";
 import { TimedCache } from "@lib/infra/timedCache.util";
 import { postToCaseLog } from "@lib/moderation/caseActions.util";
 import { memberIn, notifyTarget } from "@lib/moderation/moderationActions.util";
@@ -23,13 +24,13 @@ function stuckNotice(guild: Guild, softban: SoftbanEntry, error: DiscordAPIError
 		colour: theme.colours.warning,
 		title: `${theme.emoji.warning} Somebody is still banned after their softban ended`,
 		fields: [
-			{ name: "Member", value: `<@${userId}> (\`${userId}\`)`, inline: true },
-			{ name: "Softbanned by", value: `<@${moderatorId}>`, inline: true },
+			{ name: "Member", value: `${personById(guild.client, userId)}\n\`${userId}\``, inline: true },
+			{ name: "Softbanned by", value: personById(guild.client, moderatorId), inline: true },
 			{ name: "Reason", value: reason },
 			{ name: "Why it was not lifted", value: whyNot(error) },
 			{
 				name: "What to do",
-				value: `Check that I have **Ban Members**, and I will lift it within ten minutes. Or lift it yourself in Server Settings, under Bans. Their ID is \`${userId}\`.`,
+				value: `Check that I have **Ban Members**, and I will lift it within ten minutes. Or lift it yourself in Server Settings, under Bans.`,
 			},
 		],
 		footer: guild.name,

@@ -27,7 +27,7 @@ import {
 	startBlackjack,
 	startHiLoHand,
 } from "@lib/casino";
-import { reply } from "@lib/discord";
+import { peopleById, reply } from "@lib/discord";
 import { isCasinoGame } from "@testify/shared";
 
 const AMOUNT: CommandOption = {
@@ -219,7 +219,12 @@ export default defineCommand({
 				const game = picked !== null && isCasinoGame(picked) ? picked : null;
 				const report = await readCasinoStats(guild.id, game, interaction.user.id);
 
-				await reply(interaction, { embeds: [casinoStatsEmbed(report, { game, guildName: guild.name })] });
+				const standouts = [report.biggestWin, report.biggestBet, report.topWinner, report.topLoser];
+				const nameOf = await peopleById(
+					interaction.client,
+					standouts.flatMap((standout) => (standout === null ? [] : [standout.userId])),
+				);
+				await reply(interaction, { embeds: [casinoStatsEmbed(report, { game, guildName: guild.name, nameOf })] });
 			},
 		},
 		{

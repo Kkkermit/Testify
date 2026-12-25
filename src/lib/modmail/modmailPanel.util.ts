@@ -4,7 +4,7 @@ import { type StoredConversation } from "@database/repositories/modmailRepositor
 import { button, channelSelect, option, roleSelect, row, select } from "@lib/discord/components.util";
 import { container, containerMessage, divider, text } from "@lib/discord/containers.util";
 import { type ContainerMessage, type ContainerPart } from "@lib/discord/discord.types";
-import { blockquote, discordTime, escapeMarkdown, mentionWithName } from "@lib/format/format.util";
+import { blockquote, discordTime, escapeMarkdown, profileLink } from "@lib/format/format.util";
 import { MODMAIL_ID, MODMAIL_SETTINGS_ID } from "@lib/modmail/modmail.constants";
 import { settingsScreen, statusDot, switchAction } from "@lib/settings/settingsScreen.util";
 import { MODMAIL_NOTE_PREFIX, type ModmailSettings } from "@testify/shared";
@@ -22,9 +22,7 @@ export function openingPost(
 ): ContainerMessage {
 	const ping = pingRoleId === null ? "" : `<@&${pingRoleId}> `;
 	const parts: ContainerPart[] = [
-		text(
-			`## 📬 Mod mail\n${ping}${mentionWithName(conversation.userId, conversation.username)} · ${conversation.userId}`,
-		),
+		text(`## 📬 Mod mail\n${ping}${profileLink(conversation.userId, conversation.username)} · ${conversation.userId}`),
 		text(blockquote(firstMessage)),
 		divider(),
 		text(

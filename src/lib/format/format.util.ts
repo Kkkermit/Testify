@@ -90,11 +90,6 @@ export function formatBytes(bytes: number): string {
 
 type TimestampStyle = "t" | "T" | "d" | "D" | "f" | "F" | "R";
 
-/** A mention, or the placeholder name for somebody who deleted their data, whose id would render as nobody. */
-export function mentionOf(userId: string): string {
-	return userId === DELETED_USER_ID ? DELETED_USER_NAME : `<@${userId}>`;
-}
-
 /** Discord renders these in each viewer's own locale and timezone, and keeps them live. */
 export function discordTime(date: Date | number, style: TimestampStyle = "f"): string {
 	const seconds = Math.floor((date instanceof Date ? date.getTime() : date) / 1_000);
@@ -105,9 +100,17 @@ export function discordMoment(at: Date | number): string {
 	return `${discordTime(at, "f")} (${discordTime(at, "R")})`;
 }
 
-/** The mention for whoever's client still knows them, and the name for when it does not. */
-export function mentionWithName(userId: string, name: string): string {
-	return `<@${userId}> (${escapeMarkdown(name)})`;
+/**
+ * The username as a link to the profile, then the name they show: a mention nobody is pinged by reads "@unknown-user"
+ * wherever the reader's app has not met them. Without a username there is only the mention. A bot's or an old account's
+ * name can hold a bracket, so it is not a link.
+ */
+export function profileLink(userId: string, username: string | null, displayName = username): string {
+	if (userId === DELETED_USER_ID) return DELETED_USER_NAME;
+	if (username === null) return `<@${userId}>`;
+	const handle = `@${escapeMarkdown(username)}`;
+	const link = /^[\w.]+$/.test(username) ? `[${handle}](https://discord.com/users/${userId})` : handle;
+	return displayName === null || displayName === username ? link : `${inlineCode(displayName)} (${link})`;
 }
 
 export function channelUrl(guildId: string, channelId: string, messageId?: string): string {

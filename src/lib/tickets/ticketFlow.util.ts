@@ -32,6 +32,7 @@ import { dashboardLink } from "@lib/bot/dashboard.util";
 import { createChannelIn, requirePostable } from "@lib/discord/channels.util";
 import { button, linkButton, row } from "@lib/discord/components.util";
 import { embed } from "@lib/discord/embeds.util";
+import { personById, personText } from "@lib/discord/people.util";
 import { TICKET_ID } from "@lib/tickets/tickets.constants";
 import { captureTranscript, transcriptFileName } from "@lib/tickets/transcript.util";
 import { transcriptHtml } from "@lib/tickets/transcriptHtml.util";
@@ -245,13 +246,13 @@ async function fileTranscript(
 					category: "tickets",
 					title: `Ticket ${ticket.ticketId} closed`,
 					fields: [
-						{ name: strings.ticket.transcriptMember, value: `<@${ticket.ownerId}>`, inline: true },
+						{ name: strings.ticket.transcriptMember, value: personById(client, ticket.ownerId), inline: true },
 						{
 							name: strings.ticket.transcriptClaimed,
-							value: ticket.claimedById !== null ? `<@${ticket.claimedById}>` : "Nobody",
+							value: ticket.claimedById !== null ? personById(client, ticket.claimedById) : "Nobody",
 							inline: true,
 						},
-						{ name: strings.ticket.transcriptModerator, value: closedBy.toString(), inline: true },
+						{ name: strings.ticket.transcriptModerator, value: personText(closedBy), inline: true },
 					],
 				}),
 			],

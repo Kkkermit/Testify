@@ -24,7 +24,7 @@ describe("the audit log's post about a catch", () => {
 		const post = drawn("**Free nitro** @everyone");
 		const text = textOf(post);
 
-		expect(text).toContain("(mal\\_lory)");
+		expect(text).toContain("[@mal\\_lory]");
 		expect(text).toContain(`Posted in:** <#${TRAP}>`);
 		expect(text).toContain("lifted straight away");
 		expect(text).toContain("Everything they posted in this server in the last 24 hours");
@@ -37,8 +37,8 @@ describe("the audit log's post about a catch", () => {
 	it("has the buttons for somebody who has left, one to unban them while they are banned, and the screen", () => {
 		const labels = (more?: Partial<Caught>) => buttonsOf(drawn("hi", more)).map(({ label }) => label);
 
-		expect(labels()).toEqual(["Member info", "Cases", "Open in the dashboard"]);
-		expect(labels({ lifted: false })).toEqual(["Member info", "Cases", "Unban", "Open in the dashboard"]);
+		expect(labels()).toEqual(["Info", "Cases", "Dashboard"]);
+		expect(labels({ lifted: false })).toEqual(["Info", "Cases", "Unban", "Dashboard"]);
 	});
 
 	it("says so when they got no invite, or no note at all, or the ban is still on them", () => {

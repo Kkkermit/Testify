@@ -1,7 +1,8 @@
 import { type Message } from "discord.js";
+import { personText } from "@lib/discord/people.util";
 import { cleanupWords } from "@lib/honeypot/honeypotPanel.util";
 import { contentsOf } from "@lib/moderation/auditMessages.util";
-import { aboutPerson, line, madeAt, personText } from "@lib/moderation/auditParts.util";
+import { aboutPerson, line, madeAt } from "@lib/moderation/auditParts.util";
 import { type AuditEntry } from "@lib/moderation/auditPost.util";
 import { type HoneypotCleanup } from "@testify/shared";
 

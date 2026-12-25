@@ -12,6 +12,7 @@ import { theme } from "@config/theme";
 import { asMember, type CommandInput, inGuild } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import { embed } from "@lib/discord/embeds.util";
+import { personText } from "@lib/discord/people.util";
 import { discordTime, escapeMarkdown, formatDurationLong, truncate } from "@lib/format/format.util";
 import { type MemberBlock } from "@testify/shared";
 
@@ -129,8 +130,8 @@ export function actionEmbed(options: {
 		category: "moderation",
 		title: `${options.emoji} ${options.action}`,
 		fields: [
-			{ name: "User", value: `${options.target} (\`${options.target.id}\`)`, inline: true },
-			{ name: "Moderator", value: `${options.moderator}`, inline: true },
+			{ name: "User", value: `${personText(options.target)}\n\`${options.target.id}\``, inline: true },
+			{ name: "Moderator", value: personText(options.moderator), inline: true },
 			{ name: "Reason", value: options.reason },
 			...(options.extra ?? []),
 			...(options.notified === undefined

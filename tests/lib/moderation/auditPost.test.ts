@@ -40,8 +40,10 @@ describe("an audit log post", () => {
 	it("says who and why straight after what it happened to, and when, with the ids to copy", () => {
 		const text = textOf(drawn({}, { act: act() }));
 
-		expect(text).toMatch(/Written by.*\n.*Done by:\*\* <@100000000000000002> \(man\\_dy\)\n.*off \\\*topic\\\*\n.*In/);
-		expect(text).toContain(`<t:${String(AT / 1_000)}:f>`);
+		expect(text).toMatch(
+			/Written by.*\n.*Done by:\*\* \[@man\\_dy]\(.*\/users\/100000000000000002\)\n.*off \\\*topic\\\*\n.*In/,
+		);
+		expect(text).toContain(`<t:${String(AT / 1_000)}:R>`);
 		expect(text).toContain(`User \`${USER}\``);
 	});
 
@@ -102,10 +104,10 @@ describe("an audit log post", () => {
 		const person = (is: "here" | "gone" | "banned", bot = false): unknown[] =>
 			labels(drawn({ person: { id: USER, bot, is } }));
 
-		expect(person("here")).toEqual(["Member info", "Cases", "Warn", "Time out"]);
-		expect(person("here", true)).toEqual(["Member info", "Cases"]);
-		expect(person("gone")).toEqual(["Member info", "Cases"]);
-		expect(person("banned")).toEqual(["Member info", "Cases", "Unban"]);
+		expect(person("here")).toEqual(["Info", "Cases", "Warn", "Time out"]);
+		expect(person("here", true)).toEqual(["Info", "Cases"]);
+		expect(person("gone")).toEqual(["Info", "Cases"]);
+		expect(person("banned")).toEqual(["Info", "Cases", "Unban"]);
 	});
 
 	it("links to where it happened, and to the dashboard only when told an address Discord would take", () => {
@@ -113,7 +115,7 @@ describe("an audit log post", () => {
 		expect(labels(drawn({ jump })).slice(4)).toEqual(["Go to the channel"]);
 
 		const linked = drawn({ jump }, { screenUrl: "https://testify.example.com/guilds/1" });
-		expect(labels(linked).slice(4)).toEqual(["Go to the channel", "Open in the dashboard"]);
+		expect(labels(linked).slice(4)).toEqual(["Go to the channel", "Dashboard"]);
 		expect(duplicateIds(linked)).toEqual([]);
 	});
 });

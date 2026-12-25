@@ -114,7 +114,7 @@ describe("reportPost", () => {
 
 		expect(json.description!.length).toBeLessThanOrEqual(REPORT_LIMITS.quoteLength);
 		expect(json.fields!.map((field) => field.value).join(" ")).toEqual(
-			expect.stringContaining(`<@${AUTHOR}> (mallory)`),
+			expect.stringContaining(`[@mallory](https://discord.com/users/${AUTHOR})`),
 		);
 		expect(json.fields!.map((field) => field.value)).toContain("Spam");
 	});

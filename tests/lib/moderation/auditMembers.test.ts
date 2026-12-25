@@ -11,6 +11,7 @@ const DAY_MS = 86_400_000;
 const ID = "1000000000000000003";
 const MADE = 1_658_488_979_000;
 
+const client = { users: { cache: new Map() } };
 const guild = Object.assign(
 	fakeGuild([
 		{ id: "a", position: 1, permissions: [PermissionFlagsBits.KickMembers] },
@@ -21,7 +22,14 @@ const guild = Object.assign(
 
 function member(held: string[] = [], more: Record<string, unknown> = {}): never {
 	const user = createMockUser({ id: ID });
-	const base = { user, nickname: null, premiumSince: null, communicationDisabledUntilTimestamp: null, partial: false };
+	const base = {
+		client,
+		user,
+		nickname: null,
+		premiumSince: null,
+		communicationDisabledUntilTimestamp: null,
+		partial: false,
+	};
 	return { ...fakeMember(guild, ID, held).member, ...base, ...more } as never;
 }
 
@@ -53,7 +61,7 @@ describe("joining and leaving", () => {
 		const gone = memberLeft(member(["a", "b"], { joinedTimestamp: MADE }), MADE + 40 * DAY_MS);
 
 		expect(drawn(gone)).toMatch(/Member left[^]*here for 40 days[^]*<@&b>, <@&a>/);
-		expect(drawn(gone, act(AuditLogEvent.MemberKick))).toMatch(/Member kicked[^]*<@2> \(mandy\)[^]*ads/);
+		expect(drawn(gone, act(AuditLogEvent.MemberKick))).toMatch(/Member kicked[^]*\[@mandy]\(.*\/users\/2\)[^]*ads/);
 		expect(drawn(gone, act(AuditLogEvent.MemberBanAdd))).toContain("Member removed by a ban");
 	});
 });
@@ -93,17 +101,26 @@ describe("a member changing", () => {
 	it("is read from Discord's own entry when the bot had not seen them before", () => {
 		const unseen = memberChange(member([], { partial: true }), member(["a"], { nickname: "Al" }));
 
-		expect(drawn(unseen)).toMatch(/Unknown, as I had not seen them[^]*Nickname now:\*\* Al/);
 		const told = drawn(unseen, act(AuditLogEvent.MemberUpdate, { nick: { old: "Bob", new: "Al" } }));
-		expect(told).toMatch(/Nickname changed[^]*Bob → Al/);
-		expect(told).not.toContain("Unknown");
+		expect(told).toMatch(/Nickname changed[^]*`Bob` → `Al`/);
 		expect(unseen?.source?.changed).toMatchObject({ nick: "Al", $add: ["a"], $remove: [guild.id, "b"] });
 	});
 });
 
+/** Discord sends the same event for a new avatar, and writes no entry for that or for a boost. */
+it("waits to be told what changed about somebody it had not seen, unless they have just boosted", () => {
+	const change = (premiumSinceTimestamp: number | null): AuditEntry | null =>
+		memberChange(member([], { partial: true }), member([], { premiumSinceTimestamp }));
+
+	expect(change(null)?.needsAct).toBe(true);
+	expect(change(Date.now() - DAY_MS)?.needsAct).toBe(true);
+	expect(change(Date.now())).toMatchObject({ title: "Boost changed" });
+	expect(change(Date.now())?.needsAct).toBeUndefined();
+});
+
 it("reports a move between voice channels, and not a mute", () => {
 	const state = (channelId: string | null): never =>
-		({ id: ID, channelId, member: null, channel: null, guild }) as never;
+		({ client, id: ID, channelId, member: null, channel: null, guild }) as never;
 
 	expect(voiceChange(state("1"), state("1"))).toBeNull();
 	expect(drawn(voiceChange(state("1"), state("2")))).toContain("<#1> → <#2>");

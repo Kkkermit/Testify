@@ -1,8 +1,8 @@
 import { PermissionFlagsBits } from "discord.js";
 import { defineCommand, inGuild } from "@core/command";
 import { getInviteSettings, latestJoinOf, standingOf, topInviters } from "@database/repositories/inviteRepository";
-import { embed, reply } from "@lib/discord";
-import { escapeMarkdown, formatNumber, mentionOf } from "@lib/format";
+import { embed, peopleById, reply } from "@lib/discord";
+import { escapeMarkdown, formatNumber } from "@lib/format";
 import { INVITE_COMMAND, inviteSettingsPanel, readInviteSettings, standingLines } from "@lib/invites";
 import { INVITE_LIMITS } from "@testify/shared";
 
@@ -37,7 +37,7 @@ export default defineCommand({
 						? "The server's own link"
 						: inviterId === null
 							? "Not known"
-							: `${mentionOf(inviterId)}'s invite`;
+							: `${(await peopleById(interaction.client, [inviterId]))(inviterId)}'s invite`;
 
 				await reply(interaction, {
 					embeds: [
@@ -62,7 +62,11 @@ export default defineCommand({
 			async run(interaction) {
 				const guild = inGuild(interaction);
 				const [top, note] = await Promise.all([topInviters(guild.id, INVITE_LIMITS.top), offNote(guild.id)]);
-				const description = `${standingLines(top)}${note}`;
+				const nameOf = await peopleById(
+					interaction.client,
+					top.map((standing) => standing.inviterId),
+				);
+				const description = `${standingLines(top, nameOf)}${note}`;
 
 				await reply(interaction, {
 					embeds: [embed({ category: "community", title: "📨 Top inviters", description })],

@@ -32,7 +32,7 @@ function stuck(options: { moderatorId?: string; reachable?: string[] } = {}) {
 		id: "900000000000000001",
 		name: "Kitchen",
 		ownerId: OWNER,
-		client: { user: { id: "200000000000000001" }, logger: { warn } },
+		client: { user: { id: "200000000000000001" }, users: { cache: new Map() }, logger: { warn } },
 		members: { fetch: (id: string) => Promise.resolve({ user: { send: send(id) } }) },
 	};
 	const softban = {

@@ -66,7 +66,6 @@ function ownerAttemptEmbed(input: CommandInput, command: Command, held: number):
 		description: `Somebody who is not in \`DISCORD_OWNER_IDS\` tried to run it. Nothing ran.${tried === "" ? "" : `\n\n${tried}`}`,
 		fields,
 		thumbnail: user.avatarUrl,
-		footer: `User ID ${user.id}`,
 	});
 }
 
@@ -120,7 +119,6 @@ export function evalLogMessage(input: CommandInput, record: EvalRecord): Message
 			{ name: "Output", value: codeBlock(record.output, 1_000), inline: false },
 		],
 		thumbnail: user.avatarUrl,
-		footer: `User ID ${user.id}`,
 	});
 
 	return {

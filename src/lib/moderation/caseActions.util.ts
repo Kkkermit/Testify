@@ -15,13 +15,12 @@ import {
 import { getWarnings, listGuildWarnings } from "@database/repositories/moderationRepository";
 import { canPostIn, canPostNow } from "@lib/discord/channels.util";
 import { embed } from "@lib/discord/embeds.util";
-import { discordTime, escapeMarkdown, formatDurationLong, truncate } from "@lib/format/format.util";
+import { discordTime, escapeMarkdown, formatDurationLong, profileLink, truncate } from "@lib/format/format.util";
 import {
-	type CaseAction,
 	CASE_LIMITS,
+	type CaseAction,
 	type CasePage,
 	type CaseSettings,
-	DELETED_USER_ID,
 	idFromQuery,
 	type ModCase,
 } from "@testify/shared";
@@ -67,15 +66,12 @@ export function caseEmbed(modCase: ModCase): EmbedBuilder {
 		fields: [
 			{
 				name: "Member",
-				value: `<@${modCase.userId}> · ${escapeMarkdown(modCase.username)} (\`${modCase.userId}\`)`,
+				value: `${profileLink(modCase.userId, modCase.username)}\n\`${modCase.userId}\``,
 				inline: false,
 			},
 			{
 				name: "Moderator",
-				value:
-					modCase.moderatorId === DELETED_USER_ID
-						? modCase.moderatorName
-						: `<@${modCase.moderatorId}> · ${modCase.moderatorName}`,
+				value: profileLink(modCase.moderatorId, modCase.moderatorName),
 				inline: true,
 			},
 			...(modCase.durationMs === null
@@ -88,9 +84,14 @@ export function caseEmbed(modCase: ModCase): EmbedBuilder {
 }
 
 export function caseListEmbed(page: CasePage, username: string | null): EmbedBuilder {
-	const lines = page.items.map(
-		(modCase) =>
-			`**${modCase.number === null ? "—" : `#${String(modCase.number)}`}** · ${CASE_ACTION_LABELS[modCase.action]} · <@${modCase.userId}> · ${truncate(modCase.reason, 60)} · ${discordTime(new Date(modCase.at), "R")}`,
+	const lines = page.items.map((modCase) =>
+		[
+			`**${modCase.number === null ? "—" : `#${String(modCase.number)}`}**`,
+			CASE_ACTION_LABELS[modCase.action],
+			...(username === null ? [profileLink(modCase.userId, modCase.username)] : []),
+			truncate(modCase.reason, 60),
+			discordTime(new Date(modCase.at), "R"),
+		].join(" · "),
 	);
 
 	return embed({

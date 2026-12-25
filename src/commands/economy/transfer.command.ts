@@ -3,7 +3,7 @@ import { strings } from "@config/strings";
 import { defineCommand, inGuild } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import { requireAccount, transfer } from "@database/repositories/economyRepository";
-import { reply, successEmbed } from "@lib/discord";
+import { personText, reply, successEmbed } from "@lib/discord";
 import { formatNumber, resolveAmount } from "@lib/format";
 
 export default defineCommand({
@@ -31,6 +31,6 @@ export default defineCommand({
 		const moved = await transfer(guild.id, interaction.user.id, target.id, amount);
 		if (!moved) throw new UserFacingError(strings.economy.insufficientWallet(amount - account.wallet));
 
-		await reply(interaction, { embeds: [successEmbed(`Sent **${formatNumber(amount)}** to ${target}.`)] });
+		await reply(interaction, { embeds: [successEmbed(`Sent **${formatNumber(amount)}** to ${personText(target)}.`)] });
 	},
 });

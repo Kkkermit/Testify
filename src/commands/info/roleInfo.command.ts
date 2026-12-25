@@ -1,6 +1,6 @@
 import { defineCommand, inGuild, roleOption } from "@core/command";
 import { UserFacingError } from "@core/errors";
-import { embed, reply } from "@lib/discord";
+import { embed, reply, roleColour } from "@lib/discord";
 import { discordTime, escapeMarkdown, formatNumber, permissionNames } from "@lib/format";
 
 export default defineCommand({
@@ -24,26 +24,34 @@ export default defineCommand({
 			.then((counts) => counts.get(role.id) ?? 0)
 			.catch(() => role.members.size);
 
+		const colour = roleColour(role);
+		const traits = [
+			...(role.hoist ? ["shown separately"] : []),
+			...(role.mentionable ? ["anyone can mention it"] : []),
+			...(role.managed ? ["run by an app"] : []),
+		];
+
 		await reply(interaction, {
 			embeds: [
 				embed({
 					colour: role.colors.primaryColor === 0 ? undefined : role.hexColor,
 					category: "info",
 					title: `Role: ${escapeMarkdown(role.name)}`,
+					description: [
+						`${role} · \`${role.id}\``,
+						"",
+						`**Members:** ${formatNumber(holders)}`,
+						`**Position:** ${String(role.position)}`,
+						...(colour === null ? [] : [`**Colour:** ${colour}`]),
+						`**Created:** ${discordTime(role.createdAt, "D")} (${discordTime(role.createdAt, "R")})`,
+						...(traits.length === 0 ? [] : [`**Settings:** ${traits.join(", ")}`]),
+					].join("\n"),
 					fields: [
-						{ name: "Colour", value: role.hexColor, inline: true },
-						{ name: "Position", value: String(role.position), inline: true },
-						{ name: "Members", value: formatNumber(holders), inline: true },
-						{ name: "Mentionable", value: role.mentionable ? "Yes" : "No", inline: true },
-						{ name: "Hoisted", value: role.hoist ? "Yes" : "No", inline: true },
-						{ name: "Managed", value: role.managed ? "Yes" : "No", inline: true },
-						{ name: "Created", value: discordTime(role.createdAt, "R") },
 						{
 							name: `Permissions (${permissions.length})`,
 							value: permissions.join(", ") || "None",
 						},
 					],
-					footer: `Role ID: ${role.id}`,
 				}),
 			],
 		});
