@@ -137,8 +137,8 @@ and CI both do.
 
 - **`resolve.dedupe` plus explicit `react` / `react-dom` aliases**, so the page never runs two Reacts
   ([`react-pinning.md`](../conventions/dashboard/react-pinning.md)).
-- **`manualChunks`** gives the docs' Markdown renderer and React a chunk each and everything else from `node_modules`
-  a `vendor` chunk, so an app change does not invalidate the whole cache and no chunk passes Vite's 500 kB warning.
+- **Which files the bundle is split into**, so a page downloads what it shows and an app change does not empty the
+  whole cache ([`bundle-and-console.md`](../conventions/dashboard/bundle-and-console.md)).
 - An alias from `@testify/shared` to its **source**, so no build step sits between editing shared and seeing it.
 
 ## 5. Directory layout
@@ -1093,9 +1093,9 @@ npm run test:coverage   # the 75/75/75/75 gates
 npm run build           # includes verify:bundle — fails on a second React copy or a compiled light-dark()
 ```
 
-The first load was held to **200 kB gzipped** and is now past it — `vendor` and `react` are about 209 kB after the
-react-router 8 and i18next 27 upgrades, with the English dictionary another 60 — so anything added to `vendor` needs a
-measurement rather than an assumption, and bringing it back down is on the upkeep list in `docs/future-feature.md`:
+Anything added to what every page loads needs a measurement rather than an assumption:
+[`bundle-and-console.md`](../conventions/dashboard/bundle-and-console.md) says what keeps a first visit small, and this
+prints each file's compressed size:
 
 ```bash
 for f in dashboard/dist/assets/*.js dashboard/dist/assets/*.css; do
