@@ -7,10 +7,20 @@ judged on the resolved file like the owner chunk. The repository is public, so t
 secrecy — nothing the browser holds is secret, and the boundary stays server-side in `requireGuild`, `requireOwner`
 and `reach.ts`.
 
+**A first visit downloads what its page shows.** `vite.config.ts` puts what every visit runs in three files (`react`,
+`vendor` and `app`) and what five pages or more share in `common`, so a page is about a dozen files. Three things keep
+the rest out of it, and an import undoes any of them without a warning:
+
+- **A module in `dashboard/src` or `shared/src` does nothing as it loads** except declare things; the build leaves out
+  whatever a page does not use, so one that has to run something is added to `moduleSideEffects`.
+- **A schema is not used in code every page loads.** A shared file holds constants and Zod schemas side by side;
+  `pureConstants` lets a page take the one without the other, and Zod is 27 kB compressed that only a page that checks
+  something needs.
+- **A screen behind a route is lazy**, the sign-in, legal and blocked pages included.
+
 **Zod is told not to probe for `eval`.** The first schema it builds tries `new Function`, which `script-src` refuses
-with a violation on every page load. `src/lib/withoutEval.ts` sets `jitless`, and `manualChunks` puts it in the vendor
-chunk beside Zod, because the shared schemas are built in a chunk that loads before the entry's own body runs;
-`verify:bundle` fails if the setting leaves that chunk, and was proved to.
+with a violation. `zodWithoutEval` in `vite.config.ts` sets `jitless` inside Zod's own core, so the setting is there
+before any schema whichever page asks first; `verify:bundle` fails if it leaves that chunk, and was proved to.
 
 **The console greets, then warns.** `greetTheConsole` in `lib/consoleGreeting.ts` prints a welcome naming the bot, a
 pointer to `/bug-report`, and a self-XSS warning: code pasted into DevTools runs with the reader's session and can

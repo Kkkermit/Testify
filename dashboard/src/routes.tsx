@@ -8,8 +8,6 @@ import { RequireOwner } from "@/app/RequireOwner";
 import { RouteError } from "@/app/RouteError";
 import { ScrollMemory } from "@/app/ScrollMemory";
 import { PageSkeleton } from "@/components/primitives";
-import { SignInPage } from "@/features/auth/SignInPage";
-import { PRIVACY, TERMS } from "@/features/legal/legal.content";
 // Eager: the route error screen already needs it, so a chunk of its own would save nothing.
 import { NotFoundPage } from "@/features/not-found/NotFoundPage";
 import { SiteShell } from "@/features/site/SiteShell";
@@ -21,7 +19,9 @@ const GuildOverviewPage = page(async () => import("@/features/guild-overview/Gui
 const LevellingPage = page(async () => import("@/features/levelling/LevellingPage"), "LevellingPage");
 const WelcomePage = page(async () => import("@/features/welcome/WelcomePage"), "WelcomePage");
 const AuditLogPage = page(async () => import("@/features/audit-log/AuditLogPage"), "AuditLogPage");
-const LegalPage = page(async () => import("@/features/legal/LegalPage"), "LegalPage");
+const TermsPage = legalPage("TERMS");
+const PrivacyPage = legalPage("PRIVACY");
+const SignInPage = page(async () => import("@/features/auth/SignInPage"), "SignInPage");
 const SettingsPage = page(async () => import("@/features/settings/SettingsPage"), "SettingsPage");
 const AutomodPage = page(async () => import("@/features/automod/AutomodPage"), "AutomodPage");
 const StickyPage = page(async () => import("@/features/sticky/StickyPage"), "StickyPage");
@@ -90,6 +90,17 @@ function page<Name extends string, Props extends object>(
 	return lazy<ComponentType<Props>>(async () => ({ default: (await load())[name] }));
 }
 
+/** Each document comes with the page that prints it. */
+function legalPage(name: "PRIVACY" | "TERMS"): LazyExoticComponent<ComponentType> {
+	return lazy(async () => {
+		const [{ LegalPage }, documents] = await Promise.all([
+			import("@/features/legal/LegalPage"),
+			import("@/features/legal/legal.content"),
+		]);
+		return { default: () => <LegalPage document={documents[name]} /> };
+	});
+}
+
 function lazily(element: React.JSX.Element): React.JSX.Element {
 	return <Suspense fallback={<PageSkeleton />}>{element}</Suspense>;
 }
@@ -129,9 +140,9 @@ export const routes = [
 			},
 		],
 	},
-	{ path: "/sign-in", element: <SignInPage /> },
-	{ path: "/terms", element: lazilyFramed(<LegalPage document={TERMS} />) },
-	{ path: "/privacy", element: lazilyFramed(<LegalPage document={PRIVACY} />) },
+	{ path: "/sign-in", element: lazilyFramed(<SignInPage />) },
+	{ path: "/terms", element: lazilyFramed(<TermsPage />) },
+	{ path: "/privacy", element: lazilyFramed(<PrivacyPage />) },
 	{
 		element: <RequireAuth />,
 		children: [
