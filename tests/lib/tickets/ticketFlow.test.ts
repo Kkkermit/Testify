@@ -228,6 +228,17 @@ describe("openTicket", () => {
 		expect(channel.send).not.toHaveBeenCalled();
 	});
 
+	/** The ticket stayed open with no buttons in it, and its owner was refused another. */
+	it("leaves no ticket behind when its first message cannot be posted", async () => {
+		const channel = ticketChannel();
+		const { guild } = guildMaking(channel);
+		jest.mocked(channel.send).mockRejectedValueOnce(new Error("Service Unavailable"));
+
+		await expect(openTicket(guild, setup, owner)).rejects.toThrow("Service Unavailable");
+		expect(channel.delete).toHaveBeenCalled();
+		expect(deleteTicket).toHaveBeenCalledWith(channel.id);
+	});
+
 	it("keeps a long username inside Discord's 100-character channel name", async () => {
 		const { guild, create } = guildMaking(ticketChannel());
 
