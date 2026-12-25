@@ -10,7 +10,7 @@ jest.mock("@lib/music/musicSource.util", () => ({
 	resolveTracks: jest.fn(),
 }));
 jest.mock("@lib/music/musicBinaries.util", () => ({
-	findBinariesQuietly: () => Promise.resolve({ ytDlp: "/bin/yt-dlp", ffmpeg: null }),
+	findBinaries: () => Promise.resolve({ ytDlp: "/bin/yt-dlp", ffmpeg: null }),
 }));
 jest.mock("@lib/music/musicSession.util", () => ({ sessionFor: jest.fn(), findSession: jest.fn() }));
 jest.mock("@database/repositories/botSettingsRepository", () => ({ getBotSettings: jest.fn() }));

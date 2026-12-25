@@ -1,4 +1,4 @@
-import { execFile, spawnSync } from "node:child_process";
+import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
 import { delimiter, join } from "node:path";
 import { promisify } from "node:util";
@@ -8,39 +8,41 @@ import { type MusicBinaries } from "@lib/music/music.types";
 
 /** Finding the two executables the player spawns, and saying plainly when one is missing. */
 
-type Probe = (path: string, args: string[]) => boolean;
-
-/** The first line a binary prints for its version, or null when it would not run. */
-type VersionProbe = (path: string) => string | null;
+type Program = "yt-dlp" | "ffmpeg";
 
 /** YouTube changes often enough that an extractor older than this is the likeliest cause of a 403. */
 const STALE_AFTER_DAYS = 30;
 
 /** The flags differ: `ffmpeg --version` exits 8 and `yt-dlp -version` exits 2. */
-const VERSION_FLAG: Record<string, string> = { "yt-dlp": "--version", ffmpeg: "-version" };
+const VERSION_FLAG: Record<Program, string> = { "yt-dlp": "--version", ffmpeg: "-version" };
 
-const PROBE = { encoding: "utf8", timeout: 10_000, windowsHide: true } as const;
+const run = promisify(execFile);
 
-/** Runs the candidate rather than stat-ing it, because a file that exists and will not execute is worse. */
-export const runs: Probe = (path, args) => {
-	const attempt = spawnSync(path, args, PROBE);
-
-	return attempt.error === undefined && attempt.status === 0;
-};
+/**
+ * The first line a copy prints for its version, or null when it would not run. It is run rather than looked for,
+ * because a file that exists and will not execute is worse, and never waited on, which would stop every server.
+ */
+export async function versionOf(name: Program, path: string): Promise<string | null> {
+	try {
+		const { stdout } = await run(path, [VERSION_FLAG[name]], { encoding: "utf8", timeout: 10_000, windowsHide: true });
+		const [first = ""] = stdout.trim().split("\n");
+		return first === "" ? null : first.trim();
+	} catch {
+		return null;
+	}
+}
 
 /** Where the optional npm packages put their binaries; nothing is found when one could not install. */
-function packaged(name: string, executable: string, root: string): string[] {
+function packaged(name: Program, executable: string, root: string): string[] {
 	const inModules = (...segments: string[]): string => join(root, "node_modules", ...segments);
 
 	if (name === "yt-dlp") return [inModules("youtube-dl-exec", "bin", executable)];
-	if (name === "ffmpeg") return [inModules("ffmpeg-static", executable)];
-
-	return [];
+	return [inModules("ffmpeg-static", executable)];
 }
 
 /** Every place a binary might be, in precedence order; for yt-dlp only the tie-break, since the newest runs. */
 export function candidatesFor(
-	name: string,
+	name: Program,
 	configured: string | undefined,
 	pathVar = process.env.PATH ?? "",
 	root = repoRoot(),
@@ -59,24 +61,6 @@ export function candidatesFor(
 		...executables.map((executable) => join(root, "bin", executable)),
 	];
 }
-
-export function locate(name: string, configured: string | undefined, probe: Probe = runs): string | null {
-	const args = [VERSION_FLAG[name] ?? "--version"];
-
-	return candidatesFor(name, configured).find((candidate) => probe(candidate, args)) ?? null;
-}
-
-function firstLine(printed: string): string | null {
-	const first = printed.trim().split("\n")[0]?.trim() ?? "";
-
-	return first === "" ? null : first;
-}
-
-const readVersion: VersionProbe = (path) => {
-	const attempt = spawnSync(path, [VERSION_FLAG["yt-dlp"] ?? "--version"], PROBE);
-
-	return attempt.error !== undefined || attempt.status !== 0 ? null : firstLine(attempt.stdout);
-};
 
 /** yt-dlp versions are release dates — `2026.09.15`, sometimes with a fourth part — so they sort as dates do. */
 function releaseDateOf(version: string): Date | null {
@@ -111,8 +95,11 @@ interface Found {
 	version: string;
 }
 
-/** The newest that runs; on a tie the earlier candidate keeps its place, so the lookup order still means something. */
-export function pickNewest(found: Found[]): Found | null {
+/** A configured path wins outright; otherwise the newest, and the earlier of two the same, as the lookup order says. */
+export function pickYtDlp(found: Found[], configured?: string): Found | null {
+	const own = found.find(({ path }) => path === configured);
+	if (own !== undefined) return own;
+
 	let best: Found | null = null;
 
 	for (const candidate of found) {
@@ -122,60 +109,26 @@ export function pickNewest(found: Found[]): Found | null {
 	return best;
 }
 
-/** A configured path wins outright; otherwise the newest copy that runs, wherever it lives. */
-export function locateYtDlp(
-	configured: string | undefined,
-	version: VersionProbe = readVersion,
-	pathVar = process.env.PATH ?? "",
-	root = repoRoot(),
-): Found | null {
-	if (configured !== undefined) {
-		const own = version(configured);
-		if (own !== null) return { path: configured, version: own };
-	}
+/** Every copy that runs, in precedence order. */
+async function copiesOf(name: Program, configured: string | undefined): Promise<Found[]> {
+	// A configured value is run without looking for the file first, because it may be a bare name on PATH.
+	const candidates = candidatesFor(name, configured).filter((path) => path === configured || existsSync(path));
+	const copies = await Promise.all(candidates.map(async (path) => ({ path, version: await versionOf(name, path) })));
 
-	const found = candidatesFor("yt-dlp", undefined, pathVar, root).flatMap((path) => {
-		const reported = version(path);
-		return reported === null ? [] : [{ path, version: reported }];
-	});
-
-	return pickNewest(found);
+	return copies.filter((copy): copy is Found => copy.version !== null);
 }
 
-interface BinaryPaths {
+export async function findBinaries(env: {
 	MUSIC_YTDLP_PATH?: string | undefined;
 	MUSIC_FFMPEG_PATH?: string | undefined;
-}
+}): Promise<MusicBinaries> {
+	const [ytDlps, ffmpegs] = await Promise.all([
+		copiesOf("yt-dlp", env.MUSIC_YTDLP_PATH),
+		copiesOf("ffmpeg", env.MUSIC_FFMPEG_PATH),
+	]);
+	const ytDlp = pickYtDlp(ytDlps, env.MUSIC_YTDLP_PATH);
 
-export function findBinaries(env: BinaryPaths, probes: { runs?: Probe; version?: VersionProbe } = {}): MusicBinaries {
-	const ytDlp = locateYtDlp(env.MUSIC_YTDLP_PATH, probes.version);
-
-	return {
-		ytDlp: ytDlp?.path ?? null,
-		ffmpeg: locate("ffmpeg", env.MUSIC_FFMPEG_PATH, probes.runs),
-		ytDlpVersion: ytDlp?.version ?? null,
-	};
-}
-
-const run = promisify(execFile);
-
-/** The same choice for a running bot, which waiting on yt-dlp to start would stop answering every server. */
-export async function findBinariesQuietly(env: BinaryPaths): Promise<MusicBinaries> {
-	const printed = new Map<string, string>();
-	// A configured value is run without looking for the file first, because it may be a bare name on PATH.
-	const configured = [env.MUSIC_YTDLP_PATH, env.MUSIC_FFMPEG_PATH];
-	const candidates = [
-		...candidatesFor("yt-dlp", env.MUSIC_YTDLP_PATH).map((path) => ({ path, flag: VERSION_FLAG["yt-dlp"] ?? "" })),
-		...candidatesFor("ffmpeg", env.MUSIC_FFMPEG_PATH).map((path) => ({ path, flag: VERSION_FLAG.ffmpeg ?? "" })),
-	].filter(({ path }) => configured.includes(path) || existsSync(path));
-	await Promise.allSettled(
-		candidates.map(async ({ path, flag }) => printed.set(path, (await run(path, [flag], PROBE)).stdout)),
-	);
-
-	return findBinaries(env, {
-		runs: (path) => printed.has(path),
-		version: (path) => firstLine(printed.get(path) ?? ""),
-	});
+	return { ytDlp: ytDlp?.path ?? null, ffmpeg: ffmpegs[0]?.path ?? null, ytDlpVersion: ytDlp?.version ?? null };
 }
 
 /** Where the programs are is for the bot's owners, since a path can carry the name of whoever runs it. */

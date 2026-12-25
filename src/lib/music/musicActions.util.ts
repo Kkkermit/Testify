@@ -9,7 +9,7 @@ import { LENS_EVENTS, recordEvent, recordMusicProblem } from "@lib/bot/shardlens
 import { reply } from "@lib/discord/reply.util";
 import { escapeMarkdown } from "@lib/format/format.util";
 import { type MusicBinaries, type ProblemKind, type Query, type Track } from "@lib/music/music.types";
-import { findBinariesQuietly } from "@lib/music/musicBinaries.util";
+import { findBinaries } from "@lib/music/musicBinaries.util";
 import { aboutTheTrack } from "@lib/music/musicProblem.util";
 import { isPlaylistUrl, resolveQuery } from "@lib/music/musicQuery.util";
 import { addTracks } from "@lib/music/musicQueue.util";
@@ -25,7 +25,7 @@ let cached: Promise<MusicBinaries> | null = null;
 
 /** Memoised because locating a binary runs it. */
 export function musicBinaries(client: TestifyClient): Promise<MusicBinaries> {
-	cached ??= findBinariesQuietly(client.env);
+	cached ??= findBinaries(client.env);
 
 	return cached;
 }
