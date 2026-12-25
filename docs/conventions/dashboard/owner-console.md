@@ -228,7 +228,7 @@ a secret is usually inside an error's text rather than under a telling key: `scr
 secret `main()` hands to `hideInLogs` (`secretValues` in `env.ts`) and anything shaped like a Discord token, a
 `/webhooks/<id>/<token>` path, an `Authorization` value, a login inside a URL or an API key. An error keeps its name,
 message, whole stack, every field it carries and its `cause`, except `requestBody`: what a failed request was sending
-can be words somebody wrote. The same redacted context is what pino prints, so the terminal and a host's log
+can be words somebody wrote. The same redacted context is what the terminal and pino print, so the terminal and a host's log
 collector never see more than the console — pino's own error serializer printed a failed reply's `url`, with the
 interaction's token in it, and its `requestBody`. Five things about the history are load-bearing:
 
