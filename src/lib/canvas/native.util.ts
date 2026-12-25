@@ -13,7 +13,7 @@ export const loadImage = (bytes: Buffer): Promise<Native.Image> => native().load
 
 export const globalFonts = (): typeof Native.GlobalFonts => native().GlobalFonts;
 
-/** The same pixels as the default in about a fifth of its time, all of which stops everything else, for a slightly larger file. */
+/** Encoding holds up every server, and this takes about a fifth of the default's time for a slightly larger file. */
 export function pngOf(canvas: Native.Canvas): Buffer {
 	return canvas.toBuffer("image/png", { compressionLevel: 3, filters: native().PngFilter.Sub });
 }
