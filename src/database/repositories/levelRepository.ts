@@ -1,5 +1,4 @@
 import { LEVELLING } from "@config/constants";
-import { isDuplicateKey } from "@database/duplicateKey.util";
 import { LevelConfig, type LevelSettings, UserLevel, type UserLevelRecord } from "@database/models/levelling.schema";
 import { ReadCache } from "@database/readCache.util";
 
@@ -43,10 +42,7 @@ interface XpResult {
 	previousLevel: number;
 }
 
-/**
- * The per-user message cooldown is in the query filter, so spam cannot farm XP. A member still cooling down matches
- * nothing, and the record the upsert then tries to make is refused by the unique index.
- */
+/** The per-user message cooldown is in the query filter, so spam cannot farm XP. */
 export async function awardXp(
 	guildId: string,
 	userId: string,
@@ -54,17 +50,22 @@ export async function awardXp(
 	cooldownMs: number = LEVELLING.messageCooldownMs,
 ): Promise<XpResult | null> {
 	const threshold = new Date(Date.now() - cooldownMs);
-	let updated: UserLevelRecord;
-	try {
-		updated = (await UserLevel.findOneAndUpdate(
+	const award = (): Promise<UserLevelRecord | null> =>
+		UserLevel.findOneAndUpdate(
 			{ guildId, userId, $or: [{ lastMessageAt: null }, { lastMessageAt: { $lte: threshold } }] },
 			{ $inc: { xp: amount }, $set: { lastMessageAt: new Date() } },
-			{ ...LEAN, upsert: true, setDefaultsOnInsert: true },
-		).exec()) as UserLevelRecord;
-	} catch (error) {
-		if (isDuplicateKey(error)) return null;
-		throw error;
+			LEAN,
+		)
+			.lean<UserLevelRecord>()
+			.exec();
+
+	let updated = await award();
+	// Not an upsert: one refused for every message sent while cooling down fills MongoDB's own log with warnings.
+	if (updated === null && (await UserLevel.exists({ guildId, userId })) === null) {
+		await UserLevel.updateOne({ guildId, userId }, { $setOnInsert: { guildId, userId } }, { upsert: true }).exec();
+		updated = await award();
 	}
+	if (updated === null) return null;
 
 	const previousLevel = updated.level;
 	const level = levelFromXp(updated.xp);
