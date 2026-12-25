@@ -46,7 +46,7 @@ export default defineCommand({
 			description: "Shows what the usage analytics record about you, and whether you're opted out.",
 			async run(interaction, client) {
 				const site = siteUrl(client.env);
-				const policy = site === null ? null : `${site.replace(/\/$/, "")}/privacy`;
+				const policy = site === null ? null : `${site}/privacy`;
 				await reply(interaction, {
 					embeds: [privacyEmbed(await analyticsChoice(client, interaction.user.id), policy)],
 				});

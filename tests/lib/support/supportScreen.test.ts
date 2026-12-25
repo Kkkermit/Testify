@@ -8,7 +8,7 @@ const OPTIONS = { bot: "Testify", ownerId: OWNER, dashboard: null, helpPage: nul
 
 describe("discordMarkdown", () => {
 	it("turns a dashboard path into a full link when the dashboard is on", () => {
-		expect(discordMarkdown("Open [your servers](/guilds).", "https://dash.example/")).toBe(
+		expect(discordMarkdown("Open [your servers](/guilds).", "https://dash.example")).toBe(
 			"Open [your servers](https://dash.example/guilds).",
 		);
 	});

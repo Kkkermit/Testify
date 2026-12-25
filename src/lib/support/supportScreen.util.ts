@@ -40,7 +40,7 @@ export function discordMarkdown(body: string, dashboard: string | null): string 
 		if (target === null) return label;
 		if (target.external) return `[${label}](${target.href})`;
 
-		return dashboard === null ? label : `[${label}](${dashboard.replace(/\/$/, "")}${target.href})`;
+		return dashboard === null ? label : `[${label}](${dashboard}${target.href})`;
 	});
 }
 
