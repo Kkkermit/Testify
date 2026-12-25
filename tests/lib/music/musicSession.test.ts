@@ -427,8 +427,8 @@ describe("the volume", () => {
 		expect(session.queue.index).toBe(1);
 	});
 
-	/** The player falling idle while a new stream opens is not the track ending. */
-	it("does not act on the player falling idle while the new stream is being opened", async () => {
+	/** The player falling idle while a new stream opens is not the track ending, nor the closed one a broken one. */
+	it("does not act on the player failing and falling idle while the new stream is being opened", async () => {
 		const { describeTrack } = jest.requireMock("@lib/music/musicSource.util");
 		const { session, events } = sessionWith(["a", "b"], WITH_FFMPEG);
 
@@ -437,8 +437,10 @@ describe("the volume", () => {
 		let release: (info: unknown) => void = () => undefined;
 		describeTrack.mockImplementationOnce(() => new Promise((resolve) => (release = resolve)));
 		session.setVolume(60);
+		player.emit("error", new Error("Premature close"));
 		await player.goIdle();
 
+		expect(LOGGER.warn).not.toHaveBeenCalled();
 		expect(events.filter((event) => event.kind === "retrying")).toEqual([]);
 		expect(describeTrack).toHaveBeenCalledTimes(2);
 		expect(session.queue.index).toBe(0);
