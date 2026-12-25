@@ -19,9 +19,10 @@ Rules:
    **Money between two accounts goes in one message to the database.** A single `mongod` has no transactions, so
    `transfer` sends the debit and the credit as one ordered `bulkWrite`, whose credit never runs when the debit cannot,
    and `creditEach` pays a heist's crew or a roulette table the same way. Written one after the other, the database
-   going away between the two took the money and gave it to nobody, and the refund failed with it. A new account gets the starting wallet and no cooldowns, so
-   `/economy delete` closes one only a day after it opened and once every cooldown has run (`closableAt`); closing
-   and opening again while paying an alt once printed money and dailies without end.
+   going away between the two took the money and gave it to nobody, and the refund failed with it. A new account gets
+   the starting wallet and no cooldowns, so `/economy delete` closes one only a day after it opened and once every
+   cooldown has run (`closableAt`); closing and opening again while paying an alt once printed money and dailies without
+   end.
 2. **Debit before you deliver** where the goods are not on the account: a shop role, a lottery ticket and a casino hand
    take the money first, and give it back if the goods are refused.
 3. **`getOrCreate*` never returns null.** Use it when absence should mean "start them off"; use `find*` when

@@ -162,10 +162,12 @@ const run = promisify(execFile);
 /** The same choice for a running bot, which waiting on yt-dlp to start would stop answering every server. */
 export async function findBinariesQuietly(env: BinaryPaths): Promise<MusicBinaries> {
 	const printed = new Map<string, string>();
+	// A configured value is run without looking for the file first, because it may be a bare name on PATH.
+	const configured = [env.MUSIC_YTDLP_PATH, env.MUSIC_FFMPEG_PATH];
 	const candidates = [
 		...candidatesFor("yt-dlp", env.MUSIC_YTDLP_PATH).map((path) => ({ path, flag: VERSION_FLAG["yt-dlp"] ?? "" })),
 		...candidatesFor("ffmpeg", env.MUSIC_FFMPEG_PATH).map((path) => ({ path, flag: VERSION_FLAG.ffmpeg ?? "" })),
-	].filter(({ path }) => existsSync(path));
+	].filter(({ path }) => configured.includes(path) || existsSync(path));
 	await Promise.allSettled(
 		candidates.map(async ({ path, flag }) => printed.set(path, (await run(path, [flag], PROBE)).stdout)),
 	);

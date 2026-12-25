@@ -71,6 +71,16 @@ describe("findBinaries", () => {
 		expect(found).toMatchObject({ ytDlp: process.execPath, ytDlpVersion: process.version });
 		expect(found).toEqual(findBinaries(env));
 	});
+
+	/** `MUSIC_YTDLP_PATH=yt-dlp-nightly` names no file from here; only running it finds it on PATH. */
+	it("runs a configured name that only PATH can find", async () => {
+		const env = { MUSIC_YTDLP_PATH: "node" };
+
+		const found = await findBinariesQuietly(env);
+
+		expect(found.ytDlp).toBe("node");
+		expect(found).toEqual(findBinaries(env));
+	});
 });
 
 describe("locateYtDlp", () => {

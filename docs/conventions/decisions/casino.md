@@ -4,11 +4,11 @@
 `/game blackjack` rather than sitting beside them, which is anti-pattern 21; `t?gamble` and `t?bj` are aliases into
 it. Five things about it are load-bearing:
 
-- **The money moves before anything is drawn.** `takeStake` checks the table's limits, then debits with the
-  conditional `debitWallet`, so a bet can never overdraw and a limit is refused before a coin moves. Slots, coinflip
-  and dice are decided at once, so `playInstant` takes the bet and gives back what it returned in one update, before the
-  reply is even deferred, and only after that is the animation rendered. A crash between the payout and the picture, or an interaction that expired, costs a picture,
-  never a stake or a win.
+- **The money moves before anything is drawn.** `takeStake` checks the table's limits, then debits with the conditional
+  `debitWallet`, so a bet can never overdraw and a limit is refused before a coin moves. Slots, coinflip and dice are
+  decided at once, so `playInstant` takes the bet and gives back what it returned in one update, before the reply is
+  even deferred, and only after that is the animation rendered. A crash between the payout and the picture, or an
+  interaction that expired, costs a picture, never a stake or a win.
 - **The animation is replaced by the result, not trusted to stop.** A GIF is written to play once (`repeat: -1`),
   but a client that loops it would spin the wheel for ever, so `playInstant` edits the message to the settled
   still once the animation has had `durationMs` plus `CASINO_TIMING.revealMarginMs` to run. The wheel is static and
