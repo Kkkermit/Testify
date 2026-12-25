@@ -21,6 +21,7 @@ export default defineCommand({
 		const reason = interaction.options.getString("reason") ?? DEFAULT_REASON;
 
 		const member = await memberToModerate(interaction, target.id);
+		await interaction.deferReply();
 		const { notified, caseNumber } = await removeTimeout(member.guild, member, moderatorOf(interaction.user), reason);
 
 		await reply(interaction, {

@@ -53,6 +53,7 @@ export default defineCommand({
 
 				const member = await memberIn(guild, target.id);
 				if (member) assertModeratable(interaction, member);
+				await interaction.deferReply();
 
 				const issued = await issueWarning({
 					guild,

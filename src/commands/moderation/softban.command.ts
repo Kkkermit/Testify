@@ -16,6 +16,8 @@ import {
 	softbanUser,
 } from "@lib/moderation";
 
+const SHOWN = 20;
+
 /** An autocomplete row is plain text, so the expiry is written out rather than as a Discord timestamp. */
 const UNTIL = new Intl.DateTimeFormat("en-GB", {
 	day: "numeric",
@@ -50,6 +52,7 @@ export default defineCommand({
 
 				const member = await memberIn(guild, target.id);
 				if (member) assertModeratable(interaction, member);
+				await interaction.deferReply();
 
 				const { expiresAt, notified, caseNumber } = await softbanUser(
 					guild,
@@ -92,6 +95,7 @@ export default defineCommand({
 				const guild = inGuild(interaction);
 				const userId = interaction.options.getString("user-id", true).replace(/\D/g, "");
 
+				await interaction.deferReply();
 				if (!(await revokeSoftban(guild, userId, moderatorOf(interaction.user)))) {
 					throw new UserFacingError("There is no active softban for that user.");
 				}
@@ -116,11 +120,12 @@ export default defineCommand({
 					embeds: [
 						embed({
 							category: "moderation",
-							title: `Active softbans (${active.length})`,
+							title: `Active softbans (${String(active.length)})`,
 							description: active
-								.slice(0, 20)
+								.slice(0, SHOWN)
 								.map((entry) => `<@${entry.userId}> — expires ${discordTime(entry.expiresAt, "R")}`)
 								.join("\n"),
+							...(active.length > SHOWN ? { footer: `The ${String(SHOWN)} that end soonest` } : {}),
 						}),
 					],
 				});

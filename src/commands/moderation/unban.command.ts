@@ -25,6 +25,7 @@ export default defineCommand({
 
 		if (!SNOWFLAKE.test(userId)) throw new UserFacingError("That is not a valid user ID.");
 
+		await interaction.deferReply();
 		const answer = await unbanAndSay(guild, userId, interaction.user, reason);
 		await reply(interaction, { embeds: [answer] });
 	},

@@ -22,6 +22,7 @@ export default defineCommand({
 		const duration = interaction.options.getString("duration", true);
 
 		const member = await memberToModerate(interaction, interaction.options.getUser("user", true).id);
+		await interaction.deferReply();
 		const answer = await timeoutAndSay(member, interaction.user, duration, reason);
 		await reply(interaction, { embeds: [answer] });
 	},
