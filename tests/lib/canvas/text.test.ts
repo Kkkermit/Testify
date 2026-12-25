@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { brotliDecompressSync } from "node:zlib";
 import { createCanvas } from "@napi-rs/canvas";
@@ -132,28 +132,36 @@ describe("wrapLines", () => {
 	});
 });
 
+/** Every source file but the ones named whose text matches. */
+function filesMatching(pattern: RegExp, ...except: string[]): string[] {
+	const root = resolve(__dirname, "../../../src");
+
+	return readdirSync(root, { recursive: true, encoding: "utf8" })
+		.filter((path) => path.endsWith(".ts") && !except.some((name) => path.endsWith(name)))
+		.filter((path) => pattern.test(readFileSync(join(root, path), "utf8")));
+}
+
 describe("text on every card", () => {
 	/** A card that named `sans-serif` got whatever the host chose, which on Windows drew digits and no letters. */
 	it("is drawn through drawText and never with a font the host picks", () => {
-		const offenders: string[] = [];
-		const walk = (directory: string): void => {
-			for (const entry of readdirSync(directory)) {
-				const path = join(directory, entry);
-				if (statSync(path).isDirectory()) walk(path);
-				// The transcript page's stylesheet is read by the reader's browser, where a generic family is the fallback.
-				else if (
-					path.endsWith(".ts") &&
-					!path.endsWith(join("canvas", "text.util.ts")) &&
-					!path.endsWith(join("tickets", "transcriptHtml.util.ts"))
-				) {
-					const source = readFileSync(path, "utf8");
-					if (/\.(fillText|strokeText)\(|\.font\s*=|sans-serif/.test(source)) offenders.push(path);
-				}
-			}
-		};
-		walk(resolve(__dirname, "../../../src"));
+		// The transcript page's stylesheet is read by the reader's browser, where a generic family is the fallback.
+		const allowed = ["text.util.ts", "transcriptHtml.util.ts"];
 
-		expect(offenders).toEqual([]);
+		expect(filesMatching(/\.(fillText|strokeText)\(|\.font\s*=|sans-serif/, ...allowed)).toEqual([]);
+	});
+});
+
+describe("the drawing library", () => {
+	/** Loaded with the bot, it and the fonts held about 35 MB in a bot that had yet to draw anything. */
+	it("is loaded by the first card, not by an import", () => {
+		const loaded = jest.fn(() => ({}));
+		jest.isolateModules(() => {
+			jest.doMock("@napi-rs/canvas", loaded);
+			jest.requireActual("@lib/canvas");
+		});
+		jest.dontMock("@napi-rs/canvas");
+
+		expect(loaded).not.toHaveBeenCalled();
 	});
 });
 

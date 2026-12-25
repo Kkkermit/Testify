@@ -13,7 +13,8 @@ it. Five things about it are load-bearing:
   but a client that loops it would spin the wheel for ever, so `playInstant` edits the message to the settled
   still once the animation has had `durationMs` plus `CASINO_TIMING.revealMarginMs` to run. The wheel is static and
   only the ball and the turret move, and `gif.util.ts` sends each frame's unchanged pixels as the transparent slot:
-  that is what keeps a 66-frame spin near 220 KB and a second to render.
+  that is what keeps a 66-frame spin near 180 KB. `encodeAnimation` gives other work a turn between frames, because a
+  spin takes a quarter of a second and every server's commands and music share the thread it is drawn on.
 - **A card hand lives in the database, not in memory.** `casinohands` holds one row per player per game, with a
   unique index, so two starts cannot both open a hand and the loser is refunded. Every press moves the hand with
   `advanceHand` from the version it read, and a hand is settled by `claimHand`, which deletes it; whoever gets the

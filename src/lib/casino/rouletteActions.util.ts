@@ -246,7 +246,7 @@ export async function spinRound(client: TestifyClient, roundId: string, roll?: R
 		return view;
 	}
 
-	const spin = rouletteSpin(pocket);
+	const spin = await rouletteSpin(pocket);
 	await editRoundMessage(client, round, roundSpinningMessage(view, spin.gif));
 	const landed = { ...view, history: [pocket, ...history].slice(0, ROULETTE_ROUND.history) };
 	client.timers.after(`roulette-reveal-${roundId}`, spin.durationMs + CASINO_TIMING.revealMarginMs, () =>

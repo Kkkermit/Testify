@@ -83,7 +83,7 @@ export async function playInstant(
 
 		// Paid before the reply is deferred, so an interaction that has already expired costs the picture, not the winnings.
 		if (!responder.deferred && !responder.replied) await responder.deferReply();
-		const spin = outcome.animate();
+		const spin = await outcome.animate();
 		await responder.editReply(instantSpinningMessage(outcome, stake.bet, spin.gif));
 
 		return { outcome, bet: stake.bet, wallet, durationMs: spin.durationMs };

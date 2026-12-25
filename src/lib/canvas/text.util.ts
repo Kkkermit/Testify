@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { createCanvas, GlobalFonts, type SKRSContext2D } from "@napi-rs/canvas";
+import { type SKRSContext2D } from "@napi-rs/canvas";
 import { assetPath } from "@core/paths";
+import { createCanvas, globalFonts } from "@lib/canvas/native.util";
 import { type CardFontSource } from "@testify/shared";
 
 /** Text on a card, in bundled fonts, falling back character by character to whatever the host has installed. */
@@ -145,7 +146,7 @@ function holds(ranges: Ranges, code: number): boolean {
 
 function loaded(font: FallbackFont): string {
 	if (!font.registered) {
-		GlobalFonts.registerFromPath(font.path, font.family);
+		globalFonts().registerFromPath(font.path, font.family);
 		font.registered = true;
 	}
 	return font.family;
@@ -192,14 +193,14 @@ function registerCardFonts(directory = assetPath("fonts")): void {
 		const match = FILE_FAMILIES.filter(([pattern]) => pattern.test(file)).sort(
 			(a, b) => b[0].source.length - a[0].source.length,
 		)[0];
-		if (match !== undefined) GlobalFonts.registerFromPath(`${directory}/${file}`, match[1]);
+		if (match !== undefined) globalFonts().registerFromPath(`${directory}/${file}`, match[1]);
 	}
 }
 
 function systemFonts(): { emoji: string[]; other: string[] } {
 	hostFonts ??= {
-		emoji: EMOJI_FONTS.filter((family) => GlobalFonts.has(family)),
-		other: SYSTEM_FONTS.filter((family) => GlobalFonts.has(family)),
+		emoji: EMOJI_FONTS.filter((family) => globalFonts().has(family)),
+		other: SYSTEM_FONTS.filter((family) => globalFonts().has(family)),
 	};
 	return hostFonts;
 }

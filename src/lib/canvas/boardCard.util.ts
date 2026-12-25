@@ -1,7 +1,8 @@
 import { type Image, type SKRSContext2D } from "@napi-rs/canvas";
 import { type AttachmentBuilder } from "discord.js";
 import { type BoardCard, type BoardRow, type BoardTheme } from "@lib/canvas/canvas.types";
-import { createCanvas, drawAvatarImage, loadAvatar, roundedRect, toAttachment } from "@lib/canvas/canvas.util";
+import { drawAvatarImage, loadAvatar, roundedRect, toAttachment } from "@lib/canvas/canvas.util";
+import { createCanvas } from "@lib/canvas/native.util";
 import { DISPLAY, drawText, measureText } from "@lib/canvas/text.util";
 
 /** A leaderboard, drawn rather than listed: the top ten, and the reader's own row under them when they are further down. */

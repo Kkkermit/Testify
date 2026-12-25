@@ -138,6 +138,8 @@ Image cards are the other half of the UI: `canvas.util.ts` holds the primitives,
 layout maths in pure exported functions (`rankCardText`, `barFill`, `boardHeight`) so the parts that can be
 wrong are tested without a canvas or a network. `drawAvatarOrInitial` falls back to a lettered circle, so a card
 still renders when Discord's CDN is unreachable.
+`native.util.ts` is the only file that loads `@napi-rs/canvas`, at the first card, since the library and its fonts take
+about 35 MB; everything else imports its types.
 
 **A panel writes on every press** (`levelPanel`, `settingsPanel`, `auditPanel`): it re-reads the record, changes only
 what was pressed and redraws. There is no Save button in Discord, because a draft held in a message writes back what

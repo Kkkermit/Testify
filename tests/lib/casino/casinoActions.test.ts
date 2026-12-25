@@ -25,7 +25,7 @@ function outcome(returned: number): InstantOutcome {
 		result: "The coin landed on **heads**.",
 		again: "heads",
 		file: "coinflip",
-		animate: () => ({ gif: Buffer.from("GIF89a"), durationMs: 1_000 }),
+		animate: () => Promise.resolve({ gif: Buffer.from("GIF89a"), durationMs: 1_000 }),
 		still: () => Buffer.from("PNG"),
 	};
 }
