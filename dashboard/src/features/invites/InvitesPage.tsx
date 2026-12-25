@@ -10,7 +10,6 @@ import {
 	savingStateOf,
 	SettingRows,
 	Toggle,
-	Warning,
 } from "@/components/form";
 import {
 	Badge,
@@ -64,9 +63,6 @@ export function InvitesPage(): React.JSX.Element {
 			/>
 
 			<Summary>{inviteSummary(settings, channel, t)}</Summary>
-			{postable.some(({ id }) => id === settings.logChannelId) && !settings.canSend && (
-				<Warning>{t("common.cannotPostIn", { channel })}</Warning>
-			)}
 
 			<SettingRows>
 				<Toggle

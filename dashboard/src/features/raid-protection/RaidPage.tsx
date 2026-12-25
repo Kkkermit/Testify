@@ -106,9 +106,6 @@ export function RaidPage(): React.JSX.Element {
 								write({ alertChannelId });
 							}}
 						/>
-						{postable.some(({ id }) => id === settings.alertChannelId) && !settings.canSend && (
-							<Warning>{t("common.cannotPostIn", { channel })}</Warning>
-						)}
 
 						<Field label={t("raid.ping")} hint={t("raid.pingHint")}>
 							<select
