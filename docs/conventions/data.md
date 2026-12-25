@@ -56,4 +56,5 @@ Rules:
    records, and Mongoose says nothing when one fails. The wait has an end because a replica set with a member down
    finishes no index until it is back. The JavaScript bot's records sit in the same collections without a `guildId`, so
    where they refuse a unique index it is built over this version's records alone, by a `$gt` filter, since a lookup
-   cannot use a `$type` one. An index that still cannot be built is logged.
+   cannot use a `$type` one. An index that still cannot be built is logged. Taking an index out of a schema leaves it in
+   every database that has it, so it also goes in `RETIRED_INDEXES`, which start-up drops.
