@@ -9,7 +9,7 @@ import { LENS_EVENTS, recordEvent, recordMusicProblem } from "@lib/bot/shardlens
 import { reply } from "@lib/discord/reply.util";
 import { escapeMarkdown } from "@lib/format/format.util";
 import { type MusicBinaries, type ProblemKind, type Query, type Track } from "@lib/music/music.types";
-import { findBinaries } from "@lib/music/musicBinaries.util";
+import { findBinariesQuietly } from "@lib/music/musicBinaries.util";
 import { aboutTheTrack } from "@lib/music/musicProblem.util";
 import { isPlaylistUrl, resolveQuery } from "@lib/music/musicQuery.util";
 import { addTracks } from "@lib/music/musicQueue.util";
@@ -21,11 +21,11 @@ import { MUSIC_LIMITS, type MusicPatch, type MusicSettings, type MusicSourceChoi
 
 /** What `/play`, the `/music` subcommands and the panel buttons all need, written once. */
 
-let cached: MusicBinaries | null = null;
+let cached: Promise<MusicBinaries> | null = null;
 
 /** Memoised because locating a binary runs it. */
-export function musicBinaries(client: TestifyClient): MusicBinaries {
-	cached ??= findBinaries(client.env);
+export function musicBinaries(client: TestifyClient): Promise<MusicBinaries> {
+	cached ??= findBinariesQuietly(client.env);
 
 	return cached;
 }
@@ -122,7 +122,7 @@ async function findTracks(
 	query: Query,
 	sources: MusicSourceChoice,
 ): Promise<{ found: Track[]; fellBack: boolean }> {
-	const binaries = musicBinaries(request.client);
+	const binaries = await musicBinaries(request.client);
 	// Only the first search result is played, so asking for more is requests YouTube can hold against the host.
 	const ask = async (asked: Query): Promise<Track[]> => {
 		try {
@@ -175,7 +175,7 @@ export async function queueRequest(request: TrackRequest): Promise<{ session: Mu
 	const tracks = query.kind === "search" ? found.slice(0, 1) : found;
 
 	// Opened once there is something to play, so a search that finds nothing leaves no session behind.
-	const session = openSession(request.guild, request.client);
+	const session = openSession(request.guild, request.client, await musicBinaries(request.client));
 	// Joined first, so whether the player is idle is read in the same turn as the track that starts it.
 	refuseOtherChannel(session, request.channel);
 	await session.connect(request.channel);
@@ -203,9 +203,9 @@ function requestNote(tracks: Track[], starts: boolean): string {
 	return starts ? `Playing **${title}**.` : `Added **${title}** to the queue.`;
 }
 
-function openSession(guild: Guild, client: TestifyClient): MusicSession {
+function openSession(guild: Guild, client: TestifyClient, binaries: MusicBinaries): MusicSession {
 	const opening = findSession(guild.id) === null;
-	const session = sessionFor(guild, musicBinaries(client), client.logger);
+	const session = sessionFor(guild, binaries, client.logger);
 	if (opening) session.on((event) => countTrack(client, guild.id, event));
 	return session;
 }

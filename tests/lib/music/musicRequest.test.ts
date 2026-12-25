@@ -9,7 +9,9 @@ jest.mock("@lib/music/musicSource.util", () => ({
 	MusicProblemError: jest.requireActual<typeof Source>("@lib/music/musicSource.util").MusicProblemError,
 	resolveTracks: jest.fn(),
 }));
-jest.mock("@lib/music/musicBinaries.util", () => ({ findBinaries: () => ({ ytDlp: "/bin/yt-dlp", ffmpeg: null }) }));
+jest.mock("@lib/music/musicBinaries.util", () => ({
+	findBinariesQuietly: () => Promise.resolve({ ytDlp: "/bin/yt-dlp", ffmpeg: null }),
+}));
 jest.mock("@lib/music/musicSession.util", () => ({ sessionFor: jest.fn(), findSession: jest.fn() }));
 jest.mock("@database/repositories/botSettingsRepository", () => ({ getBotSettings: jest.fn() }));
 

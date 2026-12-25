@@ -1,5 +1,7 @@
-import { spawnSync } from "node:child_process";
+import { execFile, spawnSync } from "node:child_process";
+import { existsSync } from "node:fs";
 import { delimiter, join } from "node:path";
+import { promisify } from "node:util";
 import { DAY_MS } from "@config/constants";
 import { repoRoot } from "@core/paths";
 import { type MusicBinaries } from "@lib/music/music.types";
@@ -17,9 +19,11 @@ const STALE_AFTER_DAYS = 30;
 /** The flags differ: `ffmpeg --version` exits 8 and `yt-dlp -version` exits 2. */
 const VERSION_FLAG: Record<string, string> = { "yt-dlp": "--version", ffmpeg: "-version" };
 
+const PROBE = { encoding: "utf8", timeout: 10_000, windowsHide: true } as const;
+
 /** Runs the candidate rather than stat-ing it, because a file that exists and will not execute is worse. */
 export const runs: Probe = (path, args) => {
-	const attempt = spawnSync(path, args, { encoding: "utf8", timeout: 10_000, windowsHide: true });
+	const attempt = spawnSync(path, args, PROBE);
 
 	return attempt.error === undefined && attempt.status === 0;
 };
@@ -62,17 +66,16 @@ export function locate(name: string, configured: string | undefined, probe: Prob
 	return candidatesFor(name, configured).find((candidate) => probe(candidate, args)) ?? null;
 }
 
-const readVersion: VersionProbe = (path) => {
-	const attempt = spawnSync(path, [VERSION_FLAG["yt-dlp"] ?? "--version"], {
-		encoding: "utf8",
-		timeout: 10_000,
-		windowsHide: true,
-	});
-	if (attempt.error !== undefined || attempt.status !== 0) return null;
-
-	const first = attempt.stdout.trim().split("\n")[0]?.trim() ?? "";
+function firstLine(printed: string): string | null {
+	const first = printed.trim().split("\n")[0]?.trim() ?? "";
 
 	return first === "" ? null : first;
+}
+
+const readVersion: VersionProbe = (path) => {
+	const attempt = spawnSync(path, [VERSION_FLAG["yt-dlp"] ?? "--version"], PROBE);
+
+	return attempt.error !== undefined || attempt.status !== 0 ? null : firstLine(attempt.stdout);
 };
 
 /** yt-dlp versions are release dates — `2026.09.15`, sometimes with a fourth part — so they sort as dates do. */
@@ -139,13 +142,12 @@ export function locateYtDlp(
 	return pickNewest(found);
 }
 
-export function findBinaries(
-	env: {
-		MUSIC_YTDLP_PATH?: string | undefined;
-		MUSIC_FFMPEG_PATH?: string | undefined;
-	},
-	probes: { runs?: Probe; version?: VersionProbe } = {},
-): MusicBinaries {
+interface BinaryPaths {
+	MUSIC_YTDLP_PATH?: string | undefined;
+	MUSIC_FFMPEG_PATH?: string | undefined;
+}
+
+export function findBinaries(env: BinaryPaths, probes: { runs?: Probe; version?: VersionProbe } = {}): MusicBinaries {
 	const ytDlp = locateYtDlp(env.MUSIC_YTDLP_PATH, probes.version);
 
 	return {
@@ -153,6 +155,25 @@ export function findBinaries(
 		ffmpeg: locate("ffmpeg", env.MUSIC_FFMPEG_PATH, probes.runs),
 		ytDlpVersion: ytDlp?.version ?? null,
 	};
+}
+
+const run = promisify(execFile);
+
+/** The same choice for a running bot, which waiting on yt-dlp to start would stop answering every server. */
+export async function findBinariesQuietly(env: BinaryPaths): Promise<MusicBinaries> {
+	const printed = new Map<string, string>();
+	const candidates = [
+		...candidatesFor("yt-dlp", env.MUSIC_YTDLP_PATH).map((path) => ({ path, flag: VERSION_FLAG["yt-dlp"] ?? "" })),
+		...candidatesFor("ffmpeg", env.MUSIC_FFMPEG_PATH).map((path) => ({ path, flag: VERSION_FLAG.ffmpeg ?? "" })),
+	].filter(({ path }) => existsSync(path));
+	await Promise.allSettled(
+		candidates.map(async ({ path, flag }) => printed.set(path, (await run(path, [flag], PROBE)).stdout)),
+	);
+
+	return findBinaries(env, {
+		runs: (path) => printed.has(path),
+		version: (path) => firstLine(printed.get(path) ?? ""),
+	});
 }
 
 /** Where the programs are is for the bot's owners, since a path can carry the name of whoever runs it. */

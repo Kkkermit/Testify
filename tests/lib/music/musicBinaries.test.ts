@@ -3,6 +3,7 @@ import {
 	ageInDays,
 	candidatesFor,
 	findBinaries,
+	findBinariesQuietly,
 	locate,
 	locateYtDlp,
 	pickNewest,
@@ -55,6 +56,20 @@ describe("findBinaries", () => {
 
 		expect(() => findBinaries({}, nothing)).not.toThrow();
 		expect(findBinaries({}, nothing)).toEqual({ ytDlp: null, ffmpeg: null, ytDlpVersion: null });
+	});
+
+	/** The first search after a start waited for yt-dlp to print its version, and so did every other server. */
+	it("finds the same programs without stopping the bot while they answer", async () => {
+		const env = { MUSIC_YTDLP_PATH: process.execPath };
+		let turns = 0;
+		const ticking = setInterval(() => (turns += 1), 1);
+
+		const found = await findBinariesQuietly(env);
+		clearInterval(ticking);
+
+		expect(turns).toBeGreaterThan(0);
+		expect(found).toMatchObject({ ytDlp: process.execPath, ytDlpVersion: process.version });
+		expect(found).toEqual(findBinaries(env));
 	});
 });
 
