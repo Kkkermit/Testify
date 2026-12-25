@@ -10,7 +10,7 @@ function detail(overrides: Partial<MemberDetail> = {}): MemberDetail {
 		avatarUrl: null,
 		inGuild: true,
 		isBot: false,
-		joinedAt: "2026-01-04T00:00:00.000Z",
+		joinedAt: "2026-01-04T10:00:00.000Z",
 		nickname: null,
 		timedOutUntil: null,
 		roles: [],
