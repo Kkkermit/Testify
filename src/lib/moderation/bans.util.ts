@@ -58,8 +58,10 @@ export async function closeLiftedSoftban(guild: Guild, userId: string): Promise<
 	await banInOrder(guild.id, userId, async () => {
 		if ((await getActiveSoftban(guild.id, userId)) === null) return;
 
-		// With no answer the record stays, and the softban job closes it when its time is up.
-		const ban = await banOn(guild, userId).catch(() => undefined);
+		// A bot that may not look has softbanned nobody since. With no answer the record stays, for the softban job.
+		const ban = await banOn(guild, userId).catch((error: unknown) =>
+			error instanceof DiscordAPIError ? null : undefined,
+		);
 		if (ban === null || (ban !== undefined && !endsByItself(ban))) await deactivateSoftban(guild.id, userId);
 	});
 }

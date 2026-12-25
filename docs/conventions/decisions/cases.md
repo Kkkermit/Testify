@@ -11,8 +11,8 @@
 - **A softban always ends, or a moderator hears that it did not.** Its record is written before the ban, and only three
   things close it: the unban, a permanent ban, or Discord refusing the ban. When Discord never answers, `confirmed`
   asks it again whether the ban stands, and while nobody can say, the record stays and the job settles it. An unban's
-  event can come seconds late, so `closeLiftedSoftban` closes a record only when Discord says nobody is banned or a ban
-  that is no softban stands, which its reason tells (`endsByItself`). When the job is refused, `tellSoftbanStuck` tells
+  event can come seconds late, so `closeLiftedSoftban` keeps the record while a softban stands, which its reason tells
+  (`endsByItself`), or while Discord does not answer. When the job is refused, `tellSoftbanStuck` tells
   the case log once, or else the moderator who gave it, or else the server's owner.
 - **A lookup that failed is not an answer.** `banOn` asks Discord and never the cache, which is wrong until the gateway
   catches up, and `memberIn` is null only when Discord says somebody is not here. A failed member lookup once read as
