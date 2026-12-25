@@ -27,7 +27,7 @@ bans.post("/:userId/unban", banMembers, requireBotPermission(PermissionFlagsBits
 	const { reason } = await parseBody(context, unbanBody);
 
 	const actor = actorOf(context);
-	const softban = await revokeSoftban(guild, userId, actor, reason ?? undefined);
+	const softban = await revokeSoftban(guild, userId, actor, reason);
 	const user = softban ? null : await unbanUser(guild, userId, actor, reason ?? DEFAULT_REASON);
 
 	await auditChange(context, {

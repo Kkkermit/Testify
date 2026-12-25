@@ -250,7 +250,7 @@ const UNKNOWN_DOC = /^\/docs\/(?!guides$)[^/]+$/;
 
 const firstPart = (path: string): string => path.split("/")[1] ?? "";
 
-/** The first part of every address the app draws a page at that the build wrote no page for. */
+/** The first part of every address the app draws and the build writes no page for. */
 const APP_PAGES = new Set([...SCREEN_ROUTES.map(firstPart), "appearance", "docs", "sign-in", "source-code", "status"]);
 
 /** Serves the built app and its pages; what it returns lists the addresses the sitemap and IndexNow announce. */

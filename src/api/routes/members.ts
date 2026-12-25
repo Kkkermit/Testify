@@ -3,7 +3,7 @@ import { type Context, Hono } from "hono";
 import { auditChange } from "@api/audit";
 import { actorOf, type ApiBindings, guildOf, opensArea, readerOf, sessionOf } from "@api/context";
 import { badRequest, featureOff, forbidden, notFound } from "@api/errors";
-import { askingMember, memberOrNull } from "@api/guildCache";
+import { askingMember } from "@api/guildCache";
 import { holdsPermission, requireBotPermission, requirePermission } from "@api/middleware/reach";
 import { requireGuild } from "@api/middleware/session";
 import { directory } from "@api/routes/memberDirectory";
@@ -16,6 +16,7 @@ import {
 	blockText,
 	containsProfanity,
 	kickMember,
+	memberIn,
 	moderationProblem,
 	removeTimeout,
 	timeoutMember,
@@ -75,7 +76,7 @@ async function memberAndModerator(
 		// The change is made by now, so Discord failing here must not answer as though it had not been.
 		fresh
 			? guild.members.fetch({ user: userId, force: true }).catch(() => guild.members.cache.get(userId) ?? null)
-			: memberOrNull(guild, userId),
+			: memberIn(guild, userId),
 		askingMember(context),
 	]);
 
@@ -131,7 +132,7 @@ members.get("/search", async (context) => {
 	const found =
 		id === null
 			? [...(await guild.members.search({ query: q, limit: 10 })).values()]
-			: [await memberOrNull(guild, id)].filter((member) => member !== null);
+			: [await memberIn(guild, id)].filter((member) => member !== null);
 
 	const matches: MemberMatch[] = found
 		.filter((member) => !member.user.bot)

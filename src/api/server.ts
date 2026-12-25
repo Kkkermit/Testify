@@ -2,8 +2,8 @@ import { type Server } from "node:http";
 import { serve } from "@hono/node-server";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
+import { except } from "hono/combine";
 import { compress } from "hono/compress";
-import { createMiddleware } from "hono/factory";
 import { type ApiBindings, readerOf } from "@api/context";
 import { ApiProblem, asProblem, badRequest, notFound, problemBody, UpstreamProblem } from "@api/errors";
 import { refuseBlacklisted } from "@api/middleware/blacklist";
@@ -57,7 +57,7 @@ const SIGN_IN_PAGES: ReadonlySet<string> = new Set(["/api/auth/login", "/api/aut
 /** Large, and holding neither a secret nor anything the caller wrote, which is what makes them safe to compress. */
 const FIXED_ANSWERS = ["/api/support", "/api/support/articles/*", "/api/site/*", "/api/commands"];
 
-/** Not signed in, not allowed, or asking too often: what a burst of is worth an operator's look. */
+/** Not signed in, not allowed, or asking too often. */
 const TURNED_AWAY: ReadonlySet<number> = new Set([401, 403, 429]);
 
 /** A question may cost the owner a model call, so it is counted apart and far tighter than reading a page. */
@@ -113,7 +113,7 @@ export function createApi(client: TestifyClient, env: Env): Hono<ApiBindings> {
 		await next();
 	});
 
-	// Outside everything that can end a sign-in, since each ends as a redirect to the page that offers another try.
+	// First, so it sees every sign-in that fails: each ends as a redirect to the sign-in page, never as an error status.
 	app.use("/api/auth/*", async (context, next) => {
 		await next();
 		const why = /^\/sign-in\?error=(\w+)/.exec(context.res.headers.get("Location") ?? "")?.[1];
@@ -122,16 +122,8 @@ export function createApi(client: TestifyClient, env: Env): Hono<ApiBindings> {
 	app.use("*", securityHeaders(env));
 	app.use("*", refuseUnknownHost(env));
 	// The app's own files are counted apart, so loading pages never spends what the API is asked with.
-	const perArea = {
-		api: rateLimit(general, { name: "general", trustProxy: env.DASHBOARD_TRUST_PROXY }),
-		site: rateLimit(general, { name: "site", trustProxy: env.DASHBOARD_TRUST_PROXY }),
-	};
-	app.use(
-		"*",
-		createMiddleware<ApiBindings>((context, next) =>
-			perArea[context.req.path.startsWith("/api/") ? "api" : "site"](context, next),
-		),
-	);
+	app.use("/api/*", rateLimit(general, { name: "general", trustProxy: env.DASHBOARD_TRUST_PROXY }));
+	app.use("*", except("/api/*", rateLimit(general, { name: "site", trustProxy: env.DASHBOARD_TRUST_PROXY })));
 	app.use("*", bodyLimit({ maxSize: MAX_BODY_BYTES, onError: () => raise(badRequest("That request is too large.")) }));
 	// The one flow an unauthenticated caller can reach that costs a Discord round trip.
 	app.use("/api/auth/login", rateLimit(signIn, { name: "sign-in", trustProxy: env.DASHBOARD_TRUST_PROXY }));

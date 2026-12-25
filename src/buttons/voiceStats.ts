@@ -1,37 +1,25 @@
 import { type Guild } from "discord.js";
-import { type ComponentInteraction, defineButton } from "@core/button";
-import { toError, UserFacingError } from "@core/errors";
-import { getVoiceCounter, setVoiceCounter } from "@database/repositories/voiceCounterRepository";
+import { defineButton } from "@core/button";
+import { getVoiceCounter } from "@database/repositories/voiceCounterRepository";
 import { requireManageServer } from "@lib/discord";
 import {
 	recordsSettings,
-	syncVoiceCounters,
+	refreshVoiceCounters,
+	saveVoiceCounters,
 	VOICESTATS_PANEL_ID,
 	voiceStatsPanel,
 	type VoiceStatsPanelState,
 } from "@lib/settings";
-
-type Counters = Pick<VoiceStatsPanelState, "memberChannelId" | "botChannelId">;
-
-function withStuck(guild: Guild, counters: Counters): VoiceStatsPanelState {
-	const chosen = [counters.memberChannelId, counters.botChannelId].filter((id) => id !== null);
-	return { ...counters, stuck: chosen.filter((id) => guild.channels.cache.get(id)?.manageable !== true) };
-}
+import { type VoiceStatsPatch } from "@testify/shared";
 
 export async function voiceStatsState(guild: Guild): Promise<VoiceStatsPanelState> {
 	const settings = await getVoiceCounter(guild.id);
-	return withStuck(guild, {
-		memberChannelId: settings?.memberChannelId ?? null,
-		botChannelId: settings?.botChannelId ?? null,
-	});
-}
-
-function pickedVoice(interaction: ComponentInteraction, other: string | null): string | null {
-	const channelId = interaction.isChannelSelectMenu() ? (interaction.values[0] ?? null) : null;
-	if (channelId !== null && channelId === other) {
-		throw new UserFacingError("That channel already shows the other count.");
-	}
-	return channelId;
+	const memberChannelId = settings?.memberChannelId ?? null;
+	const botChannelId = settings?.botChannelId ?? null;
+	const stuck = [memberChannelId, botChannelId]
+		.filter((id) => id !== null)
+		.filter((id) => guild.channels.cache.get(id)?.manageable !== true);
+	return { memberChannelId, botChannelId, stuck };
 }
 
 export default recordsSettings(
@@ -46,42 +34,33 @@ export default recordsSettings(
 
 			requireManageServer(interaction, "change the voice counters");
 
-			const state = await voiceStatsState(guild);
-			let next: VoiceStatsPanelState = state;
+			const picked = interaction.isChannelSelectMenu() ? (interaction.values[0] ?? null) : null;
+			const save = (patch: VoiceStatsPatch): Promise<void> => saveVoiceCounters(context.client, guild, patch);
 			let note: string | undefined;
 
 			switch (context.action) {
 				case "members":
-					next = withStuck(guild, { ...state, memberChannelId: pickedVoice(interaction, state.botChannelId) });
+					await save({ memberChannelId: picked });
 					break;
 				case "bots":
-					next = withStuck(guild, { ...state, botChannelId: pickedVoice(interaction, state.memberChannelId) });
+					await save({ botChannelId: picked });
 					break;
 				case "refresh":
+					refreshVoiceCounters(context.client, guild);
 					note = "Updating now. Discord may hold a rename back for up to ten minutes.";
 					break;
 				case "off":
-					next = { memberChannelId: null, botChannelId: null };
+					await save({ memberChannelId: null, botChannelId: null });
 					note = "Counters removed. The channel names stay as they are.";
 					break;
 				default:
 					return;
 			}
 
-			if (next !== state) {
-				await setVoiceCounter(guild.id, { memberChannelId: next.memberChannelId, botChannelId: next.botChannelId });
-			}
+			const state = await voiceStatsState(guild);
 			await interaction.update(
-				voiceStatsPanel({ ...next, ...(note !== undefined ? { note } : {}) }, interaction.user.id),
+				voiceStatsPanel({ ...state, ...(note === undefined ? {} : { note }) }, interaction.user.id),
 			);
-
-			// Discord can hold a rename for ten minutes, which nothing else here should wait for.
-			void syncVoiceCounters(context.client, guild).catch((error: unknown) => {
-				context.client.logger.warn(
-					{ err: toError(error), guildId: guild.id },
-					"[MEMBER_COUNT] Could not bring the counter channels up to date.",
-				);
-			});
 		},
 	}),
 );

@@ -88,11 +88,13 @@ describe("assertModeratable", () => {
 
 describe("memberIn", () => {
 	/** A failed lookup read as "they have left", so a moderator could ban somebody above them while Discord was slow. */
-	it("says somebody is not here only when Discord does", async () => {
-		const { UnknownMember } = RESTJSONErrorCodes;
-		const gone = new DiscordAPIError({ code: UnknownMember, message: "" }, UnknownMember, 404, "GET", "", {});
-		const guild = { members: { fetch: jest.fn(() => Promise.reject(gone as Error)) } };
-		await expect(memberIn(guild as never, USER_ID)).resolves.toBeNull();
+	it("says somebody is not here only when Discord does, or when no ID is that large", async () => {
+		const guild = { members: { fetch: jest.fn() } };
+		const { UnknownMember, InvalidFormBodyOrContentType } = RESTJSONErrorCodes;
+		for (const code of [UnknownMember, InvalidFormBodyOrContentType]) {
+			guild.members.fetch.mockRejectedValueOnce(new DiscordAPIError({ code, message: "" }, code, 400, "GET", "", {}));
+			await expect(memberIn(guild as never, USER_ID)).resolves.toBeNull();
+		}
 
 		guild.members.fetch.mockRejectedValueOnce(new Error("Service Unavailable"));
 		await expect(memberIn(guild as never, USER_ID)).rejects.toThrow("Service Unavailable");

@@ -1,13 +1,21 @@
 import { type Guild, PermissionFlagsBits } from "discord.js";
 import { type Context, Hono } from "hono";
-import { auditChange } from "@api/audit";
+import { auditChange, counted } from "@api/audit";
 import { actorOf, type ApiBindings, guildOf, opensArea, readerOf, sessionOf } from "@api/context";
 import { badRequest, forbidden } from "@api/errors";
-import { askingMember, memberOrNull } from "@api/guildCache";
+import { askingMember } from "@api/guildCache";
 import { demandPermission, holdsPermission, requireGrantable, requirePermission } from "@api/middleware/reach";
 import { parseBody, parseQuery } from "@api/validate";
 import { MINUTE_MS } from "@config/constants";
-import { actOnEach, banUser, type BulkActor, kickMember, readDirectory, timeoutMember } from "@lib/moderation";
+import {
+	actOnEach,
+	banUser,
+	type BulkActor,
+	kickMember,
+	memberIn,
+	readDirectory,
+	timeoutMember,
+} from "@lib/moderation";
 import {
 	type BulkAction,
 	bulkBanBody,
@@ -66,7 +74,7 @@ async function requireConfirmed(
 ): Promise<void> {
 	const [only] = userIds;
 	const username =
-		userIds.length === 1 && only !== undefined ? ((await memberOrNull(guild, only))?.user.username ?? "") : "";
+		userIds.length === 1 && only !== undefined ? ((await memberIn(guild, only))?.user.username ?? "") : "";
 
 	if (
 		!bulkConfirmed(
@@ -91,10 +99,6 @@ function tally(outcomes: readonly BulkOutcome[]): {
 		done: outcomes.filter((o) => o.skipped === null).map(({ userId, username }) => ({ userId, username })),
 		skipped: outcomes.flatMap((o) => (o.skipped === null ? [] : [{ userId: o.userId, reason: o.skipped }])),
 	};
-}
-
-function members(count: number): string {
-	return `${String(count)} ${count === 1 ? "member" : "members"}`;
 }
 
 /** One record lists everybody the action touched; each kick, ban and timeout also has a numbered case of its own. */
@@ -134,7 +138,8 @@ directory.post("/bulk/roles", requirePermission(PermissionFlagsBits.ManageRoles)
 	return answer(
 		context,
 		"member.roles.bulk",
-		(done) => (body.give ? `Gave ${role} to ${members(done)}` : `Took ${role} from ${members(done)}`),
+		(done) =>
+			body.give ? `Gave ${role} to ${counted(done, "member")}` : `Took ${role} from ${counted(done, "member")}`,
 		outcomes,
 		{ roleId: body.roleId, give: body.give },
 	);
@@ -151,7 +156,7 @@ directory.post("/bulk/timeout", requirePermission(PermissionFlagsBits.ModerateMe
 		return "done";
 	});
 
-	return answer(context, "member.timeout.bulk", (done) => `Timed out ${members(done)}`, outcomes, {
+	return answer(context, "member.timeout.bulk", (done) => `Timed out ${counted(done, "member")}`, outcomes, {
 		minutes: body.minutes,
 		reason: body.reason,
 	});
@@ -168,7 +173,9 @@ directory.post("/bulk/kick", requirePermission(PermissionFlagsBits.KickMembers),
 		return "done";
 	});
 
-	return answer(context, "member.kick.bulk", (done) => `Kicked ${members(done)}`, outcomes, { reason: body.reason });
+	return answer(context, "member.kick.bulk", (done) => `Kicked ${counted(done, "member")}`, outcomes, {
+		reason: body.reason,
+	});
 });
 
 directory.post("/bulk/ban", requirePermission(PermissionFlagsBits.BanMembers), async (context) => {
@@ -182,7 +189,7 @@ directory.post("/bulk/ban", requirePermission(PermissionFlagsBits.BanMembers), a
 		return "done";
 	});
 
-	return answer(context, "member.ban.bulk", (done) => `Banned ${members(done)}`, outcomes, {
+	return answer(context, "member.ban.bulk", (done) => `Banned ${counted(done, "member")}`, outcomes, {
 		reason: body.reason,
 		deleteDays: body.deleteDays,
 	});

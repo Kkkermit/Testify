@@ -8,15 +8,13 @@ import { requireGuild } from "@api/middleware/session";
 import { parseBody } from "@api/validate";
 import { instanceConfig } from "@config/instance";
 import { botName } from "@core/brand";
-import { toError } from "@core/errors";
 import { disableAntiLink, setAntiLink } from "@database/repositories/antiLinkRepository";
 import { setAutoRoles } from "@database/repositories/autoRoleRepository";
 import { disableCounting, resetCount, setCounting } from "@database/repositories/countingRepository";
 import { setPrefix, setPrefixEnabled } from "@database/repositories/prefixRepository";
-import { setVoiceCounter } from "@database/repositories/voiceCounterRepository";
 import { requireSendable } from "@lib/discord";
 import { offerProblem } from "@lib/roles";
-import { readServerSettings, syncVoiceCounters } from "@lib/settings";
+import { readServerSettings, saveVoiceCounters } from "@lib/settings";
 import {
 	type AntiLinkPatch,
 	antiLinkPatch,
@@ -163,26 +161,7 @@ settings.patch("/voice-stats", async (context) => {
 		}
 	}
 
-	const next = { ...before.voiceStats, ...patch };
-	if (next.memberChannelId !== null && next.memberChannelId === next.botChannelId) {
-		throw badRequest("That channel already shows the other count.");
-	}
-
-	// An absent key means "leave it", so only the keys that were sent reach `$set`.
-	await setVoiceCounter(guildId, {
-		...(patch.memberChannelId === undefined ? {} : { memberChannelId: patch.memberChannelId }),
-		...(patch.botChannelId === undefined ? {} : { botChannelId: patch.botChannelId }),
-	});
-
-	const client = context.get("client");
-	// Discord can hold a rename for ten minutes, which the answer should not wait for.
-	void syncVoiceCounters(client, guildOf(context)).catch((error: unknown) => {
-		client.logger.warn(
-			{ err: toError(error), guildId },
-			"[MEMBER_COUNT] Could not bring the counter channels up to date.",
-		);
-	});
-
+	await saveVoiceCounters(context.get("client"), guildOf(context), patch);
 	return answer(context, guildId, before, "settings.voice-stats", "Changed the voice stat channels");
 });
 
