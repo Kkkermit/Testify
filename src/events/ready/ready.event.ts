@@ -4,7 +4,7 @@ import { instanceConfig } from "@config/instance";
 import { type TestifyClient } from "@core/client";
 import { defineEvent } from "@core/event";
 import { publishScope } from "@core/loader";
-import { readByAPerson, formatMs } from "@core/terminal";
+import { formatMs } from "@core/terminal";
 import { botVersion, printBanner } from "@lib/bot";
 import { formatNumber } from "@lib/format";
 
@@ -12,9 +12,7 @@ export default defineEvent({
 	name: Events.ClientReady,
 	once: true,
 	run(client, ready: Client<true>) {
-		if (readByAPerson(client.env.NODE_ENV)) {
-			printBanner(client, ready, instanceConfig().defaultPrefix, publishScope(client), client.loaded);
-		}
+		printBanner(client, ready, instanceConfig().defaultPrefix, publishScope(client), client.loaded);
 
 		const servers = ready.guilds.cache.size;
 		const startupMs = Date.now() - client.startedAt;

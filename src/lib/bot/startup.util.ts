@@ -1,4 +1,3 @@
-import { type Logger } from "@core/logger";
 import { type Paint, painter, stepLine, type StepState } from "@core/terminal";
 import { databaseAddress } from "@database/connection";
 
@@ -22,20 +21,13 @@ export class StartupStopped extends Error {
 	}
 }
 
-const STEP_LEVEL = { done: "info", working: "info", skipped: "info", warning: "warn", failed: "error" } as const;
-
-/**
- * One line per start-up step as it finishes, so a slow or failing step is visible where it happens: drawn for a person,
- * or handed to `logger` where a host collects the output and would file every drawn line as an entry of its own.
- */
+/** Prints one line per start-up step as it finishes, so a slow or failing step is visible where it happens. */
 export class BootReport {
-	readonly #logger: Logger | null;
 	readonly #write: Write;
 	readonly #paint: Paint;
 	#stopped: () => boolean = () => false;
 
-	constructor(logger: Logger | null = null, write: Write = toStdout, paint: Paint = painter()) {
-		this.#logger = logger;
+	constructor(write: Write = toStdout, paint: Paint = painter()) {
 		this.#write = write;
 		this.#paint = paint;
 	}
@@ -47,12 +39,6 @@ export class BootReport {
 	}
 
 	header(facts: BootFacts): void {
-		if (this.#logger !== null) {
-			const { name, ...rest } = facts;
-			this.#logger.info(rest, `[START] ${name} v${facts.version} is starting.`);
-			return;
-		}
-
 		const paint = this.#paint;
 		this.#write("");
 		this.#write(
@@ -64,13 +50,7 @@ export class BootReport {
 
 	note(state: StepState, label: string, detail: string, ms?: number): void {
 		if (this.#stopped()) return;
-		if (this.#logger === null) {
-			this.#write(stepLine(state, label, detail, ms, this.#paint));
-			return;
-		}
-
-		const timing = ms === undefined ? {} : { durationMs: Math.round(ms) };
-		this.#logger[STEP_LEVEL[state]]({ step: label, ...timing }, `[START] ${label}: ${detail}`);
+		this.#write(stepLine(state, label, detail, ms, this.#paint));
 	}
 
 	/** Runs one step and reports it; a failure is marked on its own line and then thrown on for the caller to explain. */
