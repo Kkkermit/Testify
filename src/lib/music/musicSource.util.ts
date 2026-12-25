@@ -454,7 +454,7 @@ export async function sweepScratchFolders(
  * by hand.
  */
 function buffer(source: Readable): PassThrough {
-	const sink = new PassThrough({ highWaterMark: BUFFER_BYTES });
+	const sink = new PassThrough({ readableHighWaterMark: BUFFER_BYTES });
 
 	source.on("error", (error: Error) => sink.destroy(error));
 	source.pipe(sink);
