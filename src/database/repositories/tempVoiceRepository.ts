@@ -5,6 +5,7 @@ import {
 	TempVoiceSettingsConfig,
 	type TempVoiceSettingsRecord,
 } from "@database/models/tempVoice.schema";
+import { ReadCache } from "@database/readCache.util";
 
 export type StoredTempVoiceSettings = Pick<
 	TempVoiceSettingsRecord,
@@ -17,12 +18,17 @@ type Lean = TempChannelRecord & { _id: Types.ObjectId };
 
 const SETTINGS_FIELDS = "enabled lobbyChannelId categoryId nameTemplate userLimit";
 
+/** Read whenever anybody joins, leaves or moves between voice channels. */
+const cache = new ReadCache<StoredTempVoiceSettings | null>();
+
 function toChannel(row: Lean): StoredTempChannel {
 	return { guildId: row.guildId, channelId: row.channelId, ownerId: row.ownerId };
 }
 
 export async function getTempVoiceSettings(guildId: string): Promise<StoredTempVoiceSettings | null> {
-	return TempVoiceSettingsConfig.findOne({ guildId }).select(SETTINGS_FIELDS).lean<StoredTempVoiceSettings>().exec();
+	return cache.read(guildId, () =>
+		TempVoiceSettingsConfig.findOne({ guildId }).select(SETTINGS_FIELDS).lean<StoredTempVoiceSettings>().exec(),
+	);
 }
 
 export async function saveTempVoiceSettings(
@@ -30,14 +36,18 @@ export async function saveTempVoiceSettings(
 	changes: Partial<StoredTempVoiceSettings>,
 	updatedBy: string | null,
 ): Promise<StoredTempVoiceSettings> {
-	return TempVoiceSettingsConfig.findOneAndUpdate(
-		{ guildId },
-		{ $set: { ...changes, updatedBy } },
-		{ upsert: true, returnDocument: "after", setDefaultsOnInsert: true },
-	)
-		.select(SETTINGS_FIELDS)
-		.lean<StoredTempVoiceSettings>()
-		.exec();
+	try {
+		return await TempVoiceSettingsConfig.findOneAndUpdate(
+			{ guildId },
+			{ $set: { ...changes, updatedBy } },
+			{ upsert: true, returnDocument: "after", setDefaultsOnInsert: true },
+		)
+			.select(SETTINGS_FIELDS)
+			.lean<StoredTempVoiceSettings>()
+			.exec();
+	} finally {
+		cache.forget(guildId);
+	}
 }
 
 export async function recordTempChannel(channel: StoredTempChannel): Promise<void> {
@@ -79,4 +89,5 @@ export async function purgeTempVoice(guildId: string): Promise<void> {
 		TempChannel.deleteMany({ guildId }).exec(),
 		TempVoiceSettingsConfig.deleteMany({ guildId }).exec(),
 	]);
+	cache.forget(guildId);
 }

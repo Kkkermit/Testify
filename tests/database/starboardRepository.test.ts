@@ -11,6 +11,7 @@ import {
 	releaseStaleClaim,
 	saveStarboardSettings,
 	setBoardMessage,
+	starPostsOf,
 } from "@database/repositories/starboardRepository";
 import { describeWithMongo } from "@tests/helpers/mongo";
 
@@ -85,6 +86,13 @@ describeWithMongo("starboardRepository", () => {
 			stars: 7,
 		});
 		expect(await countStarPosts(GUILD)).toBe(1);
+
+		await claimStarPost({ ...fields(), messageId: "500000000000000009" });
+		const deleted = ["600000000000000001", "500000000000000009", "500000000000000008"];
+		expect((await starPostsOf(GUILD, deleted)).map((post) => post.messageId).sort()).toEqual(
+			[MESSAGE, "500000000000000009"].sort(),
+		);
+		expect(await starPostsOf(OTHER, deleted)).toEqual([]);
 	});
 
 	/** A repost a moderator deleted must stay off the board, so the record outlives the repost. */

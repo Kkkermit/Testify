@@ -1,16 +1,28 @@
 import { Counting } from "@database/models/counting.schema";
 import { LevelConfig, UserLevel } from "@database/models/levelling.schema";
+import { StarboardSettingsConfig } from "@database/models/starboard.schema";
 import { Sticky } from "@database/models/sticky.schema";
+import { TempVoiceSettingsConfig } from "@database/models/tempVoice.schema";
 import { TreasureConfig } from "@database/models/treasure.schema";
 import { eraseUserData } from "@database/repositories/accountRepository";
-import { disableCounting, getCounting, purgeCounting, setCounting } from "@database/repositories/countingRepository";
+import { disableCounting, getCounting, setCounting } from "@database/repositories/countingRepository";
 import {
 	awardXp,
 	deleteLevelSettings,
 	getLevelSettings,
 	saveLevelSettings,
 } from "@database/repositories/levelRepository";
-import { bumpSticky, purgeSticky, removeSticky, setSticky } from "@database/repositories/stickyRepository";
+import {
+	getStarboardSettings,
+	purgeStarboard,
+	saveStarboardSettings,
+} from "@database/repositories/starboardRepository";
+import { bumpSticky, removeSticky, setSticky } from "@database/repositories/stickyRepository";
+import {
+	getTempVoiceSettings,
+	purgeTempVoice,
+	saveTempVoiceSettings,
+} from "@database/repositories/tempVoiceRepository";
 import { getTreasureConfig, purgeTreasure, saveTreasureConfig } from "@database/repositories/treasureRepository";
 import { DELETED_USER_ID } from "@testify/shared";
 import { describeWithMongo } from "@tests/helpers/mongo";
@@ -21,8 +33,8 @@ const MEMBER = "100000000000000001";
 const LEVELS = { isDisabled: true };
 const TREASURE = { isEnabled: true, lastModifiedBy: MEMBER };
 
-/** Every message in every server reaches these, so a server that uses none of them must not cost a query for each. */
-describeWithMongo("what each message asks of the database", () => {
+/** Every message, deletion or voice move in every server reaches these, so one that uses none must not cost a query each. */
+describeWithMongo("what ordinary activity asks of the database", () => {
 	const features = [
 		{
 			name: "levelling",
@@ -56,10 +68,26 @@ describeWithMongo("what each message asks of the database", () => {
 			remove: () => purgeTreasure(GUILD),
 			found: expect.objectContaining({ isEnabled: true }) as unknown,
 		},
+		{
+			name: "the starboard",
+			asks: () => jest.spyOn(StarboardSettingsConfig.collection, "findOne"),
+			read: () => getStarboardSettings(GUILD),
+			save: () => saveStarboardSettings(GUILD, { enabled: true }, MEMBER),
+			remove: () => purgeStarboard(GUILD),
+			found: expect.objectContaining({ enabled: true }) as unknown,
+		},
+		{
+			name: "voice channels on demand",
+			asks: () => jest.spyOn(TempVoiceSettingsConfig.collection, "findOne"),
+			read: () => getTempVoiceSettings(GUILD),
+			save: () => saveTempVoiceSettings(GUILD, { enabled: true }, MEMBER),
+			remove: () => purgeTempVoice(GUILD),
+			found: expect.objectContaining({ enabled: true }) as unknown,
+		},
 	];
 
 	beforeEach(async () => {
-		await Promise.all([deleteLevelSettings(GUILD), purgeCounting(GUILD), purgeSticky(GUILD), purgeTreasure(GUILD)]);
+		for (const { remove } of features) await remove();
 	});
 
 	it.each(features)("is nothing more for $name once a server is known not to use it", async ({ asks, read }) => {
