@@ -108,10 +108,10 @@ describe("Who ran what", () => {
 		const view = renderRuns();
 		await screen.findByRole("list", { name: t("owner.runs.listLabel") });
 
-		await userEvent.type(screen.getByLabelText(t("owner.runs.person")), PERSON);
-		await userEvent.click(screen.getByRole("button", { name: t("owner.runs.lookUp") }));
+		await userEvent.type(screen.getByLabelText(t("owner.audit.person")), PERSON);
+		await userEvent.click(screen.getByRole("button", { name: t("owner.audit.lookUp") }));
 
-		expect(await screen.findByText(t("owner.runs.onlyPerson", { id: PERSON }))).toBeInTheDocument();
+		expect(await screen.findByText(t("owner.audit.onlyPerson", { id: PERSON }))).toBeInTheDocument();
 		const last = sent.at(-1);
 		expect(last?.body.userId).toBe(PERSON);
 		for (const { url } of sent) expect(url).not.toContain(PERSON);
@@ -125,10 +125,10 @@ describe("Who ran what", () => {
 		await screen.findByRole("list", { name: t("owner.runs.listLabel") });
 		const before = sent.length;
 
-		await userEvent.type(screen.getByLabelText(t("owner.runs.person")), "maple.fox");
-		await userEvent.click(screen.getByRole("button", { name: t("owner.runs.lookUp") }));
+		await userEvent.type(screen.getByLabelText(t("owner.audit.person")), "maple.fox");
+		await userEvent.click(screen.getByRole("button", { name: t("owner.audit.lookUp") }));
 
-		expect(await screen.findByText(t("owner.runs.notAnId"))).toBeInTheDocument();
+		expect(await screen.findByText(t("owner.audit.notAnId"))).toBeInTheDocument();
 		expect(sent).toHaveLength(before);
 	});
 

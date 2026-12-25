@@ -59,7 +59,9 @@ export function UsageTab({
 						});
 					}}
 				/>
-				<SegmentedControl label={t("owner.window")} segments={WINDOWS} value={days} onChange={onWindow} />
+				{view !== "setup" && (
+					<SegmentedControl label={t("owner.window")} segments={WINDOWS} value={days} onChange={onWindow} />
+				)}
 			</div>
 
 			<LiveStrip />

@@ -1,10 +1,9 @@
 import { ACTIVITY_LIMITS, type ActivityEntry, type ActivityPage } from "@testify/shared";
-import { X } from "lucide-react";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { ErrorState } from "@/app/ErrorState";
-import { FIELD, LABEL, Toggle, Warning } from "@/components/form";
+import { FIELD, LABEL, Toggle } from "@/components/form";
 import { Badge, Button, Card, DividedList, Pager, Skeleton } from "@/components/primitives";
 import { INLINE_TARGET } from "@/components/primitives/targetStyles";
 import {
@@ -21,8 +20,9 @@ import {
 	refusalLabel,
 	SURFACE_LABELS,
 } from "@/features/owner/audit.utils";
+import { NarrowedBy, PersonLookup } from "@/features/owner/components/Narrowing";
 import { formatMs } from "@/features/owner/owner.utils";
-import { idFromLookup } from "@/features/owner/usage/runs.utils";
+import { narrowed } from "@/features/owner/usage/runs.utils";
 import { type ActivityFilters, useActivity } from "@/features/owner/useAudit";
 import { cn } from "@/lib/cn";
 import { dateAndTime } from "@/lib/datetime";
@@ -32,15 +32,6 @@ import { currentData } from "@/lib/queries";
 const LINK = cn(INLINE_TARGET, "hover:text-accent text-left hover:underline");
 
 type Narrow = (change: Partial<Record<keyof ActivityFilters, string | null>>, serverName?: string) => void;
-
-function narrowed(current: ActivityFilters, change: Partial<Record<keyof ActivityFilters, string | null>>) {
-	const next: Record<string, string | undefined> = { ...current };
-	for (const [key, value] of Object.entries(change)) {
-		if (value === null || value === "") delete next[key];
-		else next[key] = value;
-	}
-	return next as ActivityFilters;
-}
 
 /** The person and the server narrowed to stay in this component, so neither ever reaches the page's address. */
 export function AuditActivity(): React.JSX.Element {
@@ -96,10 +87,7 @@ function Filters({
 	const kindId = useId();
 	const outcomeId = useId();
 	const nameId = useId();
-	const personId = useId();
 	const [name, setName] = useState(filters.q ?? "");
-	const [person, setPerson] = useState("");
-	const [wrong, setWrong] = useState(false);
 
 	return (
 		<Card padding="compact" className="flex flex-col gap-4">
@@ -175,37 +163,11 @@ function Filters({
 					</div>
 				</form>
 
-				{/* No name and no action: the id is never submitted anywhere, so it can never land in an address. */}
-				<form
-					className="flex min-w-0 flex-col gap-1"
-					onSubmit={(event) => {
-						event.preventDefault();
-						const userId = idFromLookup(person);
-						setWrong(userId === null);
-						if (userId !== null) onNarrow({ user: userId });
+				<PersonLookup
+					onPick={(user) => {
+						onNarrow({ user });
 					}}
-				>
-					<label htmlFor={personId} className={LABEL}>
-						{t("owner.audit.person")}
-					</label>
-					<div className="flex gap-2">
-						<input
-							id={personId}
-							className={cn(FIELD, "min-w-0 flex-1 font-mono")}
-							inputMode="numeric"
-							autoComplete="off"
-							placeholder={t("owner.audit.personPlaceholder")}
-							value={person}
-							onChange={(event) => {
-								setPerson(event.target.value);
-								setWrong(false);
-							}}
-						/>
-						<Button type="submit" variant="secondary">
-							{t("owner.audit.lookUp")}
-						</Button>
-					</div>
-				</form>
+				/>
 			</div>
 
 			<Toggle
@@ -217,48 +179,31 @@ function Filters({
 				}}
 			/>
 
-			{wrong && <Warning urgent>{t("owner.audit.notAnId")}</Warning>}
-
-			{(filters.user !== undefined || filters.guild !== undefined) && (
-				<ul className="flex flex-wrap gap-2" aria-label={t("owner.audit.narrowedBy")}>
-					{filters.user !== undefined && (
-						<Chip
-							label={t("owner.audit.onlyPerson", { id: filters.user })}
-							onClear={() => {
-								setPerson("");
-								onNarrow({ user: null });
-							}}
-						/>
-					)}
-					{filters.guild !== undefined && (
-						<Chip
-							label={t("owner.audit.onlyServer", { name: serverName ?? filters.guild })}
-							onClear={() => {
-								onNarrow({ guild: null });
-							}}
-						/>
-					)}
-				</ul>
-			)}
+			<NarrowedBy
+				by={[
+					...(filters.user === undefined
+						? []
+						: [
+								{
+									label: t("owner.audit.onlyPerson", { id: filters.user }),
+									onClear: () => {
+										onNarrow({ user: null });
+									},
+								},
+							]),
+					...(filters.guild === undefined
+						? []
+						: [
+								{
+									label: t("owner.audit.onlyServer", { name: serverName ?? filters.guild }),
+									onClear: () => {
+										onNarrow({ guild: null });
+									},
+								},
+							]),
+				]}
+			/>
 		</Card>
-	);
-}
-
-function Chip({ label, onClear }: { label: string; onClear: () => void }): React.JSX.Element {
-	const { t } = useTranslation();
-
-	return (
-		<li className="border-border rounded-chip flex items-center gap-1 border py-0.5 pr-1 pl-2 text-sm">
-			<span className="min-w-0 font-mono wrap-anywhere">{label}</span>
-			<Button
-				variant="ghost"
-				className="size-7 p-0"
-				aria-label={t("owner.audit.clear", { what: label })}
-				onClick={onClear}
-			>
-				<X size={14} aria-hidden="true" />
-			</Button>
-		</li>
 	);
 }
 
