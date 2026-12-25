@@ -250,6 +250,9 @@ Two things about it are worth knowing:
 Docker records the result but does not act on it. `restart: unless-stopped` restarts a bot whose process ends, not
 one marked unhealthy; put something that watches health in front if you want that.
 
+The log says how the bot is too: one `[ALIVE]` line an hour, with how many servers it is in, how many commands it ran,
+how many failed and the memory it is using. More than an hour with no line means it has stopped or hung.
+
 ## Stopping it
 
 `docker compose stop` sends `SIGTERM`, which the bot handles: it closes the API listener, disconnects from

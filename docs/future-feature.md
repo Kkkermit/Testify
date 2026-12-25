@@ -227,10 +227,10 @@ would follow the shape the starboard and idea board already have, and drop a dep
 
 ### The dashboard's first load
 
-The first load was held to 200 kB gzipped and is past it: `vendor` and `react` are about 209 kB after the react-router 8 and
-i18next 27 upgrades, the English dictionary about 60 kB, and two shared chunks another 50. Load the dictionary per
-screen rather than whole (the screens are lazy already), and measure what in `vendor` could move behind a lazy route,
-before anything more is added to it. `npm run build` prints each chunk's gzipped size.
+It was held to 200 kB gzipped and is about 240: `vendor` 79 kB, `app` 78, `react` 67 and the styles 15. The largest part
+left to move is the English dictionary, about 45 kB of `app`. The owner console's and the legal pages' words already load
+with those pages; do the same for the other screens, which are lazy already, before anything more is added to the first
+load. `npm run build` prints each chunk's gzipped size.
 
 ### Start-up
 
