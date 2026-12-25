@@ -6,6 +6,13 @@ import { deleteAccount } from "@database/repositories/economyRepository";
 import { button, reply, row, successEmbed, warningEmbed } from "@lib/discord";
 import { escapeMarkdown } from "@lib/format";
 
+/** The dangerous button says what it does and is the red one, unlike the shared confirm row's green Confirm. */
+const confirmation = (what: "economy" | "levels", label: string, ownerId: string) =>
+	row(
+		button({ id: customId("reset", `${what}-yes`, ownerId), label, style: ButtonStyle.Danger }),
+		button({ id: customId("reset", `${what}-no`, ownerId), label: "Cancel" }),
+	);
+
 export default defineCommand({
 	name: "reset",
 	description: "Resets economy or level data.",
@@ -36,20 +43,7 @@ export default defineCommand({
 					embeds: [
 						warningEmbed("This will delete **every** economy account in this server. There is no undo. Confirm below."),
 					],
-					components: [
-						row(
-							button({
-								id: customId("reset", "economy-yes", interaction.user.id),
-								label: "Delete everything",
-								style: ButtonStyle.Danger,
-							}),
-							button({
-								id: customId("reset", "economy-no", interaction.user.id),
-								label: "Cancel",
-								style: ButtonStyle.Secondary,
-							}),
-						),
-					],
+					components: [confirmation("economy", "Delete everything", interaction.user.id)],
 				});
 			},
 		},
@@ -59,20 +53,7 @@ export default defineCommand({
 			async run(interaction) {
 				await reply(interaction, {
 					embeds: [warningEmbed("This will reset **every** member's level in this server. Confirm below.")],
-					components: [
-						row(
-							button({
-								id: customId("reset", "levels-yes", interaction.user.id),
-								label: "Reset all levels",
-								style: ButtonStyle.Danger,
-							}),
-							button({
-								id: customId("reset", "levels-no", interaction.user.id),
-								label: "Cancel",
-								style: ButtonStyle.Secondary,
-							}),
-						),
-					],
+					components: [confirmation("levels", "Reset all levels", interaction.user.id)],
 				});
 			},
 		},
