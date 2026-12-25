@@ -3,7 +3,7 @@ import { HOUR_MS, MINUTE_MS, SECOND_MS } from "@config/constants";
 import { type TestifyClient } from "@core/client";
 import { reportDatabaseTrouble } from "@core/databaseDown";
 import { toError } from "@core/errors";
-import { ErrorThrottle } from "@core/resilience";
+import { ErrorThrottle } from "@core/errorThrottle";
 import { countHoneypotCatch, getHoneypot, type StoredHoneypot } from "@database/repositories/honeypotRepository";
 import { createSoftban, finishSoftban } from "@database/repositories/moderationRepository";
 import { recordAction } from "@lib/bot/shardlens.util";

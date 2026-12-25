@@ -107,13 +107,12 @@ export default defineMessageHandler({
 			return true;
 		}
 
-		const started = Date.now();
-		const { outcome, error } = await runCommand(interaction, command, client);
-		const durationMs = Date.now() - started;
+		const { outcome, reference, error, durationMs } = await runCommand(interaction, command, client);
 		recordCommandTime(durationMs, outcome !== "failed");
 		logCommandUse(client, interaction, command, {
 			surface: "prefix",
 			outcome,
+			reference,
 			durationMs,
 			channelId: message.guild === null ? null : message.channelId,
 			prefix,

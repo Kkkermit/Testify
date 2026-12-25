@@ -3,8 +3,6 @@ import { toError } from "@core/errors";
 import { type ErrorThrottle } from "@core/errorThrottle";
 import { type Logger } from "@core/logger";
 
-export { ErrorThrottle } from "@core/errorThrottle";
-
 /**
  * Every failure nothing else handled lands here instead of ending the process; a repeated one is logged once, then
  * summarised.
