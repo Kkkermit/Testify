@@ -23,7 +23,6 @@ function useNickname(guildId: string): UseQueryResult<GuildNickname> {
 	});
 }
 
-/** Discord has no per-server avatar for bots, so the nickname is all a manager may change. */
 export function NicknameSection({ guildId }: { guildId: string }): React.JSX.Element {
 	const { t } = useTranslation();
 	const client = useQueryClient();

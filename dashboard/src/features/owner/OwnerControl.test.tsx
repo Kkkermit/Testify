@@ -84,11 +84,10 @@ describe("the control tab", () => {
 		expect(await screen.findByText(/only your host can start it again/i)).toBeInTheDocument();
 	});
 
-	/** Discord has no per-server avatar for bots, and the screen has to say so rather than offering one. */
-	it("explains that the picture is global and the nickname is not", async () => {
+	it("says a new name is used in every server, before it is changed", async () => {
 		renderTab("control");
 
-		expect(await screen.findByText(/no per-server picture for bots/i)).toBeInTheDocument();
+		expect(await screen.findByText(/global name, in every server at once/i)).toBeInTheDocument();
 	});
 
 	it("shows a refusal from Discord rather than swallowing it", async () => {
