@@ -1,7 +1,6 @@
 import { PermissionFlagsBits } from "discord.js";
 import { defineButton } from "@core/button";
-import { UserFacingError } from "@core/errors";
-import { pickedChannelId } from "@lib/discord";
+import { pickedChannelId, requireManageServer } from "@lib/discord";
 import { applyModmailSettings, MODMAIL_SETTINGS_ID, modmailSettingsPanel, readModmailSettings } from "@lib/modmail";
 
 export default defineButton({
@@ -12,12 +11,10 @@ export default defineButton({
 		const guild = interaction.guild;
 		if (guild === null || !interaction.isMessageComponent()) return;
 
-		if (interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild) !== true) {
-			throw new UserFacingError("You need the Manage Server permission to change mod mail.");
-		}
+		requireManageServer(interaction, "change mod mail");
 
 		const ownerId = interaction.user.id;
-		const mentionsEveryRole = interaction.memberPermissions.has(PermissionFlagsBits.MentionEveryone);
+		const mentionsEveryRole = interaction.memberPermissions?.has(PermissionFlagsBits.MentionEveryone) === true;
 
 		if (context.action === "channel") {
 			const channelId = await pickedChannelId(interaction, guild);

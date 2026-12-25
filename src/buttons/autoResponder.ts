@@ -1,6 +1,4 @@
-import { PermissionFlagsBits } from "discord.js";
 import { type ComponentInteraction, defineButton } from "@core/button";
-import { UserFacingError } from "@core/errors";
 import {
 	addAutoResponder,
 	AUTO_RESPONDER_PANEL_ID,
@@ -12,7 +10,7 @@ import {
 	readAutoResponders,
 	removeAutoResponder,
 } from "@lib/autoResponders";
-import { formValue, modalForm, redrawPanel } from "@lib/discord";
+import { formValue, modalForm, redrawPanel, requireManageServer } from "@lib/discord";
 import { AUTO_RESPONDER_LIMITS, type AutoResponder } from "@testify/shared";
 
 function responderForm(action: string, args: string[], responder?: AutoResponder): ReturnType<typeof modalForm> {
@@ -53,9 +51,7 @@ export default defineButton({
 		const guild = interaction.guild;
 		if (guild === null) return;
 
-		if (interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild) !== true) {
-			throw new UserFacingError("You need the Manage Server permission to change auto-responders.");
-		}
+		requireManageServer(interaction, "change auto-responders");
 
 		const ownerId = interaction.user.id;
 		const [id = ""] = context.args;
