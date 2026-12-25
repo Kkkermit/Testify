@@ -81,7 +81,13 @@ export function ScheduleRow({
 				<span className="text-muted-foreground text-xs">{t(REPEAT_LABELS[entry.repeat])}</span>
 			</div>
 
-			<ScheduleFields id={`schedule-${entry.id}`} value={draft} channels={channels} onChange={setDraft} />
+			<ScheduleFields
+				id={`schedule-${entry.id}`}
+				when={t("scheduled.next")}
+				value={draft}
+				channels={channels}
+				onChange={setDraft}
+			/>
 
 			<div className="flex flex-wrap items-center gap-3">
 				{dirty && (
