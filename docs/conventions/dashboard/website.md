@@ -115,7 +115,9 @@ never run the app, so they used to see an empty `<div id="root">`. Four things a
 
 **The bot gzips what it serves of the website itself**, because the first load is over a megabyte unpacked and a proxy in
 front compresses nothing unless told to. A script, stylesheet or text file is packed once and held; a page is packed as
-it is sent. API answers are left as they are, since one can mix a secret with something the caller wrote. `/index.html`
+it is sent. API answers are left as they are, since one can mix a secret with something the caller wrote; the help
+articles, the command list and the source browser's files hold neither, so those few are packed (`FIXED_ANSWERS`: the
+help index is 67 kB, and 17 kB packed). Add to that list only an answer with neither in it. `/index.html`
 is sent to `/`: the file itself has no name or preview filled in, and would be cached past its release.
 
 **The home page has an address in each language**, `/` for English and `/de`, `/es`, `/fr`, `/it`, `/ja`, `/nl` and

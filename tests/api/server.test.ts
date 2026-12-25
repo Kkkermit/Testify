@@ -153,6 +153,16 @@ describe("the error boundary", () => {
 		expect(errors).not.toHaveBeenCalled();
 	});
 
+	/** A packed answer's length gives away a secret in it to somebody who can add text beside it, so only these few are. */
+	it("packs the help index and leaves every other answer as it is", async () => {
+		const app = apiFor(readyClient());
+		app.get("/api/thing", (context) => context.json({ text: "a".repeat(5_000) }));
+		const packed = async (path: string): Promise<string | null> =>
+			(await app.request(path, { headers: { "accept-encoding": "gzip" } })).headers.get("content-encoding");
+
+		expect([await packed("/api/support"), await packed("/api/thing")]).toEqual(["gzip", null]);
+	});
+
 	it("answers an unknown path with the same error shape", async () => {
 		const response = await apiFor(readyClient()).request("/api/nope");
 		const body = (await response.json()) as ApiErrorBody;

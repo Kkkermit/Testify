@@ -2,6 +2,7 @@ import { type Server } from "node:http";
 import { serve } from "@hono/node-server";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
+import { compress } from "hono/compress";
 import { type ApiBindings, readerOf } from "@api/context";
 import { ApiProblem, asProblem, badRequest, notFound, problemBody, UpstreamProblem } from "@api/errors";
 import { refuseBlacklisted } from "@api/middleware/blacklist";
@@ -51,6 +52,9 @@ const GENERAL_LIMIT = { limit: 300, windowMs: MINUTE_MS };
 const SIGN_IN_LIMIT = { limit: 20, windowMs: MINUTE_MS };
 
 const SIGN_IN_PAGES: ReadonlySet<string> = new Set(["/api/auth/login", "/api/auth/callback"]);
+
+/** Large, and holding neither a secret nor anything the caller wrote, which is what makes them safe to compress. */
+const FIXED_ANSWERS = ["/api/support", "/api/support/articles/*", "/api/site/*", "/api/commands"];
 
 /** Not signed in, not allowed, or asking too often: what a burst of is worth an operator's look. */
 const TURNED_AWAY: ReadonlySet<number> = new Set([401, 403, 429]);
@@ -128,6 +132,7 @@ export function createApi(client: TestifyClient, env: Env): Hono<ApiBindings> {
 	if (env.DASHBOARD_ENABLED) {
 		app.on("POST", "/api/appeals/*", rateLimit(appealing, { name: "appeal", trustProxy: env.DASHBOARD_TRUST_PROXY }));
 	}
+	app.on("GET", FIXED_ANSWERS, compress({ encoding: "gzip" }));
 	// Public, so before the session: somebody signed in can still open them while the database is away.
 	app.route("/api/health", health);
 	app.route("/api/bot", bot);
