@@ -22,19 +22,17 @@ interface DailyResult {
 	streak?: number;
 }
 
-const alreadyClaimed = (readyAt: number): DailyResult => ({
+const alreadyClaimed = (ready: number): DailyResult => ({
 	claimed: false,
-	message: `You have already claimed today. Come back ${discordTime(readyAt, "R")}.`,
+	message: `You have already claimed today. Come back ${discordTime(ready, "R")}.`,
 });
 
 export async function claimDaily(guildId: string, userId: string, now = Date.now()): Promise<DailyResult> {
 	const account = await getOrCreateAccount(guildId, userId);
+	const ready = readyAt(account, "daily");
+	if (now < ready) return alreadyClaimed(ready);
+
 	const lastDaily = account.lastDaily ?? null;
-
-	if (lastDaily !== null && now < lastDaily.getTime() + ECONOMY_COOLDOWNS.daily) {
-		return alreadyClaimed(lastDaily.getTime() + ECONOMY_COOLDOWNS.daily);
-	}
-
 	// A gap of more than two days breaks the streak.
 	const continues = lastDaily !== null && now - lastDaily.getTime() < ECONOMY_COOLDOWNS.daily * 2;
 	const streak = continues ? Math.min(account.dailyStreak + 1, ECONOMY.dailyStreakCap) : 1;
@@ -50,10 +48,6 @@ export async function claimDaily(guildId: string, userId: string, now = Date.now
 		streak,
 		message: `You collected **${formatNumber(reward)}** — day **${streak}** of your streak.`,
 	};
-}
-
-export function dailyReady(lastDaily: Date | null, now = Date.now()): boolean {
-	return lastDaily === null || now >= lastDaily.getTime() + ECONOMY_COOLDOWNS.daily;
 }
 
 interface UseResult {
