@@ -15,4 +15,13 @@ describeWithMongo("welcomeRepository", () => {
 		await saveWelcome(GUILD, { channelId: CHANNEL });
 		expect(await getWelcome(GUILD)).toMatchObject({ message: "Hello {user}" });
 	});
+
+	it("says there is a picture without sending it to a reader that only wants the settings", async () => {
+		const background = { data: Buffer.from("a picture"), contentType: "image/png", name: "beach.png" };
+		await saveWelcome(GUILD, { channelId: CHANNEL, message: "Hello {user}", background });
+
+		const read = await getWelcome(GUILD, { picture: false });
+		expect(read?.background).toEqual({ contentType: "image/png", name: "beach.png" });
+		expect((await getWelcome(GUILD))?.background?.data).toEqual(background.data);
+	});
 });
