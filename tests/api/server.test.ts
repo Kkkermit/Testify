@@ -68,6 +68,8 @@ describe("the health endpoint", () => {
 });
 
 describe("the error boundary", () => {
+	afterEach(() => jest.useRealTimers());
+
 	/** Without the boundary a throwing route leaves the request hanging, with nothing to say what happened. */
 	it("turns a throwing route into a 500 rather than letting it escape", async () => {
 		const client = readyClient();
@@ -133,7 +135,6 @@ describe("the error boundary", () => {
 		expect(told()).toEqual([{ refused: { unauthenticated: 2, sign_in_failed: 1, discord_unreachable: 4 } }]);
 		jest.advanceTimersByTime(HOUR_MS);
 		expect(info).toHaveBeenCalledTimes(1);
-		jest.useRealTimers();
 	});
 
 	it("sends a sign-in that fails back to the page with the button on it", async () => {
