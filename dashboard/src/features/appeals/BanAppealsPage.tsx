@@ -113,7 +113,7 @@ export function BanAppealsPage(): React.JSX.Element {
 
 				{blocked ? (
 					<NeedsPermission permission="BanMembers" />
-				) : list.isError ? (
+				) : list.isLoadingError ? (
 					<ErrorState as="h2" error={list.error} onRetry={() => void list.refetch()} />
 				) : results === undefined ? (
 					<Skeleton className="h-48 w-full" />

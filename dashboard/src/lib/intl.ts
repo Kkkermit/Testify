@@ -60,3 +60,15 @@ export function formatUnit(
 ): string {
 	return numberFormat({ style: "unit", unit, unitDisplay: display, maximumFractionDigits: digits }).format(value);
 }
+
+const LENGTHS = [
+	["day", 86_400_000],
+	["hour", 3_600_000],
+	["minute", 60_000],
+] as const;
+
+/** A length in the largest unit it divides into whole, so an hour and a half is still "90 minutes". */
+export function formatLength(ms: number): string {
+	const [unit, size] = LENGTHS.find(([, each]) => ms > 0 && ms % each === 0) ?? (["second", 1_000] as const);
+	return formatUnit(ms / size, unit, { display: "long" });
+}

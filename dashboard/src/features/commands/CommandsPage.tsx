@@ -61,7 +61,7 @@ export function CommandsPage({ scope }: { scope?: "global" } = {}): React.JSX.El
 	const groups = useMemo(() => groupByCategory(shown, catalogue.data?.categories ?? []), [shown, catalogue.data]);
 
 	if (catalogue.isPending) return <Skeleton className="h-96 w-full" />;
-	if (catalogue.isError)
+	if (catalogue.isLoadingError)
 		return <ErrorState as={global ? "h2" : "h1"} error={catalogue.error} onRetry={() => void catalogue.refetch()} />;
 
 	const { covered, total } = coverage(commands);

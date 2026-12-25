@@ -2,8 +2,9 @@ import i18next, { type ParseKeys } from "i18next";
 import LanguageDetector from "i18next-browser-languagedetector";
 import resourcesToBackend from "i18next-resources-to-backend";
 import { initReactI18next } from "react-i18next";
+import en from "./locales/en.json?words=everywhere";
 import { isLocale, languageOfAddress, LOCALES } from "@/i18n/languages";
-import en from "@/i18n/locales/en.json";
+import { PAGE_WORDS, type PageWords } from "@/i18n/words";
 import { BUILT_IN_BOT_NAME } from "@/lib/brand";
 import { formatNumber } from "@/lib/intl";
 
@@ -25,8 +26,17 @@ export function readableTag(language: string): string {
 	}
 }
 
-const lazyDictionaries = resourcesToBackend(
-	async (language: string) => (await import(`./locales/${language}.json`)) as { default: Record<string, unknown> },
+type Dictionary = Promise<{ default: Record<string, unknown> }>;
+
+/** `vite.config.ts` answers each address with that part of the file alone, so a visit fetches no words it never shows. */
+const DICTIONARIES: Record<PageWords | "translation", (language: string) => Dictionary> = {
+	translation: async (language) => import(`./locales/${language}.json?words=everywhere`) as Dictionary,
+	owner: async (language) => import(`./locales/${language}.json?words=owner`) as Dictionary,
+	legal: async (language) => import(`./locales/${language}.json?words=legal`) as Dictionary,
+};
+
+const lazyDictionaries = resourcesToBackend(async (language: string, part: keyof typeof DICTIONARIES) =>
+	DICTIONARIES[part](language),
 );
 
 const detector = new LanguageDetector();
@@ -46,6 +56,7 @@ void i18next
 		// The bundled English stays authoritative while a lazy dictionary is still in flight.
 		partialBundledLanguages: true,
 		fallbackLng: "en",
+		fallbackNS: [...PAGE_WORDS],
 		// Japanese joins sentences with nothing, so an empty translation is a translation, not a gap.
 		returnEmptyString: true,
 		supportedLngs: [...LOCALES],
@@ -64,6 +75,15 @@ void i18next
 		},
 		react: { bindI18n: `languageChanged ${BOT_NAMED}` },
 	});
+
+/** Called as the page's own code is fetched, and fails as that does, so a page never opens on the names of its words. */
+export async function loadWords(page: PageWords): Promise<void> {
+	await i18next.loadNamespaces(page);
+	if (i18next.languages.some((language) => i18next.hasResourceBundle(language, page))) return;
+
+	// i18next keeps a failure to itself, so English is asked for directly, which either throws or is good enough.
+	i18next.addResourceBundle("en", page, (await DICTIONARIES[page]("en")).default);
+}
 
 export function currentBotName(): string {
 	const name: unknown = i18next.options.interpolation?.defaultVariables?.bot;
