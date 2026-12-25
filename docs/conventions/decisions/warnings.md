@@ -10,8 +10,9 @@ about it are load-bearing:
   a four-step list is not a free pass. N is counted by `recordWarning` from the very write that adds the warning,
   so two warnings given at once count two and three rather than both counting two.
 - **The DM goes before the step**, because a member who has been kicked or banned can no longer be messaged. It names
-  the punishment only when `stepBlock` finds nothing in its way. The link filter warns `quietly`, saying so in the
-  channel instead, but still messages somebody it punishes, or a ban would come with no word and no way to appeal.
+  the punishment only when `stepBlock` finds nothing in its way, and is edited if Discord refuses it all the same. The
+  link filter warns `quietly`, saying so in the channel instead, but still messages somebody it punishes, or a ban would
+  come with no word and no way to appeal.
 - **A timeout step never cuts short a longer timeout** somebody is already in, which Discord would let it do. It answers
   `longer`, so no case is recorded and the member is not told of a timeout they were not given.
 - **A step that cannot be carried out does not fail the warning.** The warning is recorded, and `applyWarnStep`

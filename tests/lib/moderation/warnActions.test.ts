@@ -201,6 +201,21 @@ describe("issueWarning", () => {
 		expect(JSON.stringify(user.send.mock.calls[0])).not.toContain("Kick");
 	});
 
+	/** A server that asks its moderators for two-factor refuses a kick the bot's own permissions allow. */
+	it("takes a punishment Discord refused back out of the note", async () => {
+		steps({ action: "kick" });
+		const { user, member, guild } = world();
+		const edit = jest.fn(() => Promise.resolve());
+		user.send.mockResolvedValueOnce({ edit } as never);
+		member?.kick.mockRejectedValueOnce(new Error("60003"));
+
+		await issueWarning({ guild: guild as never, user: user as never, member: member as never, moderator, reason: "x" });
+
+		expect(JSON.stringify(user.send.mock.calls[0])).toContain("Kick");
+		expect(JSON.stringify(edit.mock.calls[0])).toContain("You were warned");
+		expect(JSON.stringify(edit.mock.calls[0])).not.toContain("Kick");
+	});
+
 	/** The link filter banned people without a word, so nobody it banned heard why or where to appeal. */
 	it("messages somebody it warned quietly only when it punishes them", async () => {
 		steps({ action: "warn" }, { action: "ban" });
