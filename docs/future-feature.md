@@ -209,7 +209,7 @@ server, and each should be before it is relied on.
   volume change while a track opens, the casino paying before the reply is deferred, and every panel's coloured
   stripe as Discord's client draws it.
 - **The atomic database changes**, proved only by the MongoDB suites, which run on CI: a deposit or withdrawal as one
-  update, the guarded pushes behind `addInventoryItem` and the lottery's `addEntry`, `recordWarning` counting from its
+  update, the guarded pushes behind `buyItem` and the lottery's `addEntry`, `recordWarning` counting from its
   own write, `claimCooldown`, `fillSlot`, `emptySlot`, `updatePet` and `addBusiness`, `claimExpiredSoftban`, and the
   settings caches on `ReadCache`.
 

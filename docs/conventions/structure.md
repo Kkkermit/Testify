@@ -17,6 +17,7 @@ src/
 │   ├── event.ts          defineEvent
 │   ├── message.ts        Message-handler contract (automod, counting, levelling XP …)
 │   ├── checks.ts         Gates: permissions, cooldowns, guildOnly, ownerOnly, nsfw
+│   ├── answered.ts       When a command first answered, which is how long it took
 │   ├── rateLimiter.ts    So many a minute for one key, for the API and anything a press sends
 │   ├── errors.ts         UserFacingError, toError, runCommand wrapper
 │   ├── errorThrottle.ts  The first of a repeated failure, then one summary a minute
