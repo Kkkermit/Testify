@@ -5,6 +5,7 @@ import { listBirthdays } from "@database/repositories/birthdayRepository";
 import { listSchedules, type StoredSchedule } from "@database/repositories/scheduledMessageRepository";
 import { readBirthdaySettings } from "@lib/birthdays/birthdayActions.util";
 import { daysUntil } from "@lib/birthdays/birthdays.util";
+import { canPostIn } from "@lib/discord/channels.util";
 import { readLottery } from "@lib/economy/lotteryActions.util";
 import { listGiveaways } from "@lib/giveaways/giveawayActions.util";
 import { nextAfter } from "@lib/scheduledMessages/scheduledMessages.util";
@@ -49,8 +50,9 @@ export async function readWeek(
 		off.has("birthdays") ? [] : listBirthdays(guild.id),
 	]);
 
+	const postable = schedules.filter((schedule) => canPostIn(guild, schedule.channelId));
 	const events: WeekEvent[] = [
-		...schedules.flatMap((schedule) =>
+		...postable.flatMap((schedule) =>
 			scheduleTimes(schedule, now, to).map<WeekEvent>((at) => ({
 				kind: "scheduled",
 				at: at.toISOString(),
@@ -80,8 +82,8 @@ export async function readWeek(
 		events.push({ kind: "lottery", at: lottery.nextDrawAt, prizePool: lottery.prizePool });
 	}
 
-	// Only while birthday posts are on: a birthday the server will not mark is not something the bot will do.
-	if (birthdaySettings?.enabled === true) {
+	// Only while birthday posts can go out: a birthday the server will not mark is not something the bot will do.
+	if (birthdaySettings?.enabled === true && birthdaySettings.canSend) {
 		for (const entry of birthdays) {
 			const at = birthdayAt(entry.day, entry.month, now);
 			if (at === null) continue;

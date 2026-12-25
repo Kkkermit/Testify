@@ -10,6 +10,7 @@ import { birthdayAt, readWeek, scheduleTimes } from "@lib/settings/week.util";
 jest.mock("@database/repositories/birthdayRepository", () => ({ listBirthdays: jest.fn() }));
 jest.mock("@database/repositories/scheduledMessageRepository", () => ({ listSchedules: jest.fn() }));
 jest.mock("@lib/birthdays/birthdayActions.util", () => ({ readBirthdaySettings: jest.fn() }));
+jest.mock("@lib/discord/channels.util", () => ({ canPostIn: (_guild: unknown, id: string) => id === "c1" }));
 jest.mock("@lib/economy/lotteryActions.util", () => ({ readLottery: jest.fn() }));
 jest.mock("@lib/giveaways/giveawayActions.util", () => ({ listGiveaways: jest.fn() }));
 
@@ -74,18 +75,33 @@ describe("readWeek", () => {
 			prizePool: 500,
 			nextDrawAt: hours(4).toISOString(),
 		} as never);
-		jest.mocked(readBirthdaySettings).mockResolvedValue({ enabled: true } as never);
+		jest.mocked(readBirthdaySettings).mockResolvedValue({ enabled: true, canSend: true } as never);
 
 		const week = await readWeek({} as TestifyClient, guild, NOW);
 
 		expect(week.events.map((event) => event.kind)).toEqual(["giveaway", "lottery", "scheduled", "birthday"]);
 	});
 
+	/** The channel was deleted, or the bot lost Send Messages there: the inbox says so, and nothing goes out. */
+	it("leaves out the posts and birthdays whose channel will not take them", async () => {
+		jest
+			.mocked(listSchedules)
+			.mockResolvedValue([
+				{ id: "s1", guildId: guild.id, channelId: "gone", message: "Hello", repeat: "daily", nextAt: hours(5) },
+			]);
+		jest.mocked(readLottery).mockResolvedValue({ enabled: false } as never);
+		jest.mocked(readBirthdaySettings).mockResolvedValue({ enabled: true, canSend: false } as never);
+
+		const week = await readWeek({} as TestifyClient, guild, NOW);
+
+		expect(week.events.map((event) => event.kind)).toEqual(["giveaway"]);
+	});
+
 	/** Listing giveaways starts their manager, so a switched-off feature is not even asked. */
 	it("leaves out, and never reads, what a switched-off feature would have done", async () => {
 		jest.mocked(listGiveaways).mockClear();
 		jest.mocked(readLottery).mockResolvedValue({ enabled: true, frozen: false, nextDrawAt: hours(4) } as never);
-		jest.mocked(readBirthdaySettings).mockResolvedValue({ enabled: true } as never);
+		jest.mocked(readBirthdaySettings).mockResolvedValue({ enabled: true, canSend: true } as never);
 
 		const week = await readWeek({} as TestifyClient, guild, NOW, new Set(["giveaways", "lottery", "birthdays"]));
 
