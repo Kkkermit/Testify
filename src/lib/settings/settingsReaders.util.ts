@@ -7,7 +7,7 @@ import { getPrefixConfig } from "@database/repositories/prefixRepository";
 import { getVerifyConfig } from "@database/repositories/verificationRepository";
 import { getVoiceCounter } from "@database/repositories/voiceCounterRepository";
 import { getWelcome } from "@database/repositories/welcomeRepository";
-import { readBirthdayOverview } from "@lib/birthdays/birthdayActions.util";
+import { readBirthdaySettings } from "@lib/birthdays/birthdayActions.util";
 import { readLottery } from "@lib/economy/lotteryActions.util";
 import { readTreasure } from "@lib/economy/treasureActions.util";
 import { readHoneypotOverview } from "@lib/honeypot/honeypotOverview.util";
@@ -37,7 +37,7 @@ import {
 
 /** An absent record becomes a disabled config with defaults; `normaliseWelcome` migrates old ones. */
 export async function readWelcomeConfig(guildId: string): Promise<WelcomeConfigResponse> {
-	const stored = await getWelcome(guildId, { evenIfOff: true });
+	const stored = await getWelcome(guildId, { evenIfOff: true, picture: false });
 	const config = normaliseWelcome(stored);
 	if (config === null) {
 		return { enabled: false, channelId: null, message: DEFAULT_WELCOME_MESSAGE, style: "card", hasBackground: false };
@@ -98,11 +98,11 @@ export async function readServerSettings(guildId: string): Promise<ServerSetting
 	};
 }
 
-/** What each restorable setting's dashboard route answers with, so a change recorded from Discord has the same shape. */
+/** Each restorable setting as its dashboard route answers it, so a change recorded from Discord has the same shape. */
 export const SETTING_READERS: Record<RestorableAction, (guild: Guild) => Promise<unknown>> = {
 	"welcome.update": async (guild) => readWelcomeConfig(guild.id),
 	"goodbye.update": readGoodbye,
-	"birthdays.update": readBirthdayOverview,
+	"birthdays.update": readBirthdaySettings,
 	"levelling.update": async (guild) => readLevelConfig(guild.id),
 	"starboard.update": readStarboardSettings,
 	"ideas.update": readIdeaSettings,

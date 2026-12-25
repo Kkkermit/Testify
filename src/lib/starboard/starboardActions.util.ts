@@ -28,6 +28,7 @@ import {
 import { recordAction } from "@lib/bot/shardlens.util";
 import { ageRestricted, canPostIn } from "@lib/discord/channels.util";
 import { shownIn } from "@lib/discord/forwards.util";
+import { nextPlace } from "@lib/settings/postingPlace.util";
 import { VOTER_PAGE } from "@lib/starboard/starboard.constants";
 import { starboardPost, starLine, starsFrom, type StarredMessage } from "@lib/starboard/starboardPanel.util";
 import { STARBOARD_EMOJI, STARBOARD_LIMITS, type StarboardPatch, type StarboardSettings } from "@testify/shared";
@@ -48,27 +49,18 @@ export async function readStarboardSettings(guild: Guild): Promise<StarboardSett
 	};
 }
 
-/** The board cannot be on with nowhere to post, so clearing its channel turns it off; a channel is checked as it is chosen. */
 export async function applyStarboardSettings(
 	guild: Guild,
 	patch: StarboardPatch,
 	updatedBy: string | null,
 ): Promise<StarboardSettings> {
 	const current = await readStarboardSettings(guild);
-	const channelId = patch.channelId === undefined ? current.channelId : patch.channelId;
-
-	if (patch.enabled === true && channelId === null) {
-		throw new UserFacingError("Pick a channel for the starboard before turning it on.");
-	}
-	if (patch.channelId !== undefined && patch.channelId !== null && !canPostIn(guild, patch.channelId, BOARD_NEEDS)) {
-		throw new UserFacingError("I cannot post in that channel. Pick one I can send messages and embed links in.");
-	}
+	const nowhere = "Pick a channel for the starboard before turning it on.";
 
 	await saveStarboardSettings(
 		guild.id,
 		{
-			enabled: channelId === null ? false : (patch.enabled ?? current.enabled),
-			channelId,
+			...nextPlace(guild, current, patch, nowhere, BOARD_NEEDS),
 			threshold: patch.threshold ?? current.threshold,
 			selfStar: patch.selfStar ?? current.selfStar,
 		},

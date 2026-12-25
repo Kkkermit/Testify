@@ -136,6 +136,21 @@ describe("a lobby deleted in Discord", () => {
 	});
 });
 
+/** Every join, move and leave in every server comes through here, and so does every mute and deafen. */
+describe("a voice change that has nothing to do with it", () => {
+	it("asks for nothing but the settings in a server that never set this up, and for nothing at all on a mute", async () => {
+		const { guild } = world({ channels: [channel(LOBBY), channel(MADE)] });
+		jest.mocked(getTempVoiceSettings).mockResolvedValue(null);
+
+		await handleVoiceChange(client(), state(guild, MADE), state(guild, null), now);
+		expect(getTempVoiceSettings).toHaveBeenCalledTimes(1);
+		expect(findTempChannel).not.toHaveBeenCalled();
+
+		await handleVoiceChange(client(), state(guild, MADE), state(guild, MADE), now);
+		expect(getTempVoiceSettings).toHaveBeenCalledTimes(1);
+	});
+});
+
 describe("joining the lobby", () => {
 	it("puts it in the chosen category, with the chosen limit", async () => {
 		jest.mocked(getTempVoiceSettings).mockResolvedValue(settings({ categoryId: "400000000000000003", userLimit: 4 }));

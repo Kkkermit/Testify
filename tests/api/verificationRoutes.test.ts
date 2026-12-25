@@ -66,7 +66,7 @@ function configured(overrides: Record<string, unknown> = {}): void {
 		roleId: ROLE,
 		messageId: null,
 		message: "Press to verify",
-		verifiedIds: ["1", "2"],
+		verifiedCount: 2,
 		createdAt: new Date(),
 		updatedAt: new Date(),
 		...overrides,

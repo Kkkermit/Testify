@@ -1,5 +1,11 @@
-import { PendingVerify } from "@database/models/verification.schema";
-import { getPendingCode, issueCode } from "@database/repositories/verificationRepository";
+import { PendingVerify, VerifyConfig } from "@database/models/verification.schema";
+import {
+	getPendingCode,
+	getVerifyConfig,
+	issueCode,
+	markVerified,
+	saveVerifyConfig,
+} from "@database/repositories/verificationRepository";
 import { describeWithMongo } from "@tests/helpers/mongo";
 
 const GUILD = "900000000000000001";
@@ -33,5 +39,19 @@ describeWithMongo("verificationRepository", () => {
 
 		expect(pending?.code).toBe(code);
 		expect(pending?.createdAt.getTime()).toBeGreaterThan(longAgo.getTime() + 60 * 1_000);
+	});
+
+	it("counts who has verified without reading their ids", async () => {
+		expect(await getVerifyConfig(GUILD)).toBeNull();
+		await saveVerifyConfig(GUILD, { channelId: "400000000000000001", roleId: "500000000000000001" });
+		await markVerified(GUILD, MEMBER);
+		await markVerified(GUILD, "100000000000000002");
+
+		const config = await getVerifyConfig(GUILD);
+		expect(config).toMatchObject({ roleId: "500000000000000001", verifiedCount: 2 });
+		expect(config).not.toHaveProperty("verifiedIds");
+
+		await VerifyConfig.collection.updateOne({ guildId: GUILD }, { $unset: { verifiedIds: "" } });
+		expect((await getVerifyConfig(GUILD))?.verifiedCount).toBe(0);
 	});
 });

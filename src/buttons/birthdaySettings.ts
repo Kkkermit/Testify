@@ -1,8 +1,8 @@
-import { PermissionFlagsBits } from "discord.js";
 import { defineButton } from "@core/button";
 import { UserFacingError } from "@core/errors";
-import { applyBirthdaySettings, BIRTHDAY_PANEL_ID, birthdaySettingsPanel, readBirthdayOverview } from "@lib/birthdays";
-import { modalForm, pickedChannelId, redrawPanel } from "@lib/discord";
+import { countBirthdays } from "@database/repositories/birthdayRepository";
+import { applyBirthdaySettings, BIRTHDAY_PANEL_ID, birthdaySettingsPanel, readBirthdaySettings } from "@lib/birthdays";
+import { modalForm, pickedChannelId, redrawPanel, requireManageServer } from "@lib/discord";
 import { recordsSettings } from "@lib/settings";
 import { BIRTHDAY_LIMITS, sanitiseText } from "@testify/shared";
 
@@ -16,12 +16,10 @@ export default recordsSettings(
 			const guild = interaction.guild;
 			if (guild === null) return;
 
-			if (interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild) !== true) {
-				throw new UserFacingError("You need the Manage Server permission to change birthday posts.");
-			}
+			requireManageServer(interaction, "change birthday posts");
 
 			const ownerId = interaction.user.id;
-			const current = await readBirthdayOverview(guild);
+			const current = await readBirthdaySettings(guild);
 
 			if (interaction.isButton() && context.action === "edit") {
 				await interaction.showModal(
@@ -44,26 +42,28 @@ export default recordsSettings(
 				return;
 			}
 
+			let settings;
 			let note: string;
+
 			if (interaction.isModalSubmit() && context.action === "save-message") {
 				const message = sanitiseText(interaction.fields.getTextInputValue("message"));
 				if (message === "") throw new UserFacingError("Write something for the birthday post to say.");
-				await applyBirthdaySettings(guild, { message }, ownerId);
+				settings = await applyBirthdaySettings(guild, { message }, ownerId);
 				note = "The birthday message is saved.";
 			} else if (interaction.isChannelSelectMenu() && context.action === "channel") {
 				const channelId = await pickedChannelId(interaction, guild);
 				if (channelId === null) return;
-				await applyBirthdaySettings(guild, { channelId }, ownerId);
+				settings = await applyBirthdaySettings(guild, { channelId }, ownerId);
 				note = `Birthdays will be posted in <#${channelId}>.`;
 			} else if (interaction.isButton() && context.action === "toggle") {
-				const saved = await applyBirthdaySettings(guild, { enabled: !current.enabled }, ownerId);
-				note = saved.enabled ? "Birthday posts are on." : "Birthday posts are off.";
+				settings = await applyBirthdaySettings(guild, { enabled: !current.enabled }, ownerId);
+				note = settings.enabled ? "Birthday posts are on." : "Birthday posts are off.";
 			} else {
 				return;
 			}
 
-			const overview = await readBirthdayOverview(guild);
-			await redrawPanel(interaction, birthdaySettingsPanel(overview, overview.shared, ownerId, note));
+			const shared = await countBirthdays(guild.id);
+			await redrawPanel(interaction, birthdaySettingsPanel(settings, shared, ownerId, note));
 		},
 	}),
 );

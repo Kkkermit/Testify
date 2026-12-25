@@ -1,8 +1,13 @@
 import { ButtonStyle, ChannelType } from "discord.js";
-import { customId } from "@core/button";
-import { channelSelect, row } from "@lib/discord/components.util";
 import { type ContainerMessage } from "@lib/discord/discord.types";
-import { channelValue, settingsScreen, statusDot, switchAction } from "@lib/settings/settingsScreen.util";
+import { inlineCode } from "@lib/format/format.util";
+import {
+	channelPicker,
+	channelValue,
+	settingsScreen,
+	statusDot,
+	switchAction,
+} from "@lib/settings/settingsScreen.util";
 import { TEMP_VOICE_SETTINGS_ID } from "@lib/tempVoice/tempVoice.constants";
 import { TEMP_VOICE_LOBBY_NAME, type TempVoiceSettings } from "@testify/shared";
 
@@ -28,7 +33,7 @@ export function tempVoiceSettingsPanel(settings: TempVoiceSettings, ownerId: str
 			},
 			{
 				label: "Named",
-				value: `\`${settings.nameTemplate}\` — \`{user}\` becomes their name`,
+				value: `${inlineCode(settings.nameTemplate)} — \`{user}\` becomes their name`,
 				action: { action: "name", label: "Change" },
 			},
 			{
@@ -47,31 +52,21 @@ export function tempVoiceSettingsPanel(settings: TempVoiceSettings, ownerId: str
 					]),
 		],
 		pickers: [
-			{
+			channelPicker(TEMP_VOICE_SETTINGS_ID, "lobby", ownerId, {
 				label: "Lobby",
 				hint: "The voice channel people join to get a channel of their own.",
-				control: row(
-					channelSelect({
-						id: customId(TEMP_VOICE_SETTINGS_ID, "lobby", ownerId),
-						placeholder: "Lobby voice channel…",
-						channelTypes: [ChannelType.GuildVoice],
-						...(settings.lobbyChannelId === null ? {} : { defaultChannelIds: [settings.lobbyChannelId] }),
-					}),
-				),
-			},
-			{
+				placeholder: "Lobby voice channel…",
+				channelId: settings.lobbyChannelId,
+				channelTypes: [ChannelType.GuildVoice],
+			}),
+			channelPicker(TEMP_VOICE_SETTINGS_ID, "category", ownerId, {
 				label: "Category for new channels",
 				hint: "Leave it empty to put them beside the lobby.",
-				control: row(
-					channelSelect({
-						id: customId(TEMP_VOICE_SETTINGS_ID, "category", ownerId),
-						placeholder: "Same category as the lobby",
-						channelTypes: [ChannelType.GuildCategory],
-						minValues: 0,
-						...(settings.categoryId === null ? {} : { defaultChannelIds: [settings.categoryId] }),
-					}),
-				),
-			},
+				placeholder: "Same category as the lobby",
+				channelId: settings.categoryId,
+				channelTypes: [ChannelType.GuildCategory],
+				optional: true,
+			}),
 		],
 		actions: [
 			switchAction(settings.enabled, settings.lobbyChannelId !== null),

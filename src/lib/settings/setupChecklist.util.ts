@@ -99,7 +99,7 @@ export async function readSetupChecklist(
 ): Promise<SetupChecklist> {
 	const [levels, welcome, audit] = await Promise.all([
 		getLevelSettings(guild.id),
-		getWelcome(guild.id),
+		getWelcome(guild.id, { picture: false }),
 		getAuditLogConfig(guild.id),
 	]);
 

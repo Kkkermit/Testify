@@ -1,12 +1,15 @@
-import { type Guild } from "discord.js";
+import { type Guild, PermissionFlagsBits, PermissionsBitField } from "discord.js";
+import voiceStats, { voiceStatsState } from "@buttons/voiceStats";
 import { syncVoiceCounters } from "@lib/settings/voiceCounters.util";
 import { createMockClient, createMockGuild, mockCollection } from "@tests/helpers/mocks";
 
+jest.mock("@lib/settings/settingsReaders.util", () => ({ SETTING_READERS: {} }));
 jest.mock("@database/repositories/voiceCounterRepository", () => ({
 	getVoiceCounter: jest.fn(),
+	setVoiceCounter: jest.fn(() => Promise.resolve()),
 }));
 
-const { getVoiceCounter } = jest.requireMock("@database/repositories/voiceCounterRepository");
+const { getVoiceCounter, setVoiceCounter } = jest.requireMock("@database/repositories/voiceCounterRepository");
 
 interface FakeChannel {
 	name: string;
@@ -95,5 +98,32 @@ describe("syncVoiceCounters", () => {
 		await syncVoiceCounters(createMockClient(), guildWith({ m: members }, 1, 5));
 
 		expect(members.setName).toHaveBeenCalledWith("Members: 0", expect.any(String));
+	});
+});
+
+describe("the voice counters panel", () => {
+	/** The two names would take turns overwriting each other, within Discord's two renames in ten minutes. */
+	it("refuses one channel for both counts, and keeps what was there", async () => {
+		getVoiceCounter.mockResolvedValue({ memberChannelId: "m", botChannelId: null });
+		const interaction = {
+			guild: guildWith({ m: channel("Members: 5") }, 5, 0),
+			user: { id: "100000000000000001" },
+			memberPermissions: new PermissionsBitField([PermissionFlagsBits.ManageGuild]),
+			isMessageComponent: () => true,
+			isChannelSelectMenu: () => true,
+			values: ["m"],
+		};
+
+		await expect(
+			voiceStats.run(interaction as never, { client: createMockClient(), action: "bots", args: [] }),
+		).rejects.toThrow("already shows the other count");
+		expect(setVoiceCounter).not.toHaveBeenCalled();
+	});
+
+	it("names a chosen channel it may not rename", async () => {
+		getVoiceCounter.mockResolvedValue({ memberChannelId: "m", botChannelId: "b" });
+		const guild = guildWith({ m: { ...channel("a"), manageable: true }, b: channel("b") } as never, 5, 0);
+
+		expect((await voiceStatsState(guild)).stuck).toEqual(["b"]);
 	});
 });

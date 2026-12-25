@@ -23,5 +23,7 @@ export interface VerifyConfig {
 export interface VoiceStatsPanelState {
 	memberChannelId: string | null;
 	botChannelId: string | null;
+	/** Chosen channels the bot may not rename, so their counts would never move. */
+	stuck?: string[];
 	note?: string;
 }
