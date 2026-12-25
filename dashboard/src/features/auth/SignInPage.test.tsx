@@ -89,21 +89,15 @@ describe("the bot's own identity", () => {
 			}),
 		);
 
-		// The retry waits two seconds, which `waitFor` runs through on fake timers.
-		jest.useFakeTimers({ advanceTimers: true });
-		try {
-			const { container } = renderWithProviders(<SignInPage />, { path: "/sign-in" });
+		const { container } = renderWithProviders(<SignInPage />, { path: "/sign-in" });
 
-			// Each look moves the clock 50ms, so a slow machine can spend the usual three seconds waiting for one answer.
-			await waitFor(
-				() => {
-					expect(container.querySelector('img[src*="cdn.discordapp.com"]')).toBeInTheDocument();
-				},
-				{ timeout: 15_000 },
-			);
-		} finally {
-			jest.useRealTimers();
-		}
+		// The retry really waits two seconds: a faked clock runs out while a slow machine is still answering.
+		await waitFor(
+			() => {
+				expect(container.querySelector('img[src*="cdn.discordapp.com"]')).toBeInTheDocument();
+			},
+			{ timeout: 15_000 },
+		);
 		expect(asked).toBe(2);
 	});
 

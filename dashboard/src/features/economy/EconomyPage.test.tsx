@@ -153,6 +153,10 @@ describe("the economy settings page", () => {
 		renderPage();
 
 		await userEvent.click(await screen.findByRole("switch", { name: /rob each other/ }));
+		await waitFor(() => {
+			expect(sent).toHaveLength(1);
+			expect(screen.getByLabelText(/^Pay/)).toBeEnabled();
+		});
 		await userEvent.selectOptions(screen.getByLabelText(/^Pay/), "200");
 
 		await waitFor(() => {

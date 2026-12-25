@@ -73,7 +73,11 @@ describe("the back up and copy page", () => {
 		const click = jest.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
 		renderPage();
 
-		await userEvent.click(await screen.findByRole("button", { name: "Download a backup" }));
+		const download = await screen.findByRole("button", { name: "Download a backup" });
+		await waitFor(() => {
+			expect(download).toBeEnabled();
+		});
+		await userEvent.click(download);
 
 		expect(await screen.findByText(/Left out, because you cannot read them here: Music/)).toBeInTheDocument();
 		expect(click).toHaveBeenCalledTimes(1);

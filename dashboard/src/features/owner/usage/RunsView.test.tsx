@@ -1,5 +1,5 @@
 import { type RunsBody } from "@testify/shared";
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { OwnerPage } from "@/features/owner/OwnerPage";
@@ -112,8 +112,9 @@ describe("Who ran what", () => {
 		await userEvent.click(screen.getByRole("button", { name: t("owner.audit.lookUp") }));
 
 		expect(await screen.findByText(t("owner.audit.onlyPerson", { id: PERSON }))).toBeInTheDocument();
-		const last = sent.at(-1);
-		expect(last?.body.userId).toBe(PERSON);
+		await waitFor(() => {
+			expect(sent.at(-1)?.body.userId).toBe(PERSON);
+		});
 		for (const { url } of sent) expect(url).not.toContain(PERSON);
 		expect(view.search()).not.toContain(PERSON);
 		expect(window.location.href).not.toContain(PERSON);

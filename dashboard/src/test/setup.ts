@@ -34,7 +34,11 @@ afterEach(() => {
 	localStorage.removeItem("testify:botLook");
 });
 
+// One sent as a file ends would reach whatever really listens on port 80, whose connection the next file is then given.
+const ended = new AbortController();
+
 afterAll(() => {
+	ended.abort();
 	server.close();
 	unsubscribe(CONNECTED, remember);
 	for (const socket of sockets) socket._handle?.close();
@@ -72,4 +76,7 @@ document.head.append(displayRules);
 // Node's fetch demands an absolute URL where a browser resolves against the document, so the harness supplies the origin.
 const nodeFetch = globalThis.fetch;
 globalThis.fetch = (input: RequestInfo | URL, init?: RequestInit) =>
-	nodeFetch(typeof input === "string" && input.startsWith("/") ? new URL(input, window.location.origin) : input, init);
+	nodeFetch(typeof input === "string" && input.startsWith("/") ? new URL(input, window.location.origin) : input, {
+		...init,
+		signal: AbortSignal.any([ended.signal, ...(init?.signal ? [init.signal] : [])]),
+	});
