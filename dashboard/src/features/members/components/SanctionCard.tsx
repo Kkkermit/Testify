@@ -1,19 +1,17 @@
-import { type MemberDetail, type ReaderPermission, WARN_LIMITS, WARNING_LIMITS, warningProblem } from "@testify/shared";
+import { type MemberDetail, type ReaderPermission, warningProblem } from "@testify/shared";
 import { Ban, DoorOpen } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ConfirmField, FIELD, Field, RowActions, SELECT, SettingRows, Warning } from "@/components/form";
+import { ConfirmField, RowActions, SettingRows, Warning } from "@/components/form";
 import { Button } from "@/components/primitives";
 import { NeedsPermission } from "@/features/guild-overview/components/NeedsPermission";
+import { DeleteDaysField, ReasonField } from "@/features/members/components/SanctionFields";
 import { clearConfirmed } from "@/features/members/memberDetail.utils";
 import { useFocusAcross } from "@/hooks/useFocusAcross";
-import { cn } from "@/lib/cn";
 import { problemText } from "@/lib/problemText";
 import { sanitiseInput } from "@/lib/sanitise";
 
 type Sanction = "kick" | "ban";
-
-const DELETE_DAYS = Array.from({ length: WARN_LIMITS.maxDeleteDays + 1 }, (_, days) => days);
 
 export function SanctionCard({
 	detail,
@@ -88,36 +86,9 @@ export function SanctionCard({
 				</>
 			) : (
 				<>
-					<Field label={t("members.sanctionReason")} htmlFor="sanction-reason">
-						<input
-							id="sanction-reason"
-							className={FIELD}
-							value={reason}
-							maxLength={WARNING_LIMITS.maxReason}
-							onChange={(event) => {
-								setReason(event.target.value);
-							}}
-						/>
-					</Field>
+					<ReasonField id="sanction-reason" value={reason} onChange={setReason} />
 
-					{chosen === "ban" && (
-						<Field label={t("members.deleteDays")} hint={t("members.deleteDaysHint")} htmlFor="sanction-days">
-							<select
-								id="sanction-days"
-								className={cn(SELECT, "max-w-64")}
-								value={deleteDays}
-								onChange={(event) => {
-									setDeleteDays(Number(event.target.value));
-								}}
-							>
-								{DELETE_DAYS.map((days) => (
-									<option key={days} value={days}>
-										{days === 0 ? t("members.deleteNone") : t("members.deleteDaysOption", { count: days })}
-									</option>
-								))}
-							</select>
-						</Field>
-					)}
+					{chosen === "ban" && <DeleteDaysField id="sanction-days" value={deleteDays} onChange={setDeleteDays} />}
 
 					<ConfirmField
 						id="sanction-confirm"
