@@ -135,7 +135,17 @@ describe("argumentsFor", () => {
 describe("parseJsonLines", () => {
 	/** yt-dlp prints notices among the JSON, and one of them must not lose the whole answer. */
 	it("ignores lines that are not JSON", () => {
-		expect(parseJsonLines('[youtube] Extracting URL\n{"id":"a"}\nWARNING: something\n')).toEqual([{ id: "a" }]);
+		expect(parseJsonLines('[youtube] Extracting URL\n{"title":"a"}\nWARNING: something\n')).toEqual([{ title: "a" }]);
+	});
+
+	/** A hundred records are remembered, and each carried a megabyte of subtitle addresses nothing reads. */
+	it("keeps only what the player reads", () => {
+		const format = { format_id: "251", acodec: "opus", url: "https://media.example/long", http_headers: {} };
+		const printed = { title: "A", formats: [format], automatic_captions: { en: [{ url: "https://sub.example" }] } };
+
+		expect(parseJsonLines(JSON.stringify({ entries: [printed] }))).toEqual([
+			{ entries: [{ title: "A", formats: [{ format_id: "251", acodec: "opus" }] }] },
+		]);
 	});
 });
 
