@@ -40,6 +40,8 @@ What good tests here look like:
   11:59 UTC, which is the same day from Hawaii to New Zealand, and a record with a fixed date is judged against a fixed
   now, never the real one. The nightly runs in New Zealand's zone on Linux and Newfoundland's on macOS;
   `TZ=America/New_York npm test` tries one here.
+- **No test reaches the internet.** `tests/setup.ts` refuses `fetch` to anything but this machine, because walking
+  every route once asked GitHub three questions a run.
 - **A suite whose dependency is missing must _skip_, not pass.** `describeWithMongo` decides between `describe`
   and `describe.skip` **before the suite is built**, from a database started once in Jest's `globalSetup`. The
   previous shape discovered it in `beforeAll` and returned early from each test instead — so a run without
