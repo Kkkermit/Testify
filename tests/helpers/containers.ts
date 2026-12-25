@@ -2,7 +2,12 @@ import { type ContainerMessage } from "@lib/discord/discord.types";
 
 /** Reading a Components V2 payload back out. */
 
-function walk(rendered: ContainerMessage, visit: (node: Record<string, unknown>) => void): void {
+/** Anything with `components`, so this works on a V2 container and on plain rows alike. */
+interface Rendered {
+	components: readonly unknown[];
+}
+
+function walk(rendered: Rendered, visit: (node: Record<string, unknown>) => void): void {
 	const descend = (node: unknown): void => {
 		if (node === null || typeof node !== "object") return;
 		const record = node as Record<string, unknown>;
@@ -14,11 +19,14 @@ function walk(rendered: ContainerMessage, visit: (node: Record<string, unknown>)
 		}
 	};
 
-	rendered.components.forEach((component) => descend(component.toJSON()));
+	for (const component of rendered.components) {
+		const asBuilder = component as { toJSON?: () => unknown };
+		descend(typeof asBuilder.toJSON === "function" ? asBuilder.toJSON() : component);
+	}
 }
 
-/** Every custom ID anywhere in the container, however deeply nested. */
-export function idsOf(rendered: ContainerMessage): string[] {
+/** Every custom ID in a rendered message, whichever component style it uses and however deeply nested. */
+export function customIdsOf(rendered: Rendered): string[] {
 	const found: string[] = [];
 	walk(rendered, (node) => {
 		if (typeof node.custom_id === "string") found.push(node.custom_id);
@@ -26,33 +34,7 @@ export function idsOf(rendered: ContainerMessage): string[] {
 	return found;
 }
 
-/** Anything with `components`, so this works on a V2 container and on plain rows alike. */
-interface Rendered {
-	components: readonly unknown[];
-}
-
-/** Every custom ID in a rendered message, whichever component style it uses. */
-export function customIdsOf(rendered: Rendered): string[] {
-	const found: string[] = [];
-
-	const descend = (node: unknown): void => {
-		if (node === null || typeof node !== "object") return;
-		const record = node as Record<string, unknown>;
-
-		if (typeof record.custom_id === "string") found.push(record.custom_id);
-		for (const value of Object.values(record)) {
-			if (Array.isArray(value)) value.forEach(descend);
-			else if (typeof value === "object") descend(value);
-		}
-	};
-
-	for (const component of rendered.components) {
-		const asBuilder = component as { toJSON?: () => unknown };
-		descend(typeof asBuilder.toJSON === "function" ? asBuilder.toJSON() : component);
-	}
-
-	return found;
-}
+export const idsOf: (rendered: ContainerMessage) => string[] = customIdsOf;
 
 export function duplicateIds(rendered: Rendered): string[] {
 	const seen = new Set<string>();

@@ -25,7 +25,13 @@ jobs:
       # Every system reports, so a failure on one is never hidden by a failure on another.
       fail-fast: false
       matrix:
-        os: [windows-latest, ubuntu-latest, macos-latest]
+        include:
+          - os: windows-latest
+          # A clock either side of UTC's, since a test that names a day passed here and failed for anybody in America.
+          - os: ubuntu-latest
+            timezone: Pacific/Auckland
+          - os: macos-latest
+            timezone: America/St_Johns
     steps:
       - uses: actions/checkout@v7
 
@@ -47,6 +53,7 @@ jobs:
         # The data layer is not optional here either: a skipped database suite is a failed build.
         env:
           REQUIRE_DB_TESTS: "1"
+          TZ: ${{ matrix.timezone || 'UTC' }}
         run: npm run test:coverage
 
       # `if: always()` so a failing run still uploads the report that explains it.
