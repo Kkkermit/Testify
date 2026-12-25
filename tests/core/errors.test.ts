@@ -4,7 +4,7 @@ import { isCategory } from "@config/categories";
 import { type TestifyClient } from "@core/client";
 import { type Command, type CommandInput } from "@core/command";
 import { runButton, runCommand, ServiceError, toError, UserFacingError } from "@core/errors";
-import { createMockClient, createMockInteraction } from "@tests/helpers/mocks";
+import { createMockClient, createMockInteraction, GUILD_ID } from "@tests/helpers/mocks";
 import { FAKE } from "@tests/helpers/support";
 
 describe("runCommand", () => {
@@ -39,7 +39,25 @@ describe("runCommand", () => {
 		expect(reference).toBeDefined();
 		expect(client.logger.error).toHaveBeenCalledWith(expect.objectContaining({ reference }), expect.any(String));
 		// The run log keeps the same reference, which is what links a failed run to its log lines.
-		expect(outcome).toEqual({ outcome: "failed", reference, error: failure });
+		expect(outcome).toMatchObject({ outcome: "failed", reference, error: failure });
+	});
+
+	it("names who ran a slow command, where and how long it took, as fields", async () => {
+		const client = createMockClient({ logger: { warn: jest.fn() } } as never);
+		const interaction = createMockInteraction();
+		const clock = jest.spyOn(Date, "now").mockReturnValueOnce(0).mockReturnValue(6_100);
+
+		await runCommand(
+			interaction,
+			command(() => Promise.resolve()),
+			client,
+		);
+		clock.mockRestore();
+
+		expect(client.logger.warn).toHaveBeenCalledWith(
+			expect.objectContaining({ command: "demo", surface: "slash", guildId: GUILD_ID, durationMs: 6_100 }),
+			"[COMMAND] /demo worked, but took 6.1s.",
+		);
 	});
 
 	/** The apology and its reference reach a French reader in French, with the reference still the one in the log. */
@@ -73,7 +91,7 @@ describe("runCommand", () => {
 
 		expect(JSON.stringify(interaction.sent)).toContain("database is full");
 		expect(client.logger.error).not.toHaveBeenCalled();
-		expect(outcome).toEqual({ outcome: "failed", reference: null, error: full });
+		expect(outcome).toMatchObject({ outcome: "failed", reference: null, error: full });
 	});
 
 	it.each([
@@ -105,7 +123,7 @@ describe("runCommand", () => {
 			client,
 		);
 
-		expect(outcome).toEqual({ outcome: "refused", reference: null, error: refusal });
+		expect(outcome).toMatchObject({ outcome: "refused", reference: null, error: refusal });
 	});
 
 	it("answers privately when nothing has been sent yet", async () => {
@@ -203,6 +221,17 @@ describe("the error channel", () => {
 		const built = (send.mock.calls[0]?.[0] as { embeds: { toJSON(): APIEmbed }[] }).embeds[0]!.toJSON();
 		expect(built.title).toBe("❌ Button failed · shop");
 		expect(JSON.stringify(built.fields)).toContain("shop:buy:1");
+	});
+
+	/** The post waited for Discord's rate limit in a burst of failures, and the reader's three seconds ran out behind it. */
+	it("answers the reader before it posts to the error channel", async () => {
+		const interaction = createMockInteraction();
+		const answeredFirst: boolean[] = [];
+		const send = jest.fn(() => Promise.resolve(void answeredFirst.push(interaction.sent.length > 0)));
+
+		await runCommand(interaction, command, clientWithChannel(send, "123"));
+
+		expect(answeredFirst).toEqual([true]);
 	});
 
 	/** The channel is read in Discord, often by more people than the owners, so a secret in an error stays out of it. */
