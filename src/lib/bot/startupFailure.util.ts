@@ -281,7 +281,7 @@ function drawFailure(failure: StartupFailure, paint = painter(colourEnabled(proc
 
 /** The whole explanation in one entry, since a host files each line of a box as an entry of its own. */
 export function logStartupFailure(failure: StartupFailure, logger: Pick<Logger, "fatal">): void {
-	const lines = failure.lines.map((line) => line.trim()).filter((line) => line !== "");
+	const lines = failure.lines.map((line) => line.trim().replace(/\s+/g, " ")).filter((line) => line !== "");
 	logger.fatal(
 		failure.stack === undefined ? {} : { stack: failure.stack },
 		`[STARTUP_ERROR] ${failure.title}. ${lines.join(" ")}`,
