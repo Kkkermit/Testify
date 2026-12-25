@@ -10,7 +10,7 @@ import { addXp, getRank, getUserLevel, setLevel } from "@database/repositories/l
 import { deactivateSoftban, getActiveSoftban, getWarnings } from "@database/repositories/moderationRepository";
 import { applyLevelRewards } from "@lib/levelling/levellingActions.util";
 import { type BoardPage, type MemberDetail } from "@testify/shared";
-import { answerLikeTheApp, withSession } from "@tests/helpers/apiHarness";
+import { answerLikeTheApp, withSession, unknownMember } from "@tests/helpers/apiHarness";
 
 jest.mock("@database/repositories/economyRepository", () => ({
 	getLeaderboard: jest.fn(() => Promise.resolve([])),
@@ -192,7 +192,7 @@ function app(options: Scene = {}): Hono<ApiBindings> {
 			const id = typeof query === "string" ? query : query.user;
 			if (id === ACTOR) return Promise.resolve(actor);
 			if (id === TARGET && !targetMissing) return Promise.resolve(target);
-			return Promise.reject(new Error("Unknown Member"));
+			return Promise.reject(unknownMember());
 		}),
 	};
 	(target as { guild: unknown }).guild = guild;

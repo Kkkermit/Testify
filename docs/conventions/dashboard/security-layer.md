@@ -66,4 +66,4 @@ Rules that are easy to break and silent when broken:
   from any route become `bot_missing_permission`, logged as a refusal, never with Discord's path or wording: the
   server's roles are what is wrong, and a 500 told its managers the bot was broken. A route that can check first still
   does (`requireBotPermission`), so nobody is told something happened halfway. Something Discord says is gone is a 404,
-  and a 5xx from Discord is a 502 logged as its outage.
+  and a 5xx from Discord, or a connection to it that fails, is a 502 logged as its outage.

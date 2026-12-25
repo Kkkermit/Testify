@@ -1,8 +1,9 @@
-import { PermissionFlagsBits } from "discord.js";
+import { type GuildMember, PermissionFlagsBits } from "discord.js";
 import { type Context, Hono } from "hono";
 import { auditChange } from "@api/audit";
 import { actorOf, type ApiBindings, guildOf } from "@api/context";
 import { forbidden, notFound } from "@api/errors";
+import { askingMember, memberOrNull } from "@api/guildCache";
 import { requirePermission } from "@api/middleware/reach";
 import { requireGuild } from "@api/middleware/session";
 import { parseBody, parseParams, parseQuery } from "@api/validate";
@@ -35,18 +36,18 @@ function actor(context: Context<ApiBindings>): { id: string; tag: string } {
 	return { id, tag: name };
 }
 
-/** Somebody still in the server keeps the hierarchy check; once they have left there are no roles to compare. */
-async function mayChange(context: Context<ApiBindings>, userId: string): Promise<void> {
-	const guild = guildOf(context);
-	const [member, moderator] = await Promise.all([
-		guild.members.fetch(userId).catch(() => null),
-		guild.members.fetch(actor(context).id).catch(() => null),
-	]);
-	if (member === null) return;
-
+/** The moderation commands' own role order, for whoever is asking. */
+async function requireRank(context: Context<ApiBindings>, member: GuildMember): Promise<void> {
+	const moderator = await askingMember(context);
 	const problem =
 		moderator === null ? blockText("notMember") : moderationProblem(moderator, member, context.get("client").user?.id);
 	if (problem !== null) throw forbidden("cannot_moderate", problem);
+}
+
+/** Somebody still in the server keeps the hierarchy check; once they have left there are no roles to compare. */
+async function mayChange(context: Context<ApiBindings>, userId: string): Promise<void> {
+	const member = await memberOrNull(guildOf(context), userId);
+	if (member !== null) await requireRank(context, member);
 }
 
 warnings.get("/", requirePermission(PermissionFlagsBits.ModerateMembers), async (context) => {
@@ -77,24 +78,17 @@ warnings.put("/punishments", requirePermission(PermissionFlagsBits.ModerateMembe
 warnings.post("/", requirePermission(PermissionFlagsBits.ModerateMembers), async (context) => {
 	const guild = guildOf(context);
 	const body = await parseBody(context, warningAdd);
-	const by = actor(context);
 
-	const [member, moderator] = await Promise.all([
-		guild.members.fetch(body.userId).catch(() => null),
-		guild.members.fetch(by.id).catch(() => null),
-	]);
+	const member = await memberOrNull(guild, body.userId);
 	if (member === null) throw notFound("member_not_found", "They are not in this server.");
 	if (member.user.bot) throw forbidden("cannot_moderate", "Bots cannot be warned.");
-
-	const problem =
-		moderator === null ? blockText("notMember") : moderationProblem(moderator, member, context.get("client").user?.id);
-	if (problem !== null) throw forbidden("cannot_moderate", problem);
+	await requireRank(context, member);
 
 	const { entry, outcome } = await issueWarning({
 		guild,
 		user: member.user,
 		member,
-		moderator: by,
+		moderator: actor(context),
 		reason: body.reason,
 	});
 	await auditChange(context, {

@@ -3,7 +3,7 @@ import mongoose from "mongoose";
 import { createApi } from "@api/server";
 import { type TestifyClient } from "@core/client";
 import { findSession } from "@database/repositories/dashboardSessionRepository";
-import { type Answer, API_ENV, ask, askRaw, sessionOf } from "@tests/helpers/apiHarness";
+import { type Answer, API_ENV, ask, askRaw, sessionOf, unknownMember } from "@tests/helpers/apiHarness";
 import { createMockClient } from "@tests/helpers/mocks";
 
 /** Every route in the real app, asked by somebody it should refuse; a route added without its gate fails here. */
@@ -146,7 +146,7 @@ function clientFor(): TestifyClient {
 		members: {
 			fetch: (id: string) => {
 				const member = members.get(id);
-				return member === undefined ? Promise.reject(new Error("Unknown Member")) : Promise.resolve(member);
+				return member === undefined ? Promise.reject(unknownMember()) : Promise.resolve(member);
 			},
 		},
 	};

@@ -4,7 +4,7 @@ import { createMiddleware } from "hono/factory";
 import { type ApiBindings } from "@api/context";
 import { readCookie, SESSION_COOKIE, setSessionCookies } from "@api/cookies";
 import { databaseAway, forbidden, notFound, notInGuild, unauthorised } from "@api/errors";
-import { memberOrNull } from "@api/guildCache";
+import { callerOrNull } from "@api/guildCache";
 import { accessOpens } from "@api/middleware/access";
 import { requireOauth } from "@api/oauth";
 import { DAY_MS, MINUTE_MS } from "@config/constants";
@@ -70,7 +70,7 @@ export const requireGuild = createMiddleware<ApiBindings>(async (context, next) 
 
 	if (!isOwner) {
 		// Live on every request, so somebody demoted since signing in loses access on their next click.
-		const member = await memberOrNull(guild, session.userId);
+		const member = await callerOrNull(guild, session.userId);
 		if (member === null) throw forbidden("not_a_member", "You are not in that server.");
 
 		if (!member.permissions.has(PermissionFlagsBits.ManageGuild)) {
