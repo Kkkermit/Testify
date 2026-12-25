@@ -60,6 +60,6 @@ export function sessionOf(context: Context<ApiBindings>): DashboardSession {
 }
 
 export function actorOf(context: Context<ApiBindings>): { id: string; name: string } {
-	const session = context.get("session");
-	return { id: session?.userId ?? "", name: session?.username ?? "a server manager" };
+	const { userId, username } = sessionOf(context);
+	return { id: userId, name: username };
 }

@@ -72,7 +72,7 @@ function clientFor(overrides: Partial<TestifyClient> = {}): TestifyClient {
 		isOwner: (id: string) => id === OWNER,
 		isReady: () => true,
 		ws: { ping: 42, shards: new Collection([[0, { status: Status.Ready }]]) },
-		user: { setUsername: jest.fn(() => Promise.resolve({})), setAvatar: jest.fn(() => Promise.resolve({})) },
+		user: { setUsername: jest.fn(() => Promise.resolve({})) },
 		paused: false,
 		pausedAt: null,
 		logger: { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() },
@@ -201,21 +201,6 @@ describe("the bot's own profile", () => {
 	it("refuses a name Discord would not take", async () => {
 		expect((await send("/identity", { method: "PATCH", body: { username: "x" } })).status).toBe(400);
 		expect((await send("/identity", { method: "PATCH", body: { username: "x".repeat(40) } })).status).toBe(400);
-	});
-
-	/** An avatar arrives as a data URI, and anything else is a URL the bot would go and fetch. */
-	it("refuses an avatar that is not an inline image", async () => {
-		for (const avatar of ["https://example.com/a.png", "data:text/html;base64,PHNjcmlwdD4=", "not-a-uri"]) {
-			expect((await send("/identity", { method: "PATCH", body: { avatar } })).status).toBe(400);
-		}
-	});
-
-	it("accepts an inline PNG", async () => {
-		const client = clientFor();
-		const avatar = "data:image/png;base64,iVBORw0KGgo=";
-		await send("/identity", { method: "PATCH", body: { avatar }, client });
-
-		expect(client.user?.setAvatar).toHaveBeenCalledWith(avatar);
 	});
 
 	it("passes a refusal from Discord back rather than swallowing it", async () => {

@@ -2,6 +2,8 @@ import { type Server } from "node:http";
 import { serve } from "@hono/node-server";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
+import { compress } from "hono/compress";
+import { createMiddleware } from "hono/factory";
 import { type ApiBindings, readerOf } from "@api/context";
 import { ApiProblem, asProblem, badRequest, notFound, problemBody, UpstreamProblem } from "@api/errors";
 import { refuseBlacklisted } from "@api/middleware/blacklist";
@@ -12,6 +14,7 @@ import { rateLimit } from "@api/middleware/rateLimit";
 import { securityHeaders } from "@api/middleware/security";
 import { loadSession } from "@api/middleware/session";
 import { oauthConfigFrom } from "@api/oauth";
+import { RefusalTally } from "@api/refusals";
 import { account } from "@api/routes/account";
 import { analytics } from "@api/routes/analytics";
 import { appeals } from "@api/routes/appeals";
@@ -51,6 +54,12 @@ const SIGN_IN_LIMIT = { limit: 20, windowMs: MINUTE_MS };
 
 const SIGN_IN_PAGES: ReadonlySet<string> = new Set(["/api/auth/login", "/api/auth/callback"]);
 
+/** Large, and holding neither a secret nor anything the caller wrote, which is what makes them safe to compress. */
+const FIXED_ANSWERS = ["/api/support", "/api/support/articles/*", "/api/site/*", "/api/commands"];
+
+/** Not signed in, not allowed, or asking too often: what a burst of is worth an operator's look. */
+const TURNED_AWAY: ReadonlySet<number> = new Set([401, 403, 429]);
+
 /** A question may cost the owner a model call, so it is counted apart and far tighter than reading a page. */
 const SUPPORT_LIMIT = { limit: 10, windowMs: MINUTE_MS };
 
@@ -88,6 +97,7 @@ export function createApi(client: TestifyClient, env: Env): Hono<ApiBindings> {
 	const erasing = limiterPair(ERASE_LIMIT);
 	const appealing = limiterPair(APPEAL_LIMIT);
 	const reading = limiterPair(SOURCE_LIMIT);
+	const refusals = new RefusalTally(client.logger);
 	const oauth = oauthConfigFrom(env);
 	const github = new GitHubReader({
 		repository: instanceConfig().repository,
@@ -103,9 +113,25 @@ export function createApi(client: TestifyClient, env: Env): Hono<ApiBindings> {
 		await next();
 	});
 
+	// Outside everything that can end a sign-in, since each ends as a redirect to the page that offers another try.
+	app.use("/api/auth/*", async (context, next) => {
+		await next();
+		const why = /^\/sign-in\?error=(\w+)/.exec(context.res.headers.get("Location") ?? "")?.[1];
+		if (why !== undefined) refusals.add(`sign_in_${why}`);
+	});
 	app.use("*", securityHeaders(env));
 	app.use("*", refuseUnknownHost(env));
-	app.use("*", rateLimit(general, { name: "general", trustProxy: env.DASHBOARD_TRUST_PROXY }));
+	// The app's own files are counted apart, so loading pages never spends what the API is asked with.
+	const perArea = {
+		api: rateLimit(general, { name: "general", trustProxy: env.DASHBOARD_TRUST_PROXY }),
+		site: rateLimit(general, { name: "site", trustProxy: env.DASHBOARD_TRUST_PROXY }),
+	};
+	app.use(
+		"*",
+		createMiddleware<ApiBindings>((context, next) =>
+			perArea[context.req.path.startsWith("/api/") ? "api" : "site"](context, next),
+		),
+	);
 	app.use("*", bodyLimit({ maxSize: MAX_BODY_BYTES, onError: () => raise(badRequest("That request is too large.")) }));
 	// The one flow an unauthenticated caller can reach that costs a Discord round trip.
 	app.use("/api/auth/login", rateLimit(signIn, { name: "sign-in", trustProxy: env.DASHBOARD_TRUST_PROXY }));
@@ -117,6 +143,7 @@ export function createApi(client: TestifyClient, env: Env): Hono<ApiBindings> {
 	if (env.DASHBOARD_ENABLED) {
 		app.on("POST", "/api/appeals/*", rateLimit(appealing, { name: "appeal", trustProxy: env.DASHBOARD_TRUST_PROXY }));
 	}
+	for (const path of FIXED_ANSWERS) app.use(path, compress({ encoding: "gzip" }));
 	// Public, so before the session: somebody signed in can still open them while the database is away.
 	app.route("/api/health", health);
 	app.route("/api/bot", bot);
@@ -133,17 +160,20 @@ export function createApi(client: TestifyClient, env: Env): Hono<ApiBindings> {
 		const problem = asProblem(error, context.get("guild"), readerOf(context));
 
 		if (problem instanceof UpstreamProblem) {
-			client.logger.warn(
-				{
-					service: problem.service,
-					status: problem.upstreamStatus,
-					path: context.req.path,
-					method: context.req.method,
-				},
-				problem.advice === null
-					? `[API] ${problem.service} did not answer a request. The page offers a retry; nothing in the bot failed.`
-					: `[API] ${problem.service} refused a request. ${problem.advice}`,
-			);
+			// One line a minute and a count, since every open page goes on asking through an outage.
+			if (refusals.outage(problem.code)) {
+				client.logger.warn(
+					{
+						service: problem.service,
+						status: problem.upstreamStatus,
+						path: context.req.path,
+						method: context.req.method,
+					},
+					problem.advice === null
+						? `[API] ${problem.service} did not answer a request. The page offers a retry; nothing in the bot failed.`
+						: `[API] ${problem.service} refused a request. ${problem.advice}`,
+				);
+			}
 		} else if (
 			!(error instanceof ApiProblem) &&
 			problem.status >= 500 &&
@@ -154,6 +184,8 @@ export function createApi(client: TestifyClient, env: Env): Hono<ApiBindings> {
 				"[API_ERROR] A dashboard request failed",
 			);
 		} else {
+			// The website asks who is signed in of every visitor, so nobody being is not worth a count.
+			if (TURNED_AWAY.has(problem.status) && context.req.path !== "/api/auth/me") refusals.add(problem.code);
 			client.logger.debug(
 				{
 					code: problem.code,

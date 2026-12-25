@@ -2,8 +2,7 @@ import { PermissionFlagsBits } from "discord.js";
 import { Hono } from "hono";
 import { auditChange } from "@api/audit";
 import { actorOf, type ApiBindings, guildOf } from "@api/context";
-import { forbidden } from "@api/errors";
-import { requirePermission } from "@api/middleware/reach";
+import { requireBotPermission, requirePermission } from "@api/middleware/reach";
 import { requireGuild } from "@api/middleware/session";
 import { parseBody, parseParams, parseQuery } from "@api/validate";
 import { DEFAULT_REASON, readBans, revokeSoftban, unbanUser } from "@lib/moderation";
@@ -22,14 +21,10 @@ bans.get("/", banMembers, async (context) => {
 });
 
 /** A softban is lifted through its own record, so the job that would have lifted it later has nothing left to do. */
-bans.post("/:userId/unban", banMembers, async (context) => {
+bans.post("/:userId/unban", banMembers, requireBotPermission(PermissionFlagsBits.BanMembers), async (context) => {
 	const guild = guildOf(context);
 	const { userId } = parseParams(context, memberParams);
 	const { reason } = await parseBody(context, unbanBody);
-
-	if (guild.members.me?.permissions.has(PermissionFlagsBits.BanMembers) !== true) {
-		throw forbidden("bot_missing_permission", "I need the Ban Members permission to lift a ban.");
-	}
 
 	const actor = actorOf(context);
 	const softban = await revokeSoftban(guild, userId, actor, reason ?? undefined);

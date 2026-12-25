@@ -214,9 +214,10 @@ stopped bot has nothing left to serve a start button. What exists instead:
 - **Shut down** really ends the process, behind a typed confirmation, and says on screen that only the host can
   start it again.
 
-**The bot's picture is global; only its nickname is per-server.** Discord has no per-guild avatar for bots, so
-`PATCH /api/control/identity` is owner-only and application-wide, while `PATCH /guilds/:id/settings/nickname`
-is what a manager gets. Do not add a per-guild avatar control — it cannot work.
+**The bot's username is global; only its nickname is per-server.** `PATCH /api/control/identity` is owner-only and
+application-wide, while `PATCH /guilds/:id/settings/nickname` is what a manager gets. Its picture is changed in the
+Discord developer portal: a request may be at most 128 KB, which most pictures pass, and Discord has no per-guild
+avatar for bots, so do not add a control for one — it cannot work.
 
 **The logs are kept per run, six runs at a time, and redacted on the way in.** `src/core/logRing.ts` holds this
 run's lines at **every** level, fed by a pino `logMethod` hook rather than a second transport — pino never calls the

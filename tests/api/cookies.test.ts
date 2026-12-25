@@ -6,9 +6,8 @@ import {
 	OAUTH_COOKIE,
 	readCookie,
 	SESSION_COOKIE,
-	setCsrfCookie,
 	setOauthCookie,
-	setSessionCookie,
+	setSessionCookies,
 } from "@api/cookies";
 import { type Env } from "@config/env";
 
@@ -29,7 +28,7 @@ describe("the session cookie", () => {
 	/** HttpOnly is what makes an XSS bug in a dependency cost a defaced page rather than the bot. */
 	it("cannot be read by script, and is not sent cross-site", async () => {
 		const [cookie = ""] = await headersFrom((context) => {
-			setSessionCookie(context, PRODUCTION, "the-session-id", 604_800);
+			setSessionCookies(context, PRODUCTION, "the-session-id", "the-secret", 7);
 		});
 
 		expect(cookie).toContain(`${SESSION_COOKIE}=the-session-id`);
@@ -41,7 +40,7 @@ describe("the session cookie", () => {
 
 	it("is Secure in production", async () => {
 		const [cookie = ""] = await headersFrom((context) => {
-			setSessionCookie(context, PRODUCTION, "id", 60);
+			setSessionCookies(context, PRODUCTION, "id", "secret", 1);
 		});
 
 		expect(cookie).toContain("Secure");
@@ -50,7 +49,7 @@ describe("the session cookie", () => {
 	/** `Secure` on `http://localhost` makes the browser drop the cookie and the sign-in loop. */
 	it("is not Secure in development, or nothing works on localhost", async () => {
 		const [cookie = ""] = await headersFrom((context) => {
-			setSessionCookie(context, DEVELOPMENT, "id", 60);
+			setSessionCookies(context, DEVELOPMENT, "id", "secret", 1);
 		});
 
 		expect(cookie).not.toContain("Secure");
@@ -59,7 +58,7 @@ describe("the session cookie", () => {
 	/** `Strict` is dropped on the redirect back from Discord, and the sign-in fails with no error. */
 	it("is Lax rather than Strict", async () => {
 		const [cookie = ""] = await headersFrom((context) => {
-			setSessionCookie(context, PRODUCTION, "id", 60);
+			setSessionCookies(context, PRODUCTION, "id", "secret", 1);
 		});
 
 		expect(cookie).toContain("SameSite=Lax");
@@ -71,8 +70,8 @@ describe("the session cookie", () => {
 describe("the CSRF cookie", () => {
 	/** Deliberately readable: the SPA echoes it in a header, which is the whole double-submit mechanism. */
 	it("is readable by script, and still carries every other flag", async () => {
-		const [cookie = ""] = await headersFrom((context) => {
-			setCsrfCookie(context, PRODUCTION, "the-secret", 604_800);
+		const [, cookie = ""] = await headersFrom((context) => {
+			setSessionCookies(context, PRODUCTION, "id", "the-secret", 7);
 		});
 
 		expect(cookie).toContain(`${CSRF_COOKIE}=the-secret`);
@@ -112,8 +111,7 @@ describe("the names", () => {
 	/** A site on a subdomain could plant a session or CSRF cookie for the whole domain; one named `__Host-` it cannot. */
 	it("carry __Host- outside development, with no Domain and the root path", async () => {
 		const cookies = await headersFrom((context) => {
-			setSessionCookie(context, PRODUCTION, "id", 60);
-			setCsrfCookie(context, PRODUCTION, "secret", 60);
+			setSessionCookies(context, PRODUCTION, "id", "secret", 1);
 			setOauthCookie(context, PRODUCTION, "state");
 		});
 
@@ -128,7 +126,7 @@ describe("the names", () => {
 	/** `__Host-` needs Secure, which development leaves off for `http://localhost`. */
 	it("stay plain in development", async () => {
 		const [cookie = ""] = await headersFrom((context) => {
-			setSessionCookie(context, DEVELOPMENT, "id", 60);
+			setSessionCookies(context, DEVELOPMENT, "id", "secret", 1);
 		});
 
 		expect(cookie.startsWith(`${SESSION_COOKIE}=`)).toBe(true);

@@ -77,6 +77,8 @@ export default defineConfig(({ command, mode }) => {
 			sourcemap: false,
 			rolldownOptions: {
 				output: {
+					// `.env.example`, which the docs show, would be served as `/assets/.env-<hash>.js` and read as a leaked file.
+					chunkFileNames: ({ name }) => `assets/${name.startsWith(".") ? name.slice(1) : "[name]"}-[hash].js`,
 					manualChunks: (id) => {
 						if (/node_modules\/(?:marked|lowlight|highlight\.js|devlop|dequal)\//.test(id)) return "markdown";
 						// React imports nothing else, so splitting it off keeps the vendor chunk under Vite's size warning.

@@ -1,7 +1,7 @@
 import { PermissionFlagsBits } from "discord.js";
 import { type Context, Hono } from "hono";
 import { auditChange } from "@api/audit";
-import { type ApiBindings, actorOf, guildOf, readerOf } from "@api/context";
+import { type ApiBindings, actorOf, guildOf, readerOf, sessionOf } from "@api/context";
 import { forbidden } from "@api/errors";
 import { holdsPermission, requirePermission } from "@api/middleware/reach";
 import { requireGuild } from "@api/middleware/session";
@@ -24,7 +24,7 @@ guildModmail.patch("/settings", async (context) => {
 	const settings = await applyModmailSettings(
 		guildOf(context),
 		patch,
-		context.get("session")?.userId ?? null,
+		sessionOf(context).userId,
 		holdsPermission(context, PermissionFlagsBits.MentionEveryone),
 	);
 	await auditChange(context, {

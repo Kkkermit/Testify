@@ -6,9 +6,8 @@ import {
 	clearOauthCookie,
 	OAUTH_COOKIE,
 	readCookie,
-	setCsrfCookie,
 	setOauthCookie,
-	setSessionCookie,
+	setSessionCookies,
 } from "@api/cookies";
 import {
 	authoriseUrl,
@@ -55,7 +54,6 @@ import {
 
 type ApiContext = Context<ApiBindings>;
 
-const DAY_SECONDS = 24 * 60 * 60;
 /** Discord access tokens last a week; refresh once an hour is left rather than waiting for a 401. */
 const REFRESH_WITHIN_MS = 60 * 60 * 1_000;
 
@@ -138,9 +136,7 @@ auth.get("/callback", async (context) => {
 		oauth.sessionTtlDays,
 	);
 
-	const maxAge = oauth.sessionTtlDays * DAY_SECONDS;
-	setSessionCookie(context, env, issued.id, maxAge);
-	setCsrfCookie(context, env, issued.csrfSecret, maxAge);
+	setSessionCookies(context, env, issued.id, issued.csrfSecret, oauth.sessionTtlDays);
 
 	// `returnTo` was validated as a relative path before it was ever put in the cookie.
 	return context.redirect(pending.returnTo, 302);

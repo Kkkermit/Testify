@@ -29,12 +29,7 @@ guildAppeals.patch("/settings", async (context) => {
 	const guild = guildOf(context);
 	const patch = await parseBody(context, appealSettingsPatch);
 
-	const settings = await applyAppealSettings(
-		context.get("client"),
-		guild,
-		patch,
-		context.get("session")?.userId ?? null,
-	);
+	const settings = await applyAppealSettings(context.get("client"), guild, patch, sessionOf(context).userId);
 	await auditChange(context, {
 		action: "appeals.update",
 		summary:

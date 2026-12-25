@@ -1,6 +1,6 @@
 import { DiscordAPIError, type GuildMember, PermissionFlagsBits } from "discord.js";
 import { type Context, Hono } from "hono";
-import { auditChange, auditSettings } from "@api/audit";
+import { auditChange, auditSettings, counted } from "@api/audit";
 import { type ApiBindings, guildIdOf, guildOf } from "@api/context";
 import { badRequest, notInGuild } from "@api/errors";
 import { requireGrantable, requirePermission } from "@api/middleware/reach";
@@ -8,6 +8,7 @@ import { requireGuild } from "@api/middleware/session";
 import { parseBody } from "@api/validate";
 import { instanceConfig } from "@config/instance";
 import { botName } from "@core/brand";
+import { toError } from "@core/errors";
 import { disableAntiLink, setAntiLink } from "@database/repositories/antiLinkRepository";
 import { setAutoRoles } from "@database/repositories/autoRoleRepository";
 import { disableCounting, resetCount, setCounting } from "@database/repositories/countingRepository";
@@ -15,7 +16,7 @@ import { setPrefix, setPrefixEnabled } from "@database/repositories/prefixReposi
 import { setVoiceCounter } from "@database/repositories/voiceCounterRepository";
 import { requireSendable } from "@lib/discord";
 import { offerProblem } from "@lib/roles";
-import { readServerSettings } from "@lib/settings";
+import { readServerSettings, syncVoiceCounters } from "@lib/settings";
 import {
 	type AntiLinkPatch,
 	antiLinkPatch,
@@ -126,7 +127,7 @@ settings.put("/auto-roles", requirePermission(PermissionFlagsBits.ManageRoles), 
 		guildId,
 		before,
 		"settings.auto-roles",
-		`Now giving ${count(body.roleIds.length, "role")} on join`,
+		`Now giving ${counted(body.roleIds.length, "role")} on join`,
 	);
 });
 
@@ -162,10 +163,24 @@ settings.patch("/voice-stats", async (context) => {
 		}
 	}
 
+	const next = { ...before.voiceStats, ...patch };
+	if (next.memberChannelId !== null && next.memberChannelId === next.botChannelId) {
+		throw badRequest("That channel already shows the other count.");
+	}
+
 	// An absent key means "leave it", so only the keys that were sent reach `$set`.
 	await setVoiceCounter(guildId, {
 		...(patch.memberChannelId === undefined ? {} : { memberChannelId: patch.memberChannelId }),
 		...(patch.botChannelId === undefined ? {} : { botChannelId: patch.botChannelId }),
+	});
+
+	const client = context.get("client");
+	// Discord can hold a rename for ten minutes, which the answer should not wait for.
+	void syncVoiceCounters(client, guildOf(context)).catch((error: unknown) => {
+		client.logger.warn(
+			{ err: toError(error), guildId },
+			"[MEMBER_COUNT] Could not bring the counter channels up to date.",
+		);
 	});
 
 	return answer(context, guildId, before, "settings.voice-stats", "Changed the voice stat channels");
@@ -182,10 +197,6 @@ async function answer(
 	await auditSettings(context, { action, summary, before, after });
 
 	return context.json(after);
-}
-
-function count(value: number, noun: string): string {
-	return `${String(value)} ${noun}${value === 1 ? "" : "s"}`;
 }
 
 function summarisePrefix(patch: PrefixPatch): string {

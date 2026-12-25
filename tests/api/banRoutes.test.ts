@@ -35,8 +35,8 @@ function app(options: { botCanBan?: boolean } = {}) {
 			},
 		},
 		bans: {
-			fetch: jest.fn((query?: unknown) =>
-				typeof query === "string"
+			fetch: jest.fn((query?: { user?: string } | string) =>
+				typeof query === "string" || query?.user !== undefined
 					? Promise.resolve({ user, reason: "spam" })
 					: Promise.resolve(new Collection([[BANNED, { user, reason: "spam" }]])),
 			),

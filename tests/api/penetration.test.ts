@@ -6,6 +6,7 @@ import { verifyCsrf } from "@api/middleware/csrf";
 import { requireGuild, requireOwner } from "@api/middleware/session";
 import { type TestifyClient } from "@core/client";
 import { commandRunRequest, plainLine, plainText, returnTo as returnToSchema } from "@testify/shared";
+import { unknownMember } from "@tests/helpers/apiHarness";
 import { createMockClient } from "@tests/helpers/mocks";
 
 /** Attacks an authenticated manager could send by hand, each aimed at the server rather than the page. */
@@ -21,7 +22,7 @@ function clientWith(guildIds: string[], owners: string[]): TestifyClient {
 		guilds.set(id, {
 			id,
 			name: `Guild ${id}`,
-			members: { fetch: () => Promise.reject(new Error("not a member")) },
+			members: { fetch: () => Promise.reject(unknownMember()) },
 		});
 	}
 

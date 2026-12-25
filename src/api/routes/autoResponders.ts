@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { auditChange } from "@api/audit";
-import { type ApiBindings, guildIdOf } from "@api/context";
+import { type ApiBindings, guildIdOf, sessionOf } from "@api/context";
 import { notFound } from "@api/errors";
 import { requireGuild } from "@api/middleware/session";
 import { parseBody, parseParams } from "@api/validate";
@@ -27,7 +27,7 @@ autoResponders.post("/", async (context) => {
 	const guildId = guildIdOf(context);
 	const body = await parseBody(context, autoResponderInput);
 
-	const created = await addAutoResponder(guildId, body, context.get("session")?.userId ?? null);
+	const created = await addAutoResponder(guildId, body, sessionOf(context).userId);
 	await auditChange(context, {
 		action: "autoResponder.create",
 		summary: `Auto-responder for ${quoted(created.trigger)}`,
@@ -42,7 +42,7 @@ autoResponders.put("/:responderId", async (context) => {
 	await existing(guildId, responderId);
 	const body = await parseBody(context, autoResponderInput);
 
-	const saved = await editAutoResponder(guildId, responderId, body, context.get("session")?.userId ?? null);
+	const saved = await editAutoResponder(guildId, responderId, body, sessionOf(context).userId);
 	await auditChange(context, {
 		action: "autoResponder.update",
 		summary: `Edited the auto-responder for ${quoted(saved.trigger)}`,

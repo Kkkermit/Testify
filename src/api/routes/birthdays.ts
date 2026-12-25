@@ -1,9 +1,9 @@
 import { Hono } from "hono";
 import { auditSettings } from "@api/audit";
-import { type ApiBindings, guildOf } from "@api/context";
+import { type ApiBindings, guildOf, sessionOf } from "@api/context";
 import { requireGuild } from "@api/middleware/session";
 import { parseBody } from "@api/validate";
-import { applyBirthdaySettings, readBirthdayOverview } from "@lib/birthdays";
+import { applyBirthdaySettings, readBirthdayOverview, readBirthdaySettings } from "@lib/birthdays";
 import { type BirthdayPatch, birthdayPatch } from "@testify/shared";
 
 export const birthdays = new Hono<ApiBindings>();
@@ -23,9 +23,9 @@ birthdays.get("/", async (context) => context.json(await readBirthdayOverview(gu
 birthdays.patch("/", async (context) => {
 	const guild = guildOf(context);
 	const patch = await parseBody(context, birthdayPatch);
-	const before = await readBirthdayOverview(guild);
+	const before = await readBirthdaySettings(guild);
 
-	await applyBirthdaySettings(guild, patch, context.get("session")?.userId ?? null);
+	await applyBirthdaySettings(guild, patch, sessionOf(context).userId);
 	const after = await readBirthdayOverview(guild);
 	await auditSettings(context, { action: "birthdays.update", summary: summarise(patch), before, after });
 

@@ -1,7 +1,7 @@
 import { PermissionFlagsBits } from "discord.js";
 import { Hono } from "hono";
 import { auditChange, auditSettings } from "@api/audit";
-import { type ApiBindings, guildOf } from "@api/context";
+import { type ApiBindings, guildOf, sessionOf } from "@api/context";
 import { requirePermission } from "@api/middleware/reach";
 import { requireGuild } from "@api/middleware/session";
 import { parseBody } from "@api/validate";
@@ -32,7 +32,7 @@ honeypot.patch("/", requirePermission(PermissionFlagsBits.BanMembers), async (co
 	const patch = await parseBody(context, honeypotPatch);
 	const before = await readHoneypotOverview(guild);
 
-	const saved = await applyHoneypot(guild, patch, context.get("session")?.userId ?? null);
+	const saved = await applyHoneypot(guild, patch, sessionOf(context).userId);
 	await auditSettings(context, { action: "honeypot.update", summary: summarise(patch), before, after: saved });
 
 	return context.json(saved);

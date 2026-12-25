@@ -51,6 +51,7 @@ function app(canRename = true): Hono<ApiBindings> {
 		id: GUILD,
 		name: "Test Server",
 		roles: { cache: grantableRoles() },
+		channels: { cache: new Collection([[CHANNEL, { isVoiceBased: () => true }]]) },
 		members: { me: { ...BOT_ABOVE_ROLES, nickname: "Testy", permissions: { has: () => canRename }, setNickname } },
 	};
 	const client = {
@@ -204,6 +205,15 @@ describe("the voice stat channels", () => {
 		await send("PATCH", "/voice-stats", { botChannelId: null });
 
 		expect(setVoiceCounter).toHaveBeenCalledWith(GUILD, { botChannelId: null });
+	});
+
+	/** One channel showing both was renamed twice at every join and kept only the last. */
+	it("refuses the channel that already shows the other count", async () => {
+		jest.mocked(getVoiceCounter).mockResolvedValue({ memberChannelId: CHANNEL, botChannelId: null } as never);
+		jest.mocked(setVoiceCounter).mockClear();
+
+		expect((await send("PATCH", "/voice-stats", { botChannelId: CHANNEL })).status).toBe(400);
+		expect(setVoiceCounter).not.toHaveBeenCalled();
 	});
 });
 

@@ -31,7 +31,7 @@ import {
 	withPreview,
 	withStructuredData,
 } from "@lib/site";
-import { inviteUrl } from "@testify/shared";
+import { inviteUrl, SCREEN_ROUTES } from "@testify/shared";
 
 const TYPES: Record<string, string> = {
 	".html": "text/html; charset=utf-8",
@@ -248,6 +248,11 @@ function missing(context: Context<ApiBindings>): Response | Promise<Response> {
 /** An address under `/docs` naming no page; the guides own their own addresses. */
 const UNKNOWN_DOC = /^\/docs\/(?!guides$)[^/]+$/;
 
+const firstPart = (path: string): string => path.split("/")[1] ?? "";
+
+/** The first part of every address the app draws a page at that the build wrote no page for. */
+const APP_PAGES = new Set([...SCREEN_ROUTES.map(firstPart), "appearance", "docs", "sign-in", "source-code", "status"]);
+
 /** Serves the built app and its pages; what it returns lists the addresses the sitemap and IndexNow announce. */
 export function serveDashboard(
 	app: Hono<ApiBindings>,
@@ -326,7 +331,9 @@ export function serveDashboard(
 
 		// A missing file is a 404: answering `/favicon.ico` with the page hands a home-screen icon an HTML document. The
 		// source browser's addresses are the repository's own paths, so a `.ts` under it is a page rather than an asset.
-		if (extname(context.req.path) !== "" && !context.req.path.startsWith("/source-code/")) return missing(context);
+		// `extname` finds nothing in `/.env` or `/.git/config`, so a dot file or folder is looked for by itself.
+		const isFile = context.req.path.includes("/.") || extname(context.req.path) !== "";
+		if (isFile && !context.req.path.startsWith("/source-code/")) return missing(context);
 
 		context.header("Cache-Control", "no-cache");
 		const path = context.req.path.length > 1 ? context.req.path.replace(/\/+$/, "") : context.req.path;
@@ -335,9 +342,10 @@ export function serveDashboard(
 		const card = await cardOf(path, preview);
 		const html = headed(index, path, card, page, pages, publicUrl);
 
-		// The app draws its own not-found here, and a search engine is told the address is not a page: a docs address
-		// naming no page, or an article this copy hides or never had.
-		if (guide?.kind === "missing" || (page === undefined && pages.size > 0 && UNKNOWN_DOC.test(path))) {
+		// The app draws its own not-found here, and a search engine is told the address is not a page: one the app has no
+		// screen for, a docs address naming no page, or an article this copy hides or never had.
+		const unknown = page === undefined && (UNKNOWN_DOC.test(path) || !APP_PAGES.has(firstPart(path)));
+		if (guide?.kind === "missing" || (unknown && pages.size > 0)) {
 			context.header("X-Robots-Tag", NOINDEX);
 			return sendPage(context, html, 404);
 		}

@@ -69,9 +69,11 @@ result, and `docs/articles/discord-bot-code-that-works.md` answers a search for 
 versions and table of errors are checked again each December. The source browser is not indexed: a crawler sees an
 empty shell titled like the home page there, and a source file is GitHub's to be found by, not this copy's.
 `serveDashboard` answers a path with a file extension under `/source-code/` with the page rather than a 404, because
-`src/core/loader.ts` is a route there, not an asset. A `/docs/<slug>` that names no pre-rendered page, and a help
-article this copy hides or never had, gets the app, which draws its own not-found, with a 404 and `noindex`, so a
-mistyped address is never a page a search engine keeps.
+`src/core/loader.ts` is a route there, not an asset. Anywhere else an extension or a segment starting with a dot
+(`/.env`, `/.git/config`) that names no built file is a plain 404 without the page, which is what a scanner asks for.
+An address the app has no screen for (`APP_PAGES`, read against `routes.tsx` by `static.test.ts`), a `/docs/<slug>`
+that names no pre-rendered page, and a help article this copy hides or never had, gets the app, which draws its own
+not-found, with a 404 and `noindex`, so a mistyped address is never a page a search engine keeps.
 
 **Every public page is also plain HTML, for a reader that runs no script.** Most AI crawlers and some search engines
 never run the app, so they used to see an empty `<div id="root">`. Four things about it are load-bearing:
@@ -113,7 +115,9 @@ never run the app, so they used to see an empty `<div id="root">`. Four things a
 
 **The bot gzips what it serves of the website itself**, because the first load is over a megabyte unpacked and a proxy in
 front compresses nothing unless told to. A script, stylesheet or text file is packed once and held; a page is packed as
-it is sent. API answers are left as they are, since one can mix a secret with something the caller wrote. `/index.html`
+it is sent. API answers are left as they are, since one can mix a secret with something the caller wrote; the help
+articles, the command list and the source browser's files hold neither, so those few are packed (`FIXED_ANSWERS`: the
+help index is 67 kB, and 17 kB packed). Add to that list only an answer with neither in it. `/index.html`
 is sent to `/`: the file itself has no name or preview filled in, and would be cached past its release.
 
 **The home page has an address in each language**, `/` for English and `/de`, `/es`, `/fr`, `/it`, `/ja`, `/nl` and

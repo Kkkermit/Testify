@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { auditChange } from "@api/audit";
-import { type ApiBindings } from "@api/context";
+import { type ApiBindings, sessionOf } from "@api/context";
 import { requireOwner } from "@api/middleware/session";
 import { parseBody, parseParams } from "@api/validate";
 import { changeNotice, ownerNoticeList, postNotice, readNotice, removeNotice } from "@lib/notices";
@@ -14,7 +14,7 @@ ownerNotices.get("/", async (context) => context.json(await ownerNoticeList(cont
 
 ownerNotices.post("/", async (context) => {
 	const input = await parseBody(context, noticeInput);
-	const notice = await postNotice(input, context.get("session")?.userId ?? "");
+	const notice = await postNotice(input, sessionOf(context).userId);
 
 	await auditChange(context, {
 		action: "notice.post",
