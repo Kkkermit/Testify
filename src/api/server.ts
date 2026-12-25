@@ -3,6 +3,7 @@ import { serve } from "@hono/node-server";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { compress } from "hono/compress";
+import { createMiddleware } from "hono/factory";
 import { type ApiBindings, readerOf } from "@api/context";
 import { ApiProblem, asProblem, badRequest, notFound, problemBody, UpstreamProblem } from "@api/errors";
 import { refuseBlacklisted } from "@api/middleware/blacklist";
@@ -120,7 +121,17 @@ export function createApi(client: TestifyClient, env: Env): Hono<ApiBindings> {
 	});
 	app.use("*", securityHeaders(env));
 	app.use("*", refuseUnknownHost(env));
-	app.use("*", rateLimit(general, { name: "general", trustProxy: env.DASHBOARD_TRUST_PROXY }));
+	// The app's own files are counted apart, so loading pages never spends what the API is asked with.
+	const perArea = {
+		api: rateLimit(general, { name: "general", trustProxy: env.DASHBOARD_TRUST_PROXY }),
+		site: rateLimit(general, { name: "site", trustProxy: env.DASHBOARD_TRUST_PROXY }),
+	};
+	app.use(
+		"*",
+		createMiddleware<ApiBindings>((context, next) =>
+			perArea[context.req.path.startsWith("/api/") ? "api" : "site"](context, next),
+		),
+	);
 	app.use("*", bodyLimit({ maxSize: MAX_BODY_BYTES, onError: () => raise(badRequest("That request is too large.")) }));
 	// The one flow an unauthenticated caller can reach that costs a Discord round trip.
 	app.use("/api/auth/login", rateLimit(signIn, { name: "sign-in", trustProxy: env.DASHBOARD_TRUST_PROXY }));
@@ -150,7 +161,7 @@ export function createApi(client: TestifyClient, env: Env): Hono<ApiBindings> {
 
 		if (problem instanceof UpstreamProblem) {
 			// One line a minute and a count, since every open page goes on asking through an outage.
-			if (refusals.add(problem.code)) {
+			if (refusals.outage(problem.code)) {
 				client.logger.warn(
 					{
 						service: problem.service,

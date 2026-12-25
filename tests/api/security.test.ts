@@ -316,6 +316,20 @@ describe("rate limiting", () => {
 		expect(last.status).toBe(429);
 		expect(Number(last.headers.get("retry-after"))).toBeGreaterThan(0);
 		expect(((await last.json()) as { error: { code: string } }).error.code).toBe("rate_limited");
+		// A page refused here is raw JSON in the browser, where the app would have said it in words.
+		expect((await app.request("/guilds", { headers })).status).not.toBe(429);
+	});
+
+	it("limits the app's own files as well", async () => {
+		const app = apiFor();
+		const headers = { cookie: "__Host-dash_session=one-caller" };
+		const statuses: number[] = [];
+		for (let attempt = 0; attempt < 301; attempt += 1) {
+			statuses.push((await app.request("/assets/index.js", { headers })).status);
+		}
+
+		expect(statuses.indexOf(429)).toBe(300);
+		expect((await app.request("/api/health", { headers })).status).toBe(200);
 	});
 
 	/** A question can cost the owner a model call, so ten a minute is the allowance, and reading pages is unaffected. */

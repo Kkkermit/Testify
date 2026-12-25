@@ -50,12 +50,14 @@ Rules that are easy to break and silent when broken:
   rate-limit bucket.
 - **Rotating `DASHBOARD_SESSION_SECRET` signs everybody out**, because the sealed tokens no longer open. That
   is the intended behaviour after a leak, and `npm run secret -- --write` is the whole procedure.
-- **What was turned away is told once a minute** (`RefusalTally`), as `[API_REFUSED]` with a count for each code a 401,
-  403 or 429 answered with, and `sign_in_state` or `sign_in_failed` for a sign-in that did not finish. Each refusal is
-  its own line only at `debug`, so a burst is found at the usual level without filling the log, and no address is
-  written down. Discord or GitHub failing is one warning a minute with the same count, since every open page goes on
+- **What was turned away is told once an hour** (`RefusalTally`), as `[API_REFUSED]` with a count for each code a 401,
+  403 or 429 answered with, and `sign_in_state` or `sign_in_failed` for a sign-in that did not finish. An hour, because
+  scanners never leave a public address alone. Each refusal is its own line only at `debug`, and no address is written
+  down. Discord or GitHub failing is one warning a minute and a count in the same line, since every open page goes on
   asking. Many `sign_in_state` usually means the site is opened at another address than `DASHBOARD_BASE_URL`. A bug
   (`[API_ERROR]`) is always logged in full.
+- **The app's pages and scripts are counted apart from the API**, 300 a minute each. They shared one count, so seven
+  full loads of a screen within fifteen seconds spent it, and every page address then showed the limit as raw JSON.
 - **A session is stored as a digest of its cookie** (`storedSessionId`, SHA-256 in hex), and `findSession` takes the
   cookie and hashes it. The cookie was once the document's `_id`, so anybody holding a copy of the database could
   sign in as anybody, an owner included; every other session function takes the stored id a found session carries.
