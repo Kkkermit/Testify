@@ -1541,7 +1541,7 @@
 		"deleteDaysOption_other": "The last {{count, number}} days",
 		"typeToConfirm": "Type {{name}} to confirm",
 		"kickWarning": "They are sent a message saying why, then removed. They can rejoin with an invite.",
-		"banWarning": "They are sent a message saying why, then banned. They cannot rejoin until the ban is lifted in Discord.",
+		"banWarning": "They are sent a message saying why, then banned. They cannot rejoin until the ban is lifted.",
 		"kickConfirm": "Kick them",
 		"banConfirm": "Ban them",
 		"confirmHint": "Their Discord ID works too.",

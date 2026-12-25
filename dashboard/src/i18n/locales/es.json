@@ -1594,7 +1594,7 @@
 		"deleteDaysOption_other": "Los últimos {{count, number}} días",
 		"typeToConfirm": "Escribe {{name}} para confirmar",
 		"kickWarning": "Recibe un mensaje con el motivo y se le saca del servidor. Puede volver con una invitación.",
-		"banWarning": "Recibe un mensaje con el motivo y se le banea. No puede volver hasta que se retire el baneo en Discord.",
+		"banWarning": "Recibe un mensaje con el motivo y se le banea. No puede volver hasta que se retire el baneo.",
 		"kickConfirm": "Expulsarlo",
 		"banConfirm": "Banearlo",
 		"confirmHint": "También sirve su ID de Discord.",

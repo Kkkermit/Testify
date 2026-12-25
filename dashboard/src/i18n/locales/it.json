@@ -1594,7 +1594,7 @@
 		"deleteDaysOption_other": "Gli ultimi {{count, number}} giorni",
 		"typeToConfirm": "Digita {{name}} per confermare",
 		"kickWarning": "Riceve un messaggio con il motivo e viene rimosso. Può rientrare con un invito.",
-		"banWarning": "Riceve un messaggio con il motivo e viene bannato. Non può rientrare finché il ban non viene revocato su Discord.",
+		"banWarning": "Riceve un messaggio con il motivo e viene bannato. Non può rientrare finché il ban non viene revocato.",
 		"kickConfirm": "Espellilo",
 		"banConfirm": "Bannalo",
 		"confirmHint": "Va bene anche il suo ID Discord.",

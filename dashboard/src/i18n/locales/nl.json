@@ -1541,7 +1541,7 @@
 		"deleteDaysOption_other": "De afgelopen {{count, number}} dagen",
 		"typeToConfirm": "Typ {{name}} om te bevestigen",
 		"kickWarning": "Ze krijgen een bericht met de reden, en worden daarna verwijderd. Ze kunnen terugkomen met een uitnodiging.",
-		"banWarning": "Ze krijgen een bericht met de reden, en worden daarna verbannen. Ze kunnen niet terugkomen totdat de ban in Discord wordt opgeheven.",
+		"banWarning": "Ze krijgen een bericht met de reden, en worden daarna verbannen. Ze kunnen niet terugkomen totdat de ban wordt opgeheven.",
 		"kickConfirm": "Kick ze",
 		"banConfirm": "Verban ze",
 		"confirmHint": "Hun Discord-ID werkt ook.",

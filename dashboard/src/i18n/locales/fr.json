@@ -1594,7 +1594,7 @@
 		"deleteDaysOption_other": "Les {{count, number}} derniers jours",
 		"typeToConfirm": "Tapez {{name}} pour confirmer",
 		"kickWarning": "Il reçoit un message avec le motif, puis il est retiré. Il peut revenir avec une invitation.",
-		"banWarning": "Il reçoit un message avec le motif, puis il est banni. Il ne peut pas revenir tant que le bannissement n’est pas levé dans Discord.",
+		"banWarning": "Il reçoit un message avec le motif, puis il est banni. Il ne peut pas revenir tant que le bannissement n’est pas levé.",
 		"kickConfirm": "L’expulser",
 		"banConfirm": "Le bannir",
 		"confirmHint": "Son identifiant Discord fonctionne aussi.",

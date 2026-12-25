@@ -1488,7 +1488,7 @@
 		"deleteDaysOption_other": "過去 {{count, number}} 日分",
 		"typeToConfirm": "確認のため {{name}} と入力してください",
 		"kickWarning": "理由を伝えるメッセージが送られた後、サーバーから外されます。招待があれば再参加できます。",
-		"banWarning": "理由を伝えるメッセージが送られた後、BAN されます。Discord で BAN が解除されるまで再参加できません。",
+		"banWarning": "理由を伝えるメッセージが送られた後、BAN されます。BAN が解除されるまで再参加できません。",
 		"kickConfirm": "キックする",
 		"banConfirm": "BAN する",
 		"confirmHint": "Discord ID でもかまいません。",
