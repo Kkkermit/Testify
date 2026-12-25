@@ -1,8 +1,6 @@
 import { type CaseAction } from "@testify/shared";
 import { type TranslationKey } from "@/i18n";
 
-export { formatLength as durationText } from "@/lib/intl";
-
 export const ACTION_LABELS: Record<CaseAction, TranslationKey> = {
 	warn: "cases.warn",
 	timeout: "cases.timeout",

@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { OwnerPage } from "@/features/owner/OwnerPage";
@@ -30,6 +30,36 @@ describe("the command runner", () => {
 
 		expect(screen.getByLabelText(/^role/)).toBeInTheDocument();
 		expect(screen.getByLabelText(/detail \(optional\)/)).toHaveRole("combobox");
+	});
+
+	/** The id typed for one command went along with the next, which was then refused for a server it never asked about. */
+	it("asks for a server only where the command needs one, and sends it only there", async () => {
+		const sent: unknown[] = [];
+		server.use(
+			http.post("/api/owner/runner/:name", async ({ request }) => {
+				sent.push(await request.json());
+				return HttpResponse.json(runResult);
+			}),
+		);
+		const { client } = renderTab();
+		await userEvent.selectOptions(await screen.findByLabelText("Command"), "role-info");
+		await userEvent.type(screen.getByLabelText(/^role/), "300000000000000001");
+		expect(screen.getByRole("button", { name: /Run it/ })).toBeDisabled();
+		await userEvent.type(screen.getByLabelText("Server ID"), "900000000000000001");
+
+		server.use(http.get("/api/owner/runner", () => HttpResponse.json({}, { status: 500 })));
+		await client.invalidateQueries();
+		expect(screen.getByLabelText("Server ID")).toHaveValue("900000000000000001");
+		await userEvent.click(screen.getByRole("button", { name: /Run it/ }));
+		await waitFor(() => {
+			expect(sent).toEqual([expect.objectContaining({ guildId: "900000000000000001" })]);
+		});
+
+		await userEvent.selectOptions(screen.getByLabelText("Command"), "ping");
+		await userEvent.click(screen.getByRole("button", { name: /Run it/ }));
+		await waitFor(() => {
+			expect(sent[1]).toEqual(expect.objectContaining({ guildId: null }));
+		});
 	});
 
 	it("says so when the API refuses", async () => {

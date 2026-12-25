@@ -64,7 +64,7 @@ export function InvitesPage(): React.JSX.Element {
 			/>
 
 			<Summary>{inviteSummary(settings, channel, t)}</Summary>
-			{settings.logChannelId !== null && !settings.canSend && (
+			{postable.some(({ id }) => id === settings.logChannelId) && !settings.canSend && (
 				<Warning>{t("common.cannotPostIn", { channel })}</Warning>
 			)}
 

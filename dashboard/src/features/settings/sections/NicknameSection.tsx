@@ -1,6 +1,5 @@
 import { useMutation, useQuery, useQueryClient, type UseQueryResult } from "@tanstack/react-query";
 import { NICKNAME_MAX, type GuildNickname, type NicknamePatch } from "@testify/shared";
-import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ErrorState } from "@/app/ErrorState";
 import { LeaveGuard } from "@/app/LeaveGuard";
@@ -9,6 +8,7 @@ import { Button } from "@/components/primitives";
 import { NeedsPermission } from "@/features/guild-overview/components/NeedsPermission";
 import { useLacks } from "@/features/guild-overview/useLacks";
 import { Section } from "@/features/settings/components/Section";
+import { useDraft } from "@/hooks/useDraft";
 import { useFocusAcross } from "@/hooks/useFocusAcross";
 import { currentBotName } from "@/i18n";
 import { api } from "@/lib/api";
@@ -35,14 +35,10 @@ export function NicknameSection({ guildId }: { guildId: string }): React.JSX.Ele
 		},
 	});
 
-	const [draft, setDraft] = useState("");
-
-	useEffect(() => {
-		setDraft(current.data?.nickname ?? "");
-	}, [current.data?.nickname]);
+	const saved = current.data?.nickname ?? "";
+	const [draft, setDraft] = useDraft(saved);
 
 	const blocked = useLacks(guildId)("ManageNicknames");
-	const saved = current.data?.nickname ?? "";
 	const allowed = (current.data?.canChange ?? false) && !blocked;
 	const dirty = textChanged(draft, saved);
 	const box = useFocusAcross(dirty, { quietly: true });

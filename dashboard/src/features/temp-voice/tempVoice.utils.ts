@@ -1,13 +1,6 @@
 import { TEMP_VOICE_LIMITS, type TempVoiceSettings } from "@testify/shared";
 import { type TFunction } from "i18next";
 
-export function userLimitFrom(raw: string): number | null {
-	const value = Number(raw.trim());
-	if (raw.trim() === "" || !Number.isInteger(value)) return null;
-
-	return value >= 0 && value <= TEMP_VOICE_LIMITS.maxUserLimit ? value : null;
-}
-
 export function nameTemplateFrom(raw: string): string | null {
 	const name = raw.trim();
 	return name === "" || name.length > TEMP_VOICE_LIMITS.maxTemplate ? null : name;

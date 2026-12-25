@@ -1,5 +1,4 @@
 import { type ChannelSummary, GOODBYE_STYLES, type GoodbyeSettings as Goodbye } from "@testify/shared";
-import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ErrorState } from "@/app/ErrorState";
 import {
@@ -18,6 +17,7 @@ import { GreetingPreview } from "@/features/welcome/components/GreetingPreview";
 import { MessageEditor } from "@/features/welcome/components/MessageEditor";
 import { StyleChoice } from "@/features/welcome/components/StyleChoice";
 import { useGoodbye, useUpdateGoodbye } from "@/features/welcome/useGoodbye";
+import { useDraft } from "@/hooks/useDraft";
 
 export function GoodbyeSettings({
 	guildId,
@@ -33,11 +33,7 @@ export function GoodbyeSettings({
 	const { t } = useTranslation();
 	const config = useGoodbye(guildId);
 	const update = useUpdateGoodbye(guildId);
-	const [draft, setDraft] = useState("");
-
-	useEffect(() => {
-		if (config.data !== undefined) setDraft(config.data.message);
-	}, [config.data?.message]);
+	const [draft = "", setDraft] = useDraft(config.data?.message);
 
 	if (config.isLoadingError) return <ErrorState as="h2" error={config.error} onRetry={() => void config.refetch()} />;
 	if (config.isPending) return <Skeleton className="h-72 w-full" />;
@@ -45,6 +41,7 @@ export function GoodbyeSettings({
 	const goodbye: Goodbye = config.data;
 	// The bot refuses to switch goodbyes on with nowhere to post them.
 	const needsChannel = goodbye.channelId === null;
+	const refusedWhere = update.variables?.channelId !== undefined || update.variables?.enabled !== undefined;
 
 	return (
 		<SettingRows
@@ -70,6 +67,7 @@ export function GoodbyeSettings({
 					update.mutate({ enabled });
 				}}
 			/>
+			{refusedWhere && <Refusal error={update.error} />}
 
 			<FieldGroup label={t("welcome.sentAs")}>
 				{GOODBYE_STYLES.map((style) => (
@@ -107,8 +105,10 @@ export function GoodbyeSettings({
 				<SendTest test={{ kind: "goodbye", message: draft, style: goodbye.style }} />
 			</MessageEditor>
 
-			{!needsChannel && !goodbye.canSend && <Warning>{t("goodbye.cannotSend")}</Warning>}
-			<Refusal error={update.error} />
+			{channels.some(({ id }) => id === goodbye.channelId) && !goodbye.canSend && (
+				<Warning>{t("goodbye.cannotSend")}</Warning>
+			)}
+			{!refusedWhere && <Refusal error={update.error} />}
 		</SettingRows>
 	);
 }

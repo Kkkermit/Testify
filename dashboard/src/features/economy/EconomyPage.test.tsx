@@ -95,6 +95,41 @@ describe("the economy settings page", () => {
 		});
 	});
 
+	/** A price another manager set stayed off screen, and tabbing through the row saved the old one over it. */
+	it("shows a price somebody else saved, and says beside the role why a new one was refused", async () => {
+		const user = userEvent.setup();
+		const sent: unknown[] = [];
+		const { client } = renderPage();
+		const price = await screen.findByLabelText(/Price of Regulars/);
+		expect(price).toHaveValue("5000");
+
+		server.use(
+			http.get(`/api/guilds/${GUILD}/shop-roles`, () =>
+				HttpResponse.json({ ...shopRoles, roles: shopRoles.roles.map((role) => ({ ...role, price: 7500 })) }),
+			),
+			http.put(`/api/guilds/${GUILD}/shop-roles/:roleId`, async ({ request }) => {
+				sent.push(await request.json());
+				return HttpResponse.json({ error: { code: "conflict", message: "That role moderates now." } }, { status: 409 });
+			}),
+		);
+		await client.invalidateQueries();
+		await waitFor(() => {
+			expect(price).toHaveValue("7500");
+		});
+		await user.click(price);
+		await user.tab();
+		await user.tab();
+		expect(sent).toEqual([]);
+
+		await user.clear(price);
+		await user.type(price, "8000");
+		await user.tab();
+		await user.tab();
+		const row = price.closest("li");
+		expect(await within(row!).findByText("That role moderates now.")).toBeInTheDocument();
+		expect(sent).toEqual([{ price: 8000 }]);
+	});
+
 	it("saves a new starting wallet when the field is left, and refuses one out of range", async () => {
 		const sent = capture();
 		renderPage();

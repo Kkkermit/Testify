@@ -179,7 +179,7 @@ function CommandFigures({ report, params }: { report: CommandReport; params: URL
 						rows={report.components.map((row) => ({
 							id: `${row.kind} ${row.handler}`,
 							label: codeLabel(row.handler),
-							sub: t(kindLabel(row.kind) ?? "owner.runs.kindButton"),
+							sub: t(kindLabel(row.kind) ?? "owner.audit.surfaceButton"),
 							count: row.count,
 						}))}
 					/>

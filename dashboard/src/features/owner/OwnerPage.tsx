@@ -5,7 +5,7 @@ import { PageHeader, TabBar, TabContent } from "@/components/primitives";
 import { CommandsPage } from "@/features/commands/CommandsPage";
 import { runFrom } from "@/features/owner/logs.utils";
 import { OWNER_TABS, ownerTabFrom } from "@/features/owner/owner.types";
-import { levelFrom, windowFrom } from "@/features/owner/owner.utils";
+import { levelFrom, searchWith, windowFrom } from "@/features/owner/owner.utils";
 import { AuditTab } from "@/features/owner/tabs/AuditTab";
 import { BlacklistTab } from "@/features/owner/tabs/BlacklistTab";
 import { ControlTab } from "@/features/owner/tabs/ControlTab";
@@ -25,15 +25,7 @@ export function OwnerPage(): React.JSX.Element {
 
 	/** `replace` is for a value that changes as it is typed, where a history entry per keystroke makes Back useless. */
 	function put(key: string, value: string | null, replace = false): void {
-		setParams(
-			(current) => {
-				const merged = new URLSearchParams(current);
-				if (value === null) merged.delete(key);
-				else merged.set(key, value);
-				return merged;
-			},
-			{ replace },
-		);
+		setParams(searchWith(params, { [key]: value }), { replace });
 	}
 
 	return (
@@ -45,7 +37,8 @@ export function OwnerPage(): React.JSX.Element {
 				tabs={OWNER_TABS}
 				active={tab}
 				onSelect={(next) => {
-					put("tab", next);
+					// `q` is the search on both the Logs and the Commands tab, and one is no search of the other.
+					setParams(searchWith(params, { tab: next, q: null }));
 				}}
 			/>
 

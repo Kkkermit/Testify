@@ -3,16 +3,18 @@ import {
 	bulkConfirmed,
 	type DirectoryPage,
 	type DirectoryRow,
-	MEMBER_TIMEOUT_MINUTES,
-	WARN_LIMITS,
-	WARNING_LIMITS,
 	warningProblem,
 } from "@testify/shared";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ConfirmField, FIELD, Field, Refusal, RowActions, SELECT, Warning } from "@/components/form";
+import { ConfirmField, Field, Refusal, RowActions, SELECT, Warning } from "@/components/form";
 import { Button, Card, CARD_HEADING } from "@/components/primitives";
-import { durationText } from "@/features/cases/cases.utils";
+import {
+	DeleteDaysField,
+	ReasonField,
+	TimeoutLengthField,
+	type TimeoutMinutes,
+} from "@/features/members/components/SanctionFields";
 import { ACTION_LABELS, type MemberAction, SKIP_LABELS } from "@/features/members/directory.utils";
 import { type BulkRequest, useBulkAction } from "@/features/members/useDirectory";
 import { useAddWarning } from "@/features/warnings/useWarnings";
@@ -20,10 +22,6 @@ import { type TranslationKey } from "@/i18n";
 import { cn } from "@/lib/cn";
 import { problemText } from "@/lib/problemText";
 import { sanitiseInput } from "@/lib/sanitise";
-
-type Minutes = (typeof MEMBER_TIMEOUT_MINUTES)[number];
-
-const DELETE_DAYS = Array.from({ length: WARN_LIMITS.maxDeleteDays + 1 }, (_, days) => days);
 
 const CONFIRM_LABELS: Record<MemberAction, TranslationKey> = {
 	give: "directory.giveConfirm",
@@ -56,7 +54,7 @@ export function ActionForm({
 	const bulk = useBulkAction(guildId);
 	const warn = useAddWarning(guildId);
 	const [roleId, setRoleId] = useState(page.grantable[0] ?? "");
-	const [minutes, setMinutes] = useState<Minutes>(60);
+	const [minutes, setMinutes] = useState<TimeoutMinutes>(60);
 	const [reason, setReason] = useState("");
 	const [deleteDays, setDeleteDays] = useState(0);
 	const [typed, setTyped] = useState("");
@@ -179,58 +177,11 @@ export function ActionForm({
 								</Field>
 							))}
 
-						{action === "timeout" && (
-							<Field label={t("members.timeoutLength")} htmlFor={`${id}-length`}>
-								<select
-									id={`${id}-length`}
-									className={cn(SELECT, "max-w-64")}
-									value={minutes}
-									onChange={(event) => {
-										const chosen = MEMBER_TIMEOUT_MINUTES.find((entry) => entry === Number(event.target.value));
-										if (chosen !== undefined) setMinutes(chosen);
-									}}
-								>
-									{MEMBER_TIMEOUT_MINUTES.map((entry) => (
-										<option key={entry} value={entry}>
-											{durationText(entry * 60_000)}
-										</option>
-									))}
-								</select>
-							</Field>
-						)}
+						{action === "timeout" && <TimeoutLengthField id={`${id}-length`} value={minutes} onChange={setMinutes} />}
 
-						{!roles && (
-							<Field label={t("members.sanctionReason")} htmlFor={`${id}-reason`}>
-								<input
-									id={`${id}-reason`}
-									className={FIELD}
-									value={reason}
-									maxLength={WARNING_LIMITS.maxReason}
-									onChange={(event) => {
-										setReason(event.target.value);
-									}}
-								/>
-							</Field>
-						)}
+						{!roles && <ReasonField id={`${id}-reason`} value={reason} onChange={setReason} />}
 
-						{action === "ban" && (
-							<Field label={t("members.deleteDays")} hint={t("members.deleteDaysHint")} htmlFor={`${id}-days`}>
-								<select
-									id={`${id}-days`}
-									className={cn(SELECT, "max-w-64")}
-									value={deleteDays}
-									onChange={(event) => {
-										setDeleteDays(Number(event.target.value));
-									}}
-								>
-									{DELETE_DAYS.map((days) => (
-										<option key={days} value={days}>
-											{days === 0 ? t("members.deleteNone") : t("members.deleteDaysOption", { count: days })}
-										</option>
-									))}
-								</select>
-							</Field>
-						)}
+						{action === "ban" && <DeleteDaysField id={`${id}-days`} value={deleteDays} onChange={setDeleteDays} />}
 
 						{typing !== null && (
 							<ConfirmField

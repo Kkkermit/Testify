@@ -1,5 +1,4 @@
 import { WELCOME_STYLES } from "@testify/shared";
-import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
 import { ErrorState } from "@/app/ErrorState";
@@ -24,6 +23,7 @@ import { StyleChoice } from "@/features/welcome/components/StyleChoice";
 import { useGoodbye } from "@/features/welcome/useGoodbye";
 import { useUpdateWelcome, useWelcome } from "@/features/welcome/useWelcome";
 import { welcomeSummary } from "@/features/welcome/welcome.utils";
+import { useDraft } from "@/hooks/useDraft";
 import { usePageTitle } from "@/hooks/usePageTitle";
 import { channelLabel } from "@/lib/channels";
 
@@ -39,11 +39,7 @@ export function WelcomePage(): React.JSX.Element {
 
 	usePageTitle(t("welcome.title"), overview.data?.name);
 
-	const [draft, setDraft] = useState("");
-
-	useEffect(() => {
-		if (config.data !== undefined) setDraft(config.data.message);
-	}, [config.data?.message]);
+	const [draft = "", setDraft] = useDraft(config.data?.message);
 
 	if (config.isPending || channels.isPending) return <Skeleton className="h-96 w-full" />;
 	if (config.isLoadingError) return <ErrorState error={config.error} onRetry={() => void config.refetch()} />;
@@ -52,6 +48,7 @@ export function WelcomePage(): React.JSX.Element {
 	const welcome = config.data;
 	// The stored record requires a channel, so the API refuses every write except "off" until there is one.
 	const needsChannel = welcome.channelId === null;
+	const refusedWhere = update.variables?.channelId !== undefined || update.variables?.enabled !== undefined;
 	const postable = postableChannels(channels.data);
 	const guildName = overview.data?.name ?? t("welcome.thisServer");
 	const memberCount = overview.data?.memberCount ?? 0;
@@ -94,6 +91,7 @@ export function WelcomePage(): React.JSX.Element {
 						update.mutate({ enabled });
 					}}
 				/>
+				{refusedWhere && <Refusal error={update.error} />}
 
 				<FieldGroup label={t("welcome.sentAs")}>
 					{WELCOME_STYLES.map((style) => (
@@ -124,7 +122,7 @@ export function WelcomePage(): React.JSX.Element {
 					<SendTest test={{ kind: "greeting", message: draft, style: welcome.style }} />
 				</MessageEditor>
 
-				<Refusal error={update.error} />
+				{!refusedWhere && <Refusal error={update.error} />}
 			</SettingRows>
 
 			<GoodbyeSettings guildId={guildId} channels={channels.data} guildName={guildName} memberCount={memberCount} />

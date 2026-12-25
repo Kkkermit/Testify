@@ -77,6 +77,7 @@ export function RoleMenuForm({
 				<Field label={t("roleMenus.menuTitle")} htmlFor="role-menu-title">
 					<input
 						id="role-menu-title"
+						autoFocus={editing !== null}
 						value={draft.title}
 						maxLength={ROLE_MENU_LIMITS.maxTitle}
 						placeholder={t("roleMenus.titlePlaceholder")}

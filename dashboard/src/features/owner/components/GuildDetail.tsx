@@ -19,7 +19,7 @@ export function GuildDetail({ guildId, onClose }: { guildId: string; onClose: ()
 	const { t } = useTranslation();
 	const detail = useGuildDetail(guildId);
 
-	if (detail.isError) {
+	if (detail.isLoadingError) {
 		return (
 			<div className="flex flex-col items-start gap-2">
 				<ErrorState as="h2" error={detail.error} onRetry={() => void detail.refetch()} />

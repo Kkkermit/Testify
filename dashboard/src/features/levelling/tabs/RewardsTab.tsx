@@ -10,7 +10,7 @@ import { TabPanel } from "@/features/levelling/components/TabPanel";
 import { type TabProps } from "@/features/levelling/levelling.types";
 import { roleNameOf, stillExists } from "@/features/levelling/levelling.utils";
 import { useUpdateRewards } from "@/features/levelling/useLevelling";
-import { numberIn } from "@/features/raid-protection/raid.utils";
+import { numberIn } from "@/lib/numberIn";
 
 const LEVEL_RANGE = { min: 1, max: LEVEL_LIMITS.maxRewardLevel };
 

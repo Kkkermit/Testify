@@ -55,6 +55,19 @@ describe("the starboard page", () => {
 		expect(screen.getByText(/choose a channel first/i)).toBeInTheDocument();
 	});
 
+	/** It once said to give the bot Send Messages in a deleted channel, above the picker saying the channel had gone. */
+	it("says a deleted channel is gone, and nothing about permissions there", async () => {
+		server.use(
+			http.get(`/api/guilds/${GUILD}/starboard`, () =>
+				HttpResponse.json({ ...starboardSettings, channelId: "400000000000009999", canSend: false }),
+			),
+		);
+		renderPage();
+
+		expect(await screen.findByText(/has been deleted. Pick another one/)).toBeInTheDocument();
+		expect(screen.queryByText(/Give it Send Messages/)).not.toBeInTheDocument();
+	});
+
 	it("warns when the bot cannot post in the chosen channel", async () => {
 		server.use(
 			http.get(`/api/guilds/${GUILD}/starboard`, () => HttpResponse.json({ ...starboardSettings, canSend: false })),
