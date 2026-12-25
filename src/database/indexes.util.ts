@@ -8,9 +8,10 @@ import { type Logger } from "@core/logger";
 const RETIRED_INDEXES = [
 	// Left by the JavaScript bot on a field nothing writes now, so only one server could ever save.
 	{ collection: "treasureconfigs", index: "Guild_1" },
-	// No read gained from these, and every payment, purchase and case had to update them.
+	// Every payment and purchase had to update these two, and only a rank by wallet or bank alone read them.
 	{ collection: "economies", index: "guildId_1_wallet_-1" },
 	{ collection: "economies", index: "guildId_1_bank_-1" },
+	// No case is ever looked up by its date.
 	{ collection: "modcases", index: "guildId_1_createdAt_-1" },
 ];
 const NOTHING_TO_DROP = new Set(["IndexNotFound", "NamespaceNotFound"]);

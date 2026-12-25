@@ -69,7 +69,7 @@ describeWithMongo("buildIndexes", () => {
 		expect(await TreasureConfig.countDocuments()).toBe(2);
 	});
 
-	it("drops the indexes no read used, and keeps the one that holds an account to one record", async () => {
+	it("drops the retired indexes, and keeps the one that holds an account to one record", async () => {
 		await Economy.collection.createIndex({ guildId: 1, wallet: -1 });
 		await Economy.collection.createIndex({ guildId: 1, bank: -1 });
 		await buildIndexes(logger);
