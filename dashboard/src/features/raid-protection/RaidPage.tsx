@@ -109,7 +109,7 @@ export function RaidPage(): React.JSX.Element {
 								write({ alertChannelId });
 							}}
 						/>
-						{settings.alertChannelId !== null && !settings.canSend && (
+						{postable.some(({ id }) => id === settings.alertChannelId) && !settings.canSend && (
 							<Warning>{t("common.cannotPostIn", { channel })}</Warning>
 						)}
 

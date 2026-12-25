@@ -57,7 +57,9 @@ export function StarboardPage(): React.JSX.Element {
 			/>
 
 			<Summary>{starboardSummary(settings, channel, t)}</Summary>
-			{settings.channelId !== null && !settings.canSend && <Warning>{t("common.cannotPostIn", { channel })}</Warning>}
+			{postable.some(({ id }) => id === settings.channelId) && !settings.canSend && (
+				<Warning>{t("common.cannotPostIn", { channel })}</Warning>
+			)}
 
 			<SettingRows>
 				<Toggle

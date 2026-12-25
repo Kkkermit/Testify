@@ -105,7 +105,9 @@ export function GoodbyeSettings({
 				<SendTest test={{ kind: "goodbye", message: draft, style: goodbye.style }} />
 			</MessageEditor>
 
-			{!needsChannel && !goodbye.canSend && <Warning>{t("goodbye.cannotSend")}</Warning>}
+			{channels.some(({ id }) => id === goodbye.channelId) && !goodbye.canSend && (
+				<Warning>{t("goodbye.cannotSend")}</Warning>
+			)}
 			{!refusedWhere && <Refusal error={update.error} />}
 		</SettingRows>
 	);

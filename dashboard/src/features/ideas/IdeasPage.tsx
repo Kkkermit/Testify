@@ -90,7 +90,7 @@ export function IdeasPage(): React.JSX.Element {
 			/>
 
 			<Summary>{ideaSummary(settings.data, channel, t)}</Summary>
-			{settings.data.channelId !== null && !settings.data.canSend && (
+			{postable.some(({ id }) => id === settings.data.channelId) && !settings.data.canSend && (
 				<Warning>{t("common.cannotPostIn", { channel })}</Warning>
 			)}
 
