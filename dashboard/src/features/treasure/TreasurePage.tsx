@@ -1,6 +1,5 @@
 import { TREASURE_LIMITS } from "@testify/shared";
 import { RotateCcw } from "lucide-react";
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
 import { ErrorState } from "@/app/ErrorState";
@@ -18,6 +17,7 @@ import {
 	toMilliseconds,
 } from "@/features/treasure/treasure.utils";
 import { useResetTreasure, useSaveTreasure, useTreasure } from "@/features/treasure/useTreasure";
+import { useDraft } from "@/hooks/useDraft";
 import { usePageTitle } from "@/hooks/usePageTitle";
 
 export function TreasurePage(): React.JSX.Element {
@@ -32,25 +32,17 @@ export function TreasurePage(): React.JSX.Element {
 	usePageTitle(t("treasure.title"), overview.data?.name);
 
 	const settings = treasure.data;
-	const saved = settings === undefined ? null : draftOf(settings);
-	const savedKey = JSON.stringify(saved);
-	const [draft, setDraft] = useState<Draft | null>(saved);
-	const [draftFrom, setDraftFrom] = useState(savedKey);
-	// The draft starts again only when the numbers it edits are saved differently, so the switch keeps an edit.
-	if (draftFrom !== savedKey) {
-		setDraftFrom(savedKey);
-		setDraft(saved);
-	}
+	const [draft, setDraft] = useDraft<Draft>(settings === undefined ? undefined : draftOf(settings));
 
 	if (treasure.isLoadingError) return <ErrorState error={treasure.error} onRetry={() => void treasure.refetch()} />;
-	if (settings === undefined || draft === null) return <Skeleton className="h-96 w-full" />;
+	if (settings === undefined || draft === undefined) return <Skeleton className="h-96 w-full" />;
 
 	const problem = draftProblem(draft, t);
 	const dirty = isDirty(draft, settings);
 	const busy = save.isPending || reset.isPending;
 
 	function set(field: keyof Draft, value: number): void {
-		setDraft((current) => (current === null ? current : { ...current, [field]: value }));
+		setDraft((current) => ({ ...current, [field]: value }));
 	}
 
 	return (

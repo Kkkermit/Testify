@@ -1,11 +1,11 @@
 import { STICKY_LIMITS, type ChannelSummary, type StickyEntry, type StickyPut } from "@testify/shared";
 import { Trash2 } from "lucide-react";
-import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LeaveGuard } from "@/app/LeaveGuard";
 import { Field, FIELD, fieldProblem, Refusal, Warning } from "@/components/form";
 import { Button, cardClass } from "@/components/primitives";
 import { CAP_RANGE, capAllowed } from "@/features/sticky/sticky.utils";
+import { useDraft } from "@/hooks/useDraft";
 import { useFocusAcross } from "@/hooks/useFocusAcross";
 import { channelLabel } from "@/lib/channels";
 import { cn } from "@/lib/cn";
@@ -27,13 +27,7 @@ export function StickyRow({
 	onRemove: () => void;
 }): React.JSX.Element {
 	const { t } = useTranslation();
-	const [message, setMessage] = useState(entry.message);
-	const [cap, setCap] = useState(entry.cap);
-
-	useEffect(() => {
-		setMessage(entry.message);
-		setCap(entry.cap);
-	}, [entry.message, entry.cap]);
+	const [{ message, cap }, setDraft] = useDraft({ message: entry.message, cap: entry.cap });
 
 	const name = channelLabel(channels, entry.channelId, t);
 	const dirty = textChanged(message, entry.message) || cap !== entry.cap;
@@ -59,7 +53,7 @@ export function StickyRow({
 					value={message}
 					maxLength={STICKY_LIMITS.maxMessage}
 					onChange={(event) => {
-						setMessage(event.target.value);
+						setDraft({ message: event.target.value, cap });
 					}}
 					{...fieldProblem(`sticky-${entry.channelId}`, blocked !== null)}
 					className={cn(FIELD, "resize-y")}
@@ -76,7 +70,7 @@ export function StickyRow({
 						{...CAP_RANGE}
 						value={cap}
 						onChange={(event) => {
-							setCap(Number(event.target.value));
+							setDraft({ message, cap: Number(event.target.value) });
 						}}
 						{...fieldProblem(`cap-${entry.channelId}`, !capAllowed(cap))}
 						className={FIELD}

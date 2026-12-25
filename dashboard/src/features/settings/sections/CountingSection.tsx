@@ -1,5 +1,4 @@
 import { type ChannelSummary, type CountingPatch, type CountingSetting } from "@testify/shared";
-import { useEffect, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import {
 	ChannelPicker,
@@ -16,6 +15,7 @@ import { Button } from "@/components/primitives";
 import { Section } from "@/features/settings/components/Section";
 import { countCapProblem, countProgress } from "@/features/settings/settings.utils";
 import { useSaveSection } from "@/features/settings/useSettings";
+import { useDraft } from "@/hooks/useDraft";
 import { useFocusAcross } from "@/hooks/useFocusAcross";
 import { cn } from "@/lib/cn";
 import { formatNumber } from "@/lib/intl";
@@ -31,11 +31,7 @@ export function CountingSection({
 }): React.JSX.Element {
 	const { t } = useTranslation();
 	const save = useSaveSection<CountingPatch>(guildId, "counting");
-	const [cap, setCap] = useState(String(value.maxCount));
-
-	useEffect(() => {
-		setCap(String(value.maxCount));
-	}, [value.maxCount]);
+	const [cap, setCap] = useDraft(String(value.maxCount));
 
 	const problem = countCapProblem(cap, t);
 	const dirty = cap !== String(value.maxCount);
