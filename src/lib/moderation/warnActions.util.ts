@@ -14,7 +14,7 @@ import {
 import { appealFields } from "@lib/appeals/appealLink.util";
 import { embed } from "@lib/discord/embeds.util";
 import { escapeMarkdown, formatDurationLong } from "@lib/format/format.util";
-import { banInOrder } from "@lib/moderation/banOrder.util";
+import { banInOrder, giveBan } from "@lib/moderation/bans.util";
 import { recordCase } from "@lib/moderation/caseActions.util";
 import { auditReason, dmEmbed, notifyTarget } from "@lib/moderation/moderationActions.util";
 import {
@@ -92,6 +92,19 @@ export function warningActionText(entry: Pick<WarnEntry, "step" | "stepProblem">
 	return stepProblem === null ? stepLabel(step) : `${stepLabel(step)} (not carried out)`;
 }
 
+function isPunishment(step: WarnStep | null): step is Exclude<WarnStep, { action: "warn" }> {
+	return step !== null && step.action !== "warn";
+}
+
+/** What stands in the way of a step, which is known before anybody is told that it is coming. */
+function stepBlock(member: GuildMember | null, step: WarnStep | null): WarnProblem | null {
+	if (!isPunishment(step)) return null;
+	if (member === null) return step.action === "ban" ? null : "left";
+
+	const reachable = { ban: member.bannable, kick: member.kickable, timeout: member.moderatable }[step.action];
+	return reachable ? null : "outranked";
+}
+
 /** Why the step could not be carried out, or null when it was, or when there was nothing to do. */
 export async function applyWarnStep(
 	guild: Guild,
@@ -100,30 +113,27 @@ export async function applyWarnStep(
 	step: WarnStep | null,
 	reason: string,
 ): Promise<WarnProblem | null> {
-	if (step === null || step.action === "warn") return null;
-	const fitted = auditReason(reason);
+	const block = stepBlock(member, step);
+	if (block !== null || !isPunishment(step)) return block;
 
-	const attempt = (work: Promise<unknown>): Promise<WarnProblem | null> =>
-		work.then(
-			() => null,
-			(): WarnProblem => "refused",
-		);
-
-	if (step.action === "ban") {
-		if (member !== null && !member.bannable) return "outranked";
-		return attempt(
-			banInOrder(guild.id, user.id, async () => {
-				await guild.members.ban(user.id, { reason: fitted });
+	try {
+		if (step.action === "ban") {
+			await banInOrder(guild.id, user.id, async () => {
+				await giveBan(guild, user.id, reason);
 				await deactivateSoftban(guild.id, user.id);
-			}),
-		);
+			});
+		} else if (step.action === "kick") {
+			await member?.kick(auditReason(reason));
+		} else {
+			const lengthMs = step.minutes * MINUTE_MS;
+			const until = member?.communicationDisabledUntilTimestamp ?? 0;
+			// A longer timeout already on them would be cut short by this one.
+			if (until < Date.now() + lengthMs) await member?.timeout(lengthMs, auditReason(reason));
+		}
+		return null;
+	} catch {
+		return "refused";
 	}
-
-	if (member === null) return "left";
-
-	if (step.action === "kick") return member.kickable ? attempt(member.kick(fitted)) : "outranked";
-
-	return member.moderatable ? attempt(member.timeout(step.minutes * MINUTE_MS, fitted)) : "outranked";
 }
 
 const PERMISSION: Record<Exclude<WarnStep["action"], "warn">, string> = {
@@ -173,6 +183,7 @@ export function warnedEmbed(target: User, reason: string, { entry, outcome, noti
 			{ name: "Reason", value: reason },
 			{ name: `Warning ${String(outcome.count)}`, value: consequenceLine(outcome) },
 		],
+		...(typeof entry.caseNumber === "number" ? { footer: `Case ${String(entry.caseNumber)}` } : {}),
 	});
 }
 
@@ -182,8 +193,8 @@ export async function issueWarning(options: {
 	member: GuildMember | null;
 	moderator: { id: string; tag: string };
 	reason: string;
-	/** The link filter warns silently; a moderator's warning is always sent to the member. */
-	notify?: boolean;
+	/** For the link filter, which says so in the channel, and messages somebody only about a punishment. */
+	quietly?: boolean;
 }): Promise<Issued> {
 	const { guild, user, member, moderator, reason } = options;
 
@@ -204,18 +215,19 @@ export async function issueWarning(options: {
 		entry.caseNumber = recorded.number;
 	}
 	const step = stepFor(ladder.steps, count);
+	const punished = isPunishment(step) && stepBlock(member, step) === null;
 
 	// Sent before the step, because a member who has been kicked or banned can no longer be reached.
-	const notified =
-		options.notify === false
-			? false
+	const sent =
+		options.quietly === true && !punished
+			? null
 			: await notifyTarget(
 					user,
 					dmEmbed({
 						action: `warned in ${escapeMarkdown(guild.name)}`,
 						emoji: theme.emoji.warning,
 						guild,
-						moderator: { username: moderator.tag },
+						by: moderator.tag,
 						reason,
 						extra: [
 							{ name: "Warning ID", value: `\`${entry.warnId}\``, inline: true },
@@ -227,10 +239,8 @@ export async function issueWarning(options: {
 								value: String(count),
 								inline: true,
 							},
-							...(step === null || step.action === "warn"
-								? []
-								: [{ name: "Consequence", value: stepLabel(step), inline: true }]),
-							...(step?.action === "ban" ? await appealFields(guild) : []),
+							...(punished ? [{ name: "Consequence", value: stepLabel(step), inline: true }] : []),
+							...(punished && step.action === "ban" ? await appealFields(guild) : []),
 						],
 					}),
 				);
@@ -243,7 +253,7 @@ export async function issueWarning(options: {
 		`${moderator.tag}: ${reason} (warning ${String(count)})`,
 	);
 
-	if (step !== null && step.action !== "warn" && problem === null) {
+	if (isPunishment(step) && problem === null) {
 		await recordCase(guild, {
 			action: step.action,
 			user,
@@ -260,7 +270,7 @@ export async function issueWarning(options: {
 		entry.stepProblem = problem;
 	}
 
-	return { entry, outcome: { count, step, problem }, notified };
+	return { entry, outcome: { count, step, problem }, notified: sent !== null };
 }
 
 /** Every warning in a server, newest first, flattened out of the per-member records they are stored in. */

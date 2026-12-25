@@ -32,7 +32,7 @@ bans.post("/:userId/unban", banMembers, async (context) => {
 	}
 
 	const actor = actorOf(context);
-	const softban = await revokeSoftban(guild, userId, actor);
+	const softban = await revokeSoftban(guild, userId, actor, reason ?? undefined);
 	const user = softban ? null : await unbanUser(guild, userId, actor, reason ?? DEFAULT_REASON);
 
 	await auditChange(context, {

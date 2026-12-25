@@ -15,7 +15,7 @@ import { watchHoneypot } from "@lib/honeypot/honeypotCatch.util";
 import { expectCatch, expectWayBack } from "@lib/moderation/auditCatches.util";
 import { writeAuditLog } from "@lib/moderation/auditLog.util";
 import { auditPost } from "@lib/moderation/auditPost.util";
-import { banInOrder } from "@lib/moderation/banOrder.util";
+import { banInOrder } from "@lib/moderation/bans.util";
 import { recordCase } from "@lib/moderation/caseActions.util";
 import { placesOf } from "@lib/settings/featureStatus.util";
 import { DEFAULT_HONEYPOT, type FeaturePlaces } from "@testify/shared";
@@ -130,7 +130,13 @@ function world(options: { holds?: PermissionResolvable; bannable?: boolean } = {
 	const banByHand = () => {
 		banned = { reason: "By hand" };
 	};
-	return { steps, guild, member, author, invite, note, client, post, watch, banByHand };
+	const banWithNoAnswer = () => {
+		guild.members.ban.mockImplementationOnce((_id, { reason }) => {
+			banned = { reason };
+			return Promise.reject(new Error("This operation was aborted"));
+		});
+	};
+	return { steps, guild, member, author, invite, note, client, post, watch, banByHand, banWithNoAnswer };
 }
 
 const TRAP_SET = {
@@ -324,9 +330,23 @@ describe("when something is in the way", () => {
 		expect(client.logger.error).toHaveBeenCalledTimes(1);
 	});
 
+	it("carries on when the ban landed and only Discord's answer was lost", async () => {
+		const { guild, note, post, watch, banWithNoAnswer } = world();
+		banWithNoAnswer();
+
+		await watch(post());
+
+		expect(guild.bans.remove).toHaveBeenCalledTimes(1);
+		expect(note.delete).not.toHaveBeenCalled();
+		expect(recordCase).toHaveBeenCalledTimes(1);
+	});
+
 	it("leaves the record open for the softban job when Discord never says whether it banned them", async () => {
-		const { guild, post, watch } = world();
-		guild.members.ban.mockRejectedValueOnce(new Error("This operation was aborted"));
+		const { guild, post, watch, banWithNoAnswer } = world();
+		banWithNoAnswer();
+		guild.bans.fetch
+			.mockRejectedValueOnce(refusal(RESTJSONErrorCodes.UnknownBan))
+			.mockRejectedValueOnce(new Error("This operation was aborted"));
 
 		await watch(post());
 

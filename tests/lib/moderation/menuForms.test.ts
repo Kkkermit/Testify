@@ -32,6 +32,8 @@ function submitted(typed: Record<string, string>) {
 		member: { id: MODERATOR },
 		fields: { getTextInputValue: (id: string) => typed[id] ?? "" },
 		reply: jest.fn(() => Promise.resolve()),
+		deferReply: jest.fn(() => Promise.resolve()),
+		editReply: jest.fn(() => Promise.resolve()),
 	};
 }
 

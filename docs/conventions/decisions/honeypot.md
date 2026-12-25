@@ -19,7 +19,8 @@ every channel they can see. Eleven things about it are load-bearing:
   comes before the ban because the bot cannot reach somebody it shares no server with. The softban is recorded with
   an end a minute away before the ban is given, so `softbanExpiry` lifts it if the bot stops in between or Discord
   refuses the unban. A refused ban takes back the invite, the DM and the record. When Discord gives no answer at all
-  the ban may stand, so the record is left for the job, which lifts it if it does. A catch cut short by a restart is
+  it is asked whether the ban stands (`giveBan`); if that is not answered either, the record is left for the job, which
+  lifts the ban if there is one. A catch cut short by a restart is
   lifted but gets no case, and one cut short between the DM and the ban leaves them in the server with the DM.
 - **A moderator's ban stands** (`banAndLift`, `liftHoneypotBan`). Every ban, softban and unban Testify gives one person
   goes through `banInOrder`, so a `/ban` or `/softban` at the same moment waits for the catch or is seen by it. A ban

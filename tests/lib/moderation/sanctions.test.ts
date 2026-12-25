@@ -1,4 +1,4 @@
-import { DiscordAPIError } from "discord.js";
+import { DiscordAPIError, RESTJSONErrorCodes } from "discord.js";
 import { UserFacingError } from "@core/errors";
 import { createSoftban, deactivateSoftban, getActiveSoftban } from "@database/repositories/moderationRepository";
 import { recordCase } from "@lib/moderation/caseActions.util";
@@ -8,6 +8,7 @@ import {
 	removeTimeout,
 	revokeSoftban,
 	softbanUser,
+	timeoutAndSay,
 	timeoutMember,
 	unbanUser,
 } from "@lib/moderation/sanctions.util";
@@ -21,9 +22,15 @@ jest.mock("@lib/moderation/caseActions.util", () => ({ recordCase: jest.fn(() =>
 
 const MOD = { id: "100000000000000001", name: "mod" };
 
+const refusal = (code: number): DiscordAPIError =>
+	new DiscordAPIError({ code, message: "No" }, code, 403, "PUT", "", {});
+
 function world(options: { reachable?: boolean; alreadyBanned?: boolean } = {}) {
 	const reachable = options.reachable !== false;
-	const user = { id: "100000000000000002", username: "someone", send: jest.fn(() => Promise.resolve()) };
+	const note = { delete: jest.fn(() => Promise.resolve()) };
+	const user = { id: "100000000000000002", username: "someone", send: jest.fn(() => Promise.resolve(note)) };
+	/** What Discord holds, which is what a lookup answers. */
+	let banned = options.alreadyBanned === true;
 	const member = {
 		user,
 		kickable: reachable,
@@ -38,14 +45,28 @@ function world(options: { reachable?: boolean; alreadyBanned?: boolean } = {}) {
 		name: "Test Server",
 		bans: {
 			fetch: jest.fn(() =>
-				options.alreadyBanned === true ? Promise.resolve({ user }) : Promise.reject(new Error("none")),
+				banned ? Promise.resolve({ user }) : Promise.reject(refusal(RESTJSONErrorCodes.UnknownBan)),
 			),
-			remove: jest.fn(() => Promise.resolve()),
+			remove: jest.fn(() => {
+				banned = false;
+				return Promise.resolve();
+			}),
 		},
-		members: { ban: jest.fn(() => Promise.resolve()) },
+		members: {
+			ban: jest.fn(() => {
+				banned = true;
+				return Promise.resolve();
+			}),
+		},
+	};
+	const banWithNoAnswer = (): void => {
+		guild.members.ban.mockImplementationOnce(() => {
+			banned = true;
+			return Promise.reject(new Error("This operation was aborted"));
+		});
 	};
 
-	return { user, member, guild };
+	return { user, member, guild, note, banWithNoAnswer };
 }
 
 beforeEach(() => {
@@ -79,9 +100,7 @@ describe("two actions on the same person at once", () => {
 describe("kickMember", () => {
 	it("says they have gone when somebody else got there first", async () => {
 		const { member, guild } = world();
-		member.kick.mockRejectedValueOnce(
-			new DiscordAPIError({ message: "Unknown Member", code: 10007 }, 10007, 404, "DELETE", "u", {}),
-		);
+		member.kick.mockRejectedValueOnce(refusal(RESTJSONErrorCodes.UnknownMember));
 
 		await expect(kickMember(guild as never, member as never, MOD, "spam")).rejects.toBeInstanceOf(UserFacingError);
 		expect(recordCase).not.toHaveBeenCalled();
@@ -114,7 +133,9 @@ describe("banUser", () => {
 	it("bans somebody who has left without trying to message them", async () => {
 		const { user, guild } = world();
 
-		await expect(banUser(guild as never, user as never, null, MOD, "spam")).resolves.toEqual({ notified: false });
+		await expect(banUser(guild as never, user as never, null, MOD, "spam")).resolves.toMatchObject({
+			notified: false,
+		});
 		expect(user.send).not.toHaveBeenCalled();
 	});
 
@@ -158,13 +179,70 @@ describe("softbans beside bans", () => {
 	});
 });
 
+describe("a ban Discord never answered for", () => {
+	/** The ban had landed, so a softban whose record was dropped here had nothing left to end it. */
+	it("counts as given once Discord says it stands, and a softban keeps its end", async () => {
+		const { user, member, guild, note, banWithNoAnswer } = world();
+		banWithNoAnswer();
+
+		await softbanUser(guild as never, user as never, member as never, MOD, 60_000, "spam");
+
+		expect(deactivateSoftban).not.toHaveBeenCalled();
+		expect(note.delete).not.toHaveBeenCalled();
+		expect(recordCase).toHaveBeenCalledTimes(1);
+	});
+
+	it("leaves the softban's end in place while nobody can say whether it stands", async () => {
+		const { user, guild, banWithNoAnswer } = world();
+		banWithNoAnswer();
+		guild.bans.fetch
+			.mockRejectedValueOnce(refusal(RESTJSONErrorCodes.UnknownBan))
+			.mockRejectedValueOnce(new Error("aborted"));
+
+		await expect(softbanUser(guild as never, user as never, null, MOD, 60_000, "spam")).rejects.toThrow(/still ends/);
+		expect(deactivateSoftban).not.toHaveBeenCalled();
+	});
+
+	it("is not a softban when Discord refused it, and the member is not left with a note saying so", async () => {
+		const { user, member, guild, note } = world();
+		guild.members.ban.mockRejectedValueOnce(refusal(RESTJSONErrorCodes.MissingPermissions));
+
+		await expect(
+			softbanUser(guild as never, user as never, member as never, MOD, 60_000, "spam"),
+		).rejects.toBeInstanceOf(DiscordAPIError);
+		expect(deactivateSoftban).toHaveBeenCalledTimes(1);
+		expect(note.delete).toHaveBeenCalledTimes(1);
+	});
+});
+
+describe("looking a ban up", () => {
+	/** The cache still held a ban lifted a moment before, so somebody just unbanned was "already banned for good". */
+	it("asks Discord rather than the cache", async () => {
+		const { user, guild } = world();
+
+		await banUser(guild as never, user as never, null, MOD, "spam");
+
+		expect(guild.bans.fetch).toHaveBeenCalledWith({ user: user.id, force: true, cache: false });
+	});
+
+	it("takes no answer for neither banned nor free", async () => {
+		const { user, guild } = world({ alreadyBanned: true });
+		guild.bans.fetch.mockRejectedValue(new Error("aborted"));
+		jest.mocked(getActiveSoftban).mockResolvedValueOnce({} as never);
+
+		await expect(softbanUser(guild as never, user as never, null, MOD, 60_000, "spam")).rejects.toThrow("aborted");
+		await expect(revokeSoftban(guild as never, user.id, MOD)).rejects.toThrow("aborted");
+		expect([jest.mocked(createSoftban).mock.calls, jest.mocked(deactivateSoftban).mock.calls]).toEqual([[], []]);
+	});
+});
+
 describe("revokeSoftban", () => {
 	it("keeps the softban when Discord refuses to lift the ban", async () => {
 		const { user, guild } = world({ alreadyBanned: true });
 		jest.mocked(getActiveSoftban).mockResolvedValueOnce({} as never);
-		guild.bans.remove.mockRejectedValueOnce(new Error("50013"));
+		guild.bans.remove.mockRejectedValueOnce(refusal(RESTJSONErrorCodes.MissingPermissions));
 
-		await expect(revokeSoftban(guild as never, user.id, MOD)).rejects.toThrow("50013");
+		await expect(revokeSoftban(guild as never, user.id, MOD)).rejects.toBeInstanceOf(DiscordAPIError);
 		expect(deactivateSoftban).not.toHaveBeenCalled();
 	});
 });
@@ -176,7 +254,8 @@ describe("timeouts", () => {
 		await expect(timeoutMember(guild as never, member as never, MOD, 29 * 86_400_000, "spam")).rejects.toThrow(
 			/28 days/,
 		);
-		await expect(timeoutMember(guild as never, member as never, MOD, 0, "spam")).rejects.toThrow(/not valid/);
+		const typed = timeoutAndSay(Object.assign(member, { guild }) as never, member.user as never, "soon", "spam");
+		await expect(typed).rejects.toThrow(/not valid/);
 		expect(member.user.send).not.toHaveBeenCalled();
 	});
 

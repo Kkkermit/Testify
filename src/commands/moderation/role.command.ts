@@ -4,6 +4,7 @@ import { asMember, defineCommand, inGuild, roleOption, type CommandInput } from 
 import { UserFacingError } from "@core/errors";
 import { reply, successEmbed } from "@lib/discord";
 import { escapeMarkdown } from "@lib/format";
+import { memberIn } from "@lib/moderation";
 import { grantProblem } from "@lib/roles";
 
 export default defineCommand({
@@ -45,7 +46,7 @@ async function apply(interaction: CommandInput, mode: "add" | "remove"): Promise
 	const problem = grantProblem(moderator, role.id, guild);
 	if (problem !== null) throw new UserFacingError(escapeMarkdown(problem));
 
-	const member = await guild.members.fetch(target.id).catch(() => null);
+	const member = await memberIn(guild, target.id);
 	if (!member) throw new UserFacingError(strings.moderation.memberNotFound);
 
 	const hasRole = member.roles.cache.has(role.id);

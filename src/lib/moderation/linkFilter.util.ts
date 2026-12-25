@@ -24,13 +24,13 @@ export async function filterLinks(message: Message, client: TestifyClient): Prom
 	if (deleted) recordAction(client, "link_deleted", message.guild.id);
 
 	// Counted like any other warning, so a server's punishment steps apply to repeated links too.
-	await issueWarning({
+	const { outcome } = await issueWarning({
 		guild: message.guild,
 		user: message.author,
 		member: message.member,
 		moderator: { id: client.user?.id ?? "0", tag: botName() },
 		reason: "Posted a forbidden link",
-		notify: false,
+		quietly: true,
 	});
 
 	if (!message.channel.isSendable() || !canPostNow(message.channel, [PermissionFlagsBits.EmbedLinks])) return true;
@@ -40,7 +40,7 @@ export async function filterLinks(message: Message, client: TestifyClient): Prom
 			embed({
 				category: "moderation",
 				title: deleted ? "Link removed" : "No links here",
-				description: `${message.author}, links are not allowed in **${escapeMarkdown(message.guild.name)}**.`,
+				description: `${message.author}, links are not allowed in **${escapeMarkdown(message.guild.name)}**. This was warning ${String(outcome.count)}.`,
 				footer: cleanupFooter(),
 			}),
 		],

@@ -1,4 +1,10 @@
-import { MessageFlags, PermissionFlagsBits, PermissionsBitField } from "discord.js";
+import {
+	DiscordAPIError,
+	MessageFlags,
+	PermissionFlagsBits,
+	PermissionsBitField,
+	RESTJSONErrorCodes,
+} from "discord.js";
 import auditPost from "@buttons/auditPost";
 import { disabledInGuild } from "@database/repositories/commandToggleRepository";
 import { createMockClient, createMockGuild, createMockMember, createMockUser } from "@tests/helpers/mocks";
@@ -14,6 +20,9 @@ jest.mock("@database/repositories/commandToggleRepository", () => ({
 const PRESSER = "100000000000000001";
 const TARGET = createMockUser({ id: "300000000000000003", username: "bob" });
 
+const refusal = (code: number): DiscordAPIError =>
+	new DiscordAPIError({ code, message: "No" }, code, 404, "GET", "", {});
+
 interface Setup {
 	held?: bigint[];
 	banned?: boolean;
@@ -25,9 +34,12 @@ function pressing({ held = [], banned = false, here = false }: Setup) {
 	const guild = createMockGuild({
 		members: {
 			me: null,
-			fetch: () => (here ? Promise.resolve(member) : Promise.reject(new Error("Unknown Member"))),
+			fetch: () => (here ? Promise.resolve(member) : Promise.reject(refusal(RESTJSONErrorCodes.UnknownMember))),
 		},
-		bans: { fetch: () => (banned ? Promise.resolve({ user: TARGET }) : Promise.reject(new Error("Unknown Ban"))) },
+		bans: {
+			fetch: () =>
+				banned ? Promise.resolve({ user: TARGET }) : Promise.reject(refusal(RESTJSONErrorCodes.UnknownBan)),
+		},
 		client: createMockClient(),
 	} as never);
 	Object.assign(member, { guild });

@@ -58,13 +58,14 @@ export default defineCommand({
 				if (!transcripts) throw new UserFacingError("Pick a channel I can send transcripts to.");
 				requirePostable(transcripts, language, [PermissionFlagsBits.EmbedLinks, PermissionFlagsBits.AttachFiles]);
 
-				const description =
-					interaction.options.getString("message") ?? "Press the button below and we will be with you shortly.";
-				const buttonLabel = interaction.options.getString("button-label") ?? "Create ticket";
+				// Wording left out is kept, so changing the staff role does not reword the panel.
+				const settings = normaliseTicketSetup(previous);
+				const description = interaction.options.getString("message") ?? settings.description;
+				const buttonLabel = interaction.options.getString("button-label") ?? settings.buttonLabel;
 
 				const messageId = await publishTicketPanel(
 					guild,
-					{ ...normaliseTicketSetup(null), panelChannelId: panelChannel.id, description, buttonLabel },
+					{ ...settings, panelChannelId: panelChannel.id, description, buttonLabel },
 					previous?.channelId === panelChannel.id ? previous.messageId : null,
 				);
 

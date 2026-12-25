@@ -1,6 +1,7 @@
 import { DiscordAPIError, RESTJSONErrorCodes } from "discord.js";
 import { claimExpiredSoftban, finishSoftban, getActiveSoftban } from "@database/repositories/moderationRepository";
 import { processExpiredSoftbans } from "@jobs/softbanExpiry.util";
+import { tellSoftbanStuck } from "@lib/moderation/softbanStuck.util";
 import { BOT_ID, createMockClient, GUILD_ID, mockCollection, USER_ID } from "@tests/helpers/mocks";
 
 jest.mock("@database/repositories/moderationRepository", () => ({
@@ -8,6 +9,8 @@ jest.mock("@database/repositories/moderationRepository", () => ({
 	finishSoftban: jest.fn(() => Promise.resolve()),
 	getActiveSoftban: jest.fn(),
 }));
+
+jest.mock("@lib/moderation/softbanStuck.util", () => ({ tellSoftbanStuck: jest.fn(() => Promise.resolve()) }));
 
 const claimed = jest.mocked(claimExpiredSoftban);
 const finished = jest.mocked(finishSoftban);
@@ -41,11 +44,12 @@ beforeEach(() => {
 });
 
 describe("lifting expired softbans", () => {
-	it("leaves one Discord refused active, to be tried again later", async () => {
+	it("leaves one Discord refused active, to be tried again later, and tells a moderator", async () => {
 		await expire(jest.fn(() => Promise.reject(discordError(RESTJSONErrorCodes.MissingPermissions))));
 
 		expect(claimed.mock.calls[0]?.[0].getTime()).toBeGreaterThan(Date.now());
 		expect(finished).not.toHaveBeenCalled();
+		expect(tellSoftbanStuck).toHaveBeenCalledTimes(1);
 	});
 
 	/** A reason Discord refuses as too long would be refused again every ten minutes, so the member stayed banned. */
@@ -65,6 +69,7 @@ describe("lifting expired softbans", () => {
 		await expire(jest.fn(() => Promise.resolve()));
 
 		expect(finished).toHaveBeenCalledTimes(2);
+		expect(tellSoftbanStuck).not.toHaveBeenCalled();
 	});
 
 	it("leaves a ban that a command changed after this softban ran out", async () => {
