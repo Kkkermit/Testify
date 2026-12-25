@@ -1,5 +1,6 @@
 import { SnowflakeUtil, type User } from "discord.js";
-import { discordTime, escapeMarkdown, oneLine } from "@lib/format/format.util";
+import { scrubSecrets } from "@core/logRing";
+import { discordTime, escapeMarkdown, oneLine, truncate } from "@lib/format/format.util";
 
 /** Who and where, written the same way in every log channel post. */
 
@@ -63,8 +64,13 @@ export function loggedChannelText(channel: LoggedPlace | null): string {
 /** One `name value` line per option, in the order the command declares them. */
 export function loggedOptionsText(options: readonly { name: string; value: string | null }[]): string {
 	return options
-		.map(({ name, value }) => `\`${name}\` ${value === null ? "*not logged*" : oneLine(value, 200)}`)
+		.map(({ name, value }) => `\`${name}\` ${value === null ? "*not logged*" : oneLine(scrubSecrets(value), 200)}`)
 		.join("\n");
+}
+
+/** Code or a stack without the secrets in it; a backtick run inside would close the block early. */
+export function codeBlock(code: string, max: number): string {
+	return `\`\`\`js\n${truncate(scrubSecrets(code).replaceAll("```", "`\u200b``"), max)}\n\`\`\``;
 }
 
 /** A place a channel may be of any kind, and some kinds have no name. */
@@ -76,17 +82,27 @@ export function loggedChannel(channel: { id: string } | null, fallbackId: string
 	return fallbackId === null ? null : { id: fallbackId, name: null };
 }
 
-/** The server and channel something happened in, as two inline fields. */
-export function placeFields(place: {
+/** Who did something and the server and channel they did it in: the three fields every post about a person opens with. */
+export function whoAndWhere(input: {
+	user: User;
 	guild: Parameters<typeof loggedGuild>[0];
 	channel: { id: string } | null;
 }): { name: string; value: string; inline: boolean }[] {
+	return personFields(
+		loggedUser(input.user),
+		loggedGuild(input.guild),
+		input.guild === null ? null : loggedChannel(input.channel, null),
+	);
+}
+
+export function personFields(
+	user: LoggedUser,
+	guild: LoggedPlace | null,
+	channel: LoggedPlace | null,
+): { name: string; value: string; inline: boolean }[] {
 	return [
-		{ name: "Server", value: loggedGuildText(loggedGuild(place.guild)), inline: true },
-		{
-			name: "Channel",
-			value: loggedChannelText(place.guild === null ? null : loggedChannel(place.channel, null)),
-			inline: true,
-		},
+		{ name: "User", value: loggedUserText(user), inline: true },
+		{ name: "Server", value: loggedGuildText(guild), inline: true },
+		{ name: "Channel", value: loggedChannelText(channel), inline: true },
 	];
 }

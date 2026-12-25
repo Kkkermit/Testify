@@ -3,10 +3,10 @@ import { MINUTE_MS } from "@config/constants";
 import { theme } from "@config/theme";
 import { type TestifyClient } from "@core/client";
 import { type Command, type CommandInput, commandWithSubcommand, givenOptions } from "@core/command";
+import { scrubSecrets } from "@core/logRing";
 import { postToLogChannel } from "@lib/bot/logChannel.util";
-import { logAuthor, loggedUser, loggedUserText, placeFields } from "@lib/bot/logFields.util";
+import { codeBlock, logAuthor, loggedUser, whoAndWhere } from "@lib/bot/logFields.util";
 import { embed } from "@lib/discord/embeds.util";
-import { truncate } from "@lib/format/format.util";
 
 /** The owner's record of every `/eval` run and of anybody else reaching for an owner-only command. */
 
@@ -45,15 +45,6 @@ export class AttemptThrottle {
 }
 
 const attempts = new AttemptThrottle();
-
-/** A backtick run inside the code would close the block early. */
-export function codeBlock(code: string, max: number): string {
-	return `\`\`\`js\n${truncate(code.replaceAll("```", "`​``"), max)}\n\`\`\``;
-}
-
-function whoAndWhere(input: CommandInput): { name: string; value: string; inline: boolean }[] {
-	return [{ name: "User", value: loggedUserText(loggedUser(input.user)), inline: true }, ...placeFields(input)];
-}
 
 function ownerAttemptEmbed(input: CommandInput, command: Command, held: number): EmbedBuilder {
 	const user = loggedUser(input.user);
@@ -101,15 +92,11 @@ export async function reportOwnerAttempt(
 	const channelId = ownerLogChannel(client);
 	if (held === null || channelId === undefined) return;
 
-	await postToLogChannel(client, channelId, {
-		embeds: [ownerAttemptEmbed(input, command, held)],
-		allowedMentions: { parse: [] },
-	});
+	await postToLogChannel(client, channelId, { embeds: [ownerAttemptEmbed(input, command, held)] });
 }
 
 interface EvalRecord {
 	code: string;
-	/** Already redacted. */
 	output: string;
 	failed: boolean;
 	elapsedMs: number;
@@ -138,8 +125,7 @@ export function evalLogMessage(input: CommandInput, record: EvalRecord): Message
 
 	return {
 		embeds: [built],
-		...(long ? { files: [new AttachmentBuilder(Buffer.from(record.code), { name: "eval.js" })] } : {}),
-		allowedMentions: { parse: [] },
+		...(long ? { files: [new AttachmentBuilder(Buffer.from(scrubSecrets(record.code)), { name: "eval.js" })] } : {}),
 	};
 }
 
