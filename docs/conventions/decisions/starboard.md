@@ -10,8 +10,8 @@ star counts; the `community` events do the rest. Five things about it are load-b
   over (`releaseStaleClaim`). A claim that was kept used to hold its message off the board for good, silently.
 - **Every repost goes out with `allowedMentions: { parse: [] }`**, because it quotes somebody's message and its
   mentions would otherwise ping everybody again.
-- **A repost a moderator deletes stays off the board** (`removed`), and deleting the original deletes its repost
-  and its record. Nothing from an age-restricted channel reaches a board that is not one.
+- **A repost a moderator deletes stays off the board** (`removed`), and deleting the original, alone or in a purge, deletes
+  its repost and its record. Nothing from an age-restricted channel reaches a board that is not one.
 - **Who starred is read, never kept.** The voters are fetched only for a message at or past the line, to leave out
   bots and, unless it is allowed, the author; past `VOTER_PAGE` the raw count stands. Discord lists super reactions
   apart from the rest (`ReactionType.Burst`), so they are asked for when the first list is short of the count. Only

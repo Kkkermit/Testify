@@ -16,13 +16,13 @@ import {
 	countStarPosts,
 	deleteStarPost,
 	findStarPost,
-	findStarPostByBoardMessage,
 	getStarboardSettings,
 	markStarPostRemoved,
 	recordStars,
 	releaseStaleClaim,
 	saveStarboardSettings,
 	setBoardMessage,
+	starPostsOf,
 	type StoredStarPost,
 } from "@database/repositories/starboardRepository";
 import { recordAction } from "@lib/bot/shardlens.util";
@@ -261,18 +261,22 @@ export async function handleStarChange(
 }
 
 /** A deleted original takes its repost with it; a repost deleted from the board keeps the message off it. */
-export async function handleStarredDelete(guild: Guild, messageId: string): Promise<void> {
-	const original = await deleteStarPost(guild.id, messageId);
+export async function handleStarredDelete(guild: Guild, messageIds: readonly string[]): Promise<void> {
+	// Every deleted message in every server comes here, and one that never set the board up has nothing on it.
+	if ((await getStarboardSettings(guild.id)) === null) return;
 
-	if (original !== null) {
-		if (original.boardChannelId === null || original.boardMessageId === null) return;
-		const board = await guild.channels.fetch(original.boardChannelId).catch(() => null);
-		if (board?.isTextBased() === true) await board.messages.delete(original.boardMessageId).catch(() => undefined);
-		return;
+	const deleted = new Set(messageIds);
+	for (const { messageId } of await starPostsOf(guild.id, messageIds)) {
+		if (!deleted.has(messageId)) {
+			await markStarPostRemoved(guild.id, messageId);
+			continue;
+		}
+
+		const { boardChannelId = null, boardMessageId = null } = (await deleteStarPost(guild.id, messageId)) ?? {};
+		if (boardChannelId === null || boardMessageId === null) continue;
+		const board = await guild.channels.fetch(boardChannelId).catch(() => null);
+		if (board?.isTextBased() === true) await board.messages.delete(boardMessageId).catch(() => undefined);
 	}
-
-	const repost = await findStarPostByBoardMessage(guild.id, messageId);
-	if (repost !== null) await markStarPostRemoved(guild.id, repost.messageId);
 }
 
 /** Puts a message on the board on a moderator's word, however many stars it has; one already there is refused. */
