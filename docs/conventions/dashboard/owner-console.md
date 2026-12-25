@@ -311,8 +311,8 @@ but only the bot's owners read it, on the Audit trail tab. It is not the per-ser
 **The runtime tab checks what a host gets wrong without knowing it.** `HostChecksCard` shows `DASHBOARD_BASE_URL`,
 any problem `addressProblems` finds in it (a local address while the dashboard listens on the network, or plain
 `http` on a public name), the names requests were refused under, and whether cards can draw emoji and Chinese,
-Japanese or Korean (`cardFontStatus`: the host's own fonts, the bundled fallback, or neither). Start-up reports the
-same problems as warnings, so a host that never opens the console still sees them.
+Japanese or Korean (`cardFontStatus`: the host's own fonts, the bundled fallback, or neither). Start-up warns about the
+address too, so a host that never opens the console still hears of it.
 
 **Bot activity shows the hosting partner link's clicks by placement** when a partner is set or a click was counted:
 the home page, the sidebar, `/bot info`, `/help`, the greeting and the mention reply, read from `partner_click`'s

@@ -96,8 +96,8 @@ font is cut to its country's standard set (JIS X 0208, the Hangul of KS X 1001, 
 characters) and leaves out what a font before it draws, so no two claim a character. They are asked only after every
 installed font has failed, and each is registered the first time a character it holds is drawn, never at start-up. A
 rarer character than those sets hold is a box on such a host. `cardFontStatus` says which source each script is drawn
-from, for start-up and the Runtime tab. The `Dockerfile` installs real fonts, so `.dockerignore` leaves the folder out
-of the image.
+from, for the Runtime tab only: asking at start-up would load the drawing library, about 35 MB. The `Dockerfile`
+installs real fonts, so `.dockerignore` leaves the folder out of the image.
 
 **Everything is drawn, nothing is a glyph.** The container ships only DejaVu Sans, which has no card suits worth
 using and no star, so suits, slot symbols and the pips are paths. A `★` in a title rendered as a missing-glyph box
