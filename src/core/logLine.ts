@@ -20,6 +20,10 @@ const INDENT = "         ";
 const WORTH_FINDING =
 	/(?<command>(?<![\w/.:])\/[a-z][\w-]*(?![\w/]))|(?<took>\b\d[\d,.]*\s?(?:ms|s|m|h|d)\b)|(?<id>\b\d{17,20}\b)/g;
 
+/** A server's name can hold the codes that clear or recolour a terminal, so they are written out rather than obeyed. */
+const harmless = (text: string): string =>
+	text.replace(/[^\P{Cc}\n\t]/gu, (code) => `\\x${code.charCodeAt(0).toString(16).padStart(2, "0")}`);
+
 function sentence(text: string, paint: Paint): string {
 	return text.replace(WORTH_FINDING, (found, command?: string, took?: string) => {
 		if (command !== undefined) return paint.bold(paint.cyan(found));
@@ -31,7 +35,7 @@ const isDetail = (value: unknown): value is Record<string, unknown> & { stack: s
 	typeof value === "object" && value !== null && "stack" in value && typeof value.stack === "string";
 
 function fieldValue(key: string, value: unknown, paint: Paint): string {
-	const text = typeof value === "string" ? value : JSON.stringify(value);
+	const text = harmless(typeof value === "string" ? value : JSON.stringify(value));
 	if (key === "command") return paint.bold(paint.cyan(text));
 	if (key.endsWith("Ms")) return paint.yellow(text);
 	if (/^\d{17,20}$/.test(text)) return paint.blue(text);
@@ -40,7 +44,7 @@ function fieldValue(key: string, value: unknown, paint: Paint): string {
 
 /** The stack, then the fields Discord and the database add to an error, then whatever caused it. */
 function errorLines(detail: Record<string, unknown> & { stack: string }, paint: Paint): string[] {
-	const [first = "", ...frames] = detail.stack.split("\n");
+	const [first = "", ...frames] = harmless(detail.stack).split("\n");
 	const rest = Object.entries(detail).filter(([key]) => !["name", "message", "stack", "cause"].includes(key));
 	const { cause } = detail;
 
@@ -54,7 +58,8 @@ function errorLines(detail: Record<string, unknown> & { stack: string }, paint: 
 }
 
 export function logLine(record: Pick<LogRecord, "at" | "level" | "message" | "context">, paint = painter()): string {
-	const { at, level, message, context } = record;
+	const { at, level, context } = record;
+	const message = harmless(record.message);
 	const colour = LEVEL[level](paint);
 	const tag = LOG_TAG.exec(message);
 	const said = message.slice(tag?.[0].length ?? 0).replaceAll("\n", `\n${INDENT}`);

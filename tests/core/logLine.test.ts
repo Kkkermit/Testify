@@ -41,4 +41,13 @@ describe("logLine", () => {
 			.slice(2);
 		expect([code, caused, cause]).toEqual(["code: 50001", "caused by", "Error: socket closed"]);
 	});
+
+	it("writes out the codes in a server's name that would clear or recolour the terminal", () => {
+		const line = logLine(
+			{ at, level: "info", message: "[GUILD] Added.", context: { guildName: "a\u001b[2Jb\u0007" } },
+			painter(false),
+		);
+
+		expect(line).toBe("09:05:07 INFO  [GUILD] Added.  guildName=a\\x1b[2Jb\\x07");
+	});
 });
