@@ -103,7 +103,7 @@ four tabs, three shared components and two testable modules.
 | `npm run dashboard:dev`      | Just Vite                                                        |
 | `npm run dashboard:fixtures` | Vite on fixture data, signed in as an owner — see the guide's §3 |
 | `npm run build`              | shared → bot → dashboard, in that order                          |
-| `npm run build:shared`       | Only needed by hand after editing `shared/src`                   |
+| `npm run build:shared`       | By hand only after editing `shared/src`, before the built bot    |
 | `npm run test:coverage`      | Both projects, each against its own thresholds                   |
 
 In development Vite proxies `/api` to the bot, so the browser only ever talks to one origin and session cookies
