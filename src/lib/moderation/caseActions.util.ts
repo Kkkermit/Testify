@@ -2,6 +2,7 @@ import { type EmbedBuilder, type Guild, PermissionFlagsBits } from "discord.js";
 import { theme } from "@config/theme";
 import { type TestifyClient } from "@core/client";
 import { toError, UserFacingError } from "@core/errors";
+import { type WarnRecord } from "@database/models/moderation.schema";
 import {
 	createCase,
 	findCase,
@@ -11,7 +12,7 @@ import {
 	saveCaseSettings,
 	type StoredCase,
 } from "@database/repositories/caseRepository";
-import { listGuildWarnings } from "@database/repositories/moderationRepository";
+import { getWarnings, listGuildWarnings } from "@database/repositories/moderationRepository";
 import { canPostIn, canPostNow } from "@lib/discord/channels.util";
 import { embed } from "@lib/discord/embeds.util";
 import { discordTime, escapeMarkdown, formatDurationLong, truncate } from "@lib/format/format.util";
@@ -167,27 +168,30 @@ function caseMatches(modCase: ModCase, query: string): boolean {
 	);
 }
 
+async function warningRecords(guildId: string, userId?: string): Promise<WarnRecord[]> {
+	if (userId === undefined) return listGuildWarnings(guildId);
+
+	const theirs = await getWarnings(guildId, userId);
+	return theirs === null ? [] : [theirs];
+}
+
 /** Warnings stored before cases were numbered still belong in the list, so they are read as unnumbered cases. */
 async function earlierWarnings(guildId: string, userId?: string): Promise<ModCase[]> {
-	const records = await listGuildWarnings(guildId);
-
-	return records
-		.filter((record) => userId === undefined || record.userId === userId)
-		.flatMap((record) =>
-			record.warnings
-				.filter((warning) => warning.caseNumber === undefined || warning.caseNumber === null)
-				.map((warning): ModCase => ({
-					number: null,
-					action: "warn",
-					userId: record.userId,
-					username: record.userTag,
-					moderatorId: warning.executorId,
-					moderatorName: warning.executorTag,
-					reason: warning.reason,
-					durationMs: null,
-					at: new Date(warning.timestamp).toISOString(),
-				})),
-		);
+	return (await warningRecords(guildId, userId)).flatMap((record) =>
+		record.warnings
+			.filter((warning) => warning.caseNumber === undefined || warning.caseNumber === null)
+			.map((warning): ModCase => ({
+				number: null,
+				action: "warn",
+				userId: record.userId,
+				username: record.userTag,
+				moderatorId: warning.executorId,
+				moderatorName: warning.executorTag,
+				reason: warning.reason,
+				durationMs: null,
+				at: new Date(warning.timestamp).toISOString(),
+			})),
+	);
 }
 
 export async function readCases(

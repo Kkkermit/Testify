@@ -6,7 +6,7 @@ import {
 	nextCaseNumber,
 	type StoredCase,
 } from "@database/repositories/caseRepository";
-import { listGuildWarnings } from "@database/repositories/moderationRepository";
+import { getWarnings, listGuildWarnings } from "@database/repositories/moderationRepository";
 import { canPostIn } from "@lib/discord/channels.util";
 import { applyCaseSettings, readCases, recordCase } from "@lib/moderation/caseActions.util";
 
@@ -19,6 +19,7 @@ jest.mock("@database/repositories/caseRepository", () => ({
 	saveCaseSettings: jest.fn(() => Promise.resolve()),
 }));
 jest.mock("@database/repositories/moderationRepository", () => ({
+	getWarnings: jest.fn(() => Promise.resolve(null)),
 	listGuildWarnings: jest.fn(() => Promise.resolve([])),
 }));
 jest.mock("@lib/discord/channels.util", () => ({ canPostIn: jest.fn(() => true), canPostNow: () => true }));
@@ -136,6 +137,17 @@ describe("readCases", () => {
 
 		expect(page.items.map((entry) => entry.number)).toEqual([2, 1, null]);
 		expect(page.items[2]).toEqual(expect.objectContaining({ action: "warn", reason: "old one", moderatorName: "mod" }));
+	});
+
+	it("reads one member's warnings alone for that member's cases", async () => {
+		const timestamp = new Date("2026-01-01");
+		const warning = { warnId: "old", executorId: MOD.id, executorTag: "mod", reason: "old one", timestamp, edits: [] };
+		jest.mocked(getWarnings).mockResolvedValueOnce({ userId: SAM, userTag: "sam", warnings: [warning] } as never);
+
+		const page = await readCases(GUILD, { userId: SAM });
+
+		expect(page.items.map((entry) => entry.reason)).toEqual(["old one"]);
+		expect(listGuildWarnings).not.toHaveBeenCalled();
 	});
 
 	it("finds a case by number, by member id or mention, or by a word in it, and by what was done", async () => {

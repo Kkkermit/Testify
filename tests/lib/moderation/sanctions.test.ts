@@ -8,6 +8,7 @@ import {
 	removeTimeout,
 	revokeSoftban,
 	softbanUser,
+	timeoutAndSay,
 	timeoutMember,
 	unbanUser,
 } from "@lib/moderation/sanctions.util";
@@ -253,7 +254,8 @@ describe("timeouts", () => {
 		await expect(timeoutMember(guild as never, member as never, MOD, 29 * 86_400_000, "spam")).rejects.toThrow(
 			/28 days/,
 		);
-		await expect(timeoutMember(guild as never, member as never, MOD, 0, "spam")).rejects.toThrow(/not valid/);
+		const typed = timeoutAndSay(Object.assign(member, { guild }) as never, member.user as never, "soon", "spam");
+		await expect(typed).rejects.toThrow(/not valid/);
 		expect(member.user.send).not.toHaveBeenCalled();
 	});
 

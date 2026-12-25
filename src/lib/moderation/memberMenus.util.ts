@@ -2,7 +2,6 @@ import { type EmbedBuilder, type GuildMember, type ModalBuilder, type User } fro
 import { strings } from "@config/strings";
 import { UserFacingError } from "@core/errors";
 import { modalForm } from "@lib/discord/components.util";
-import { parseDuration } from "@lib/format/duration.util";
 import { AUDIT_POST_ID, DEFAULT_REASON, MODERATION_FORM_ID } from "@lib/moderation/moderation.constants";
 import { memberIn, moderationProblem } from "@lib/moderation/moderationActions.util";
 import { timeoutAndSay } from "@lib/moderation/sanctions.util";
@@ -85,14 +84,9 @@ export async function timeoutFromMenu(
 	duration: string,
 	reason: string,
 ): Promise<EmbedBuilder> {
-	const durationMs = parseDuration(duration);
-	if (durationMs === null) {
-		throw new UserFacingError("That duration is not valid. Try something like `10m`, `2h` or `3d`.");
-	}
-
 	const member = await memberIn(moderator.guild, target.id);
 	assertMenuTarget(moderator, target, member, moderator.guild.client.user.id, true);
 	if (member === null) throw new UserFacingError(strings.moderation.memberNotFound);
 
-	return timeoutAndSay(member, moderator.user, durationMs, reason === "" ? DEFAULT_REASON : reason);
+	return timeoutAndSay(member, moderator.user, duration, reason === "" ? DEFAULT_REASON : reason);
 }

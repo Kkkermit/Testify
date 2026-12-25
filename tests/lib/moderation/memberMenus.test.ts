@@ -104,13 +104,6 @@ describe("timeoutFromMenu", () => {
 
 		await timeoutFromMenu(moderator, TARGET, "2h", "");
 
-		expect(timeoutAndSay).toHaveBeenCalledWith(member, moderator.user, 7_200_000, "No reason provided");
-	});
-
-	it("refuses a length it cannot read", async () => {
-		const { moderator } = server(1);
-
-		await expect(timeoutFromMenu(moderator, TARGET, "soon", "")).rejects.toThrow(/not valid/);
-		expect(timeoutAndSay).not.toHaveBeenCalled();
+		expect(timeoutAndSay).toHaveBeenCalledWith(member, moderator.user, "2h", "No reason provided");
 	});
 });

@@ -46,10 +46,7 @@ export default defineCommand({
 				const target = interaction.options.getUser("user", true);
 				const reason = interaction.options.getString("reason") ?? DEFAULT_REASON;
 
-				const durationMs = parseDuration(interaction.options.getString("duration", true));
-				if (durationMs === null) {
-					throw new UserFacingError("That duration is not valid. Try something like `12h` or `7d`.");
-				}
+				const durationMs = parseDuration(interaction.options.getString("duration", true)) ?? 0;
 
 				const member = await memberIn(guild, target.id);
 				if (member) assertModeratable(interaction, member);

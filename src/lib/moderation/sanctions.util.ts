@@ -12,6 +12,7 @@ import { theme } from "@config/theme";
 import { UserFacingError } from "@core/errors";
 import { createSoftban, deactivateSoftban, getActiveSoftban } from "@database/repositories/moderationRepository";
 import { appealFields } from "@lib/appeals/appealLink.util";
+import { parseDuration } from "@lib/format/duration.util";
 import { discordTime, escapeMarkdown } from "@lib/format/format.util";
 import { banInOrder, banOn, confirmed, giveBan, NoAnswer, softbanReason } from "@lib/moderation/bans.util";
 import { recordCase } from "@lib/moderation/caseActions.util";
@@ -268,9 +269,10 @@ export async function timeoutMember(
 export async function timeoutAndSay(
 	member: GuildMember,
 	moderator: User,
-	durationMs: number,
+	typed: string,
 	reason: string,
 ): Promise<EmbedBuilder> {
+	const durationMs = parseDuration(typed) ?? 0;
 	const { notified, endsAt, caseNumber } = await timeoutMember(
 		member.guild,
 		member,

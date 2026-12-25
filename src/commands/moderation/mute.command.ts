@@ -1,8 +1,6 @@
 import { PermissionFlagsBits } from "discord.js";
 import { defineCommand } from "@core/command";
-import { UserFacingError } from "@core/errors";
 import { reply } from "@lib/discord";
-import { parseDuration } from "@lib/format";
 import { DEFAULT_REASON, memberToModerate, timeoutAndSay } from "@lib/moderation";
 
 export default defineCommand({
@@ -21,14 +19,10 @@ export default defineCommand({
 
 	async run(interaction) {
 		const reason = interaction.options.getString("reason") ?? DEFAULT_REASON;
-
-		const durationMs = parseDuration(interaction.options.getString("duration", true));
-		if (durationMs === null) {
-			throw new UserFacingError("That duration is not valid. Try something like `10m`, `2h` or `3d`.");
-		}
+		const duration = interaction.options.getString("duration", true);
 
 		const member = await memberToModerate(interaction, interaction.options.getUser("user", true).id);
-		const answer = await timeoutAndSay(member, interaction.user, durationMs, reason);
+		const answer = await timeoutAndSay(member, interaction.user, duration, reason);
 		await reply(interaction, { embeds: [answer] });
 	},
 });
