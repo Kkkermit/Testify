@@ -12,11 +12,10 @@ Inside `dashboard/src`, the same rule as the bot: technical role first, then dom
 app/            AppShell, RequireAuth, ErrorState, and layout/ for the sidebar
 components/
   brand/        BotMark and BotBanner — the bot's own picture and banner, FlagIcon
-  primitives/   Button, Card, Badge, Skeleton, StatTile, EmptyState, PageHeader, GuildIcon, TabBar,
-                SegmentedControl, DataList/Figure, Tooltip
+  primitives/   Button, Card, Badge, Skeleton, StatTile, EmptyState, PageHeader, TabBar, SegmentedControl,
+                DataList/Figure, Tooltip
   form/         ChannelPicker, RoleChecklist, CheckList, Toggle, SavingIndicator, Warning, Refusal, ConfirmField,
                 FIELD/LABEL
-  ui/           reserved for shadcn's CLI — excluded from coverage, so keep your own out of it
 config/         navigation and feature registries — see "Adding to the dashboard" below
 features/<name>/  the page, its components/, its use<Name>.ts, its <name>.utils.ts and .types.ts
 hooks/          usePageTitle, usePrefersReducedMotion, useDocumentVisible, useDebounced, useDocumentMutation,
@@ -37,7 +36,7 @@ four tabs, three shared components and two testable modules.
 | `/`                               | The landing page; signing in is its main button. Public                                     |
 | `/docs`, `/docs/:slug`            | The docs, read out of the repository's Markdown at build time. Public                       |
 | `/source-code/*`                  | The repository at the running release, its numbers and traffic. Public                      |
-| `/sign-in`                        | One button; also the setup screen for a half-install                                        |
+| `/sign-in`                        | One button, and what the bot asks Discord for                                               |
 | `/guilds`                         | Picker, with an invite card for guilds without the bot                                      |
 | `/guilds/compare`                 | Two to four servers side by side, feature by feature, each read through its own overview    |
 | `/guilds/:id`                     | Stat tiles, a setup checklist, feature grid, permission warnings, changes                   |
@@ -94,7 +93,7 @@ four tabs, three shared components and two testable modules.
 | `/help`                           | Getting started, and the support assistant that answers from help articles                  |
 | `/terms`, `/privacy`              | Public — outside the sign-in gate, deliberately                                             |
 | `/appearance`                     | Theme, an accent or a colour of your own, motion and language. Public                       |
-| `/owner`                          | Nine tabs: fleet, usage, commands, logs, run, blacklist, notifications, runtime, control    |
+| `/owner`                          | Ten tabs: fleet, usage, commands, audit, logs, run, blacklist, notices, runtime, control    |
 
 | Command                      | What it does                                                     |
 | ---------------------------- | ---------------------------------------------------------------- |

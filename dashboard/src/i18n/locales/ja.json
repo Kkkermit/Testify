@@ -338,8 +338,6 @@
 		"notAMemberTitle": "あなたはそのサーバーにいません",
 		"notAMemberBody": "もう一度参加してから試してください。",
 		"rateLimitedTitle": "リクエストが多すぎます",
-		"setupRequiredTitle": "ダッシュボードが設定されていません",
-		"setupRequiredBody": "ログインページの手順を完了してください。",
 		"backToServers": "サーバー一覧に戻る"
 	},
 	"routeError": {
@@ -617,13 +615,7 @@
 		"removeRule": "{{name}} を削除"
 	},
 	"auth": {
-		"almostThere": "あと少しです",
 		"signIn": "ログイン",
-		"finishSetup": "セットアップを完了する",
-		"setup": "セットアップ",
-		"envBody": "ダッシュボードはオンですが、まだ誰もログインできません。次の値を <code>.env</code> に追加してボットを再起動してください:",
-		"secretBody": "それを生成するには <code>npm run secret -- --write</code> を実行してください。",
-		"redirectBody": "次に、Discord Developer Portal の OAuth2 → Redirects にこれを追加してください:",
 		"configureBody": "管理しているサーバーで {{name}} を設定したり、BAN に異議を申し立てたり、自分について保存されている内容を確認したりできます。",
 		"cancelled": "Discord のログインをキャンセルしました。何も共有されていません。",
 		"signInStale": "このログインは期限切れか、別のタブで始めたものだったため、ログインできませんでした。もう一度お試しください。",

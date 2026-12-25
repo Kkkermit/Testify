@@ -359,8 +359,6 @@
 		"notAMemberTitle": "Вас нет на этом сервере",
 		"notAMemberBody": "Вернитесь на сервер и повторите.",
 		"rateLimitedTitle": "Слишком много запросов",
-		"setupRequiredTitle": "Панель не настроена",
-		"setupRequiredBody": "Завершите настройку на странице входа.",
 		"backToServers": "К серверам"
 	},
 	"routeError": {
@@ -680,13 +678,7 @@
 		"removeRule": "Удалить {{name}}"
 	},
 	"auth": {
-		"almostThere": "Почти готово",
 		"signIn": "Войти",
-		"finishSetup": "Завершить настройку",
-		"setup": "Настройка",
-		"envBody": "Панель включена, но пока никого не может впустить. Добавьте это в <code>.env</code> и перезапустите бота:",
-		"secretBody": "Выполните <code>npm run secret -- --write</code>, чтобы создать его.",
-		"redirectBody": "Затем добавьте это в OAuth2 → Redirects в Discord Developer Portal:",
 		"configureBody": "Настройте {{name}} на серверах, которыми управляете, или обжалуйте бан и посмотрите, что о вас хранится.",
 		"cancelled": "Вы отменили вход через Discord. Ничего не передано.",
 		"signInStale": "Этот вход устарел или был начат в другой вкладке, поэтому вы не вошли. Попробуйте ещё раз.",

@@ -345,8 +345,6 @@
 		"notAMemberTitle": "Du bist nicht auf diesem Server",
 		"notAMemberBody": "Tritt ihm wieder bei und versuche es erneut.",
 		"rateLimitedTitle": "Zu viele Anfragen",
-		"setupRequiredTitle": "Das Dashboard ist nicht eingerichtet",
-		"setupRequiredBody": "Schließe die Einrichtung auf der Anmeldeseite ab.",
 		"backToServers": "Zurück zu den Servern"
 	},
 	"routeError": {
@@ -638,13 +636,7 @@
 		"removeRule": "{{name}} entfernen"
 	},
 	"auth": {
-		"almostThere": "Fast geschafft",
 		"signIn": "Anmelden",
-		"finishSetup": "Einrichtung abschließen",
-		"setup": "Einrichtung",
-		"envBody": "Das Dashboard ist aktiviert, kann aber noch niemanden anmelden. Füge das zu deiner <code>.env</code> hinzu und starte den Bot neu:",
-		"secretBody": "Führe <code>npm run secret -- --write</code> aus, um den zu erzeugen.",
-		"redirectBody": "Trage das anschließend unter OAuth2 → Redirects im Discord Developer Portal ein:",
 		"configureBody": "Richte {{name}} in den Servern ein, die du verwaltest, oder lege Einspruch gegen einen Bann ein und sieh, was über dich gespeichert ist.",
 		"cancelled": "Du hast die Discord-Anmeldung abgebrochen. Es wurde nichts geteilt.",
 		"signInStale": "Diese Anmeldung war abgelaufen oder wurde in einem anderen Tab gestartet, daher bist du nicht angemeldet. Versuche es noch einmal.",
