@@ -8,10 +8,10 @@ import { RoleSwatch } from "@/components/form/RoleSwatch";
 import { Button, Card, DividedList, EmptyState, SectionHeading, Skeleton } from "@/components/primitives";
 import { useRemoveShopRole, useSellShopRole, useShopRoles } from "@/features/economy/useShopRoles";
 import { useRoles } from "@/features/levelling/useLevelling";
-import { numberIn } from "@/features/raid-protection/raid.utils";
 import { useDraft } from "@/hooks/useDraft";
 import { cn } from "@/lib/cn";
 import { formatNumber } from "@/lib/intl";
+import { numberIn } from "@/lib/numberIn";
 
 /** Roles members can buy in the shop: nothing that moderates, and nothing the bot cannot give. */
 export function ShopRolesSection({ guildId }: { guildId: string }): React.JSX.Element {

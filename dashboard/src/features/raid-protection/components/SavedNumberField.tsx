@@ -1,9 +1,9 @@
 import { useTranslation } from "react-i18next";
 import { Field, FIELD, fieldProblem, Warning } from "@/components/form";
-import { numberIn } from "@/features/raid-protection/raid.utils";
 import { useDraft } from "@/hooks/useDraft";
 import { cn } from "@/lib/cn";
 import { formatNumber } from "@/lib/intl";
+import { numberIn } from "@/lib/numberIn";
 
 /** A whole number saved when the box is left; one out of range says so and is not sent. */
 export function SavedNumberField({

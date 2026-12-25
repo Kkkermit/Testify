@@ -1,8 +1,8 @@
 import { MEMBER_TIMEOUT_MINUTES, WARN_LIMITS, WARNING_LIMITS } from "@testify/shared";
 import { useTranslation } from "react-i18next";
 import { FIELD, Field, SELECT } from "@/components/form";
-import { durationText } from "@/features/cases/cases.utils";
 import { cn } from "@/lib/cn";
+import { formatLength } from "@/lib/intl";
 
 export type TimeoutMinutes = (typeof MEMBER_TIMEOUT_MINUTES)[number];
 
@@ -48,7 +48,7 @@ export function TimeoutLengthField({ id, value, onChange }: FieldProps<TimeoutMi
 			>
 				{MEMBER_TIMEOUT_MINUTES.map((entry) => (
 					<option key={entry} value={entry}>
-						{durationText(entry * 60_000)}
+						{formatLength(entry * 60_000)}
 					</option>
 				))}
 			</select>
