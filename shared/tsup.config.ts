@@ -8,6 +8,5 @@ export default defineConfig({
 	target: "node22",
 	// No declarations: `types` points at src/index.ts, so every type consumer already reads the source.
 	dts: false,
-	sourcemap: true,
 	clean: true,
 });
