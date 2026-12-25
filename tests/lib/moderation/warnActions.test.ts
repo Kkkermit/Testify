@@ -190,6 +190,31 @@ describe("issueWarning", () => {
 		expect(jest.mocked(recordCase).mock.calls.map(([, input]) => input.action)).toEqual(["warn"]);
 	});
 
+	/** Somebody whose step cannot happen was still told that they were being kicked. */
+	it("tells nobody of a punishment that cannot be carried out", async () => {
+		steps({ action: "kick" });
+		const { user, member, guild } = world({ outranked: true });
+
+		await issueWarning({ guild: guild as never, user: user as never, member: member as never, moderator, reason: "x" });
+
+		expect(JSON.stringify(user.send.mock.calls[0])).toContain("You were warned");
+		expect(JSON.stringify(user.send.mock.calls[0])).not.toContain("Kick");
+	});
+
+	/** The link filter banned people without a word, so nobody it banned heard why or where to appeal. */
+	it("messages somebody it warned quietly only when it punishes them", async () => {
+		steps({ action: "warn" }, { action: "ban" });
+		const { user, member, guild } = world();
+		const quietly = { guild, user, member, moderator, reason: "link", quietly: true } as never;
+
+		await issueWarning(quietly);
+		expect(user.send).not.toHaveBeenCalled();
+
+		countIs(2);
+		await issueWarning(quietly);
+		expect(JSON.stringify(user.send.mock.calls[0])).toContain("Appeal");
+	});
+
 	/** The warning carries its case number, so the case list does not read it again as an earlier warning. */
 	it("ties the warning to its case", async () => {
 		const { user, member, guild } = world();
@@ -208,6 +233,18 @@ describe("issueWarning", () => {
 });
 
 describe("applyWarnStep", () => {
+	it("never cuts short a longer timeout somebody is already in", async () => {
+		const { user, member, guild } = world();
+		const step = { action: "timeout", minutes: 10 } as const;
+		const inHours = (hours: number) => ({ communicationDisabledUntilTimestamp: Date.now() + hours * 3_600_000 });
+
+		await applyWarnStep(guild as never, user as never, Object.assign(member!, inHours(5)) as never, step, "r");
+		expect(member?.timeout).not.toHaveBeenCalled();
+
+		await applyWarnStep(guild as never, user as never, Object.assign(member!, inHours(-5)) as never, step, "r");
+		expect(member?.timeout).toHaveBeenCalledTimes(1);
+	});
+
 	it("cannot time out or kick somebody who has left, and says so", async () => {
 		const { user, guild } = world({ inServer: false });
 

@@ -318,10 +318,15 @@ export async function removeTimeout(
 }
 
 /** A ban Discord will not lift keeps its record, so its end still comes. */
-export async function revokeSoftban(guild: Guild, userId: string, by: Moderator): Promise<boolean> {
+export async function revokeSoftban(
+	guild: Guild,
+	userId: string,
+	by: Moderator,
+	reason = "Softban lifted early",
+): Promise<boolean> {
 	if ((await getActiveSoftban(guild.id, userId)) === null) return false;
 
 	if ((await banOn(guild, userId)) === null) return deactivateSoftban(guild.id, userId);
-	await unbanUser(guild, userId, by, "Softban lifted early");
+	await unbanUser(guild, userId, by, reason);
 	return true;
 }
