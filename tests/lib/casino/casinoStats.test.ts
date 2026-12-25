@@ -29,6 +29,8 @@ function report(overrides: Partial<CasinoStatsReport> = {}): CasinoStatsReport {
 	};
 }
 
+const nameOf = (userId: string): string => `@${userId}`;
+
 function fieldsOf(built: ReturnType<typeof casinoStatsEmbed>): Record<string, string> {
 	return Object.fromEntries((built.data.fields ?? []).map((field) => [field.name, field.value]));
 }
@@ -41,17 +43,17 @@ describe("the casino stats card", () => {
 	});
 
 	it("titles one game's card after it, with no per-game breakdown", () => {
-		const built = casinoStatsEmbed(report(), { game: "roulette", guildName: "Rice" });
+		const built = casinoStatsEmbed(report(), { game: "roulette", guildName: "Rice", nameOf });
 
 		expect(built.data.title).toBe("🎡 Roulette stats");
 		expect(fieldsOf(built)["🎮 By game"]).toBeUndefined();
 		// On one game's card the game is already named, so the standouts do not repeat it.
-		expect(fieldsOf(built)["🏆 Biggest win"]).toBe(`**35,000** by <@${ALICE}>`);
+		expect(fieldsOf(built)["🏆 Biggest win"]).toBe(`**35,000** by @${ALICE}`);
 	});
 
 	it("says when the reader has not played, and when nobody stands out yet", () => {
 		const fields = fieldsOf(
-			casinoStatsEmbed(report({ mine: null, topLoser: null }), { game: null, guildName: "Rice" }),
+			casinoStatsEmbed(report({ mine: null, topLoser: null }), { game: null, guildName: "Rice", nameOf }),
 		);
 
 		expect(fields["🙋 Your record"]).toBe("You have not played here yet.");

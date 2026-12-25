@@ -62,6 +62,7 @@ function fakeGuild(): unknown {
 
 function app(who: string): Hono<ApiBindings> {
 	const client = {
+		users: { cache: new Map() },
 		guilds: { cache: new Collection<string, unknown>([[GUILD, fakeGuild()]]) },
 		isOwner: (id: string) => id === OWNER,
 		logger: { error: jest.fn(), warn: jest.fn() },

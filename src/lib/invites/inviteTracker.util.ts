@@ -3,7 +3,8 @@ import { SECOND_MS } from "@config/constants";
 import { type TestifyClient } from "@core/client";
 import { toError } from "@core/errors";
 import { getInviteSettings, markLeft, recordJoin, standingOf } from "@database/repositories/inviteRepository";
-import { escapeMarkdown, formatNumber } from "@lib/format/format.util";
+import { personById, personText } from "@lib/discord/people.util";
+import { formatNumber } from "@lib/format/format.util";
 import { inOrder } from "@lib/infra/inOrder.util";
 import { type InviteSnapshot, newUses } from "@testify/shared";
 
@@ -162,13 +163,13 @@ async function postJoin(
 	}
 
 	const inviterId = how.invite?.inviterId ?? null;
-	let line = `📨 ${member} (${escapeMarkdown(member.user.username)}) joined`;
+	let line = `📨 ${personText(member.user)} joined`;
 	if (how.vanity) line += " with the server's own link.";
 	else if (how.mine) line += ` with an invite I made, \`${how.code ?? ""}\`.`;
 	else if (inviterId === null) line += ", but I could not tell which invite they used.";
 	else {
 		const { joins, left } = await standingOf(guild.id, inviterId);
-		line += ` with <@${inviterId}>'s invite \`${how.code ?? ""}\`, which has brought ${formatNumber(joins)} (${formatNumber(joins - left)} still here).`;
+		line += ` with the invite \`${how.code ?? ""}\` from ${personById(guild.client, inviterId)}, whose invites have brought ${formatNumber(joins)} (${formatNumber(joins - left)} still here).`;
 	}
 
 	await channel.send({ content: line, allowedMentions: { parse: [] } }).catch(() => undefined);

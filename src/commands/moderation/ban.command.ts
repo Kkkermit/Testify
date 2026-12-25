@@ -57,13 +57,16 @@ export default defineCommand({
 					reason,
 					caseNumber,
 					notified,
-					extra: [
-						{
-							name: "Messages deleted",
-							value: deleteDays === 0 ? "None" : `The last ${deleteDays === 1 ? "day" : `${String(deleteDays)} days`}`,
-							inline: true,
-						},
-					],
+					extra:
+						deleteDays === 0
+							? []
+							: [
+									{
+										name: "Messages deleted",
+										value: `The last ${deleteDays === 1 ? "day" : `${String(deleteDays)} days`}`,
+										inline: true,
+									},
+								],
 				}),
 			],
 		});

@@ -5,7 +5,7 @@ import { toError } from "@core/errors";
 import { getAuditLogConfig } from "@database/repositories/auditLogRepository";
 import { dashboardLink } from "@lib/bot/dashboard.util";
 import { canPostNow } from "@lib/discord/channels.util";
-import { actFor } from "@lib/moderation/auditActs.util";
+import { type AuditAct, actFor } from "@lib/moderation/auditActs.util";
 import { catchBehind, isWayBack, toldByCatch } from "@lib/moderation/auditCatches.util";
 import { type AuditEntry, auditPost } from "@lib/moderation/auditPost.util";
 import { AUDIT_LOG_NEEDS } from "@lib/moderation/moderation.constants";
@@ -22,6 +22,13 @@ function screenUrl(client: TestifyClient, guild: Guild, screen: string | undefin
 	return screen === undefined || screenIsOff(client.featuresOff, path) !== null
 		? null
 		: dashboardLink(client.env, path);
+}
+
+/** Discord's entry gives only the id, so a moderator the bot has not met since it started is asked about. */
+async function withName(client: TestifyClient, act: AuditAct | null): Promise<AuditAct | null> {
+	if (act?.by?.name !== null) return act;
+	const user = await client.users.fetch(act.by.id).catch(() => null);
+	return { ...act, by: { id: act.by.id, name: user?.username ?? null } };
 }
 
 /** Never rejects, so nothing fails because it could not be logged. */
@@ -41,12 +48,14 @@ export async function writeAuditLog(client: TestifyClient, guild: Guild, entry: 
 		if (channel === null) return;
 
 		const act = entry.source === undefined ? null : await actFor(guild, entry.event, entry.source, at);
+		if (act === null && entry.needsAct === true) return;
 		const botId = client.user?.id;
 		if (await isWayBack(guild.id, entry, act, botId)) return;
 		if (caught !== null && channelFor("honeypotCatch") !== null) {
 			if (await toldByCatch(caught, entry.event, act, botId)) return;
 		}
-		await channel.send(auditPost(entry, { at, act, screenUrl: screenUrl(client, guild, entry.screen) }));
+		const by = await withName(client, act);
+		await channel.send(auditPost(entry, { at, act: by, screenUrl: screenUrl(client, guild, entry.screen) }));
 	} catch (error) {
 		if (reportDatabaseTrouble(client.logger, "AUDIT_LOG", error)) return;
 

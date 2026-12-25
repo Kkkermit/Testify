@@ -21,7 +21,7 @@ it back, which both say before the button. Six things about it are load-bearing:
 - **What they did for a server stays, without them.** A case they opened, a ticket, a giveaway they hosted or a
   setting they changed keeps its place in the server's record, with the id replaced by `DELETED_USER_ID` ("0", which
   no Discord id is) and the name by `DELETED_USER_NAME`, because a required field would refuse an empty one.
-  `mentionOf` writes that name where Discord would show `<@0>`, and the dashboard's `personName` translates it.
+  `profileLink` writes that name where Discord would show `<@0>`, and the dashboard's `personName` translates it.
 - **Everything that remembers them in memory is told too.** `eraseAccount` drops their pending activity counts, the
   notifications hint and the away-note cache, waits for a thumbs up or read mark of theirs still on its way, takes down
   the idea posts the bot made for them (a post Discord will not delete is not worth failing over), and the route then

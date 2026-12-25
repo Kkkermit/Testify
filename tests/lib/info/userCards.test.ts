@@ -49,13 +49,20 @@ describe("userInfoEmbed", () => {
 		} as never);
 	}
 
-	const fieldsOf = (member: GuildMember): Record<string, string> =>
-		Object.fromEntries((userInfoEmbed(user(), member).toJSON().fields ?? []).map((f) => [f.name, f.value]));
+	const cardOf = (member: GuildMember | null) => userInfoEmbed(user(), member).toJSON();
 
 	it("shows a nickname as text, never as the link it spells", () => {
-		const fields = fieldsOf(memberWith([], { nickname: "[Free Nitro](https://phish.example)" }));
+		const { description } = cardOf(memberWith([], { nickname: "[Free Nitro](https://phish.example)" }));
 
-		expect(fields.Nickname).toBe("\\[Free Nitro](https://phish.example)");
+		expect(description).toContain("**Nickname:** `[Free Nitro](https://phish.example)`");
+	});
+
+	it("leaves out what there is nothing to say about", () => {
+		const { description } = cardOf(memberWith([]));
+
+		expect(description).toMatch(/Account made[^]*Joined/);
+		expect(description).not.toMatch(/Nickname|Boosting|Timed out|Bot|None/);
+		expect(cardOf(null)).not.toHaveProperty("fields.0");
 	});
 
 	/** The @everyone role is told by the server's own id, so a role somebody named "@everyone" still counts. */
@@ -63,13 +70,11 @@ describe("userInfoEmbed", () => {
 		const named = Object.assign(createMockRole({ id: "2", name: "@everyone", position: 3 }), {
 			toString: () => "<@&2>",
 		});
+		const card = cardOf(memberWith([named], { joinedAt: null }));
 
-		expect(fieldsOf(memberWith([named], { joinedAt: null }))).toMatchObject({
-			"Joined server": "Unknown",
-			"Highest role": "<@&2>",
-			"Roles (1)": "<@&2>",
-		});
-		expect(fieldsOf(memberWith([]))).toMatchObject({ "Highest role": "None", "Roles (0)": "None" });
+		expect(card.description).toContain("**Joined:** Unknown");
+		expect(card.fields).toMatchObject([{ name: "Roles (1)", value: "<@&2>" }]);
+		expect(cardOf(memberWith([])).fields).toMatchObject([{ name: "Roles (0)", value: "None" }]);
 	});
 
 	/** Discord rejects a field value over 1024 characters, so the list has to stop, and says how many it left out. */
@@ -78,7 +83,7 @@ describe("userInfoEmbed", () => {
 			createMockRole({ id: String(index), name: `Role${String(index)}`, position: index + 1 }),
 		);
 
-		const value = fieldsOf(memberWith(roles))["Roles (40)"] ?? "";
+		const value = cardOf(memberWith(roles)).fields?.[0]?.value ?? "";
 		expect(value.match(/<@&/g)).toHaveLength(20);
 		expect(value).toMatch(/and 20 more$/);
 	});

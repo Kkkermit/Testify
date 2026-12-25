@@ -1,17 +1,10 @@
-import {
-	type APIEmbedField,
-	ButtonStyle,
-	type Collection,
-	type EmbedBuilder,
-	type GuildMember,
-	type Role,
-	type User,
-} from "discord.js";
+import { ButtonStyle, type Collection, type EmbedBuilder, type GuildMember, type Role, type User } from "discord.js";
 import { customId } from "@core/button";
 import { button, row } from "@lib/discord/components.util";
 import { type RenderedScreen } from "@lib/discord/discord.types";
 import { embed } from "@lib/discord/embeds.util";
-import { discordTime, escapeMarkdown } from "@lib/format/format.util";
+import { discordMoment, discordTime, escapeMarkdown, inlineCode, profileLink } from "@lib/format/format.util";
+import { timedOutUntil } from "@lib/moderation/moderationActions.util";
 
 /** Discord caps a field at 1,024 characters, which twenty role mentions stay well inside. */
 const ROLES_SHOWN = 20;
@@ -67,51 +60,37 @@ export async function bannerEmbed(user: User): Promise<EmbedBuilder> {
 	return embed({ category: "info", title: `${escapeMarkdown(user.username)}'s banner`, url, image: url });
 }
 
-/** The day, and how long ago under it, so a date reads at a glance and exactly. */
-function when(at: Date): string {
-	return `${discordTime(at, "D")}\n-# ${discordTime(at, "R")}`;
-}
+const when = (at: Date): string => `${discordTime(at, "D")} (${discordTime(at, "R")})`;
 
+/** Lines rather than fields, which a phone stacks one under another. */
 export function userInfoEmbed(user: User, member: GuildMember | null): EmbedBuilder {
-	const fields: APIEmbedField[] = [
-		{ name: "Username", value: escapeMarkdown(user.username), inline: true },
-		{ name: "ID", value: `\`${user.id}\``, inline: true },
-		{ name: "Bot", value: user.bot ? "Yes" : "No", inline: true },
-		{ name: "Account created", value: when(user.createdAt), inline: true },
+	const facts: [label: string, value: string | null][] = [
+		["Account made", when(user.createdAt)],
+		...(member === null ? [] : memberFacts(member)),
 	];
-
-	if (member) {
-		const roles = listRoles(member.roles.cache, member.guild.id);
-		const highest = member.roles.highest;
-
-		fields.push(
-			{ name: "Joined server", value: member.joinedAt ? when(member.joinedAt) : "Unknown", inline: true },
-			// A nickname is whatever its member typed, a link included, and this card is the bot vouching for it.
-			{ name: "Nickname", value: member.nickname === null ? "None" : escapeMarkdown(member.nickname), inline: true },
-			{
-				name: "Highest role",
-				value: highest.id === member.guild.id ? "None" : highest.toString(),
-				inline: true,
-			},
-			{
-				name: `Roles (${String(roles.count)})`,
-				value: roles.text,
-			},
-			{
-				name: "Boosting since",
-				value: member.premiumSince ? when(member.premiumSince) : "Not boosting",
-				inline: true,
-			},
-		);
-	}
+	const roles = member === null ? null : listRoles(member.roles.cache, member.guild.id);
 
 	return embed({
 		category: "info",
 		title: escapeMarkdown(user.displayName),
-		fields,
+		description: [
+			`${profileLink(user.id, user.username)} · \`${user.id}\`${user.bot ? " · Bot" : ""}`,
+			"",
+			...facts.flatMap(([label, value]) => (value === null ? [] : [`**${label}:** ${value}`])),
+		].join("\n"),
+		...(roles === null ? {} : { fields: [{ name: `Roles (${String(roles.count)})`, value: roles.text }] }),
 		thumbnail: user.displayAvatarURL({ size: 512 }),
-		footer: `User ID: ${user.id}`,
 	});
+}
+
+function memberFacts(member: GuildMember): [label: string, value: string | null][] {
+	const until = timedOutUntil(member);
+	return [
+		["Joined", member.joinedAt === null ? "Unknown" : when(member.joinedAt)],
+		["Nickname", member.nickname === null ? null : inlineCode(member.nickname)],
+		["Boosting since", member.premiumSince === null ? null : when(member.premiumSince)],
+		["Timed out until", until === null ? null : discordMoment(new Date(until))],
+	];
 }
 
 export function userInfoCard(user: User, member: GuildMember | null, viewerId: string): RenderedScreen {

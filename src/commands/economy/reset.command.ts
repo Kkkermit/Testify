@@ -3,7 +3,7 @@ import { customId } from "@core/button";
 import { defineCommand, inGuild } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import { deleteAccount } from "@database/repositories/economyRepository";
-import { button, reply, row, successEmbed, warningEmbed } from "@lib/discord";
+import { button, personText, reply, row, successEmbed, warningEmbed } from "@lib/discord";
 import { escapeMarkdown } from "@lib/format";
 
 /** The dangerous button says what it does and is the red one, unlike the shared confirm row's green Confirm. */
@@ -32,7 +32,7 @@ export default defineCommand({
 				const deleted = await deleteAccount(guild.id, target.id);
 				if (!deleted) throw new UserFacingError(`${escapeMarkdown(target.username)} does not have an account here.`);
 
-				await reply(interaction, { embeds: [successEmbed(`Wiped ${target}'s economy account.`)] });
+				await reply(interaction, { embeds: [successEmbed(`Wiped the economy account of ${personText(target)}.`)] });
 			},
 		},
 		{

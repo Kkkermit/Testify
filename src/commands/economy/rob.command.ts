@@ -14,7 +14,7 @@ import {
 	transfer,
 } from "@database/repositories/economyRepository";
 import { getTuning } from "@database/repositories/tuningRepository";
-import { embed, reply } from "@lib/discord";
+import { embed, personText, reply } from "@lib/discord";
 import { planRobbery, readyAt } from "@lib/economy";
 import { discordTime, escapeMarkdown, formatNumber } from "@lib/format";
 
@@ -34,7 +34,7 @@ function robberyEmbed(robber: User, target: User, outcome: RobberyOutcome, nextT
 		description: outcome.line,
 		thumbnail: target.displayAvatarURL(),
 		fields: [
-			{ name: "Target", value: `<@${target.id}> · **@${escapeMarkdown(target.username)}**`, inline: true },
+			{ name: "Target", value: personText(target), inline: true },
 			{ name: "Result", value: outcome.result, inline: true },
 			...(outcome.wallet === null ? [] : [{ name: "Your wallet", value: formatNumber(outcome.wallet), inline: true }]),
 			{ name: "Next try", value: discordTime(nextTry, "R"), inline: true },

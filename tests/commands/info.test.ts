@@ -47,8 +47,7 @@ it("/role-info counts everybody holding the role, not only the members the bot h
 
 	await roleInfo.run?.(interaction, createMockClient());
 
-	const members = embedOf(interaction.sent).fields?.find((field) => field.name === "Members");
-	expect(members?.value).toBe("1,234");
+	expect(embedOf(interaction.sent).description).toContain("**Members:** 1,234");
 });
 
 /** The help centre leaves the bot owner's commands out, and typing one's name showed it to anybody. */

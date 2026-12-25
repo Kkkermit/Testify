@@ -13,6 +13,7 @@ import {
 } from "@database/repositories/auditLogRepository";
 import { requireSendable } from "@lib/discord/channelPick.util";
 import { canPostNow, missingToPost } from "@lib/discord/channels.util";
+import { personById } from "@lib/discord/people.util";
 import { canReadAuditLog } from "@lib/moderation/auditActs.util";
 import { AUDIT_EVENT_LABELS } from "@lib/moderation/auditLabels.util";
 import { type AuditEntry, auditPost } from "@lib/moderation/auditPost.util";
@@ -137,7 +138,7 @@ export async function sendAuditLogTest(
 	const results = await Promise.all(
 		auditChannelsInUse(stored, events).map(async (channelId) => {
 			const here = events.filter((event) => auditChannelFor(stored, event) === channelId);
-			const sample = auditPost(testEntry(here, askedBy), { at, act: null, screenUrl: null });
+			const sample = auditPost(testEntry(here, personById(client, askedBy)), { at, act: null, screenUrl: null });
 			return { channelId, ...(await tried(client, guild, channelId, language, sample)) };
 		}),
 	);
@@ -158,7 +159,7 @@ function testEntry(here: AuditEvent[], askedBy: string): AuditEntry {
 				label: "Posted here",
 				value: every ? "Everything" : here.map((one) => AUDIT_EVENT_LABELS[one].label).join(", "),
 			},
-			{ label: "Asked for by", value: `<@${askedBy}>` },
+			{ label: "Asked for by", value: askedBy },
 		],
 	};
 }

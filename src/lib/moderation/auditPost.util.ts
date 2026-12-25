@@ -11,15 +11,7 @@ import {
 	withoutPings,
 } from "@lib/discord/containers.util";
 import { type ContainerMessage, type ContainerPart } from "@lib/discord/discord.types";
-import {
-	blockquote,
-	clip,
-	discordMoment,
-	escapeMarkdown,
-	mentionWithName,
-	oneLine,
-	truncate,
-} from "@lib/format/format.util";
+import { blockquote, clip, discordTime, escapeMarkdown, oneLine, profileLink, truncate } from "@lib/format/format.util";
 import { type AuditAct, type AuditSource } from "@lib/moderation/auditActs.util";
 import { AUDIT_POST_ID } from "@lib/moderation/moderation.constants";
 import { type AuditEvent } from "@testify/shared";
@@ -69,6 +61,8 @@ export interface AuditEntry {
 	/** The dashboard screen about it, after `/guilds/<id>`. */
 	screen?: string;
 	source?: AuditSource;
+	/** Not posted unless Discord's own entry says what changed, since it may be nothing this log is about. */
+	needsAct?: true;
 	/** What else Discord's own audit entry tells, once it has arrived. */
 	knowing?: (act: AuditAct) => Partial<Pick<AuditEntry, "emoji" | "title" | "tone" | "lines" | "person" | "reason">>;
 }
@@ -85,6 +79,7 @@ const MOST_TEXT = 4_000;
 const SPARE = 100;
 const MOST_LINES_BESIDE_QUOTES = 1_800;
 const MOST_REASON = 512;
+const MOST_IN_ROW = 5;
 export const NAME_LENGTH = 100;
 
 export function auditPost(entry: AuditEntry, { at, act, screenUrl }: AuditPostContext): ContainerMessage {
@@ -129,12 +124,12 @@ function actorLine(act: AuditAct, about: string | undefined): AuditLine[] {
 	if (act.by.id === about) return [{ label: "Done by", value: "Themselves" }];
 
 	const { id, name } = act.by;
-	return [{ label: "Done by", value: name === null ? `<@${id}>` : mentionWithName(id, name) }];
+	return [{ label: "Done by", value: profileLink(id, name) }];
 }
 
 function footer(entry: AuditEntry, at: number): string {
 	const ids = Object.entries(entry.ids ?? {}).map(([label, id]) => `${label} \`${id}\``);
-	return `-# ${[discordMoment(at), ...ids].join(" · ")}`;
+	return `-# ${[discordTime(at, "R"), ...ids].join(" · ")}`;
 }
 
 function fitLines(lines: AuditLine[], room: number): string {
@@ -180,12 +175,11 @@ function quoteWithin(typed: string, room: number): string {
 function buttonRows(entry: AuditEntry, screenUrl: string | null): ContainerPart[] {
 	const links = [
 		...(entry.jump === undefined ? [] : [linkButton(entry.jump.label, entry.jump.url)]),
-		...(screenUrl === null ? [] : [linkButton("Open in the dashboard", screenUrl)]),
+		...(screenUrl === null ? [] : [linkButton("Dashboard", screenUrl)]),
 	];
-	return [
-		...(entry.person === undefined ? [] : [row(...personButtons(entry.person))]),
-		...(links.length === 0 ? [] : [row(...links)]),
-	];
+	const about = entry.person === undefined ? [] : personButtons(entry.person);
+	const rows = about.length + links.length > MOST_IN_ROW ? [about, links] : [[...about, ...links]];
+	return rows.filter((buttons) => buttons.length > 0).map((buttons) => row(...buttons));
 }
 
 function personButtons({ id, bot, is }: AuditPerson): ReturnType<typeof button>[] {
@@ -193,9 +187,9 @@ function personButtons({ id, bot, is }: AuditPerson): ReturnType<typeof button>[
 		button({ id: customId(AUDIT_POST_ID, action, id), label, style });
 
 	return [
-		press("info", "Member info"),
+		press("info", "Info"),
 		press("cases", "Cases"),
-		...(is === "here" && !bot ? [press("warn", "Warn"), press("timeout", "Time out", ButtonStyle.Danger)] : []),
+		...(is === "here" && !bot ? [press("warn", "Warn"), press("timeout", "Time out")] : []),
 		...(is === "banned" ? [press("unban", "Unban", ButtonStyle.Success)] : []),
 	];
 }

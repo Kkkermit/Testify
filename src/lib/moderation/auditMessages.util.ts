@@ -11,8 +11,9 @@ import {
 	SnowflakeUtil,
 } from "discord.js";
 import { MINUTE_MS } from "@config/constants";
+import { personText } from "@lib/discord/people.util";
 import { channelUrl, discordMoment, formatNumber, oneLine } from "@lib/format/format.util";
-import { aboutPerson, line, listed, madeAt, personText } from "@lib/moderation/auditParts.util";
+import { aboutPerson, line, listed, madeAt } from "@lib/moderation/auditParts.util";
 import { type AuditEntry, type AuditLine } from "@lib/moderation/auditPost.util";
 
 type Seen = Message | PartialMessage;
@@ -131,14 +132,14 @@ export function messagesCleared(
 	messages: ReadonlyCollection<string, Seen>,
 	channel: GuildTextBasedChannel,
 ): AuditEntry {
-	const authors = new Map<string, number>();
+	const authors = new Map<string, { name: string; count: number }>();
 	let unseen = 0;
 	for (const { author } of messages.values()) {
 		if (author === null) unseen += 1;
-		else authors.set(author.id, (authors.get(author.id) ?? 0) + 1);
+		else authors.set(author.id, { name: personText(author), count: (authors.get(author.id)?.count ?? 0) + 1 });
 	}
-	const most = [...authors].sort(([, a], [, b]) => b - a);
-	const others = most.slice(MOST_AUTHORS).reduce((sum, [, count]) => sum + count, 0);
+	const most = [...authors.values()].sort((a, b) => b.count - a.count);
+	const others = most.slice(MOST_AUTHORS).reduce((sum, { count }) => sum + count, 0);
 	const sent = [...messages.keys()].map((id) => SnowflakeUtil.timestampFrom(id));
 
 	return {
@@ -152,7 +153,7 @@ export function messagesCleared(
 			...line(
 				"Written by",
 				[
-					...most.slice(0, MOST_AUTHORS).map(([id, count]) => `<@${id}> (${formatNumber(count)})`),
+					...most.slice(0, MOST_AUTHORS).map(({ name, count }) => `${name} × ${formatNumber(count)}`),
 					...(others === 0 ? [] : [`${formatNumber(others)} by other people`]),
 					...(unseen === 0 ? [] : [`${formatNumber(unseen)} I had not seen`]),
 				].join(", ") || null,

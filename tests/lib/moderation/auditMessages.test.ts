@@ -41,10 +41,10 @@ describe("a deleted message", () => {
 			),
 		);
 
-		expect(text).toContain("Written by:** <@200000000000000002> (alice)");
+		expect(text).toContain("Written by:** [@alice](https://discord.com/users/200000000000000002)");
 		expect(text).toContain("cat\\_picture.png");
 		expect(text).toContain("wave");
-		expect(text).toContain("by <@300000000000000003> (bob)");
+		expect(text).toContain("by [@bob](https://discord.com/users/300000000000000003)");
 		expect(text).toContain("> hello");
 	});
 
@@ -81,16 +81,16 @@ describe("an edited message", () => {
 });
 
 it("says how many messages were cleared and by whom they were written, most first", () => {
-	const by = (id: string): never => message({ author: createMockUser({ id }) });
+	const by = (id: string, username: string): never => message({ author: createMockUser({ id, username }) });
 	const cleared = new Collection([
-		["1585675160541724001", by("1")],
-		["1585675160541724002", by("2")],
-		["1585675160541724003", by("2")],
+		["1585675160541724001", by("1", "ann")],
+		["1585675160541724002", by("2", "bob")],
+		["1585675160541724003", by("2", "bob")],
 		["1585675160541724004", unseen()],
 	]);
 
 	const text = drawn(messagesCleared(cleared, { id: "5", guild: { id: GUILD } } as never));
 
 	expect(text).toContain("How many:** 4");
-	expect(text).toContain("<@2> (2), <@1> (1), 1 I had not seen");
+	expect(text).toMatch(/@bob]\S+ × 2, \[@ann]\S+ × 1, 1 I had not seen/);
 });

@@ -2,7 +2,7 @@ import { PermissionFlagsBits } from "discord.js";
 import { strings } from "@config/strings";
 import { asMember, defineCommand, inGuild, roleOption, type CommandInput } from "@core/command";
 import { UserFacingError } from "@core/errors";
-import { reply, successEmbed } from "@lib/discord";
+import { personText, reply, successEmbed } from "@lib/discord";
 import { escapeMarkdown } from "@lib/format";
 import { memberIn } from "@lib/moderation";
 import { grantProblem } from "@lib/roles";
@@ -57,6 +57,10 @@ async function apply(interaction: CommandInput, mode: "add" | "remove"): Promise
 	else await member.roles.remove(role, `Removed by ${interaction.user.username}`);
 
 	await reply(interaction, {
-		embeds: [successEmbed(mode === "add" ? `Added ${role} to ${target}.` : `Removed ${role} from ${target}.`)],
+		embeds: [
+			successEmbed(
+				mode === "add" ? `Added ${role} to ${personText(target)}.` : `Removed ${role} from ${personText(target)}.`,
+			),
+		],
 	});
 }

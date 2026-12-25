@@ -44,7 +44,6 @@ export default defineCommand({
 					description: `### ${oneLine(interaction.options.getString("summary", true), 200)}\n${interaction.options.getString("details", true)}`,
 					fields: whoAndWhere(interaction),
 					thumbnail: user.avatarUrl,
-					footer: `User ID ${user.id}`,
 				}),
 			],
 		});

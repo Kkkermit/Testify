@@ -77,7 +77,6 @@ export function dmLogMessage(author: LoggedUser, dm: LoggedDirectMessage): BaseM
 						: []),
 				],
 				thumbnail: author.avatarUrl,
-				footer: `User ID ${author.id}`,
 				...(image !== undefined ? { image } : {}),
 			}),
 		],

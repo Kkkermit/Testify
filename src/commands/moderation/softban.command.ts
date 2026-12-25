@@ -3,7 +3,7 @@ import { theme } from "@config/theme";
 import { defineCommand, inGuild } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import { listActiveSoftbans } from "@database/repositories/moderationRepository";
-import { embed, reply, successEmbed } from "@lib/discord";
+import { embed, peopleById, reply, successEmbed } from "@lib/discord";
 import { discordTime, parseDuration } from "@lib/format";
 import {
 	actionEmbed,
@@ -116,14 +116,18 @@ export default defineCommand({
 					return;
 				}
 
+				const shown = active.slice(0, SHOWN);
+				const nameOf = await peopleById(
+					interaction.client,
+					shown.map(({ userId }) => userId),
+				);
 				await reply(interaction, {
 					embeds: [
 						embed({
 							category: "moderation",
 							title: `Active softbans (${String(active.length)})`,
-							description: active
-								.slice(0, SHOWN)
-								.map((entry) => `<@${entry.userId}> — expires ${discordTime(entry.expiresAt, "R")}`)
+							description: shown
+								.map((entry) => `${nameOf(entry.userId)} · ends ${discordTime(entry.expiresAt, "R")}`)
 								.join("\n"),
 							...(active.length > SHOWN ? { footer: `The ${String(SHOWN)} that end soonest` } : {}),
 						}),

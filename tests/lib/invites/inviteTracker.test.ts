@@ -33,6 +33,7 @@ function world(uses: { abc: number; def: number }[]) {
 			}),
 		},
 		channels: { fetch: jest.fn(() => Promise.resolve(channel)) },
+		client: { users: { cache: new Map() } },
 	};
 	const member = {
 		id: "100000000000000002",
@@ -65,7 +66,7 @@ describe("trackJoin", () => {
 		);
 		expect(channel.send).toHaveBeenCalledWith(
 			expect.objectContaining({
-				content: expect.stringContaining("(\\_\\_kate\\_\\_)"),
+				content: expect.stringContaining("[@\\_\\_kate\\_\\_]"),
 				allowedMentions: { parse: [] },
 			}),
 		);

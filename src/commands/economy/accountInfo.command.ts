@@ -1,9 +1,9 @@
 import { ECONOMY } from "@config/constants";
 import { defineCommand, inGuild } from "@core/command";
 import { getGuildTotals, requireAccountOf } from "@database/repositories/economyRepository";
-import { embed, reply } from "@lib/discord";
+import { embed, peopleById, reply } from "@lib/discord";
 import { hourlyIncome, jobLevel, petCondition } from "@lib/economy";
-import { discordTime, escapeMarkdown, formatNumber, mentionOf } from "@lib/format";
+import { discordTime, escapeMarkdown, formatNumber } from "@lib/format";
 
 export default defineCommand({
 	name: "economy-info",
@@ -123,7 +123,9 @@ export default defineCommand({
 								},
 								{
 									name: "Richest",
-									value: totals.richest ? mentionOf(totals.richest.userId) : "Nobody yet",
+									value: totals.richest
+										? (await peopleById(interaction.client, [totals.richest.userId]))(totals.richest.userId)
+										: "Nobody yet",
 									inline: true,
 								},
 							],

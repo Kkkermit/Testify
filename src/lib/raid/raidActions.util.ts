@@ -6,7 +6,8 @@ import { getRaidSettings, type RaidSettingsOnDisk, saveRaidSettings } from "@dat
 import { recordAction } from "@lib/bot/shardlens.util";
 import { canPostIn } from "@lib/discord/channels.util";
 import { embed } from "@lib/discord/embeds.util";
-import { discordTime, escapeMarkdown, formatDurationLong } from "@lib/format/format.util";
+import { personText } from "@lib/discord/people.util";
+import { discordTime, escapeMarkdown, formatDurationLong, profileLink } from "@lib/format/format.util";
 import { holdUntil, joinWatch, type JoinWatch, type Spike, type WatchedJoin } from "@lib/raid/raid.util";
 import { pingProblem } from "@lib/roles/roleReach.util";
 import {
@@ -145,7 +146,7 @@ const WHY_NOT: Record<Exclude<HoldOutcome, null | { held: true }>["reason"], str
 
 function joinLine(join: WatchedJoin, now: number): string {
 	const mark = join.held === true ? " · **held**" : join.held === false ? " · too new, not held" : "";
-	return `<@${join.userId}> · ${escapeMarkdown(join.username)} · account ${ageWords(accountAgeMinutes(join.createdAt, now))} old${mark}`;
+	return `${profileLink(join.userId, join.username)} · account ${ageWords(accountAgeMinutes(join.createdAt, now))} old${mark}`;
 }
 
 /** One young account, told to staff when no spike is already being reported. */
@@ -158,8 +159,8 @@ function holdPost(member: GuildMember, outcome: Exclude<HoldOutcome, null>, now:
 				category: "moderation",
 				title: outcome.held ? "🛡️ Held back a new account" : "⚠️ A new account was not held back",
 				description: outcome.held
-					? `${member} (\`${member.id}\`) joined with an account ${age} old, so they cannot talk until ${discordTime(outcome.until)} (${discordTime(outcome.until, "R")}). Lift it sooner with \`/unmute\`.`
-					: `${member} (\`${member.id}\`) joined with an account ${age} old. ${WHY_NOT[outcome.reason]}`,
+					? `${personText(member.user)} (\`${member.id}\`) joined with an account ${age} old, so they cannot talk until ${discordTime(outcome.until)} (${discordTime(outcome.until, "R")}). Lift it sooner with \`/unmute\`.`
+					: `${personText(member.user)} (\`${member.id}\`) joined with an account ${age} old. ${WHY_NOT[outcome.reason]}`,
 				thumbnail: member.user.displayAvatarURL(),
 			}),
 		],
