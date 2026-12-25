@@ -33,8 +33,9 @@ four tabs, three shared components and two testable modules.
 
 | Route                             | Screen                                                                                      |
 | --------------------------------- | ------------------------------------------------------------------------------------------- |
-| `/`                               | The landing page; signing in is its main button. Public                                     |
+| `/`                               | The landing page, with `/de`, `/ja` and the rest in their own language. Public              |
 | `/docs`, `/docs/:slug`            | The docs, read out of the repository's Markdown at build time. Public                       |
+| `/docs/guides/:articleId`         | One help desk article as a page of its own. Public                                          |
 | `/source-code/*`                  | The repository at the running release, its numbers and traffic. Public                      |
 | `/sign-in`                        | One button, and what the bot asks Discord for                                               |
 | `/guilds`                         | Picker, with an invite card for guilds without the bot                                      |
@@ -74,6 +75,7 @@ four tabs, three shared components and two testable modules.
 | `/guilds/:id/treasure`            | Random money drops; ranges validated as pairs                                               |
 | `/guilds/:id/music`               | The music kill switch and the DJ roles                                                      |
 | `/guilds/:id/tickets`             | Destinations, panel wording, explicit publish, and every open ticket                        |
+| `…/transcripts/:transcriptId`     | One closed ticket's conversation, for whoever may read it                                   |
 | `/guilds/:id/bot-stats`           | The self-updating statistics message: post, move, remove                                    |
 | `/guilds/:id/member-count`        | People, bots and recent joins, counted at most once a minute                                |
 | `/guilds/:id/lottery`             | Pot, schedule, freeze, and a confirmed end                                                  |
