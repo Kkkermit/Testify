@@ -19,10 +19,11 @@ export default defineButton({
 			return;
 		}
 
+		// Reading the message and posting to the staff can outlast the three seconds Discord waits for an answer.
+		await interaction.deferReply({ flags: MessageFlags.Ephemeral });
 		await sendReport(interaction.member, channelId, messageId, interaction.fields.getTextInputValue("reason").trim());
-		await interaction.reply({
+		await interaction.editReply({
 			embeds: [successEmbed("Thank you. The moderators have been sent the message and what you said about it.")],
-			flags: MessageFlags.Ephemeral,
 		});
 	},
 });
