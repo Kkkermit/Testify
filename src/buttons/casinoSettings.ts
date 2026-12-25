@@ -1,4 +1,3 @@
-import { MessageFlags, PermissionFlagsBits } from "discord.js";
 import { defineButton } from "@core/button";
 import { UserFacingError } from "@core/errors";
 import {
@@ -9,7 +8,7 @@ import {
 	parseLimits,
 	readCasinoSettings,
 } from "@lib/casino";
-import { errorEmbed, modalForm, redrawPanel } from "@lib/discord";
+import { modalForm, redrawPanel, requireManageServer } from "@lib/discord";
 import { type CasinoPatch, isCasinoGame } from "@testify/shared";
 
 export default defineButton({
@@ -20,9 +19,7 @@ export default defineButton({
 		const guildId = interaction.guildId;
 		if (guildId === null) return;
 
-		if (interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild) !== true) {
-			throw new UserFacingError("You need the Manage Server permission to change the casino.");
-		}
+		requireManageServer(interaction, "change the casino");
 
 		const current = await readCasinoSettings(guildId);
 		let patch: CasinoPatch;
@@ -70,10 +67,7 @@ export default defineButton({
 				interaction.fields.getTextInputValue("min"),
 				interaction.fields.getTextInputValue("max"),
 			);
-			if (!limits.ok) {
-				await interaction.reply({ embeds: [errorEmbed(limits.reason)], flags: MessageFlags.Ephemeral });
-				return;
-			}
+			if (!limits.ok) throw new UserFacingError(limits.reason);
 			patch = { minBet: limits.minBet, maxBet: limits.maxBet };
 			note = "The bet limits are saved.";
 		} else {
@@ -81,10 +75,7 @@ export default defineButton({
 		}
 
 		const result = await applyCasinoSettings(guildId, patch, interaction.user.id);
-		if ("problem" in result) {
-			await interaction.reply({ embeds: [errorEmbed(result.problem)], flags: MessageFlags.Ephemeral });
-			return;
-		}
+		if ("problem" in result) throw new UserFacingError(result.problem);
 
 		await redrawPanel(interaction, casinoSettingsPanel(result.settings, interaction.user.id, note));
 	},
