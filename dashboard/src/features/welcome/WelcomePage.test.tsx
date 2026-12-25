@@ -171,7 +171,9 @@ describe("the welcome page", () => {
 		await waitFor(() => {
 			expect(toggle).toBeChecked();
 		});
-		expect(await screen.findByText(/need manage server/i)).toBeInTheDocument();
+		const refusal = await screen.findByText(/need manage server/i);
+		const next = screen.getAllByRole("group", { name: "Sent as" })[0]!;
+		expect(refusal.compareDocumentPosition(next)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
 	});
 
 	/** Every control the API would refuse without a channel is disabled instead, or the page hands out 400s nobody expected. */
