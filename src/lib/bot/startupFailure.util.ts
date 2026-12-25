@@ -1,9 +1,11 @@
-import { type Client, DiscordAPIError, Events, GatewayCloseCodes, HTTPError, RESTJSONErrorCodes } from "discord.js";
+import { DiscordAPIError, Events, GatewayCloseCodes, HTTPError, RESTJSONErrorCodes } from "discord.js";
 import { EnvError, type EnvFile } from "@config/env";
 import { InstanceError } from "@config/instance";
+import { type TestifyClient } from "@core/client";
 import { SetupError } from "@core/errors";
+import { createLogger, type Logger } from "@core/logger";
 import { scrubSecrets } from "@core/logRing";
-import { badge, box, colourEnabled, type Paint, painter, type Tone } from "@core/terminal";
+import { badge, box, colourEnabled, type Paint, painter, readByAPerson, type Tone } from "@core/terminal";
 
 /** What a person sees when the bot cannot start: a titled box saying what to change, never a stack for set-up. */
 
@@ -270,17 +272,39 @@ export function startupFailureLines(failure: StartupFailure, paint: Paint = pain
 /** Written straight to stderr, because the logger may not exist yet and a stack is rarely what is needed. */
 export function printStartupFailure(error: unknown): void {
 	const paint = painter(colourEnabled(process.stderr));
-	process.stderr.write(`${startupFailureLines(explainStartupFailure(error, paint), paint).join("\n")}\n`);
+	drawFailure(explainStartupFailure(error, paint), paint);
+}
+
+function drawFailure(failure: StartupFailure, paint = painter(colourEnabled(process.stderr))): void {
+	process.stderr.write(`${startupFailureLines(failure, paint).join("\n")}\n`);
+}
+
+/** The whole explanation in one entry, since a host files each line of a box as an entry of its own. */
+export function logStartupFailure(failure: StartupFailure, logger: Pick<Logger, "fatal">): void {
+	const lines = failure.lines.map((line) => line.trim()).filter((line) => line !== "");
+	logger.fatal(
+		failure.stack === undefined ? {} : { stack: failure.stack },
+		`[STARTUP_ERROR] ${failure.title}. ${lines.join(" ")}`,
+	);
+}
+
+/** `mode` is undefined when the settings themselves are what failed. */
+export function reportStartupFailure(error: unknown, mode: string | undefined): void {
+	if (readByAPerson(mode)) printStartupFailure(error);
+	else logStartupFailure(explainStartupFailure(error, painter(false)), createLogger("info", false));
 }
 
 /** Without this the client would wait for ever after a close code Discord will never accept. */
-export function exitOnFatalClose(client: Client, exit: (code: number) => void = (code) => process.exit(code)): void {
+export function exitOnFatalClose(
+	client: TestifyClient,
+	exit: (code: number) => void = (code) => process.exit(code),
+): void {
 	client.on(Events.ShardDisconnect, (event) => {
 		const failure = FATAL_CLOSE_CODES[event.code];
 		if (failure === undefined || client.isReady()) return;
 
-		const paint = painter(colourEnabled(process.stderr));
-		process.stderr.write(`${startupFailureLines(failure, paint).join("\n")}\n`);
+		if (readByAPerson(client.env.NODE_ENV)) drawFailure(failure);
+		else logStartupFailure(failure, client.logger);
 		exit(1);
 	});
 }
