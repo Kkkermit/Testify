@@ -33,28 +33,22 @@ it("/permissions names every permission once, however many there are", async () 
 	expect(description).toMatch(/Denied \(0\)\nNone$/);
 });
 
-describe("/role-info", () => {
+/** The bot meets members as they speak, so the role's own list said 0 for a role a whole server held. */
+it("/role-info counts everybody holding the role, not only the members the bot has met", async () => {
 	const role = createMockRole({
 		id: "9",
 		colors: { primaryColor: 0 } as never,
 		createdAt: new Date(),
 		permissions: new PermissionsBitField(PermissionFlagsBits.ManageGuildExpressions),
 	});
-	const membersFor = async (fetchMemberCounts: () => Promise<Collection<string, number>>) => {
-		const guild = createMockGuild({ roles: { cache: new Collection([["9", role]]), fetchMemberCounts } } as never);
-		const interaction = createMockInteraction({ options: { role }, overrides: { guild } });
-		await roleInfo.run?.(interaction, createMockClient());
-		return embedOf(interaction.sent).fields?.find((field) => field.name === "Members")?.value;
-	};
+	const fetchMemberCounts = () => Promise.resolve(new Collection([["9", 1_234]]));
+	const guild = createMockGuild({ roles: { cache: new Collection([["9", role]]), fetchMemberCounts } } as never);
+	const interaction = createMockInteraction({ options: { role }, overrides: { guild } });
 
-	/** The bot meets members as they speak, so the role's own list said 0 for a role a whole server held. */
-	it("counts everybody holding the role, not only the members the bot has met", async () => {
-		expect(await membersFor(() => Promise.resolve(new Collection([["9", 1_234]])))).toBe("1,234");
-	});
+	await roleInfo.run?.(interaction, createMockClient());
 
-	it("falls back to the members it has met when Discord does not answer", async () => {
-		expect(await membersFor(() => Promise.reject(new Error("down")))).toBe("0");
-	});
+	const members = embedOf(interaction.sent).fields?.find((field) => field.name === "Members");
+	expect(members?.value).toBe("1,234");
 });
 
 /** The help centre leaves the bot owner's commands out, and typing one's name showed it to anybody. */

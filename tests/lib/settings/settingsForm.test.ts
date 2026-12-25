@@ -1,4 +1,4 @@
-import { parseRange, parseWholeNumber } from "@lib/settings/settingsPanel.util";
+import { parseRange, parseWholeNumber } from "@lib/settings/settingsForm.util";
 
 describe("parseWholeNumber", () => {
 	const bounds = { min: 5, max: 500 };

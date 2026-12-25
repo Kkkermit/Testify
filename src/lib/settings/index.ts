@@ -6,7 +6,7 @@ export * from "./postingPlace.util";
 export * from "./prefixPanel.util";
 export * from "./settings.constants";
 export * from "./settings.types";
-export * from "./settingsPanel.util";
+export * from "./settingsForm.util";
 export * from "./settingsReaders.util";
 export * from "./settingsRecord.util";
 export * from "./settingsScreen.util";

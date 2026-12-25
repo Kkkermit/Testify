@@ -39,17 +39,13 @@ describe("normaliseWelcome", () => {
 		expect(normaliseWelcome(legacy)?.style).toBe("embed");
 	});
 
-	/** An empty buffer is not a background, and must not claim to be one. */
-	it("treats a zero-length background as none", () => {
-		const empty = stored({ background: { data: Buffer.alloc(0), contentType: "image/png", name: "b.png" } });
-		expect(normaliseWelcome(empty)?.hasBackground).toBe(false);
-	});
+	/** Reading the settings leaves the picture in the database, and an empty one is no background. */
+	it("knows whether there is a background without needing its picture", () => {
+		const file = { contentType: "image/png", name: "b.png" };
+		const has = (background: NonNullable<StoredWelcomeSettings["background"]> | null) =>
+			normaliseWelcome({ ...stored(), background })?.hasBackground;
 
-	it("knows of a background whose picture was left in the database", () => {
-		expect(normaliseWelcome(stored({ background: null }))?.hasBackground).toBe(false);
-		expect(
-			normaliseWelcome({ ...stored(), background: { contentType: "image/png", name: "b.png" } })?.hasBackground,
-		).toBe(true);
+		expect([null, { ...file, data: Buffer.alloc(0) }, file].map(has)).toEqual([false, false, true]);
 	});
 });
 

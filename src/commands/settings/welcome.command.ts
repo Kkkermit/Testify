@@ -53,8 +53,9 @@ export default recordsSettings(
 				],
 				async run(interaction) {
 					const guild = inGuild(interaction);
-					if ((await getWelcome(guild.id, { picture: false })) === null)
+					if ((await getWelcome(guild.id, { picture: false })) === null) {
 						throw new UserFacingError("Set the welcome system up first with `/welcome setup`.");
+					}
 
 					const file = interaction.options.getAttachment("image", true);
 

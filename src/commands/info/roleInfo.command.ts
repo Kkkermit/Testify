@@ -15,6 +15,8 @@ export default defineCommand({
 		const role = roleOption(interaction, "role");
 		if (role.name === "@everyone") throw new UserFacingError("The `@everyone` role has no useful information.");
 
+		await interaction.deferReply();
+
 		const permissions = permissionNames(role.permissions.toArray());
 		// The role's own list holds only the members the bot has met since it started.
 		const holders = await inGuild(interaction)

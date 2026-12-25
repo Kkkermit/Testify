@@ -109,7 +109,8 @@ export default recordsSettings(
 					const next = { ...config, message };
 
 					if (next.messageId !== null && isReady(next)) {
-						await publishVerifyPanel(guild, next, readerLanguage(interaction));
+						next.messageId = await publishVerifyPanel(guild, next, readerLanguage(interaction));
+						await saveVerifyConfig(guild.id, { messageId: next.messageId });
 					}
 					await show(next, "Wording updated.");
 					return;

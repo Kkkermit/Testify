@@ -7,10 +7,7 @@ interface PostingPlace {
 	channelId: string | null;
 }
 
-/**
- * Where a feature that posts in one channel does so after a change: off with nowhere to post, and a channel checked as
- * it is chosen. `nowhere` answers somebody turning it on before picking one.
- */
+/** What a feature that posts in one channel should save; `nowhere` refuses turning it on before one is picked. */
 export function nextPlace(
 	guild: Guild,
 	current: PostingPlace,
