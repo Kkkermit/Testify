@@ -19,7 +19,7 @@ export function RolesCard({ guildId, userId }: { guildId: string; userId: string
 		<SettingRows title={t("members.rolesTitle")} description={t("members.rolesBody")}>
 			{blocked || refused ? (
 				<NeedsPermission permission="ManageRoles" />
-			) : roles.isError ? (
+			) : roles.isLoadingError ? (
 				<Warning>{t("members.rolesUnreadable")}</Warning>
 			) : roles.data === undefined ? (
 				<Skeleton className="h-32 w-full" />

@@ -7,7 +7,7 @@ import type * as MusicSource from "@lib/music/musicSource.util";
 
 jest.mock("@lib/music/musicBinaries.util", () => ({
 	...jest.requireActual<typeof MusicBinaries>("@lib/music/musicBinaries.util"),
-	findBinaries: () => ({ ytDlp: "/bin/yt-dlp", ffmpeg: null }),
+	findBinaries: () => Promise.resolve({ ytDlp: "/bin/yt-dlp", ffmpeg: null }),
 }));
 
 jest.mock("@lib/music/musicSource.util", () => ({
@@ -71,6 +71,12 @@ beforeEach(() => {
 });
 
 describe("/play autocomplete", () => {
+	// An answer queued for a keystroke nobody searched for would otherwise go to the next test.
+	beforeEach(() => {
+		resolveTracks.mockReset();
+		getBotSettings.mockResolvedValue({ musicSources: "youtube" });
+	});
+
 	/** A search that outruns the three-second window is answered anyway, rather than failing with 10062. */
 	it("answers a search that never finishes rather than letting the interaction expire", async () => {
 		jest.useFakeTimers();

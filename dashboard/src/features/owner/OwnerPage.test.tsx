@@ -157,6 +157,14 @@ describe("the owner console", () => {
 	});
 });
 
+it("does not search the commands for what was searched in the logs", async () => {
+	useOwnerApi([row()]);
+	const view = renderWithProviders(<OwnerPage />, { path: "/owner", route: "/owner?tab=logs&level=warn&q=economy" });
+
+	await userEvent.click(await screen.findByRole("tab", { name: "Commands" }));
+	expect(view.search()).toBe("?tab=commands&level=warn");
+});
+
 /** `TabContent` is a bare `<div>`, so each tab brings its own vertical rhythm; jsdom has no styles, so this pins the class. */
 describe("every owner console tab brings its own vertical rhythm", () => {
 	it.each(OWNER_TABS.map((tab) => tab.key))("%s", async (key) => {

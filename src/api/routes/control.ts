@@ -1,7 +1,7 @@
 import { DiscordAPIError, type Guild, PermissionFlagsBits } from "discord.js";
 import { Hono } from "hono";
 import { auditChange } from "@api/audit";
-import { type ApiBindings } from "@api/context";
+import { type ApiBindings, sessionOf } from "@api/context";
 import { badRequest, notFound, notInGuild } from "@api/errors";
 import { requireOwner } from "@api/middleware/session";
 import { configuredIn } from "@api/routes/owner";
@@ -74,13 +74,12 @@ control.post("/shutdown", async (context) => {
 
 control.patch("/identity", async (context) => {
 	const client = context.get("client");
-	const patch = await parseBody(context, botIdentityPatch);
+	const { username } = await parseBody(context, botIdentityPatch);
 
 	if (!client.isReady()) throw badRequest(`${botName()} is still connecting. Try again in a moment.`);
 
 	try {
-		if (patch.username !== undefined) await client.user.setUsername(patch.username);
-		if (patch.avatar !== undefined) await client.user.setAvatar(patch.avatar);
+		await client.user.setUsername(username);
 	} catch (error) {
 		// Discord rate-limits username changes hard, and its reason is the useful part; anything else is a bug.
 		if (error instanceof DiscordAPIError) throw badRequest(error.message);
@@ -92,8 +91,8 @@ control.patch("/identity", async (context) => {
 
 	await auditChange(context, {
 		action: "bot.identity",
-		summary: patch.username === undefined ? "Changed the bot's avatar" : `Renamed the bot to ${patch.username}`,
-		after: { username: patch.username ?? null, avatar: patch.avatar === undefined ? null : "changed" },
+		summary: `Renamed the bot to ${username}`,
+		after: { username },
 	});
 
 	const identity = await botIdentity(client);
@@ -126,7 +125,7 @@ control.get("/music", async (context) => context.json(await readMusicSourceSetti
 control.put("/music", async (context) => {
 	const { sources } = await parseBody(context, musicSourcesPatch);
 	const before = await readMusicSources();
-	const setting = await applyMusicSources(sources, context.get("session")?.userId ?? null);
+	const setting = await applyMusicSources(sources, sessionOf(context).userId);
 
 	await auditChange(context, {
 		action: "bot.musicSources",

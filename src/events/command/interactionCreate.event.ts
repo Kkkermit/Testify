@@ -11,7 +11,9 @@ import { botName } from "@core/brand";
 import { parseCustomId } from "@core/button";
 import { checkCommand, checkContextMenu, missingPermissions } from "@core/checks";
 import { type TestifyClient } from "@core/client";
+import { reportDatabaseTrouble } from "@core/databaseDown";
 import { answerFailure, runButton, runCommand, toError } from "@core/errors";
+import { ErrorThrottle } from "@core/errorThrottle";
 import { defineEvent } from "@core/event";
 import { readerLanguage, say } from "@core/language";
 import { databaseBack } from "@database/connection";
@@ -77,6 +79,8 @@ async function runContextMenu(client: TestifyClient, interaction: ContextMenuCom
 	recordMenuActivity(interaction, { outcome, durationMs: Date.now() - started });
 }
 
+const autocompleteFailures = new ErrorThrottle();
+
 /** The only `interactionCreate` listener. */
 export default defineEvent({
 	name: Events.InteractionCreate,
@@ -111,8 +115,15 @@ export default defineEvent({
 						{ command: name, ageMs },
 						"[AUTOCOMPLETE] Answered an interaction that had already expired.",
 					);
-				} else {
-					client.logger.error({ err: toError(error), command: name }, "[AUTOCOMPLETE_ERROR] An autocomplete failed.");
+				} else if (!reportDatabaseTrouble(client.logger, "AUTOCOMPLETE", error)) {
+					// Every keystroke asks again, so one broken lookup would write a line a letter.
+					const repeated = autocompleteFailures.repeats(name);
+					if (repeated !== null) {
+						client.logger.error(
+							{ command: name, guildId: interaction.guildId, ...repeated, err: toError(error) },
+							`[AUTOCOMPLETE_ERROR] The suggestions for /${name} failed.`,
+						);
+					}
 				}
 			}
 			return;
@@ -154,13 +165,12 @@ export default defineEvent({
 				return;
 			}
 
-			const started = Date.now();
-			const { outcome } = await runCommand(interaction, command, client);
-			const durationMs = Date.now() - started;
+			const { outcome, reference, durationMs } = await runCommand(interaction, command, client);
 			recordCommandTime(durationMs, outcome !== "failed");
 			logCommandUse(client, interaction, command, {
 				surface: "slash",
 				outcome,
+				reference,
 				durationMs,
 				channelId: interaction.channelId,
 			});

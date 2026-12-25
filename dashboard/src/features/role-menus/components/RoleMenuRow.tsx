@@ -62,7 +62,11 @@ export function RoleMenuRow({
 			</ul>
 
 			{!menu.canSend && (
-				<Warning>{t("common.cannotPostIn", { channel: channelLabel(channels, menu.channelId, t) })}</Warning>
+				<Warning>
+					{channels.some(({ id }) => id === menu.channelId)
+						? t("common.cannotPostIn", { channel: channelLabel(channels, menu.channelId, t) })
+						: t("common.channelGoneWarning")}
+				</Warning>
 			)}
 
 			{!readOnly && (

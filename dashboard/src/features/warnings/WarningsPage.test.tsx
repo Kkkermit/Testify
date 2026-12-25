@@ -124,6 +124,19 @@ describe("the warnings page", () => {
 		expect(await screen.findByText("Time out for 10 minutes", { selector: "span" })).toBeInTheDocument();
 	});
 
+	it("says beside a warning why it could not be removed", async () => {
+		server.use(
+			http.delete("/api/guilds/:guildId/warnings/:userId/:warnId", () =>
+				HttpResponse.json({ error: { code: "forbidden", message: "They are above you." } }, { status: 403 }),
+			),
+		);
+		renderPage();
+		const [remove] = await screen.findAllByRole("button", { name: "Remove" });
+		await userEvent.click(remove!);
+
+		expect((await screen.findByText("They are above you.")).closest("li")).toContainElement(remove!);
+	});
+
 	it("offers a retry rather than an empty page when the list cannot be read", async () => {
 		server.use(http.get(`/api/guilds/${GUILD}/warnings`, () => HttpResponse.error()));
 		renderPage();

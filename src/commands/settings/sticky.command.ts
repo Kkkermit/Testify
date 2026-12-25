@@ -4,7 +4,7 @@ import { UserFacingError } from "@core/errors";
 import { readerLanguage } from "@core/language";
 import { listSticky, setSticky } from "@database/repositories/stickyRepository";
 import { embed, reply, requirePostable, successEmbed } from "@lib/discord";
-import { truncate } from "@lib/format";
+import { oneLine } from "@lib/format";
 import { takeDownSticky } from "@lib/settings";
 import { STICKY_LIMITS } from "@testify/shared";
 
@@ -32,15 +32,15 @@ export default defineCommand({
 					description: "The message to keep visible.",
 					type: "string",
 					required: true,
-					maxLength: 1_500,
+					maxLength: STICKY_LIMITS.maxMessage,
 				},
 				{
 					name: "cap",
 					description: "How many messages before it reposts (1-50).",
 					type: "integer",
 					required: true,
-					min: 1,
-					max: 50,
+					min: STICKY_LIMITS.minCap,
+					max: STICKY_LIMITS.maxCap,
 				},
 			],
 			async run(interaction) {
@@ -103,9 +103,9 @@ export default defineCommand({
 								all
 									.map(
 										(entry) =>
-											`<#${entry.channelId}> — every ${entry.cap === 1 ? "message" : `${String(entry.cap)} messages`}\n> ${truncate(entry.message, 80)}`,
+											`<#${entry.channelId}> — every ${entry.cap === 1 ? "message" : `${String(entry.cap)} messages`}\n> ${oneLine(entry.message, 80)}`,
 									)
-									.join("\n\n") || "None configured.",
+									.join("\n\n") || "None yet. Add one with `/sticky-message setup`.",
 						}),
 					],
 				});

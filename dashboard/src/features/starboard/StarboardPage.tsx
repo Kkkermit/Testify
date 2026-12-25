@@ -1,13 +1,9 @@
 import { STARBOARD_LIMITS, type StarboardPatch } from "@testify/shared";
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
 import { ErrorState } from "@/app/ErrorState";
 import {
 	ChannelPicker,
-	FIELD,
-	Field,
-	fieldProblem,
 	postableChannels,
 	Refusal,
 	SavingIndicator,
@@ -15,15 +11,15 @@ import {
 	SettingRows,
 	Toggle,
 	Warning,
+	SavedNumberField,
 } from "@/components/form";
 import { PageHeader, Skeleton, Summary } from "@/components/primitives";
 import { useGuildOverview } from "@/features/guild-overview/useGuildOverview";
 import { useChannels } from "@/features/levelling/useLevelling";
-import { starboardSummary, thresholdFrom } from "@/features/starboard/starboard.utils";
+import { starboardSummary } from "@/features/starboard/starboard.utils";
 import { useSaveStarboard, useStarboard } from "@/features/starboard/useStarboard";
 import { usePageTitle } from "@/hooks/usePageTitle";
 import { channelLabel } from "@/lib/channels";
-import { cn } from "@/lib/cn";
 
 export function StarboardPage(): React.JSX.Element {
 	const { t } = useTranslation();
@@ -43,6 +39,7 @@ export function StarboardPage(): React.JSX.Element {
 	const settings = starboard.data;
 	const postable = postableChannels(channels.data);
 	const channel = channelLabel(postable, settings.channelId, t);
+	const cannotSend = !settings.canSend && postable.some(({ id }) => id === settings.channelId);
 	const write = (patch: StarboardPatch): void => {
 		save.mutate(patch);
 	};
@@ -57,7 +54,6 @@ export function StarboardPage(): React.JSX.Element {
 			/>
 
 			<Summary>{starboardSummary(settings, channel, t)}</Summary>
-			{settings.channelId !== null && !settings.canSend && <Warning>{t("common.cannotPostIn", { channel })}</Warning>}
 
 			<SettingRows>
 				<Toggle
@@ -76,12 +72,26 @@ export function StarboardPage(): React.JSX.Element {
 					channels={postable}
 					value={settings.channelId}
 					allowNone={false}
+					problem={cannotSend ? <Warning>{t("common.cannotPostIn", { channel })}</Warning> : null}
 					onChange={(channelId) => {
 						write({ channelId });
 					}}
 				/>
 
-				<ThresholdField key={settings.threshold} stored={settings.threshold} onSave={write} />
+				<SavedNumberField
+					id="starboard-threshold"
+					label={t("starboard.threshold")}
+					hint={t("starboard.thresholdHint", {
+						min: STARBOARD_LIMITS.minThreshold,
+						max: STARBOARD_LIMITS.maxThreshold,
+					})}
+					stored={settings.threshold}
+					min={STARBOARD_LIMITS.minThreshold}
+					max={STARBOARD_LIMITS.maxThreshold}
+					onSave={(threshold) => {
+						write({ threshold });
+					}}
+				/>
 
 				<Toggle
 					label={t("starboard.selfStar")}
@@ -100,40 +110,5 @@ export function StarboardPage(): React.JSX.Element {
 				{t("starboard.posts", { count: settings.posts })} · {t("starboard.deleting")}
 			</p>
 		</>
-	);
-}
-
-/** Keyed by the stored value, so a save that lands resets the box. */
-function ThresholdField({
-	stored,
-	onSave,
-}: {
-	stored: number;
-	onSave: (patch: StarboardPatch) => void;
-}): React.JSX.Element {
-	const { t } = useTranslation();
-	const [text, setText] = useState(String(stored));
-	const threshold = thresholdFrom(text);
-	const range = { min: STARBOARD_LIMITS.minThreshold, max: STARBOARD_LIMITS.maxThreshold };
-
-	return (
-		<Field label={t("starboard.threshold")} htmlFor="starboard-threshold" hint={t("starboard.thresholdHint", range)}>
-			<input
-				id="starboard-threshold"
-				inputMode="numeric"
-				value={text}
-				{...fieldProblem("starboard-threshold", threshold === null)}
-				onChange={(event) => {
-					setText(event.target.value);
-				}}
-				onBlur={() => {
-					if (threshold !== null && threshold !== stored) onSave({ threshold });
-				}}
-				className={cn(FIELD, "max-w-40 font-mono tabular-nums")}
-			/>
-			{threshold === null && (
-				<Warning id="starboard-threshold-problem">{t("starboard.thresholdOutOfRange", range)}</Warning>
-			)}
-		</Field>
 	);
 }

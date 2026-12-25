@@ -135,18 +135,23 @@ interface Coverage {
 export function coverage(points: Point[], from: number, to: number, now: number): Coverage {
 	const result: Coverage = { upMs: 0, downMs: 0, levels: [], pings: [] };
 
-	points.forEach((point, index) => {
+	// They are in order, so only those near the window are looked at: a month of them is read for each of 78 windows.
+	const first = points.findIndex((point) => point.at + HEARTBEAT_GRACE_MS > from);
+	for (let index = first; index !== -1; index += 1) {
+		const point = points[index];
+		if (point === undefined || point.at >= to) break;
+
 		const next = points[index + 1]?.at ?? Number.POSITIVE_INFINITY;
 		const start = Math.max(point.at, from);
 		const end = Math.min(point.at + HEARTBEAT_GRACE_MS, next, now, to);
-		if (end <= start) return;
+		if (end <= start) continue;
 
 		if (point.level === "down") result.downMs += end - start;
 		else result.upMs += end - start;
 
 		result.levels.push(point.level);
-		if (point.at >= from && point.at < to && point.gatewayPingMs !== null) result.pings.push(point.gatewayPingMs);
-	});
+		if (point.at >= from && point.gatewayPingMs !== null) result.pings.push(point.gatewayPingMs);
+	}
 
 	return result;
 }

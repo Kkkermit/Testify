@@ -1,6 +1,7 @@
 import { type SKRSContext2D } from "@napi-rs/canvas";
 import { roundedRect } from "@lib/canvas/canvas.util";
 import { type AnimationFrame, encodeAnimation } from "@lib/canvas/gif.util";
+import { pngOf } from "@lib/canvas/native.util";
 import { blankCanvas, drawFelt } from "@lib/canvas/playingCards.util";
 import { DISPLAY, drawText } from "@lib/canvas/text.util";
 import { type CoinSide } from "@lib/casino/casino.types";
@@ -70,10 +71,10 @@ export function coinStill(landed: CoinSide): Buffer {
 	const { canvas, ctx } = blankCanvas(COIN_SIZE, COIN_SIZE);
 	drawCoin(ctx, 1, landed, 0);
 
-	return canvas.toBuffer("image/png");
+	return pngOf(canvas);
 }
 
-export function coinToss(landed: CoinSide): { gif: Buffer; durationMs: number } {
+export async function coinToss(landed: CoinSide): Promise<{ gif: Buffer; durationMs: number }> {
 	const frames: AnimationFrame[] = Array.from({ length: TOSS.frames }, (_, index) => {
 		const progress = index / (TOSS.frames - 1);
 		const coin = coinAt(progress, landed);
@@ -82,7 +83,7 @@ export function coinToss(landed: CoinSide): { gif: Buffer; durationMs: number } 
 	});
 	frames.push({ draw: (ctx) => drawCoin(ctx, 1, landed, 0), delay: 5_000 });
 
-	return { gif: encodeAnimation(COIN_SIZE, COIN_SIZE, frames), durationMs: TOSS.frames * TOSS.frameMs };
+	return { gif: await encodeAnimation(COIN_SIZE, COIN_SIZE, frames), durationMs: TOSS.frames * TOSS.frameMs };
 }
 
 /** Where the pips sit on a face, on a three-by-three grid. */
@@ -156,11 +157,11 @@ export function diceStill(dice: readonly [number, number]): Buffer {
 	const { canvas, ctx } = blankCanvas(DICE_WIDTH, DICE_HEIGHT);
 	diceFrame(ctx, dice, 1);
 
-	return canvas.toBuffer("image/png");
+	return pngOf(canvas);
 }
 
 /** The faces shown mid-tumble are decoration, cycled from the result so the same roll always animates the same way. */
-export function diceRoll(dice: readonly [number, number]): { gif: Buffer; durationMs: number } {
+export async function diceRoll(dice: readonly [number, number]): Promise<{ gif: Buffer; durationMs: number }> {
 	const frames: AnimationFrame[] = Array.from({ length: TUMBLE.frames }, (_, index) => {
 		const progress = index / (TUMBLE.frames - 1);
 		const faces: [number, number] =
@@ -172,5 +173,5 @@ export function diceRoll(dice: readonly [number, number]): { gif: Buffer; durati
 	});
 	frames.push({ draw: (ctx) => diceFrame(ctx, dice, 1), delay: 5_000 });
 
-	return { gif: encodeAnimation(DICE_WIDTH, DICE_HEIGHT, frames), durationMs: TUMBLE.frames * TUMBLE.frameMs };
+	return { gif: await encodeAnimation(DICE_WIDTH, DICE_HEIGHT, frames), durationMs: TUMBLE.frames * TUMBLE.frameMs };
 }

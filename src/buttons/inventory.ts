@@ -2,15 +2,7 @@ import { randomInt } from "node:crypto";
 import { defineButton } from "@core/button";
 import { UserFacingError } from "@core/errors";
 import { requireAccount } from "@database/repositories/economyRepository";
-import {
-	balancePanel,
-	balancesOf,
-	dailyReady,
-	INVENTORY_PANEL_ID,
-	inventoryScreen,
-	shopScreen,
-	useItem,
-} from "@lib/economy";
+import { balancePanel, balancesOf, INVENTORY_PANEL_ID, inventoryScreen, shopScreen, useItem } from "@lib/economy";
 
 export default defineButton({
 	id: INVENTORY_PANEL_ID,
@@ -53,19 +45,7 @@ export default defineButton({
 
 			case "bal": {
 				const account = await requireAccount(guildId, userId);
-				await interaction.update(
-					balancePanel(
-						{
-							wallet: account.wallet,
-							bank: account.bank,
-							username,
-							avatarUrl: interaction.user.displayAvatarURL(),
-							own: true,
-							dailyReady: dailyReady(account.lastDaily),
-						},
-						userId,
-					),
-				);
+				await interaction.update(balancePanel(account, interaction.user, userId));
 				return;
 			}
 

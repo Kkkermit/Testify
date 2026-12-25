@@ -6,13 +6,13 @@ import {
 	scheduleTimeBlocked,
 } from "@testify/shared";
 import { Trash2 } from "lucide-react";
-import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LeaveGuard } from "@/app/LeaveGuard";
 import { Warning } from "@/components/form";
 import { Button, cardClass } from "@/components/primitives";
 import { ScheduleFields, type ScheduleDraft } from "@/features/scheduled-messages/components/ScheduleFields";
 import { fromLocalInput, REPEAT_LABELS, toLocalInput } from "@/features/scheduled-messages/scheduledMessages.utils";
+import { useDraft } from "@/hooks/useDraft";
 import { useFocusAcross } from "@/hooks/useFocusAcross";
 import { channelLabel } from "@/lib/channels";
 import { dateAndTime } from "@/lib/datetime";
@@ -25,6 +25,16 @@ function draftOf(entry: ScheduledMessage): ScheduleDraft {
 		message: entry.message,
 		repeat: entry.repeat,
 		localTime: toLocalInput(entry.nextAt),
+	};
+}
+
+/** A repeating post that goes out while its words are being changed moves its time on and keeps the change. */
+function carryEdits(draft: ScheduleDraft, was: ScheduleDraft, now: ScheduleDraft): ScheduleDraft {
+	return {
+		channelId: draft.channelId === was.channelId ? now.channelId : draft.channelId,
+		message: draft.message === was.message ? now.message : draft.message,
+		repeat: draft.repeat === was.repeat ? now.repeat : draft.repeat,
+		localTime: draft.localTime === was.localTime ? now.localTime : draft.localTime,
 	};
 }
 
@@ -44,13 +54,8 @@ export function ScheduleRow({
 	onRemove: () => void;
 }): React.JSX.Element {
 	const { t } = useTranslation();
-	const [draft, setDraft] = useState<ScheduleDraft>(() => draftOf(entry));
-
-	useEffect(() => {
-		setDraft(draftOf(entry));
-	}, [entry.channelId, entry.message, entry.repeat, entry.nextAt]);
-
 	const saved = draftOf(entry);
+	const [draft, setDraft] = useDraft(saved, carryEdits);
 	const timeChanged = draft.localTime !== saved.localTime;
 	const dirty =
 		timeChanged ||
@@ -76,7 +81,13 @@ export function ScheduleRow({
 				<span className="text-muted-foreground text-xs">{t(REPEAT_LABELS[entry.repeat])}</span>
 			</div>
 
-			<ScheduleFields id={`schedule-${entry.id}`} value={draft} channels={channels} onChange={setDraft} />
+			<ScheduleFields
+				id={`schedule-${entry.id}`}
+				when={t("scheduled.next")}
+				value={draft}
+				channels={channels}
+				onChange={setDraft}
+			/>
 
 			<div className="flex flex-wrap items-center gap-3">
 				{dirty && (

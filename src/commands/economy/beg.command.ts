@@ -2,15 +2,11 @@ import { randomInt } from "node:crypto";
 import { ECONOMY, ECONOMY_COOLDOWNS } from "@config/constants";
 import { defineCommand, inGuild } from "@core/command";
 import { UserFacingError } from "@core/errors";
-import {
-	adjustWallet,
-	claimCooldown,
-	getOrCreateAccount,
-	incrementCounters,
-} from "@database/repositories/economyRepository";
+import { claimCooldown, getOrCreateAccount } from "@database/repositories/economyRepository";
 import { getTuning } from "@database/repositories/tuningRepository";
 import { embed, reply } from "@lib/discord";
-import { formatDuration, formatNumber } from "@lib/format";
+import { readyAt } from "@lib/economy";
+import { discordTime, formatNumber } from "@lib/format";
 import { atRate } from "@testify/shared";
 
 export default defineCommand({
@@ -25,20 +21,14 @@ export default defineCommand({
 		const account = await getOrCreateAccount(guild.id, interaction.user.id);
 		const now = Date.now();
 
-		if (account.lastBegged !== null) {
-			const readyAt = account.lastBegged.getTime() + ECONOMY_COOLDOWNS.beg;
-			if (now < readyAt) {
-				throw new UserFacingError(`Give it a rest. Try again in **${formatDuration(readyAt - now)}**.`);
-			}
-		}
-
-		if (!(await claimCooldown(guild.id, interaction.user.id, "beg", account.lastBegged, new Date(now)))) {
-			throw new UserFacingError("You only just asked. Give it a few minutes.");
-		}
+		const ready = readyAt(account, "beg");
+		if (now < ready) throw new UserFacingError(`Give it a rest. Try again ${discordTime(ready, "R")}.`);
 
 		const amount = atRate(randomInt(ECONOMY.begMin, ECONOMY.begMax + 1), (await getTuning(guild.id)).payRate);
-		if (amount > 0) await adjustWallet(guild.id, interaction.user.id, amount);
-		await incrementCounters(guild.id, interaction.user.id, { begged: 1 });
+		const gains = { wallet: amount, begged: 1 };
+		if (!(await claimCooldown(guild.id, interaction.user.id, "beg", account.lastBegged, new Date(now), gains))) {
+			throw new UserFacingError("You only just asked. Give it a few minutes.");
+		}
 
 		await reply(interaction, {
 			embeds: [
@@ -49,7 +39,7 @@ export default defineCommand({
 						amount > 0
 							? `Someone took pity on you and handed over **${formatNumber(amount)}**.`
 							: "Nobody gave you anything. Better luck next time.",
-					footer: `You can beg again in ${formatDuration(ECONOMY_COOLDOWNS.beg)}.`,
+					fields: [{ name: "Next try", value: discordTime(now + ECONOMY_COOLDOWNS.beg, "R"), inline: true }],
 				}),
 			],
 		});

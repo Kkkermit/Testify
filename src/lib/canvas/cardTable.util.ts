@@ -1,5 +1,6 @@
 import { type SKRSContext2D } from "@napi-rs/canvas";
 import { roundedRect } from "@lib/canvas/canvas.util";
+import { pngOf } from "@lib/canvas/native.util";
 import {
 	blankCanvas,
 	CARD_HEIGHT,
@@ -101,7 +102,7 @@ export function blackjackTable(table: BlackjackTable): Buffer {
 	drawHand(ctx, table.player, BLACKJACK.playerCards, room);
 	drawPill(ctx, "You", table.playerTotal, centre, BLACKJACK.playerLabel, { align: "center" });
 
-	return canvas.toBuffer("image/png");
+	return pngOf(canvas);
 }
 
 interface HiLoTable {
@@ -137,5 +138,5 @@ export function hiloTable(table: HiLoTable): Buffer {
 		});
 	}
 
-	return canvas.toBuffer("image/png");
+	return pngOf(canvas);
 }

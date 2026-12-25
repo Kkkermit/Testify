@@ -1,12 +1,12 @@
-import { type Canvas, createCanvas, type Image, loadImage, type SKRSContext2D } from "@napi-rs/canvas";
+import { type Canvas, type Image, type SKRSContext2D } from "@napi-rs/canvas";
 import { AttachmentBuilder } from "discord.js";
 import { imageSize } from "image-size";
+import { loadImage, pngOf } from "@lib/canvas/native.util";
 import { clusters, drawText } from "@lib/canvas/text.util";
 import { MAX_ALT_TEXT } from "@lib/discord/containers.util";
 import { truncate } from "@lib/format/format.util";
 import { getPublicHttps } from "@lib/infra/publicFetch.util";
 
-export { createCanvas };
 export type { SKRSContext2D };
 
 /** Larger than any picture a card draws, so a hostile address cannot hand the bot a body it has to hold. */
@@ -75,7 +75,7 @@ export async function fetchPicture(url: string, timeoutMs = PICTURE_TIMEOUT_MS):
 }
 
 export function toAttachment(canvas: Canvas, name: string, description?: string): AttachmentBuilder {
-	return new AttachmentBuilder(canvas.toBuffer("image/png"), {
+	return new AttachmentBuilder(pngOf(canvas), {
 		name,
 		...(description === undefined ? {} : { description: truncate(description, MAX_ALT_TEXT) }),
 	});

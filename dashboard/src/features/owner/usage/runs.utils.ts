@@ -23,12 +23,15 @@ export const choiceOf = (filters: RunsFilters): OutcomeChoice =>
 	filters.outcome === "ok" ? "ok" : filters.outcome === undefined ? "all" : "failed";
 
 /** A filter left out is no filter, so clearing one removes its key rather than sending it empty. */
-export function narrowed(filters: RunsFilters, change: Partial<Record<keyof RunsFilters, string | null>>): RunsFilters {
+export function narrowed<Filters extends object>(
+	filters: Filters,
+	change: Partial<Record<keyof Filters, string | null>>,
+): Filters {
 	const next: Record<string, string> = {};
 	for (const [key, value] of Object.entries({ ...filters, ...change })) {
 		if (typeof value === "string" && value !== "") next[key] = value;
 	}
-	return next;
+	return next as Filters;
 }
 
 export const OUTCOME_LABELS: Record<RunOutcome, TranslationKey> = {
@@ -46,13 +49,13 @@ export const OUTCOME_TONES: Record<RunOutcome, BadgeTone> = {
 };
 
 const KIND_LABELS: Record<string, TranslationKey> = {
-	chat_input: "owner.runs.kindSlash",
-	message_command: "owner.runs.kindPrefix",
+	chat_input: "owner.audit.surfaceSlash",
+	message_command: "owner.audit.surfacePrefix",
 	user_context: "owner.runs.kindMember",
 	message_context: "owner.runs.kindMessage",
-	button: "owner.runs.kindButton",
-	select: "owner.runs.kindMenu",
-	modal_submit: "owner.runs.kindForm",
+	button: "owner.audit.surfaceButton",
+	select: "owner.audit.surfaceSelect",
+	modal_submit: "owner.audit.surfaceForm",
 };
 
 /** The kind Discord gave the run, worded, or null for one this list has no name for. */

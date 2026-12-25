@@ -1,9 +1,14 @@
 import { PermissionFlagsBits, PermissionsBitField } from "discord.js";
+import ban from "@commands/moderation/ban.command";
 import clear from "@commands/moderation/clear.command";
+import kick from "@commands/moderation/kick.command";
 import lock from "@commands/moderation/lock.command";
+import mute from "@commands/moderation/mute.command";
 import nickname from "@commands/moderation/nickname.command";
 import softban from "@commands/moderation/softban.command";
+import unban from "@commands/moderation/unban.command";
 import unmute from "@commands/moderation/unmute.command";
+import warn from "@commands/moderation/warn.command";
 import automod from "@commands/settings/automod.command";
 import { type Command } from "@core/command";
 import { UserFacingError } from "@core/errors";
@@ -31,7 +36,12 @@ jest.mock("@lib/moderation/caseActions.util", () => ({
 jest.mock("@lib/moderation", () => ({
 	...jest.requireActual<object>("@lib/moderation"),
 	notifyTarget: jest.fn(() => Promise.resolve(false)),
-	removeTimeout: jest.fn(() => Promise.resolve({ notified: false })),
+	removeTimeout: jest.fn(() => Promise.resolve({ notified: false, caseNumber: null })),
+	banUser: jest.fn(() => Promise.resolve({ notified: false, caseNumber: null })),
+	kickMember: jest.fn(() => Promise.resolve({ notified: false, caseNumber: null })),
+	timeoutAndSay: jest.fn(() => Promise.resolve({})),
+	unbanAndSay: jest.fn(() => Promise.resolve({})),
+	issueWarning: jest.fn(() => Promise.resolve({ entry: {}, outcome: { count: 1, step: null, problem: null } })),
 	listAutomodRules: jest.fn(() =>
 		Promise.resolve([
 			{ id: "900000000000000001", name: "Blocked words", trigger: "Flagged words" },
@@ -77,6 +87,35 @@ it("refuses a member ranked above the moderator before changing anything", async
 	}
 
 	expect(reached).toEqual([]);
+});
+
+/** With Discord slow, `/warn` warned and answered nobody, so the moderator warned them again. */
+it("answers Discord before it acts on anybody, which can take longer than Discord waits", async () => {
+	const lib = jest.requireMock<Record<string, jest.Mock>>("@lib/moderation");
+	const acts: [Command["run"], string][] = [
+		[ban.run, "banUser"],
+		[kick.run, "kickMember"],
+		[mute.run, "timeoutAndSay"],
+		[unmute.run, "removeTimeout"],
+		[unban.run, "unbanAndSay"],
+		[warn.subcommands?.find(({ name }) => name === "create")?.run, "issueWarning"],
+	];
+
+	for (const [run, act] of acts) {
+		const member = createMockMember({ id: TARGET.id, user: TARGET, roles: { highest: { position: 1 } } } as never);
+		const guild = createMockGuild({ members: { fetch: () => Promise.resolve(member), me: null } } as never);
+		Object.assign(member, { guild });
+		const interaction = createMockInteraction({
+			options: { user: TARGET, "user-id": TARGET.id, duration: "1h", reason: "spam" },
+			overrides: { guild, member: createMockMember({ guild, roles: { highest: { position: 9 } } } as never) },
+		});
+		lib[act]?.mockClear();
+
+		await run?.(interaction, createMockClient());
+
+		const deferred = jest.mocked(interaction.deferReply).mock.invocationCallOrder[0] ?? Infinity;
+		expect([act, deferred < (lib[act]?.mock.invocationCallOrder[0] ?? 0)]).toEqual([act, true]);
+	}
 });
 
 /** The hierarchy check refused `/nickname` on yourself, which Discord lets anybody with Change Nickname do. */

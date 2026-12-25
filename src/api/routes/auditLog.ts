@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { auditChange } from "@api/audit";
+import { auditChange, counted } from "@api/audit";
 import { actorOf, type ApiBindings, guildOf } from "@api/context";
 import { tooManyRequests, withoutMarks } from "@api/errors";
 import { requireGuild } from "@api/middleware/session";
@@ -62,7 +62,7 @@ function summarise(before: AuditLogConfigResponse, after: AuditLogConfigResponse
 	if (JSON.stringify(before.routes) !== JSON.stringify(after.routes))
 		parts.push("Changed which channel each log goes to");
 	if (JSON.stringify(before.events) !== JSON.stringify(after.events))
-		parts.push(`Now logging ${String(after.events.length)} events`);
+		parts.push(`Now logging ${counted(after.events.length, "event")}`);
 
 	return parts.length === 0 ? "Changed the audit log settings" : parts.join(", ");
 }

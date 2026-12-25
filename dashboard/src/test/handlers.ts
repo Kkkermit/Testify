@@ -103,7 +103,6 @@ import {
 	accountSessions,
 	aGuild,
 	botProfile,
-	configured,
 	healthy,
 	me,
 } from "@/test/fixtures/session";
@@ -147,7 +146,6 @@ export const handlers = [
 	http.get("/api/notices", () => HttpResponse.json(quietFeed)),
 	http.post("/api/notices/seen", () => HttpResponse.json(quietFeed)),
 	http.post("/api/notices/:noticeId/ack", () => HttpResponse.json(quietFeed)),
-	http.get("/api/auth/setup", () => HttpResponse.json(configured)),
 	http.get("/api/bot", () => HttpResponse.json(botProfile)),
 	http.get("/api/commands", () => HttpResponse.json(catalogue)),
 	http.get("/api/auth/me", () => HttpResponse.json(me)),

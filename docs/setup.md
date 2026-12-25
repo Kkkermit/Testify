@@ -19,20 +19,20 @@ You need:
 
 | Operating system        | Works | Notes                                                                      |
 | ----------------------- | :---: | -------------------------------------------------------------------------- |
-| Windows 10 / 11         |  Yes  | The scripts work in Command Prompt and PowerShell                          |
-| macOS                   |  Yes  | Apple Silicon and Intel                                                    |
-| Linux (Ubuntu / Debian) |  Yes  | What CI runs on                                                            |
+| Windows 10 / 11         |  Yes  | Tested on every push. The scripts work in Command Prompt and PowerShell    |
+| macOS                   |  Yes  | Apple Silicon or Intel. Apple Silicon is tested every night                |
+| Linux (Ubuntu / Debian) |  Yes  | Tested every night                                                         |
 | Linux (Fedora / Arch)   |  Yes  |                                                                            |
 | Linux (Alpine)          |  Yes  | Run `apk add --no-cache python3 make g++` first, for the native modules    |
 | Raspberry Pi            |  Yes  | Use a 64-bit operating system. The image library only ships arm64 binaries |
 
 ### Node.js
 
-| Version        | Works       | Notes                                                 |
-| -------------- | ----------- | ----------------------------------------------------- |
-| 22 and older   | No          | `npm ci` warns with `EBADENGINE`                      |
-| 24.11 or newer | Recommended | The version in `.nvmrc`, and the one CI tests against |
-| 25             | Yes         | Works, but CI doesn't test it                         |
+| Version        | Works       | Notes                                              |
+| -------------- | ----------- | -------------------------------------------------- |
+| 22 and older   | No          | `npm ci` warns with `EBADENGINE`                   |
+| 24.11 or newer | Recommended | The version in `.nvmrc`, and the only one CI tests |
+| 25 and newer   | Allowed     | It installs, but no check here runs on it          |
 
 Check your version with `node -v`. If you need several versions side by side, [nvm](https://github.com/nvm-sh/nvm)
 (or [nvm-windows](https://github.com/coreybutler/nvm-windows)) installs them, and `nvm use` in the project folder picks
@@ -42,7 +42,7 @@ the right one from `.nvmrc`.
 
 ### 1. Install the tools
 
-Install [Node.js](https://nodejs.org) (the LTS download) and [Git](https://git-scm.com/downloads). A code editor helps
+Install [Node.js](https://nodejs.org) 24, the version the project is tested on, and [Git](https://git-scm.com/downloads). A code editor helps
 if you want to read or change the code; [VS Code](https://code.visualstudio.com/download) is free.
 
 Then open a terminal and download the code:
@@ -225,7 +225,7 @@ Then restart the bot. Your `.env` files and your database are not touched. Each
 | `npm run build`             | Compiles the bot and the dashboard                                               |
 | `npm start`                 | Runs the compiled bot                                                            |
 | `npm run setup`             | Asks for your settings and writes `.env` (add `-- --dev` for `.env.development`) |
-| `npm run check`             | Type check, lint, format check and tests: everything CI runs                     |
+| `npm run check`             | Type check, lint, format check and tests: run it before every commit             |
 | `npm test`                  | Runs the tests                                                                   |
 | `npm run test:coverage`     | Runs the tests and checks they cover at least 75% of the code                    |
 | `npm run lint` / `lint:fix` | Lints the code, and with `:fix` corrects what it can                             |

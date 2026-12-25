@@ -155,7 +155,7 @@ describe("pressing Verify", () => {
 		const { guild, add } = server(MANAGE_SERVER);
 		jest.mocked(getVerifyConfig).mockResolvedValue({ guildId: guild.id, roleId: "plain" } as never);
 		jest.mocked(getPendingCode).mockResolvedValue({ code: "ABC123" } as never);
-		jest.mocked(findBlacklistEntry).mockResolvedValue({ userId: CHOOSER, reason: "spam" } as never);
+		jest.mocked(findBlacklistEntry).mockResolvedValueOnce({ userId: CHOOSER, reason: "spam" } as never);
 
 		await expect(verify.run(submitted(guild) as never, context("submit", []))).rejects.toThrow(UserFacingError);
 		expect(add).not.toHaveBeenCalled();

@@ -1,7 +1,5 @@
-import { PermissionFlagsBits } from "discord.js";
 import { defineButton } from "@core/button";
-import { UserFacingError } from "@core/errors";
-import { modalForm, redrawPanel } from "@lib/discord";
+import { modalForm, redrawPanel, requireManageServer } from "@lib/discord";
 import { recordsSettings } from "@lib/settings";
 import {
 	applyTempVoiceSettings,
@@ -24,9 +22,7 @@ export default recordsSettings(
 			const guild = interaction.guild;
 			if (guild === null) return;
 
-			if (interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild) !== true) {
-				throw new UserFacingError("You need the Manage Server permission to change join-to-create channels.");
-			}
+			requireManageServer(interaction, "change join-to-create channels");
 
 			const ownerId = interaction.user.id;
 			const current = await readTempVoiceSettings(guild);

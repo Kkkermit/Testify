@@ -74,9 +74,9 @@ git checkout -b testify/feature-02 origin/develop
 npm run check
 ```
 
-That runs the typecheck, the linter, the formatter check and the tests — what CI runs, which it does on Windows
-for every push and on Windows, Linux and macOS every night. The git hooks lint and format only what you staged,
-and none of them runs the tests.
+That runs the typecheck, the linter, the formatter check and the tests. CI runs the same, with test coverage, the build
+and a dependency audit on top: its tests run on Windows for every push, and on Windows, Linux and macOS every night.
+The git hooks lint and format only what you staged, and none of them runs the tests.
 
 - [ ] `npm run check` passes
 - [ ] New logic has a test, and a new enforcement test has been seen to fail
@@ -85,8 +85,8 @@ and none of them runs the tests.
 - [ ] The branch is cut from `develop`, and the pull request targets `develop`
 
 Changed the loader, a file name or the build? `npm run check` cannot see a broken glob — it compiles, passes
-every test and registers nothing. Run the loader smoke test in
-[`conventions/verifying.md`](conventions/verifying.md#the-verification-discipline) as well.
+every test and registers nothing. Build it and load the build as well, as
+[`conventions/verifying.md`](conventions/verifying.md#the-verification-discipline) says.
 
 ## House style
 
@@ -199,7 +199,7 @@ export default defineCommand({
 `subcommands/dadJoke.command.ts` stays an ordinary command file — nothing inside it changes. It keeps its own name
 as a prefix alias, so `t?dad-joke` still works alongside `/fun dad-joke`, and the second argument adds more.
 
-## Translating the dashboard
+## Translating
 
 Every string the dashboard renders lives in `dashboard/src/i18n/locales/`. English is the source, and Spanish,
 German, French, Italian, Russian, Dutch and Japanese are translated from it.
@@ -213,7 +213,9 @@ The tests name anything missed: a key English has that yours does not, a stale k
 `{{placeholder}}`. `dashboard/src/test/voice.test.ts` holds the house style — British spelling, curly apostrophes,
 second person — and reads the dictionary directly.
 
-The bot's own replies inside Discord are **not** translated, and neither is anything a server has typed itself.
+Inside Discord, two things follow the reader's language: the command menus, in `assets/locales/commands/`, and the
+refusals every command shares, in `src/config/replies.ts`. The rest of what the bot says there is English, and anything a
+server has typed itself is left as typed.
 
 ## Tests
 

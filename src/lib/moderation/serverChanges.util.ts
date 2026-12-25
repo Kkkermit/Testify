@@ -2,6 +2,7 @@ import { AuditLogEvent, type Guild } from "discord.js";
 import { DAY_MS, MINUTE_MS } from "@config/constants";
 import { type DashboardAudit } from "@database/models/dashboardAudit.schema";
 import { type AuditAudience, auditsSince } from "@database/repositories/dashboardAuditRepository";
+import { TimedCache } from "@lib/infra/timedCache.util";
 import { canReadAuditLog } from "@lib/moderation/auditActs.util";
 import {
 	CHANGE_LIMITS,
@@ -152,28 +153,20 @@ export async function readAuditWindow(read: AuditReader, since: number): Promise
 	return { changes, truncated: true };
 }
 
-const discordCache = new Map<string, { at: number; read: DiscordRead }>();
+/** Few, because one server's month can be hundreds of entries. */
+const discordCache = new TimedCache<DiscordRead>(DISCORD_CACHE_MS, 20);
 
 async function discordChanges(guild: Guild, now: number): Promise<DiscordRead> {
-	if (!canReadAuditLog(guild)) {
-		return { changes: [], readable: false, truncated: false };
-	}
+	if (!canReadAuditLog(guild)) return { changes: [], readable: false, truncated: false };
 
-	const cached = discordCache.get(guild.id);
-	if (cached !== undefined && now - cached.at < DISCORD_CACHE_MS) return cached.read;
-
-	const window = await readAuditWindow(
-		async (before) => {
-			const logs = await guild.fetchAuditLogs({ limit: PAGE_SIZE, ...(before === undefined ? {} : { before }) });
-			return [...logs.entries.values()];
-		},
-		now - CHANGE_LIMITS.maxDays * DAY_MS,
-	);
-	const read = { ...window, readable: true };
-
-	discordCache.set(guild.id, { at: now, read });
-	if (discordCache.size > 500) discordCache.delete(discordCache.keys().next().value ?? guild.id);
-	return read;
+	const read = async (before: string | undefined): Promise<AuditEntryLike[]> => {
+		const logs = await guild.fetchAuditLogs({ limit: PAGE_SIZE, ...(before === undefined ? {} : { before }) });
+		return [...logs.entries.values()];
+	};
+	return discordCache.get(guild.id, async () => ({
+		...(await readAuditWindow(read, now - CHANGE_LIMITS.maxDays * DAY_MS)),
+		readable: true,
+	}));
 }
 
 /** Newest first, filtered to the window, source and search, and paged. */

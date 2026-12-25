@@ -1,7 +1,8 @@
 import { Hono } from "hono";
 import { auditChange } from "@api/audit";
-import { actorOf, type ApiBindings, areasOf, guildOf, readerOf } from "@api/context";
+import { type ApiBindings, areasOf, guildOf } from "@api/context";
 import { featureOff, forbidden, tooManyRequests } from "@api/errors";
+import { askingMember } from "@api/guildCache";
 import { requireGuild } from "@api/middleware/session";
 import { parseBody } from "@api/validate";
 import { MINUTE_MS, SECOND_MS } from "@config/constants";
@@ -41,7 +42,7 @@ testPost.post("/", async (context) => {
 	}
 
 	// An owner skips the member fetch in `requireGuild`, but may still be in the server.
-	const reader = readerOf(context) ?? (await guild.members.fetch(actorOf(context).id).catch(() => null));
+	const reader = await askingMember(context);
 	if (reader === null) throw forbidden("not_a_member", strings.testPost.notAMember);
 
 	const verdict = testPostLimiter.check(`${guild.id}:${reader.id}`);

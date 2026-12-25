@@ -1,7 +1,7 @@
 import { type AutoModerationRule, type Guild } from "discord.js";
 import { type Context, Hono } from "hono";
 import { auditChange } from "@api/audit";
-import { type ApiBindings, guildOf } from "@api/context";
+import { type ApiBindings, guildOf, sessionOf } from "@api/context";
 import { ApiProblem, badRequest, notFound, UpstreamProblem } from "@api/errors";
 import { requireGuild } from "@api/middleware/session";
 import { parseBody, parseParams } from "@api/validate";
@@ -31,9 +31,8 @@ automod.post("/", async (context) => {
 	if (!canManageAutomod(guild)) throw badRequest(`${botName()} needs the Manage Server permission to add a rule.`);
 
 	const body = await parseBody(context, automodCreate);
-	const session = context.get("session");
 
-	const rule = await createAutomodRule(guild, body, `Added from the dashboard by ${session?.username ?? "an admin"}`);
+	const rule = await createAutomodRule(guild, body, `Added from the dashboard by ${sessionOf(context).username}`);
 	await auditChange(context, { action: "automod.create", summary: `Added the AutoMod rule ${rule.name}` });
 
 	return context.json(await rulesFor(guild, botIdOf(context)));

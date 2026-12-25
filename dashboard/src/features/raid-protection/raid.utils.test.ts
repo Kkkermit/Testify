@@ -1,4 +1,4 @@
-import { ageMinutes, ageParts, ageText, raidSummary } from "@/features/raid-protection/raid.utils";
+import { ageMinutes, ageParts, raidSummary } from "@/features/raid-protection/raid.utils";
 import { i18next } from "@/i18n";
 
 describe("raidSummary", () => {
@@ -23,14 +23,14 @@ describe("raidSummary", () => {
 });
 
 describe("the minimum account age", () => {
-	it("is shown in the largest unit it divides into whole, and worded in it", () => {
-		expect([0, 45, 120, 1_440, 1_500, 40_320].map((minutes) => [ageParts(minutes), ageText(minutes)])).toEqual([
-			[{ value: 0, unit: "minutes" }, "0 minutes"],
-			[{ value: 45, unit: "minutes" }, "45 minutes"],
-			[{ value: 2, unit: "hours" }, "2 hours"],
-			[{ value: 1, unit: "days" }, "1 day"],
-			[{ value: 25, unit: "hours" }, "25 hours"],
-			[{ value: 28, unit: "days" }, "28 days"],
+	it("is shown in the largest unit it divides into whole", () => {
+		expect([0, 45, 120, 1_440, 1_500, 40_320].map(ageParts)).toEqual([
+			{ value: 0, unit: "minutes" },
+			{ value: 45, unit: "minutes" },
+			{ value: 2, unit: "hours" },
+			{ value: 1, unit: "days" },
+			{ value: 25, unit: "hours" },
+			{ value: 28, unit: "days" },
 		]);
 	});
 

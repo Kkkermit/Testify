@@ -73,7 +73,11 @@ describe("the back up and copy page", () => {
 		const click = jest.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
 		renderPage();
 
-		await userEvent.click(await screen.findByRole("button", { name: "Download a backup" }));
+		const download = await screen.findByRole("button", { name: "Download a backup" });
+		await waitFor(() => {
+			expect(download).toBeEnabled();
+		});
+		await userEvent.click(download);
 
 		expect(await screen.findByText(/Left out, because you cannot read them here: Music/)).toBeInTheDocument();
 		expect(click).toHaveBeenCalledTimes(1);
@@ -114,6 +118,30 @@ describe("the back up and copy page", () => {
 		// Each section's write says it came from a backup, so it is counted as one and not as an ordinary save.
 		expect(ways).toEqual(["backup"]);
 		expect(await screen.findByText("Saved")).toBeInTheDocument();
+	});
+
+	/** Another file drew a new plan over a run still writing, whose outcome was never shown and which could be run over. */
+	it("takes no other file or server until the run going now has said how it went", async () => {
+		let finish = (): void => undefined;
+		const held = new Promise<void>((resolve) => (finish = resolve));
+		server.use(
+			http.patch(`/api/guilds/${GUILD}/:feature`, async () => {
+				await held;
+				return HttpResponse.json({});
+			}),
+		);
+		renderPage();
+		const picker = await screen.findByLabelText(/From a backup file/);
+		await userEvent.upload(picker, backupFile(JSON.stringify(elsewhere)));
+		await userEvent.click(await screen.findByRole("button", { name: "Apply 1 section" }));
+
+		await waitFor(() => {
+			expect(picker).toBeDisabled();
+		});
+		finish();
+
+		expect(await screen.findByText("Saved")).toBeInTheDocument();
+		expect(picker).toBeEnabled();
 	});
 
 	it("refuses a file that is not a backup, and says when it is a program or a script", async () => {

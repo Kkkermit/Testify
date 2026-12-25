@@ -10,7 +10,7 @@ import { TabPanel } from "@/features/levelling/components/TabPanel";
 import { type TabProps } from "@/features/levelling/levelling.types";
 import { roleNameOf, stillExists } from "@/features/levelling/levelling.utils";
 import { useUpdateRewards } from "@/features/levelling/useLevelling";
-import { numberIn } from "@/features/raid-protection/raid.utils";
+import { numberIn } from "@/lib/numberIn";
 
 const LEVEL_RANGE = { min: 1, max: LEVEL_LIMITS.maxRewardLevel };
 
@@ -117,7 +117,7 @@ export function RewardsTab({
 			)}
 
 			{!blocked && full && <Warning>{t("levelling.rewardsFull")}</Warning>}
-			{level === null && <Warning id="reward-level-problem">{t("raid.outOfRange", LEVEL_RANGE)}</Warning>}
+			{level === null && <Warning id="reward-level-problem">{t("common.outOfRange", LEVEL_RANGE)}</Warning>}
 			{taken && <Warning id="reward-level-problem">{t("levelling.levelTaken", { level })}</Warning>}
 			{assignable.length < roles.length && <Warning>{t("levelling.hierarchyNote")}</Warning>}
 			<Refusal error={update.error} />

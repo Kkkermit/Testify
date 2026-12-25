@@ -1,25 +1,24 @@
-import { type Guild, MessageFlags, type User } from "discord.js";
-import { theme } from "@config/theme";
+import { MessageFlags } from "discord.js";
 import { defineButton } from "@core/button";
 import { checkContextMenu } from "@core/checks";
 import { UserFacingError } from "@core/errors";
 import { refusalEmbed, withoutPings } from "@lib/discord";
 import { userInfoCard } from "@lib/info";
 import {
-	actionEmbed,
 	assertMenuTarget,
 	AUDIT_POST_ID,
+	banOn,
 	caseListEmbed,
 	CASES_MENU,
 	DEFAULT_REASON,
-	moderatorOf,
+	memberIn,
 	NOT_BANNED,
 	readCases,
 	TIMEOUT_MENU,
 	timeoutForm,
 	UNBAN_MENU,
+	unbanAndSay,
 	unbanForm,
-	unbanUser,
 	WARN_MENU,
 	warnForm,
 } from "@lib/moderation";
@@ -55,24 +54,12 @@ export default defineButton({
 		if (interaction.isModalSubmit()) {
 			if (action !== "unban") return;
 			const reason = interaction.fields.getTextInputValue("reason").trim() || DEFAULT_REASON;
-			await unbanUser(guild, target.id, moderatorOf(interaction.user), reason);
-			await interaction.reply({
-				embeds: [
-					actionEmbed({
-						action: "User unbanned",
-						emoji: theme.emoji.success,
-						guild,
-						target,
-						moderator: interaction.user,
-						reason,
-					}),
-				],
-				flags: MessageFlags.Ephemeral,
-			});
+			await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+			await interaction.editReply({ embeds: [await unbanAndSay(guild, target.id, interaction.user, reason)] });
 			return;
 		}
 
-		const member = await guild.members.fetch(target.id).catch(() => null);
+		const member = await memberIn(guild, target.id);
 		switch (action) {
 			case "info":
 				await interaction.reply({
@@ -89,7 +76,7 @@ export default defineButton({
 			}
 
 			case "unban":
-				await assertBanned(guild, target);
+				if ((await banOn(guild, target.id)) === null) throw new UserFacingError(NOT_BANNED);
 				await interaction.showModal(unbanForm(target));
 				return;
 
@@ -102,7 +89,3 @@ export default defineButton({
 		}
 	},
 });
-
-async function assertBanned(guild: Guild, target: User): Promise<void> {
-	if ((await guild.bans.fetch(target.id).catch(() => null)) === null) throw new UserFacingError(NOT_BANNED);
-}

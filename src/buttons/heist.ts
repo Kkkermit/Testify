@@ -1,10 +1,10 @@
-import { ECONOMY, ECONOMY_COOLDOWNS } from "@config/constants";
+import { ECONOMY } from "@config/constants";
 import { defineButton } from "@core/button";
 import { checkOpenControl, refusalText } from "@core/checks";
 import { UserFacingError } from "@core/errors";
 import { findAccount } from "@database/repositories/economyRepository";
-import { activeHeists, finishHeist, HEIST_ID, heistForming } from "@lib/economy";
-import { formatDuration, formatNumber } from "@lib/format";
+import { activeHeists, finishHeist, HEIST_ID, heistForming, readyAt } from "@lib/economy";
+import { discordTime, formatNumber } from "@lib/format";
 
 export default defineButton({
 	id: HEIST_ID,
@@ -42,11 +42,9 @@ export default defineButton({
 			throw new UserFacingError(`You need **${formatNumber(state.stake)}** in your wallet to join.`);
 		}
 
-		const readyAt = (account.lastHeist?.getTime() ?? 0) + ECONOMY_COOLDOWNS.heist;
-		if (Date.now() < readyAt) {
-			throw new UserFacingError(
-				`The heat has not died down for you. Try again in **${formatDuration(readyAt - Date.now())}**.`,
-			);
+		const ready = readyAt(account, "heist");
+		if (Date.now() < ready) {
+			throw new UserFacingError(`The heat has not died down for you. Try again ${discordTime(ready, "R")}.`);
 		}
 
 		// Asked again after the wallet was read, since the heist can play, or the crew fill, meanwhile.

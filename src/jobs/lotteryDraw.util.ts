@@ -1,8 +1,9 @@
 import { randomInt } from "node:crypto";
 import { type EmbedBuilder, PermissionFlagsBits } from "discord.js";
 import { type TestifyClient } from "@core/client";
+import { toError } from "@core/errors";
 import { type LotteryRecord, type LotteryWinner } from "@database/models/lottery.schema";
-import { adjustWallet } from "@database/repositories/economyRepository";
+import { creditEach } from "@database/repositories/economyRepository";
 import { claimDueDraw, recordDraw } from "@database/repositories/lotteryRepository";
 import { canPostNow, embed } from "@lib/discord";
 import { formatNumber } from "@lib/format";
@@ -90,11 +91,24 @@ export async function runLotteryDraws(client: TestifyClient): Promise<void> {
 			totalTickets: tickets,
 			winners,
 		});
-		for (const winner of winners) await adjustWallet(lottery.guildId, winner.userId, winner.prizeAmount);
+		await creditEach(
+			lottery.guildId,
+			winners.map(({ userId, prizeAmount }) => ({ userId, gains: { wallet: prizeAmount } })),
+		);
 
-		const channel = await client.channels.fetch(lottery.announcementChannelId).catch(() => null);
-		if (channel?.isSendable() && canPostNow(channel, [PermissionFlagsBits.EmbedLinks])) {
+		const where = { guildId: lottery.guildId, channelId: lottery.announcementChannelId };
+		client.logger.info(
+			{ ...where, tickets, winners: winners.length, prizePool: lottery.prizePool },
+			"[LOTTERY] Drew a lottery.",
+		);
+
+		// The prizes are paid by now, so a channel that refuses the post must not hold back the other servers' draws.
+		try {
+			const channel = await client.channels.fetch(lottery.announcementChannelId);
+			if (channel?.isSendable() !== true || !canPostNow(channel, [PermissionFlagsBits.EmbedLinks])) continue;
 			await channel.send({ embeds: [drawEmbed(lottery, winners, tickets)] });
+		} catch (error) {
+			client.logger.warn({ ...where, err: toError(error) }, "[LOTTERY] A draw could not be announced in its channel.");
 		}
 	}
 }

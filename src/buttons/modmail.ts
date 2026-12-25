@@ -42,8 +42,9 @@ export default defineButton({
 			const open = await openConversationOf(presser.id);
 			if (open?.id !== conversationId) throw new UserFacingError("That conversation is already closed.");
 
+			await interaction.deferUpdate();
 			await closeModmail(client, open.guildId, open.id, { id: presser.id, name: presser.username }, "member");
-			await interaction.update(closedNotice());
+			await interaction.editReply(closedNotice());
 			return;
 		}
 

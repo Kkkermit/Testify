@@ -1,5 +1,6 @@
 import { type AttachmentBuilder } from "discord.js";
-import { createCanvas, drawAvatarOrInitial, roundedRect, toAttachment } from "@lib/canvas/canvas.util";
+import { drawAvatarOrInitial, roundedRect, toAttachment } from "@lib/canvas/canvas.util";
+import { createCanvas } from "@lib/canvas/native.util";
 import { DISPLAY, drawText } from "@lib/canvas/text.util";
 import { formatNumber, ordinal } from "@lib/format/format.util";
 

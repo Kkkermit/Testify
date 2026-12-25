@@ -5,9 +5,10 @@ import { nameBot } from "@core/brand";
 import { type Button } from "@core/button";
 import { type Command } from "@core/command";
 import { type ContextMenu } from "@core/contextMenu";
+import { ErrorThrottle } from "@core/errorThrottle";
 import { type Logger } from "@core/logger";
 import { type MessageHandler } from "@core/message";
-import { ErrorThrottle, reportSurvivable } from "@core/resilience";
+import { reportSurvivable } from "@core/resilience";
 import { type BotFeature, switchedOff } from "@testify/shared";
 
 const intents = [

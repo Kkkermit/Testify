@@ -5,13 +5,13 @@ import {
 	claimStarPost,
 	deleteStarPost,
 	findStarPost,
-	findStarPostByBoardMessage,
 	getStarboardSettings,
 	markStarPostRemoved,
 	recordStars,
 	releaseStaleClaim,
 	saveStarboardSettings,
 	setBoardMessage,
+	starPostsOf,
 	type StoredStarPost,
 } from "@database/repositories/starboardRepository";
 import {
@@ -29,13 +29,13 @@ jest.mock("@database/repositories/starboardRepository", () => ({
 	countStarPosts: jest.fn(() => Promise.resolve(0)),
 	deleteStarPost: jest.fn(() => Promise.resolve(null)),
 	findStarPost: jest.fn(() => Promise.resolve(null)),
-	findStarPostByBoardMessage: jest.fn(() => Promise.resolve(null)),
 	getStarboardSettings: jest.fn(),
 	markStarPostRemoved: jest.fn(() => Promise.resolve()),
 	recordStars: jest.fn(),
 	releaseStaleClaim: jest.fn(() => Promise.resolve(false)),
 	saveStarboardSettings: jest.fn(() => Promise.resolve({})),
 	setBoardMessage: jest.fn(() => Promise.resolve()),
+	starPostsOf: jest.fn(() => Promise.resolve([])),
 }));
 jest.mock("@lib/discord/channels.util", () => ({
 	...jest.requireActual<object>("@lib/discord/channels.util"),
@@ -150,7 +150,7 @@ beforeEach(() => {
 	jest.mocked(getStarboardSettings).mockResolvedValue(settings());
 	jest.mocked(findStarPost).mockResolvedValue(null);
 	jest.mocked(deleteStarPost).mockResolvedValue(null);
-	jest.mocked(findStarPostByBoardMessage).mockResolvedValue(null);
+	jest.mocked(starPostsOf).mockResolvedValue([]);
 	jest
 		.mocked(claimStarPost)
 		.mockImplementation((fields) =>
@@ -365,14 +365,27 @@ describe("handleStarChange", () => {
 });
 
 describe("handleStarredDelete", () => {
-	/** Somebody who deletes their message has taken it back, so the board takes its copy down too. */
-	it("takes the repost down with the original", async () => {
+	/** A purge tells of every message at once, and one of them may be a repost whose original is still there. */
+	it("takes each repost down with its original, and keeps a message off the board whose repost went", async () => {
 		const { guild, board } = world();
+		const other = post({ messageId: "500000000000000002", boardMessageId: "600000000000000002" });
+		jest.mocked(starPostsOf).mockResolvedValue([post(), other]);
 		jest.mocked(deleteStarPost).mockResolvedValue(post());
 
-		await handleStarredDelete(guild as unknown as Guild, MESSAGE);
+		await handleStarredDelete(guild as unknown as Guild, [MESSAGE, "600000000000000002", "700000000000000001"]);
 
-		expect(board.messages.delete).toHaveBeenCalledWith(REPOST);
+		expect(board.messages.delete.mock.calls).toEqual([[REPOST]]);
+		expect(jest.mocked(deleteStarPost).mock.calls).toEqual([[GUILD, MESSAGE]]);
+		expect(jest.mocked(markStarPostRemoved).mock.calls).toEqual([[GUILD, "500000000000000002"]]);
+	});
+
+	it("looks for no posts in a server that never set the board up", async () => {
+		const { guild } = world();
+		jest.mocked(getStarboardSettings).mockResolvedValue(null);
+
+		await handleStarredDelete(guild as unknown as Guild, [MESSAGE]);
+
+		expect(starPostsOf).not.toHaveBeenCalled();
 	});
 });
 

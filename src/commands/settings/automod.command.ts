@@ -1,10 +1,18 @@
 import { PermissionFlagsBits } from "discord.js";
-import { defineCommand, inGuild } from "@core/command";
+import { type CommandInput, defineCommand, inGuild } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import { embed, reply, successEmbed } from "@lib/discord";
 import { escapeMarkdown, truncate } from "@lib/format";
 import { changeRule, createAutomodRule, listAutomodRules } from "@lib/moderation";
-import { AUTOMOD_LIMITS } from "@testify/shared";
+import { AUTOMOD_LIMITS, type AutomodCreate } from "@testify/shared";
+
+async function create(interaction: CommandInput, rule: AutomodCreate): Promise<void> {
+	const guild = inGuild(interaction);
+	await interaction.deferReply();
+
+	const { name } = await createAutomodRule(guild, rule, `Created by ${interaction.user.username}`);
+	await reply(interaction, { embeds: [successEmbed(`AutoMod rule **${escapeMarkdown(name)}** created.`)] });
+}
 
 export default defineCommand({
 	name: "automod",
@@ -18,28 +26,12 @@ export default defineCommand({
 		{
 			name: "flagged-words",
 			description: "Block profanity, sexual content and slurs.",
-			async run(interaction) {
-				const guild = inGuild(interaction);
-				await interaction.deferReply();
-
-				const rule = await createAutomodRule(
-					guild,
-					{ preset: "flagged-words" },
-					`Created by ${interaction.user.username}`,
-				);
-				await reply(interaction, { embeds: [successEmbed(`AutoMod rule **${escapeMarkdown(rule.name)}** created.`)] });
-			},
+			run: (interaction) => create(interaction, { preset: "flagged-words" }),
 		},
 		{
 			name: "spam",
 			description: "Block spam messages.",
-			async run(interaction) {
-				const guild = inGuild(interaction);
-				await interaction.deferReply();
-
-				const rule = await createAutomodRule(guild, { preset: "spam" }, `Created by ${interaction.user.username}`);
-				await reply(interaction, { embeds: [successEmbed(`AutoMod rule **${escapeMarkdown(rule.name)}** created.`)] });
-			},
+			run: (interaction) => create(interaction, { preset: "spam" }),
 		},
 		{
 			name: "mention-spam",
@@ -54,19 +46,8 @@ export default defineCommand({
 					max: AUTOMOD_LIMITS.maxMentions,
 				},
 			],
-			async run(interaction) {
-				const guild = inGuild(interaction);
-				await interaction.deferReply();
-
-				const limit = interaction.options.getInteger("limit", true);
-				const rule = await createAutomodRule(
-					guild,
-					{ preset: "mention-spam", limit },
-					`Created by ${interaction.user.username}`,
-				);
-
-				await reply(interaction, { embeds: [successEmbed(`AutoMod rule **${escapeMarkdown(rule.name)}** created.`)] });
-			},
+			run: (interaction) =>
+				create(interaction, { preset: "mention-spam", limit: interaction.options.getInteger("limit", true) }),
 		},
 		{
 			name: "keyword",
@@ -81,19 +62,9 @@ export default defineCommand({
 				},
 			],
 			async run(interaction) {
-				const guild = inGuild(interaction);
-				await interaction.deferReply();
-
 				const word = interaction.options.getString("word", true).trim();
 				if (word === "") throw new UserFacingError("Give a word or phrase to block.");
-
-				const rule = await createAutomodRule(
-					guild,
-					{ preset: "keyword", word },
-					`Created by ${interaction.user.username}`,
-				);
-
-				await reply(interaction, { embeds: [successEmbed(`AutoMod rule **${escapeMarkdown(rule.name)}** created.`)] });
+				await create(interaction, { preset: "keyword", word });
 			},
 		},
 		{

@@ -1,12 +1,12 @@
 import { ButtonStyle } from "discord.js";
 import { customId } from "@core/button";
-import { type VerifySettings } from "@database/models/verification.schema";
-import { button, channelSelect, roleSelect, row } from "@lib/discord/components.util";
-import { container, containerMessage, divider, text } from "@lib/discord/containers.util";
-import { type ContainerMessage, type ContainerPart } from "@lib/discord/discord.types";
+import { type StoredVerifyConfig } from "@database/repositories/verificationRepository";
+import { roleSelect, row } from "@lib/discord/components.util";
+import { type ContainerMessage } from "@lib/discord/discord.types";
 import { formatNumber, truncate } from "@lib/format/format.util";
 import { VERIFY_PANEL_ID } from "@lib/settings/settings.constants";
 import { type VerifyConfig } from "@lib/settings/settings.types";
+import { channelPicker, channelValue, settingsScreen } from "@lib/settings/settingsScreen.util";
 import { VERIFY_LIMITS } from "@testify/shared";
 
 /** Setting up verification, as one screen rather than a command with three required options. */
@@ -14,8 +14,8 @@ import { VERIFY_LIMITS } from "@testify/shared";
 export const DEFAULT_VERIFY_MESSAGE = "Press the button below to verify yourself and unlock the rest of the server.";
 
 type NotAlwaysStored = "message" | "channelId" | "roleId" | "messageId";
-export type StoredVerifySettings = Omit<VerifySettings, NotAlwaysStored> &
-	Partial<Pick<VerifySettings, NotAlwaysStored>>;
+export type StoredVerifySettings = Omit<StoredVerifyConfig, NotAlwaysStored> &
+	Partial<Pick<StoredVerifyConfig, NotAlwaysStored>>;
 
 export function normaliseVerify(settings: StoredVerifySettings | null): VerifyConfig {
 	if (settings === null) {
@@ -28,7 +28,7 @@ export function normaliseVerify(settings: StoredVerifySettings | null): VerifyCo
 		messageId: settings.messageId ?? null,
 		// `?? ""` would render an empty panel, so a blank stored value falls back too.
 		message: settings.message === undefined || settings.message === "" ? DEFAULT_VERIFY_MESSAGE : settings.message,
-		verifiedCount: settings.verifiedIds.length,
+		verifiedCount: settings.verifiedCount,
 	};
 }
 
@@ -44,13 +44,7 @@ export function isReady(config: VerifyConfig): boolean {
 	return config.channelId !== null && config.roleId !== null;
 }
 
-function control(action: string, ownerId: string): string {
-	return customId(VERIFY_PANEL_ID, action, ownerId);
-}
-
-function summary(state: VerifyPanelState): string {
-	const { config } = state;
-
+function verifyStatus(config: VerifyConfig): string {
 	if (!isReady(config)) {
 		const missing = [
 			config.channelId === null ? "a channel" : null,
@@ -58,7 +52,6 @@ function summary(state: VerifyPanelState): string {
 		].filter((part): part is string => part !== null);
 
 		return (
-			"## 🛡️ Verification\n" +
 			`Not set up yet — still needs ${missing.join(" and ")}.\n` +
 			"-# New members press a button, type a short code, and get the role."
 		);
@@ -67,8 +60,7 @@ function summary(state: VerifyPanelState): string {
 	const posted = config.messageId === null ? "Not posted yet." : "The panel is posted.";
 
 	return (
-		"## 🛡️ Verification\n" +
-		`Members verify in <#${config.channelId}> and are given <@&${config.roleId}>.\n` +
+		`Members verify in ${channelValue(config.channelId)} and are given <@&${config.roleId}>.\n` +
 		`-# ${posted} **${formatNumber(config.verifiedCount)}** verified so far.`
 	);
 }
@@ -77,57 +69,61 @@ export function verifyPanel(state: VerifyPanelState, ownerId: string): Container
 	const { config } = state;
 	const ready = isReady(config);
 
-	const parts: ContainerPart[] = [text(summary(state))];
-	if (state.note !== undefined) parts.push(text(`-# ${state.note}`));
-
-	// The setup would look complete while every verification failed at the last step.
-	if (state.roleTooHigh === true) {
-		parts.push(
-			text(
-				"⚠️ **That role sits above mine**, so I cannot give it to anyone. " +
-					"Move my role higher in Server Settings → Roles, or pick a lower one.",
-			),
-		);
-	}
-
-	parts.push(
-		divider(),
-		text(`**The panel says**\n>>> ${truncate(config.message, VERIFY_LIMITS.maxMessage)}`),
-		divider(),
-		// Captioned, because two stacked menus look identical once something is chosen.
-		text("**Panel channel**\n-# Where members find the Verify button."),
-		row(
-			channelSelect({
-				id: control("channel", ownerId),
+	return settingsScreen({
+		id: VERIFY_PANEL_ID,
+		ownerId,
+		category: "settings",
+		title: "🛡️ Verification",
+		status: verifyStatus(config),
+		...(state.note !== undefined ? { note: state.note } : {}),
+		rows: [
+			// The setup would look complete while every verification failed at the last step.
+			...(state.roleTooHigh === true
+				? [
+						{
+							label: "⚠️ That role sits above mine",
+							value: "I cannot give it to anyone. Move my role higher in Server Settings → Roles, or pick a lower one.",
+						},
+					]
+				: []),
+			{
+				label: "The panel says",
+				value: `>>> ${truncate(config.message, VERIFY_LIMITS.maxMessage)}`,
+				action: { action: "edit", label: "Edit" },
+			},
+		],
+		pickers: [
+			channelPicker(VERIFY_PANEL_ID, "channel", ownerId, {
+				label: "Panel channel",
+				hint: "Where members find the Verify button.",
 				placeholder: "Post the verification panel in…",
-				...(config.channelId !== null ? { defaultChannelIds: [config.channelId] } : {}),
+				channelId: config.channelId,
 			}),
-		),
-		divider({ spacer: true }),
-		text("**Verified role**\n-# Given the moment someone passes."),
-		row(
-			roleSelect({
-				id: control("role", ownerId),
-				placeholder: "Give this role once verified…",
-				...(config.roleId !== null ? { defaultRoleIds: [config.roleId] } : {}),
-			}),
-		),
-		row(
-			button({ id: control("edit", ownerId), label: "Edit the wording" }),
-			button({
-				id: control("post", ownerId),
+			{
+				label: "Verified role",
+				hint: "Given the moment someone passes.",
+				control: row(
+					roleSelect({
+						id: customId(VERIFY_PANEL_ID, "role", ownerId),
+						placeholder: "Give this role once verified…",
+						...(config.roleId !== null ? { defaultRoleIds: [config.roleId] } : {}),
+					}),
+				),
+			},
+		],
+		actions: [
+			{
+				action: "post",
 				label: config.messageId === null ? "Post the panel" : "Update the panel",
 				style: ButtonStyle.Success,
 				disabled: !ready,
-			}),
-			button({
-				id: control("off", ownerId),
+			},
+			{
+				action: "off",
 				label: "Turn off",
 				style: ButtonStyle.Danger,
 				disabled: !ready && config.messageId === null,
-			}),
-		),
-	);
-
-	return containerMessage(container({ category: "settings", parts }));
+			},
+		],
+	});
 }

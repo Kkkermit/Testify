@@ -8,14 +8,14 @@ import { embed } from "@lib/discord";
 import { defineCommand, type CommandInput } from "@core/command";
 ```
 
-| Alias                                                                                  | Points at               | Barrel? |
-| -------------------------------------------------------------------------------------- | ----------------------- | ------- |
-| `@core`                                                                                | `src/core/index.ts`     | yes     |
-| `@config`                                                                              | `src/config/index.ts`   | yes     |
-| `@lib`                                                                                 | `src/lib/index.ts`      | yes     |
-| `@lib/<domain>` — `@lib/music`, `@lib/discord`, …                                      | `src/lib/*/index.ts`    | yes     |
-| `@database`                                                                            | `src/database/index.ts` | yes     |
-| `@commands/*`, `@events/*`, `@buttons/*`, `@menus/*`, `@jobs/*`, `@root/*`, `@tests/*` | direct                  | no      |
+| Alias                                                                                            | Points at               | Barrel? |
+| ------------------------------------------------------------------------------------------------ | ----------------------- | ------- |
+| `@core`                                                                                          | `src/core/index.ts`     | yes     |
+| `@config`                                                                                        | `src/config/index.ts`   | yes     |
+| `@lib`                                                                                           | `src/lib/index.ts`      | yes     |
+| `@lib/<domain>` — `@lib/music`, `@lib/discord`, …                                                | `src/lib/*/index.ts`    | yes     |
+| `@database`                                                                                      | `src/database/index.ts` | yes     |
+| `@api/*`, `@commands/*`, `@events/*`, `@buttons/*`, `@menus/*`, `@jobs/*`, `@root/*`, `@tests/*` | direct                  | no      |
 
 **One alias map only** — `tsconfig.json` `compilerOptions.paths`. `jest.config.ts` derives its mapper from it;
 `tsup` reads it and `tsc-alias` rewrites the build from it. Never write a second literal copy. Each aliased

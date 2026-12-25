@@ -4,7 +4,7 @@ import { theme } from "@config/theme";
 import { defineCommand, inGuild } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import { reply } from "@lib/discord";
-import { actionEmbed, assertModeratable, banUser, DEFAULT_REASON, moderatorOf } from "@lib/moderation";
+import { actionEmbed, assertModeratable, banUser, DEFAULT_REASON, memberIn, moderatorOf } from "@lib/moderation";
 
 export default defineCommand({
 	name: "ban",
@@ -34,10 +34,11 @@ export default defineCommand({
 		if (target.id === client.user?.id) throw new UserFacingError(strings.moderation.botTarget);
 		if (target.id === interaction.user.id) throw new UserFacingError(strings.moderation.selfTarget);
 
-		const member = await guild.members.fetch(target.id).catch(() => null);
+		const member = await memberIn(guild, target.id);
 		if (member) assertModeratable(interaction, member);
+		await interaction.deferReply();
 
-		const { notified: delivered } = await banUser(
+		const { notified, caseNumber } = await banUser(
 			guild,
 			target,
 			member,
@@ -51,17 +52,17 @@ export default defineCommand({
 				actionEmbed({
 					action: "User banned",
 					emoji: theme.emoji.moderation,
-					guild,
 					target,
 					moderator: interaction.user,
 					reason,
+					caseNumber,
+					notified,
 					extra: [
 						{
 							name: "Messages deleted",
 							value: deleteDays === 0 ? "None" : `The last ${deleteDays === 1 ? "day" : `${String(deleteDays)} days`}`,
 							inline: true,
 						},
-						{ name: "Notified", value: delivered ? "Yes" : "No", inline: true },
 					],
 				}),
 			],

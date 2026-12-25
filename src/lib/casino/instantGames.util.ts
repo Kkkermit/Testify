@@ -21,7 +21,7 @@ export interface InstantOutcome {
 	again: string;
 	/** The file name the pictures are attached under. */
 	file: string;
-	animate(): { gif: Buffer; durationMs: number };
+	animate(): Promise<{ gif: Buffer; durationMs: number }>;
 	still(): Buffer;
 }
 

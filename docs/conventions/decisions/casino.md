@@ -4,16 +4,17 @@
 `/game blackjack` rather than sitting beside them, which is anti-pattern 21; `t?gamble` and `t?bj` are aliases into
 it. Five things about it are load-bearing:
 
-- **The money moves before anything is drawn.** `takeStake` checks the table's limits, then debits with the
-  conditional `debitWallet`, so a bet can never overdraw and a limit is refused before a coin moves. The game is
-  then settled and paid in the same request, before the reply is even deferred, and only after that is the
-  animation rendered. A crash between the payout and the picture, or an interaction that expired, costs a picture,
-  never a stake or a win.
+- **The money moves before anything is drawn.** `takeStake` checks the table's limits, then debits with the conditional
+  `debitWallet`, so a bet can never overdraw and a limit is refused before a coin moves. Slots, coinflip and dice are
+  decided at once, so `playInstant` takes the bet and gives back what it returned in one update, before the reply is
+  even deferred, and only after that is the animation rendered. A crash between the payout and the picture, or an
+  interaction that expired, costs a picture, never a stake or a win.
 - **The animation is replaced by the result, not trusted to stop.** A GIF is written to play once (`repeat: -1`),
   but a client that loops it would spin the wheel for ever, so `playInstant` edits the message to the settled
   still once the animation has had `durationMs` plus `CASINO_TIMING.revealMarginMs` to run. The wheel is static and
   only the ball and the turret move, and `gif.util.ts` sends each frame's unchanged pixels as the transparent slot:
-  that is what keeps a 66-frame spin near 220 KB and a second to render.
+  that is what keeps a 66-frame spin near 180 KB. `encodeAnimation` gives other work a turn between frames, because a
+  spin takes a quarter of a second and every server's commands and music share the thread it is drawn on.
 - **A card hand lives in the database, not in memory.** `casinohands` holds one row per player per game, with a
   unique index, so two starts cannot both open a hand and the loser is refunded. Every press moves the hand with
   `advanceHand` from the version it read, and a hand is settled by `claimHand`, which deletes it; whoever gets the
@@ -46,7 +47,8 @@ entry leads with the profit or loss, then the stake, what came back and a line p
   with `takeStake`, then `addBets` pushes it with the open status, the close and the player's room all in the
   update's filter, so ten presses cannot land eleven bets; a push that fails hands the stake straight back.
 - **One spin, one payout.** `claimRound` turns the round from betting to spinning with its pocket in the same update,
-  and only the call that gets the round back pays, so a timer and the sweep arriving together cannot both pay.
+  and only the call that gets the round back pays, so a timer and the sweep arriving together cannot both pay. It pays
+  before it reads anything else, and the whole table in one message, since nothing pays a round left spinning.
 - **A restart cannot strand a stake.** The timer is in memory, so `spinOverdueRounds` runs every minute and spins any
   round still open `overdueMs` past its close.
 - **Play again opens a fresh round on the same message**, and a partial unique index on `messageId` for open rounds
@@ -94,8 +96,8 @@ font is cut to its country's standard set (JIS X 0208, the Hangul of KS X 1001, 
 characters) and leaves out what a font before it draws, so no two claim a character. They are asked only after every
 installed font has failed, and each is registered the first time a character it holds is drawn, never at start-up. A
 rarer character than those sets hold is a box on such a host. `cardFontStatus` says which source each script is drawn
-from, for start-up and the Runtime tab. The `Dockerfile` installs real fonts, so `.dockerignore` leaves the folder out
-of the image.
+from, for the Runtime tab only: asking at start-up would load the drawing library, about 35 MB. The `Dockerfile`
+installs real fonts, so `.dockerignore` leaves the folder out of the image.
 
 **Everything is drawn, nothing is a glyph.** The container ships only DejaVu Sans, which has no card suits worth
 using and no star, so suits, slot symbols and the pips are paths. A `★` in a title rendered as a missing-glyph box

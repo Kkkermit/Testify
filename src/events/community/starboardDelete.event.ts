@@ -7,6 +7,6 @@ export default defineEvent({
 	name: Events.MessageDelete,
 	async run(_client, message) {
 		if (message.guild === null) return;
-		await handleStarredDelete(message.guild, message.id);
+		await handleStarredDelete(message.guild, [message.id]);
 	},
 });

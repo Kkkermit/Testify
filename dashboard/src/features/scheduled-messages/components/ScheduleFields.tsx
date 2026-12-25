@@ -18,11 +18,13 @@ export interface ScheduleDraft {
 
 export function ScheduleFields({
 	id,
+	when,
 	value,
 	channels,
 	onChange,
 }: {
 	id: string;
+	when: string;
 	value: ScheduleDraft;
 	channels: ChannelSummary[];
 	onChange: (next: ScheduleDraft) => void;
@@ -43,7 +45,7 @@ export function ScheduleFields({
 			/>
 
 			<Pair row={row}>
-				<Field label={t("scheduled.when")} htmlFor={`${id}-when`} hint={t("scheduled.whenHint")}>
+				<Field label={when} htmlFor={`${id}-when`} hint={t("scheduled.whenHint")}>
 					<input
 						id={`${id}-when`}
 						type="datetime-local"

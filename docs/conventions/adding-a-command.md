@@ -32,7 +32,9 @@ Rules:
    `InteractionAlreadyReplied`.
 4. **Build embeds with `embed()` / `successEmbed()` / `errorEmbed()` from `@lib/discord`.** A
    `no-restricted-syntax` lint rule blocks bare `new EmbedBuilder()` outside the three files allowed to build
-   them.
+   them. What Discord would refuse is dealt with there, so a caller does not check for it: text is cut to Discord's
+   limits, a blank title, description or author is left out, and so is a field with no value. A field that should say
+   something when empty is given its own words.
 5. **Throw `UserFacingError` for anything the user did wrong.** See [errors](errors.md).
 6. **Guard with the declarative fields** (`guildOnly`, `permissions`, …) rather than hand-rolled checks in
    `run`. `checks.ts` handles them uniformly and the failure messages stay consistent. A permission is judged in the

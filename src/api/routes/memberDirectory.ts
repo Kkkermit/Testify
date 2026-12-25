@@ -1,12 +1,21 @@
-import { type Guild, type GuildMember, PermissionFlagsBits } from "discord.js";
+import { type Guild, PermissionFlagsBits } from "discord.js";
 import { type Context, Hono } from "hono";
-import { auditChange } from "@api/audit";
-import { actorOf, type ApiBindings, guildOf, opensArea, readerOf } from "@api/context";
+import { auditChange, counted } from "@api/audit";
+import { actorOf, type ApiBindings, guildOf, opensArea, readerOf, sessionOf } from "@api/context";
 import { badRequest, forbidden } from "@api/errors";
+import { askingMember } from "@api/guildCache";
 import { demandPermission, holdsPermission, requireGrantable, requirePermission } from "@api/middleware/reach";
 import { parseBody, parseQuery } from "@api/validate";
 import { MINUTE_MS } from "@config/constants";
-import { actOnEach, banUser, type BulkActor, kickMember, readDirectory, timeoutMember } from "@lib/moderation";
+import {
+	actOnEach,
+	banUser,
+	type BulkActor,
+	kickMember,
+	memberIn,
+	readDirectory,
+	timeoutMember,
+} from "@lib/moderation";
 import {
 	type BulkAction,
 	bulkBanBody,
@@ -22,13 +31,6 @@ import {
 /** The member directory and the actions it takes on several members at once; mounted inside `members`, behind `requireGuild`. */
 export const directory = new Hono<ApiBindings>();
 
-async function moderatorOf(context: Context<ApiBindings>, guild: Guild): Promise<GuildMember | null> {
-	const member = context.get("member");
-	if (member !== undefined) return member;
-
-	return guild.members.fetch(context.get("session")?.userId ?? "").catch(() => null);
-}
-
 directory.get("/", async (context) => {
 	const query = parseQuery(context, directoryQuery);
 	// Who has warnings is what `/warn list` shows, so filtering by it asks the same, and the Warnings screen.
@@ -41,7 +43,7 @@ directory.get("/", async (context) => {
 
 	return context.json(
 		await readDirectory(guild, query, {
-			moderator: await moderatorOf(context, guild),
+			moderator: await askingMember(context),
 			reach: readerOf(context),
 			botId: context.get("client").user?.id,
 			can: {
@@ -55,10 +57,10 @@ directory.get("/", async (context) => {
 	);
 });
 
-async function actorFor(context: Context<ApiBindings>, guild: Guild): Promise<BulkActor> {
+async function actorFor(context: Context<ApiBindings>): Promise<BulkActor> {
 	return {
-		readerId: context.get("session")?.userId ?? "",
-		moderator: await moderatorOf(context, guild),
+		readerId: sessionOf(context).userId,
+		moderator: await askingMember(context),
 		botId: context.get("client").user?.id,
 	};
 }
@@ -72,9 +74,7 @@ async function requireConfirmed(
 ): Promise<void> {
 	const [only] = userIds;
 	const username =
-		userIds.length === 1 && only !== undefined
-			? ((await guild.members.fetch(only).catch(() => null))?.user.username ?? "")
-			: "";
+		userIds.length === 1 && only !== undefined ? ((await memberIn(guild, only))?.user.username ?? "") : "";
 
 	if (
 		!bulkConfirmed(
@@ -101,10 +101,6 @@ function tally(outcomes: readonly BulkOutcome[]): {
 	};
 }
 
-function members(count: number): string {
-	return `${String(count)} ${count === 1 ? "member" : "members"}`;
-}
-
 /** One record lists everybody the action touched; each kick, ban and timeout also has a numbered case of its own. */
 async function answer(
 	context: Context<ApiBindings>,
@@ -129,7 +125,7 @@ directory.post("/bulk/roles", requirePermission(PermissionFlagsBits.ManageRoles)
 	const by = actorOf(context).name;
 	const role = guild.roles.cache.get(body.roleId)?.name ?? "a role";
 
-	const outcomes = await actOnEach(guild, body.userIds, await actorFor(context, guild), false, async (member) => {
+	const outcomes = await actOnEach(guild, body.userIds, await actorFor(context), false, async (member) => {
 		const held = member.roles.cache.has(body.roleId);
 		if (held === body.give) return "already";
 
@@ -142,7 +138,8 @@ directory.post("/bulk/roles", requirePermission(PermissionFlagsBits.ManageRoles)
 	return answer(
 		context,
 		"member.roles.bulk",
-		(done) => (body.give ? `Gave ${role} to ${members(done)}` : `Took ${role} from ${members(done)}`),
+		(done) =>
+			body.give ? `Gave ${role} to ${counted(done, "member")}` : `Took ${role} from ${counted(done, "member")}`,
 		outcomes,
 		{ roleId: body.roleId, give: body.give },
 	);
@@ -154,12 +151,12 @@ directory.post("/bulk/timeout", requirePermission(PermissionFlagsBits.ModerateMe
 	await requireConfirmed(guild, "timeout", body.userIds, body.confirm);
 	const moderator = actorOf(context);
 
-	const outcomes = await actOnEach(guild, body.userIds, await actorFor(context, guild), true, async (member) => {
+	const outcomes = await actOnEach(guild, body.userIds, await actorFor(context), true, async (member) => {
 		await timeoutMember(guild, member, moderator, body.minutes * MINUTE_MS, body.reason);
 		return "done";
 	});
 
-	return answer(context, "member.timeout.bulk", (done) => `Timed out ${members(done)}`, outcomes, {
+	return answer(context, "member.timeout.bulk", (done) => `Timed out ${counted(done, "member")}`, outcomes, {
 		minutes: body.minutes,
 		reason: body.reason,
 	});
@@ -171,12 +168,14 @@ directory.post("/bulk/kick", requirePermission(PermissionFlagsBits.KickMembers),
 	await requireConfirmed(guild, "kick", body.userIds, body.confirm);
 	const moderator = actorOf(context);
 
-	const outcomes = await actOnEach(guild, body.userIds, await actorFor(context, guild), true, async (member) => {
+	const outcomes = await actOnEach(guild, body.userIds, await actorFor(context), true, async (member) => {
 		await kickMember(guild, member, moderator, body.reason);
 		return "done";
 	});
 
-	return answer(context, "member.kick.bulk", (done) => `Kicked ${members(done)}`, outcomes, { reason: body.reason });
+	return answer(context, "member.kick.bulk", (done) => `Kicked ${counted(done, "member")}`, outcomes, {
+		reason: body.reason,
+	});
 });
 
 directory.post("/bulk/ban", requirePermission(PermissionFlagsBits.BanMembers), async (context) => {
@@ -185,12 +184,12 @@ directory.post("/bulk/ban", requirePermission(PermissionFlagsBits.BanMembers), a
 	await requireConfirmed(guild, "ban", body.userIds, body.confirm);
 	const moderator = actorOf(context);
 
-	const outcomes = await actOnEach(guild, body.userIds, await actorFor(context, guild), true, async (member) => {
+	const outcomes = await actOnEach(guild, body.userIds, await actorFor(context), true, async (member) => {
 		await banUser(guild, member.user, member, moderator, body.reason, body.deleteDays);
 		return "done";
 	});
 
-	return answer(context, "member.ban.bulk", (done) => `Banned ${members(done)}`, outcomes, {
+	return answer(context, "member.ban.bulk", (done) => `Banned ${counted(done, "member")}`, outcomes, {
 		reason: body.reason,
 		deleteDays: body.deleteDays,
 	});

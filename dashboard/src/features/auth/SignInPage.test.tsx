@@ -65,40 +65,7 @@ describe("the sign-in page", () => {
 	});
 });
 
-describe("a half-configured install", () => {
-	beforeEach(() => {
-		server.use(
-			http.get("/api/auth/setup", () =>
-				HttpResponse.json({
-					configured: false,
-					missing: ["DISCORD_CLIENT_SECRET", "DASHBOARD_SESSION_SECRET"],
-					redirectUri: "http://localhost:5174/api/auth/callback",
-				}),
-			),
-		);
-	});
-
-	it("lists exactly what is missing instead of offering a button that cannot work", async () => {
-		renderWithProviders(<SignInPage />, { path: "/sign-in" });
-
-		expect(await screen.findByText("DISCORD_CLIENT_SECRET")).toBeInTheDocument();
-		expect(screen.getByText("DASHBOARD_SESSION_SECRET")).toBeInTheDocument();
-		expect(screen.queryByRole("button", { name: /sign in with discord/i })).toBeNull();
-	});
-
-	it("points at the script that generates the secret", async () => {
-		renderWithProviders(<SignInPage />, { path: "/sign-in" });
-
-		expect(await screen.findByText(/npm run secret -- --write/)).toBeInTheDocument();
-	});
-});
-
 describe("the bot's own identity", () => {
-	// Every answer is remembered for the next visit, so one case's bot must not name the next case's.
-	afterEach(() => {
-		localStorage.removeItem("testify:botName");
-	});
-
 	/** A fork should look like its own bot without anybody editing CSS. */
 	it("shows the bot's name and avatar rather than a hardcoded brand", async () => {
 		server.use(http.get("/api/bot", () => HttpResponse.json({ ...botProfile, name: "Helper Bot" })));
@@ -122,17 +89,15 @@ describe("the bot's own identity", () => {
 			}),
 		);
 
-		// The retry waits two seconds, which `waitFor` runs through on fake timers.
-		jest.useFakeTimers({ advanceTimers: true });
-		try {
-			const { container } = renderWithProviders(<SignInPage />, { path: "/sign-in" });
+		const { container } = renderWithProviders(<SignInPage />, { path: "/sign-in" });
 
-			await waitFor(() => {
+		// The retry really waits two seconds: a faked clock runs out while a slow machine is still answering.
+		await waitFor(
+			() => {
 				expect(container.querySelector('img[src*="cdn.discordapp.com"]')).toBeInTheDocument();
-			});
-		} finally {
-			jest.useRealTimers();
-		}
+			},
+			{ timeout: 15_000 },
+		);
 		expect(asked).toBe(2);
 	});
 

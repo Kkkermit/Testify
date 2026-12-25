@@ -152,6 +152,7 @@ describe("showPanel", () => {
 	function interaction(overrides: Record<string, unknown> = {}): never {
 		return {
 			user: { id: USER },
+			options: {},
 			deferred: false,
 			replied: false,
 			reply: jest.fn(() => Promise.resolve(undefined)),

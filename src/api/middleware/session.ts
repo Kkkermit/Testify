@@ -2,16 +2,20 @@ import { PermissionFlagsBits } from "discord.js";
 import { type Context } from "hono";
 import { createMiddleware } from "hono/factory";
 import { type ApiBindings } from "@api/context";
-import { readCookie, SESSION_COOKIE } from "@api/cookies";
+import { readCookie, SESSION_COOKIE, setSessionCookies } from "@api/cookies";
 import { databaseAway, forbidden, notFound, notInGuild, unauthorised } from "@api/errors";
-import { memberOrNull } from "@api/guildCache";
+import { callerOrNull } from "@api/guildCache";
 import { accessOpens } from "@api/middleware/access";
 import { requireOauth } from "@api/oauth";
+import { DAY_MS, MINUTE_MS } from "@config/constants";
 import { reportStorageFull } from "@core/storageFull";
 import { databaseLost } from "@database/connection";
 import { findAccess } from "@database/repositories/dashboardAccessRepository";
 import { findSession, touchSession } from "@database/repositories/dashboardSessionRepository";
 import { isAccessArea } from "@testify/shared";
+
+/** How far a session's end may fall behind, so a screen's dozen requests do not each write to the database. */
+const EXTEND_EVERY_MS = 5 * MINUTE_MS;
 
 /** Attaches the session when there is one; `requireAuth` is what refuses. */
 export const loadSession = createMiddleware<ApiBindings>(async (context, next) => {
@@ -23,11 +27,16 @@ export const loadSession = createMiddleware<ApiBindings>(async (context, next) =
 
 		if (session !== null) {
 			context.set("session", session);
-			// Rolling, so someone working through a long edit is never signed out mid-task.
-			await touchSession(session._id, requireOauth(context).sessionTtlDays).catch((error: unknown) => {
-				// A full database still reads, so the page still opens.
-				if (!reportStorageFull(context.get("client").logger, "API", error)) throw error;
-			});
+			const { sessionTtlDays } = requireOauth(context);
+
+			if (Math.abs(Date.now() + sessionTtlDays * DAY_MS - session.expiresAt.getTime()) >= EXTEND_EVERY_MS) {
+				// The cookies too, or the browser drops them that many days after the sign-in however much it is used.
+				setSessionCookies(context, context.get("env"), id, session.csrfSecret, sessionTtlDays);
+				await touchSession(session._id, sessionTtlDays).catch((error: unknown) => {
+					// A full database still reads, so the page still opens.
+					if (!reportStorageFull(context.get("client").logger, "API", error)) throw error;
+				});
+			}
 		}
 	}
 
@@ -61,7 +70,7 @@ export const requireGuild = createMiddleware<ApiBindings>(async (context, next) 
 
 	if (!isOwner) {
 		// Live on every request, so somebody demoted since signing in loses access on their next click.
-		const member = await memberOrNull(guild, session.userId);
+		const member = await callerOrNull(guild, session.userId);
 		if (member === null) throw forbidden("not_a_member", "You are not in that server.");
 
 		if (!member.permissions.has(PermissionFlagsBits.ManageGuild)) {

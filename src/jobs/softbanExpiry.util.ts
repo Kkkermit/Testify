@@ -5,7 +5,7 @@ import { toError } from "@core/errors";
 import { type SoftbanEntry } from "@database/models/moderation.schema";
 import { claimExpiredSoftban, finishSoftban, getActiveSoftban } from "@database/repositories/moderationRepository";
 import { liftHoneypotBan } from "@lib/honeypot";
-import { auditReason, banInOrder } from "@lib/moderation";
+import { auditReason, banInOrder, tellSoftbanStuck } from "@lib/moderation";
 
 const PER_RUN = 25;
 
@@ -50,6 +50,7 @@ export async function processExpiredSoftbans(client: TestifyClient): Promise<voi
 					{ err: toError(error), guildId: softban.guildId, userId: softban.userId },
 					"[SOFTBAN_ERROR] Could not lift an expired softban. Check the bot has Ban Members there; it is tried again in ten minutes.",
 				);
+				await tellSoftbanStuck(guild, softban, error);
 				continue;
 			}
 		}

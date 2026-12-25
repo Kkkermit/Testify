@@ -17,6 +17,6 @@ export default defineCommand({
 	async run(interaction) {
 		const guild = inGuild(interaction);
 
-		await reply(interaction, voiceStatsPanel(await voiceStatsState(guild.id), interaction.user.id));
+		await reply(interaction, voiceStatsPanel(await voiceStatsState(guild), interaction.user.id));
 	},
 });

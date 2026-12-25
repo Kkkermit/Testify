@@ -2,6 +2,7 @@ import { type TestifyClient } from "@core/client";
 import { databaseDown } from "@core/databaseDown";
 import { toError } from "@core/errors";
 import { creditBank, incomeEarners } from "@database/repositories/economyRepository";
+import { countDone } from "@lib/bot";
 import { hourlyIncome } from "@lib/economy";
 
 /** Pays each account's hour into its bank, a fraction of a coin as a whole one that often, so small savings earn too. */
@@ -32,5 +33,8 @@ export async function payPassiveIncome(client: TestifyClient, roll: () => number
 		);
 	}
 
-	if (paid > 0) client.logger.debug({ accounts: paid, total }, "[INCOME] Paid passive income.");
+	if (paid > 0) {
+		countDone("income_paid", paid);
+		client.logger.debug({ accounts: paid, total }, "[INCOME] Paid passive income.");
+	}
 }

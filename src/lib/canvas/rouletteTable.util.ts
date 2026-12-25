@@ -1,5 +1,6 @@
 import { type SKRSContext2D } from "@napi-rs/canvas";
 import { roundedRect } from "@lib/canvas/canvas.util";
+import { pngOf } from "@lib/canvas/native.util";
 import { blankCanvas, drawFelt } from "@lib/canvas/playingCards.util";
 import { DISPLAY, drawText } from "@lib/canvas/text.util";
 import { SEAT_COLOURS } from "@lib/casino/casino.constants";
@@ -385,5 +386,5 @@ export function rouletteBoard(view: RouletteBoardView): Buffer {
 		}
 	}
 
-	return canvas.toBuffer("image/png");
+	return pngOf(canvas);
 }

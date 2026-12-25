@@ -1,11 +1,8 @@
-import { type Guild } from "discord.js";
+import { type Guild, type GuildMember } from "discord.js";
 import { DAY_MS, WEEK_MS } from "@config/constants";
 import { type MemberCounts } from "@testify/shared";
 
-interface Counted {
-	bot: boolean;
-	joinedTimestamp: number | null;
-}
+type Counted = Pick<GuildMember, "joinedTimestamp"> & { user: { bot: boolean } };
 
 /** People are the total less the bots, because the total is Discord's own count and the cache may not hold everyone. */
 export function countMembers(total: number, members: Iterable<Counted>, now: number): MemberCounts {
@@ -14,7 +11,7 @@ export function countMembers(total: number, members: Iterable<Counted>, now: num
 	let joinedWeek = 0;
 
 	for (const member of members) {
-		if (member.bot) bots += 1;
+		if (member.user.bot) bots += 1;
 		if (member.joinedTimestamp === null) continue;
 
 		const since = now - member.joinedTimestamp;
@@ -25,14 +22,10 @@ export function countMembers(total: number, members: Iterable<Counted>, now: num
 	return { total, people: Math.max(0, total - bots), bots, joinedDay, joinedWeek };
 }
 
-/** Fetches the member list first; without the members intent the cache is partial and the counts are a floor. */
+/** Asks for the member list only while some are missing, which Discord allows once in thirty seconds for each server. */
 export async function readMemberCounts(guild: Guild, now = Date.now()): Promise<MemberCounts> {
-	await guild.members.fetch().catch(() => null);
+	const { cache } = guild.members;
+	if (cache.size < guild.memberCount) await guild.members.fetch().catch(() => null);
 
-	const members = [...guild.members.cache.values()].map((member) => ({
-		bot: member.user.bot,
-		joinedTimestamp: member.joinedTimestamp,
-	}));
-
-	return countMembers(guild.memberCount, members, now);
+	return countMembers(guild.memberCount, cache.values(), now);
 }

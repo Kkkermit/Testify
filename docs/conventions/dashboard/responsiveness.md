@@ -2,7 +2,7 @@
 
 Three widths: a drawer below `md`, an icon-only rail from `md`, the full sidebar from `lg`.
 
-**A tab strip wider than the screen has to say so, and has to show where you are.** The owner console's nine
+**A tab strip wider than the screen has to say so, and has to show where you are.** The owner console's ten
 tabs are twice the width of a phone, and the strip did neither: it cut mid-word with nothing indicating the
 five tabs past the edge, and landing on `?tab=control` showed the strip at its start with no tab marked at all.
 `TabBar` now fades whichever end still has content (`edgesOf`, measured on scroll and on resize) and scrolls the

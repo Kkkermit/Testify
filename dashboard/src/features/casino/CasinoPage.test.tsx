@@ -47,7 +47,9 @@ describe("the casino page", () => {
 		await user.type(screen.getByLabelText(/largest bet/i), "5000");
 		await user.click(screen.getByRole("button", { name: /save changes/i }));
 
-		expect(bodies).toEqual([{ minBet: 25, maxBet: 5000 }]);
+		await waitFor(() => {
+			expect(bodies).toEqual([{ minBet: 25, maxBet: 5000 }]);
+		});
 	});
 
 	/** A switch answers with the whole settings, which once put the limits being typed back to what was saved. */

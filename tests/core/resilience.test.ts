@@ -1,4 +1,5 @@
-import { ErrorThrottle, gatewayRefusal, reportSurvivable, SUMMARY_INTERVAL_MS } from "@core/resilience";
+import { ErrorThrottle, SUMMARY_INTERVAL_MS } from "@core/errorThrottle";
+import { gatewayRefusal, reportSurvivable } from "@core/resilience";
 
 function loggerSpy(): { error: jest.Mock; warn: jest.Mock } {
 	return { error: jest.fn(), warn: jest.fn() };

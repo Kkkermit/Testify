@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { auditSettings } from "@api/audit";
-import { type ApiBindings, guildOf } from "@api/context";
+import { type ApiBindings, guildOf, sessionOf } from "@api/context";
 import { requireGuild } from "@api/middleware/session";
 import { parseBody } from "@api/validate";
 import { applyGoodbye, readGoodbye } from "@lib/welcome";
@@ -26,7 +26,7 @@ goodbye.patch("/", async (context) => {
 	const patch = await parseBody(context, goodbyePatch);
 	const before = await readGoodbye(guild);
 
-	const settings = await applyGoodbye(guild, patch, context.get("session")?.userId ?? null);
+	const settings = await applyGoodbye(guild, patch, sessionOf(context).userId);
 	await auditSettings(context, { action: "goodbye.update", summary: summarise(patch), before, after: settings });
 
 	return context.json(settings);

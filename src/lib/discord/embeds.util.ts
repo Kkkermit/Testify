@@ -27,7 +27,10 @@ export function embed(options: EmbedOptions): EmbedBuilder {
 	if (written(options.title)) builder.setTitle(truncate(options.title, LIMITS.embedTitle));
 	if (written(options.description)) builder.setDescription(truncate(options.description, LIMITS.embedDescription));
 	if (options.url !== undefined) builder.setURL(options.url);
-	if (options.fields !== undefined) builder.addFields(...options.fields.map(clampField));
+	// Discord refuses the whole message for one field with nothing in it, so a field with no value is left out.
+	if (options.fields !== undefined) {
+		builder.addFields(...options.fields.filter((field) => written(field.value)).map(clampField));
+	}
 	if (options.thumbnail !== undefined) builder.setThumbnail(options.thumbnail);
 	if (options.image !== undefined) builder.setImage(options.image);
 
@@ -41,10 +44,7 @@ export function embed(options: EmbedOptions): EmbedBuilder {
 
 	builder.setFooter({
 		// Discord rejects an empty footer, so a blank string falls back to the name.
-		text: truncate(
-			options.footer !== undefined && options.footer !== "" ? options.footer : botName(),
-			LIMITS.embedTitle,
-		),
+		text: truncate(written(options.footer) ? options.footer : botName(), LIMITS.embedTitle),
 		...(options.footerIcon !== undefined ? { iconURL: options.footerIcon } : {}),
 	});
 
@@ -67,7 +67,8 @@ function pickColour(options: EmbedOptions): ColorResolvable {
 function clampField(field: APIEmbedField): APIEmbedField {
 	return {
 		...field,
-		name: truncate(field.name, LIMITS.embedTitle),
+		// A zero-width space, which is how a field is given no heading.
+		name: written(field.name) ? truncate(field.name, LIMITS.embedTitle) : "\u200b",
 		value: truncate(field.value, LIMITS.embedFieldValue),
 	};
 }
@@ -100,7 +101,10 @@ export function warningEmbed(message: string): EmbedBuilder {
 
 /** Puts "Page 2 of 5" in front of whatever the footer already says. */
 export function withPageFooter(builder: EmbedBuilder, page: number, total: number): EmbedBuilder {
-	const existing = builder.data.footer?.text;
+	const { text: existing, icon_url: iconURL } = builder.data.footer ?? {};
 	const pageText = `Page ${page + 1} of ${Math.max(1, total)}`;
-	return builder.setFooter({ text: existing ? `${pageText} • ${existing}` : pageText });
+	return builder.setFooter({
+		text: existing ? `${pageText} • ${existing}` : pageText,
+		...(iconURL === undefined ? {} : { iconURL }),
+	});
 }

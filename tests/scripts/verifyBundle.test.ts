@@ -9,6 +9,7 @@ import {
 	reactVersionsIn,
 	schemeProblem,
 	sourceMapProblem,
+	zodOnEveryPageProblem,
 } from "../../scripts/verifyBundle";
 
 /** Two React copies in one bundle are caught, and nothing else is mistaken for one. */
@@ -168,5 +169,16 @@ describe("sourceMapProblem", () => {
 		expect(sourceMapProblem({ "assets/index-a1.css": "a{}\n/*# sourceMappingURL=index-a1.css.map */" })).toContain(
 			"assets/index-a1.css",
 		);
+	});
+});
+
+/** One schema used by code every page loads put 27 kB back into the first visit, and nothing else said so. */
+describe("zodOnEveryPageProblem", () => {
+	const page = (chunk: string): string =>
+		`<script type="module" src="/assets/index-Ab1.js"></script><link rel="modulepreload" href="/assets/${chunk}">`;
+
+	it("names the chunk when the page links it, and passes a page that does not", () => {
+		expect(zodOnEveryPageProblem(page("zod-Dx_3-f.js"))).toContain("zod-Dx_3-f.js");
+		expect(zodOnEveryPageProblem(page("vendor-Dx3.js"))).toBeNull();
 	});
 });

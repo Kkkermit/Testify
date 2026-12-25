@@ -2,9 +2,10 @@ import { RAID_LIMITS } from "@testify/shared";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FIELD, Field, fieldProblem, SELECT, Warning } from "@/components/form";
-import { ageMinutes, ageParts, ageText, AGE_UNITS, type AgeUnit } from "@/features/raid-protection/raid.utils";
+import { ageMinutes, ageParts, AGE_UNITS, type AgeUnit } from "@/features/raid-protection/raid.utils";
 import { type TranslationKey } from "@/i18n";
 import { cn } from "@/lib/cn";
+import { formatLength } from "@/lib/intl";
 import { oneOf } from "@/lib/oneOf";
 
 const UNITS = Object.keys(AGE_UNITS) as AgeUnit[];
@@ -22,7 +23,7 @@ export function AgeField({ stored, onSave }: { stored: number; onSave: (minutes:
 	const [text, setText] = useState(String(start.value));
 	const [unit, setUnit] = useState<AgeUnit>(start.unit);
 	const minutes = ageMinutes(text, unit);
-	const longest = ageText(RAID_LIMITS.maxAccountAgeMinutes);
+	const longest = formatLength(RAID_LIMITS.maxAccountAgeMinutes * 60_000);
 
 	return (
 		<Field label={t("raid.minAge")} htmlFor="raid-age" hint={t("raid.minAgeHint", { max: longest })}>

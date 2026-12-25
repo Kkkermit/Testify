@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { createCanvas, GlobalFonts, type SKRSContext2D } from "@napi-rs/canvas";
+import { type SKRSContext2D } from "@napi-rs/canvas";
 import { assetPath } from "@core/paths";
+import { createCanvas, globalFonts } from "@lib/canvas/native.util";
 import { type CardFontSource } from "@testify/shared";
 
 /** Text on a card, in bundled fonts, falling back character by character to whatever the host has installed. */
@@ -145,7 +146,7 @@ function holds(ranges: Ranges, code: number): boolean {
 
 function loaded(font: FallbackFont): string {
 	if (!font.registered) {
-		GlobalFonts.registerFromPath(font.path, font.family);
+		globalFonts().registerFromPath(font.path, font.family);
 		font.registered = true;
 	}
 	return font.family;
@@ -192,14 +193,14 @@ function registerCardFonts(directory = assetPath("fonts")): void {
 		const match = FILE_FAMILIES.filter(([pattern]) => pattern.test(file)).sort(
 			(a, b) => b[0].source.length - a[0].source.length,
 		)[0];
-		if (match !== undefined) GlobalFonts.registerFromPath(`${directory}/${file}`, match[1]);
+		if (match !== undefined) globalFonts().registerFromPath(`${directory}/${file}`, match[1]);
 	}
 }
 
 function systemFonts(): { emoji: string[]; other: string[] } {
 	hostFonts ??= {
-		emoji: EMOJI_FONTS.filter((family) => GlobalFonts.has(family)),
-		other: SYSTEM_FONTS.filter((family) => GlobalFonts.has(family)),
+		emoji: EMOJI_FONTS.filter((family) => globalFonts().has(family)),
+		other: SYSTEM_FONTS.filter((family) => globalFonts().has(family)),
 	};
 	return hostFonts;
 }
@@ -448,7 +449,7 @@ export function fontSources(installed: { emoji: boolean; cjk: boolean }, fonts: 
 
 let status: CardFonts | null = null;
 
-/** Where the cards' emoji and Chinese, Japanese and Korean come from on this host, for the start-up report and console. */
+/** Where the cards' emoji and Chinese, Japanese and Korean come from on this host, for the owner console. */
 export function cardFontStatus(): CardFonts {
 	// The host's fonts do not change while the bot runs, so this is worked out once.
 	if (status !== null) return status;
@@ -460,14 +461,4 @@ export function cardFontStatus(): CardFonts {
 
 	status = fontSources({ emoji: emoji.length > 0, cjk: CJK_PROBES.every(systemDraws) }, fallbackFonts());
 	return status;
-}
-
-/** The start-up report's warning when cards would draw boxes; null when every kind of character has a font. */
-export function missingFontsNote(fonts: CardFonts): string | null {
-	const missing = [
-		...(fonts.emoji === "missing" ? ["emoji"] : []),
-		...(fonts.cjk === "missing" ? ["Chinese, Japanese or Korean"] : []),
-	];
-	if (missing.length === 0) return null;
-	return `cards draw boxes for ${missing.join(" and ")} — run npm run fonts:fallback, or install the fonts the Dockerfile does`;
 }

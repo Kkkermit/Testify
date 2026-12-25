@@ -10,8 +10,9 @@ none of them asks more of the reader than Manage Server, as those screens do. Fo
   permissions. A failed post is not recorded anywhere, so it is not listed. The sidebar's count and the overview's
   one line read the same query, and say nothing while nothing waits.
 - **This week lists only what will happen.** A repeating post is listed once per time it goes out (`scheduleTimes`,
-  capped at `WEEK_LIMITS.perSchedule`), a frozen lottery does not draw and is left out, and a birthday appears only
-  while the server's birthday posts are on. Days are grouped by the reader's own calendar, never UTC's.
+  capped at `WEEK_LIMITS.perSchedule`), a frozen lottery does not draw and is left out, a birthday appears only
+  while the server's birthday posts are on, and a post or birthday whose channel is gone or closed to the bot is left
+  to the inbox. Days are grouped by the reader's own calendar, never UTC's.
 - **A role a setting still names after it was deleted is listed first on Roles**, because that is the one already
   broken; its own page says so in place of the "deleting it would stop" sentence, which cannot be true of it.
 - **Every row opens the screen where the thing is set**, and nothing on these pages changes anything itself, so no

@@ -1,9 +1,8 @@
-import { PermissionFlagsBits } from "discord.js";
 import { defineButton } from "@core/button";
 import { UserFacingError } from "@core/errors";
 import { readerLanguage } from "@core/language";
 import { deleteVerifyConfig, getVerifyConfig, saveVerifyConfig } from "@database/repositories/verificationRepository";
-import { modalForm, pickedChannelId, redrawPanel } from "@lib/discord";
+import { modalForm, pickedChannelId, redrawPanel, requireManageServer } from "@lib/discord";
 import { escapeMarkdown } from "@lib/format";
 import { chooserProblem, offerProblem } from "@lib/roles";
 import {
@@ -31,9 +30,7 @@ export default recordsSettings(
 		async run(interaction, context) {
 			if (interaction.guild === null) return;
 
-			if (interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild) !== true) {
-				throw new UserFacingError("You need the Manage Server permission to change verification.");
-			}
+			requireManageServer(interaction, "change verification");
 
 			const guild = interaction.guild;
 			const ownerId = interaction.user.id;
@@ -93,7 +90,7 @@ export default recordsSettings(
 									id: "message",
 									label: "Shown above the Verify button",
 									paragraph: true,
-									value: config.message.slice(0, VERIFY_LIMITS.maxMessage),
+									value: config.message,
 									maxLength: VERIFY_LIMITS.maxMessage,
 								},
 							],
@@ -112,7 +109,8 @@ export default recordsSettings(
 					const next = { ...config, message };
 
 					if (next.messageId !== null && isReady(next)) {
-						await publishVerifyPanel(guild, next, readerLanguage(interaction));
+						next.messageId = await publishVerifyPanel(guild, next, readerLanguage(interaction));
+						await saveVerifyConfig(guild.id, { messageId: next.messageId });
 					}
 					await show(next, "Wording updated.");
 					return;

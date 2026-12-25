@@ -47,9 +47,9 @@ If Discord shows commands that no longer exist, run `npm run commands:clear` and
 
 ### Prefix commands don't work
 
-Check that **Message Content Intent** is on in the Developer Portal. Without it, Discord sends the bot empty messages and
-it can't see the prefix; the bot warns about this at start-up. Then run `/prefix`, which shows the
-server's prefix and whether prefix commands are switched on.
+Run `/prefix`, which shows the server's prefix and whether prefix commands are switched on. If both look right, check that
+**Message Content Intent** is still on in the Developer Portal: the bot won't start without it, but if it is switched off
+later, messages arrive empty and the log says so.
 
 ### Can I use only slash commands?
 

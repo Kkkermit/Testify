@@ -1,6 +1,7 @@
 import { Status } from "discord.js";
 import { ApiProblem, UpstreamProblem } from "@api/errors";
 import { createApi, listenAdvice, startApi, worthRetrying } from "@api/server";
+import { HOUR_MS, MINUTE_MS } from "@config/constants";
 import { type Env } from "@config/env";
 import { type TestifyClient } from "@core/client";
 import { databaseConnected } from "@database/connection";
@@ -67,6 +68,8 @@ describe("the health endpoint", () => {
 });
 
 describe("the error boundary", () => {
+	afterEach(() => jest.useRealTimers());
+
 	/** Without the boundary a throwing route leaves the request hanging, with nothing to say what happened. */
 	it("turns a throwing route into a 500 rather than letting it escape", async () => {
 		const client = readyClient();
@@ -105,6 +108,35 @@ describe("the error boundary", () => {
 		);
 	});
 
+	/** Refusals were at debug alone, and a sign-in that failed left nothing; an outage left a line for every request. */
+	it("tells the operator once an hour what was turned away, and names an outage once a minute", async () => {
+		jest.useFakeTimers({ doNotFake: ["nextTick", "queueMicrotask", "setImmediate"] });
+		const client = readyClient();
+		const [info, warnings] = [jest.spyOn(client.logger, "info"), jest.spyOn(client.logger, "warn")];
+		const app = apiFor(client);
+		app.get("/api/upstream", () => {
+			throw new UpstreamProblem(0, "Discord did not answer. Try again shortly.");
+		});
+		const told = (): unknown[] => info.mock.calls.map(([fields]) => fields);
+
+		for (const path of ["/api/notices", "/api/notices", "/api/auth/me", "/api/auth/callback", "/api/nope"]) {
+			await app.request(path);
+		}
+		for (let asked = 0; asked < 3; asked++) await app.request("/api/upstream");
+
+		expect(warnings).toHaveBeenCalledTimes(1);
+
+		jest.advanceTimersByTime(MINUTE_MS);
+		await app.request("/api/upstream");
+		expect(warnings).toHaveBeenCalledTimes(2);
+		expect(told()).toEqual([]);
+
+		jest.advanceTimersByTime(HOUR_MS);
+		expect(told()).toEqual([{ refused: { unauthenticated: 2, sign_in_failed: 1, discord_unreachable: 4 } }]);
+		jest.advanceTimersByTime(HOUR_MS);
+		expect(info).toHaveBeenCalledTimes(1);
+	});
+
 	it("sends a sign-in that fails back to the page with the button on it", async () => {
 		for (const path of ["/api/auth/login", "/api/auth/callback?code=abc&state=def"]) {
 			const response = await apiFor(readyClient()).request(path);
@@ -124,6 +156,16 @@ describe("the error boundary", () => {
 
 		expect((await app.request("/api/busy")).status).toBe(503);
 		expect(errors).not.toHaveBeenCalled();
+	});
+
+	/** A packed answer's length gives away a secret in it to somebody who can add text beside it, so only these few are. */
+	it("packs the help index and leaves every other answer as it is", async () => {
+		const app = apiFor(readyClient());
+		app.get("/api/thing", (context) => context.json({ text: "a".repeat(5_000) }));
+		const packed = async (path: string): Promise<string | null> =>
+			(await app.request(path, { headers: { "accept-encoding": "gzip" } })).headers.get("content-encoding");
+
+		expect([await packed("/api/support"), await packed("/api/thing")]).toEqual(["gzip", null]);
 	});
 
 	it("answers an unknown path with the same error shape", async () => {

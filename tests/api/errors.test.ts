@@ -24,6 +24,17 @@ describe("asProblem", () => {
 		expect(message).toBe("Not in #general, nor a channel you cannot see, nor <#3>.");
 	});
 
+	/** A connection Discord dropped answered "Something went wrong on our side" and was logged as a bug. */
+	it("says Discord is not answering when the connection to it fails, and only then", () => {
+		const failed = (code: string): Error => Object.assign(new Error("other side closed"), { code });
+
+		expect(["UND_ERR_SOCKET", "UND_ERR_CONNECT_TIMEOUT", "ECONNRESET"].map((c) => asProblem(failed(c)).code)).toEqual(
+			Array(3).fill("discord_unreachable"),
+		);
+		expect(asProblem(Object.assign(new Error("aborted"), { name: "AbortError" })).status).toBe(502);
+		expect(["ENOENT", "ERR_INVALID_ARG_TYPE"].map((c) => asProblem(failed(c)).code)).toEqual(["internal", "internal"]);
+	});
+
 	it("takes off the bold and code marks only Discord would draw", () => {
 		const { message } = asProblem(new UserFacingError("I need `send messages`. Use **`/setup`** or **Reset**, 2 * 3."));
 

@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 // Checks the built bot as it will run: every tsconfig alias rewritten in dist/, and the loader registering everything
-// from dist/ against a stub client. It is docs/conventions/verifying.md's loader smoke test and alias grep in one run.
+// from dist/ against a stub client. CI runs it on every build.
 const { existsSync, readdirSync, readFileSync } = require("node:fs");
 const { join, relative } = require("node:path");
 
 const USAGE = `Usage: node .claude/skills/testify-verify/scripts/dist-check.cjs    (after: rm -rf dist && npm run build)
 
 Prints what the loader registered (commands, buttons, menus, message handlers, events, prefix aliases) and every
-button id. At 2.6.0 that was 98 commands, 53 buttons, 4 menus and 107 aliases; a count that moved without a reason is
-the bug. Exits 1 when dist/ is missing or an alias was left unrewritten, which would stop dist/ from starting.`;
+button id; a count that moved without a reason is the bug. Exits 1 when dist/ is missing, when an alias was left
+unrewritten, which would stop dist/ from starting, or when the loader registered none of something.`;
 
 const ROOT = join(__dirname, "../../../..");
 const DIST = join(ROOT, "dist");
@@ -39,11 +39,8 @@ function loadFromDist() {
 	const { Collection } = require("discord.js");
 	const stub = {
 		commands: new Collection(),
-		prefixCommands: new Collection(),
 		aliases: new Collection(),
 		buttons: new Collection(),
-		modals: new Collection(),
-		selects: new Collection(),
 		contextMenus: new Collection(),
 		messageHandlers: [],
 		on: () => stub,
@@ -83,3 +80,10 @@ console.log(
 	`aliases  ${String(loaded.stub.aliases.size)} prefix aliases, ${String(loaded.stub.contextMenus.size)} right-click actions`,
 );
 console.log(`buttons  ${[...loaded.stub.buttons.keys()].sort().join(", ")}`);
+
+// A broken glob builds, passes every test and registers nothing.
+const empty = Object.entries(loaded.counts).filter(([, count]) => count === 0);
+if (empty.length > 0) {
+	console.log(`NOTHING REGISTERED: ${empty.map(([kind]) => kind).join(", ")}`);
+	process.exitCode = 1;
+}

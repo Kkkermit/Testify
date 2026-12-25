@@ -34,7 +34,7 @@ describe("the side-by-side page", () => {
 		const table = await screen.findByRole("table");
 		expect(within(table).getByRole("columnheader", { name: /Test Server/ })).toBeInTheDocument();
 		expect(within(table).getByRole("columnheader", { name: /Gaming Hub/ })).toBeInTheDocument();
-		expect(within(table).getByRole("rowheader", { name: /Levelling/ })).toBeInTheDocument();
+		expect(await within(table).findByRole("rowheader", { name: /Levelling/ })).toBeInTheDocument();
 		expect(screen.getByRole("link", { name: "Back to your servers" })).toHaveAttribute("href", "/guilds");
 	});
 

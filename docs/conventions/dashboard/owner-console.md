@@ -30,7 +30,7 @@ once at start-up), because a Windows or macOS disk answered `/assets/ownerpage-�
 the owner's file under a name no check recognised. Two things keep it one chunk: nothing outside `features/owner` may import from it
 except `routes.tsx`'s lazy import (`ownerChunk.test.ts` — shared pieces live in `components/primitives`, `lib/` and
 `app/useOwnerAccess.ts`), and `verifyBundle` fails the build if the chunk is missing or anything imports it
-statically. A `manualChunks` rule for it is the wrong tool: Rollup pulls a manual chunk's dependencies into it, which
+statically. A chunk group of its own is the wrong tool: Rolldown pulls a group's dependencies into it, which
 put the shared primitives inside and made every page need the file. `tests/api/ownerPentest.test.ts` attacks all of this
 through the real app — forged and injected cookies, a former owner's session, spoofed headers, query and body fields,
 every other spelling and method, CSRF from a planted cookie — and each defence was removed in turn to watch it fail.
@@ -214,9 +214,10 @@ stopped bot has nothing left to serve a start button. What exists instead:
 - **Shut down** really ends the process, behind a typed confirmation, and says on screen that only the host can
   start it again.
 
-**The bot's picture is global; only its nickname is per-server.** Discord has no per-guild avatar for bots, so
-`PATCH /api/control/identity` is owner-only and application-wide, while `PATCH /guilds/:id/settings/nickname`
-is what a manager gets. Do not add a per-guild avatar control — it cannot work.
+**The bot's username is global; only its nickname is per-server.** `PATCH /api/control/identity` is owner-only and
+application-wide, while `PATCH /guilds/:id/settings/nickname` is what a manager gets. Its picture is changed in the
+Discord developer portal: a request may be at most 128 KB, which most pictures pass, and Discord has no per-guild
+avatar for bots, so do not add a control for one — it cannot work.
 
 **The logs are kept per run, six runs at a time, and redacted on the way in.** `src/core/logRing.ts` holds this
 run's lines at **every** level, fed by a pino `logMethod` hook rather than a second transport — pino never calls the
@@ -228,7 +229,7 @@ a secret is usually inside an error's text rather than under a telling key: `scr
 secret `main()` hands to `hideInLogs` (`secretValues` in `env.ts`) and anything shaped like a Discord token, a
 `/webhooks/<id>/<token>` path, an `Authorization` value, a login inside a URL or an API key. An error keeps its name,
 message, whole stack, every field it carries and its `cause`, except `requestBody`: what a failed request was sending
-can be words somebody wrote. The same redacted context is what pino prints, so the terminal and a host's log
+can be words somebody wrote. The same redacted context is what the terminal and pino print, so the terminal and a host's log
 collector never see more than the console — pino's own error serializer printed a failed reply's `url`, with the
 interaction's token in it, and its `requestBody`. Five things about the history are load-bearing:
 
@@ -250,7 +251,8 @@ interaction's token in it, and its `requestBody`. Five things about the history 
   them exactly when they are wanted.
 - **Search is literal and spans every run.** The ring and `readLogLines` both match the message and the stringified
   context, so a guild id or an error reference finds every line about it, and a search is escaped before it becomes
-  a pattern, so `(` or `.*` finds those characters. The runs list counts what the search finds in each run at the
+  a pattern, so `(` or `.*` finds those characters. The list shows a field as its name and its value, so
+  `logFieldPattern` in `shared/src/logs.ts` lets `guildId=9…` find the `"guildId":"9…"` it is kept as. The runs list counts what the search finds in each run at the
   level chosen (`matched`), which is how an old failure's reference is found without opening six runs.
 - **Deleting goes through `UndoProvider`, and Delete my data reaches every run.** `DELETE /control/logs/:runId`
   deletes a past run whole and empties the run going now, and is audit-logged as `logs.delete`. `eraseAccount` drops
@@ -309,8 +311,8 @@ but only the bot's owners read it, on the Audit trail tab. It is not the per-ser
 **The runtime tab checks what a host gets wrong without knowing it.** `HostChecksCard` shows `DASHBOARD_BASE_URL`,
 any problem `addressProblems` finds in it (a local address while the dashboard listens on the network, or plain
 `http` on a public name), the names requests were refused under, and whether cards can draw emoji and Chinese,
-Japanese or Korean (`cardFontStatus`: the host's own fonts, the bundled fallback, or neither). Start-up reports the
-same problems as warnings, so a host that never opens the console still sees them.
+Japanese or Korean (`cardFontStatus`: the host's own fonts, the bundled fallback, or neither). Start-up warns about the
+address too, so a host that never opens the console still hears of it.
 
 **Bot activity shows the hosting partner link's clicks by placement** when a partner is set or a click was counted:
 the home page, the sidebar, `/bot info`, `/help`, the greeting and the mention reply, read from `partner_click`'s

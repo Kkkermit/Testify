@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, sep } from "node:path";
 import { gunzipSync } from "node:zlib";
@@ -6,6 +6,7 @@ import { Hono } from "hono";
 import { type ApiBindings } from "@api/context";
 import { dashboardBuilt, dashboardRoot, resolveAsset, serveDashboard } from "@api/static";
 import { INSTANCE_DEFAULTS, resetInstance, useInstance } from "@config/instance";
+import { BOT_LANGUAGES } from "@config/languages";
 import { type Guide, type GuideSource, guidesOf } from "@lib/site/guidePages.util";
 import { type LinkPreview } from "@lib/site/linkPreview.util";
 import { resetSupportDesk } from "@lib/support/supportDesk.util";
@@ -187,13 +188,27 @@ describe("serveDashboard", () => {
 		}
 	});
 
-	/** A file's address in the source browser ends in its extension, and a hard refresh on one must still open the page. */
-	it("hands a source file's address to the SPA, extension and all", async () => {
-		const response = await appFor().request("/source-code/src/core/loader.ts");
+	/** `extname("/.env")` is empty, so a scanner asking for one was handed the app with a 200, as if it had found it. */
+	it.each(["/.env", "/%2eenv", "/.git/config", "/guilds/1/.env", "/.well-known/nothing", "/wp-login.php/"])(
+		"answers a hidden file with a 404 rather than the page: %s",
+		async (path) => {
+			const response = await appFor().request(path);
 
-		expect(response.status).toBe(200);
-		expect(await response.text()).toContain("id=root");
-	});
+			expect(response.status).toBe(404);
+			expect(await response.text()).not.toContain("id=root");
+		},
+	);
+
+	/** A file's address in the source browser ends in its extension, and a hard refresh on one must still open the page. */
+	it.each(["/source-code/src/core/loader.ts", "/source-code/.env.example", "/source-code/.github/workflows/ci.yml"])(
+		"hands a source file's address to the SPA, extension and all: %s",
+		async (path) => {
+			const response = await appFor().request(path);
+
+			expect(response.status).toBe(200);
+			expect(await response.text()).toContain("id=root");
+		},
+	);
 
 	/** React Router owns every path the API does not, which is what makes a deep link work on a hard refresh. */
 	it("hands an unknown path to the SPA, uncached", async () => {
@@ -332,6 +347,23 @@ describe("the pre-rendered pages", () => {
 		expect([known.status, known.headers.get("x-robots-tag")]).toEqual([200, null]);
 		expect(guide.status).toBe(200);
 		expect((await app.request("/docs/guides")).status).toBe(200);
+	});
+
+	/** Read from the app's own routes, so a new screen cannot be served as a missing page. */
+	it("answers an address the app has no screen for with a 404, and every screen it has with a 200", async () => {
+		const routes = readFileSync(join(__dirname, "../../dashboard/src/routes.tsx"), "utf8");
+		const written = new Set([...BOT_LANGUAGES.map((language) => `/${language}`), "/terms", "/privacy"]);
+		const screens = [...routes.matchAll(/path: "(\/[^"]*)"/g)]
+			.map((match) => match[1] ?? "")
+			.filter((path) => !written.has(path) && path !== "/docs/:slug");
+		const app = appWith("https://bot.example");
+		const statusOf = async (path: string): Promise<number> => (await app.request(path)).status;
+
+		expect(screens.length).toBeGreaterThan(50);
+		for (const path of screens) expect({ path, status: await statusOf(path) }).toEqual({ path, status: 200 });
+		for (const path of ["/wp-admin", "/phpmyadmin/", "/api", "/index.php/admin", "/guild"]) {
+			expect({ path, status: await statusOf(path) }).toEqual({ path, status: 404 });
+		}
 	});
 
 	/** A copy run with `npm run dev` has no pre-rendered pages, and every docs page there is the app's to draw. */

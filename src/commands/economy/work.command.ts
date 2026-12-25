@@ -2,16 +2,11 @@ import { randomInt } from "node:crypto";
 import { ECONOMY, ECONOMY_COOLDOWNS } from "@config/constants";
 import { defineCommand, inGuild } from "@core/command";
 import { UserFacingError } from "@core/errors";
-import {
-	adjustWallet,
-	claimCooldown,
-	getOrCreateAccount,
-	incrementCounters,
-} from "@database/repositories/economyRepository";
+import { claimCooldown, getOrCreateAccount } from "@database/repositories/economyRepository";
 import { getTuning } from "@database/repositories/tuningRepository";
 import { embed, reply } from "@lib/discord";
 import { findJobByName, jobLevel, levelBonus, readyAt } from "@lib/economy";
-import { discordTime, formatDuration, formatNumber } from "@lib/format";
+import { discordTime, formatNumber } from "@lib/format";
 import { atRate } from "@testify/shared";
 
 const SCENARIOS = [
@@ -36,11 +31,7 @@ export default defineCommand({
 
 		const ready = readyAt(account, "work");
 		if (now < ready) {
-			throw new UserFacingError(`You are still tired. Try again in **${formatDuration(ready - now)}**.`);
-		}
-
-		if (!(await claimCooldown(guild.id, interaction.user.id, "work", account.lastWorked, new Date(now)))) {
-			throw new UserFacingError("You have only just started a shift.");
+			throw new UserFacingError(`You are still tired. Try again ${discordTime(ready, "R")}.`);
 		}
 
 		const job = findJobByName(account.job);
@@ -49,12 +40,10 @@ export default defineCommand({
 		const bonus = levelBonus(base, level);
 		const pay = atRate(base + bonus, (await getTuning(guild.id)).payRate);
 
-		await adjustWallet(guild.id, interaction.user.id, pay);
-		await incrementCounters(guild.id, interaction.user.id, {
-			worked: 1,
-			hoursWorked: 1,
-			...(job === undefined ? {} : { jobShifts: 1 }),
-		});
+		const gains = { wallet: pay, worked: 1, hoursWorked: 1, ...(job === undefined ? {} : { jobShifts: 1 }) };
+		if (!(await claimCooldown(guild.id, interaction.user.id, "work", account.lastWorked, new Date(now), gains))) {
+			throw new UserFacingError("You have only just started a shift.");
+		}
 
 		const jobShifts = (account.jobShifts ?? 0) + 1;
 		const reached = jobLevel({ job: account.job, jobShifts });

@@ -1,6 +1,7 @@
-import { createCanvas, type SKRSContext2D } from "@napi-rs/canvas";
+import { type SKRSContext2D } from "@napi-rs/canvas";
 import { roundedRect } from "@lib/canvas/canvas.util";
 import { type AnimationFrame, encodeAnimation } from "@lib/canvas/gif.util";
+import { createCanvas, pngOf } from "@lib/canvas/native.util";
 import { DISPLAY, drawText } from "@lib/canvas/text.util";
 import { type Reels, type SlotSymbol } from "@lib/casino/casino.types";
 import { SLOT_SYMBOLS, slotsReturn } from "@lib/casino/slots.util";
@@ -265,10 +266,10 @@ export function slotsStill(reels: Reels): Buffer {
 	const strips = [0, 1, 2].map((reel) => reelStrip(reels, reel));
 	slotsFrame(canvas.getContext("2d"), reels, strips, REELS_SPIN.stops[2]);
 
-	return canvas.toBuffer("image/png");
+	return pngOf(canvas);
 }
 
-export function slotsSpin(reels: Reels): { gif: Buffer; durationMs: number } {
+export async function slotsSpin(reels: Reels): Promise<{ gif: Buffer; durationMs: number }> {
 	const strips = [0, 1, 2].map((reel) => reelStrip(reels, reel));
 	const last = REELS_SPIN.stops[2];
 
@@ -277,5 +278,5 @@ export function slotsSpin(reels: Reels): { gif: Buffer; durationMs: number } {
 		delay: frame === last ? 5_000 : REELS_SPIN.frameMs,
 	}));
 
-	return { gif: encodeAnimation(SLOTS_WIDTH, SLOTS_HEIGHT, frames), durationMs: last * REELS_SPIN.frameMs };
+	return { gif: await encodeAnimation(SLOTS_WIDTH, SLOTS_HEIGHT, frames), durationMs: last * REELS_SPIN.frameMs };
 }

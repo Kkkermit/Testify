@@ -1,7 +1,7 @@
-import { MessageFlags, PermissionFlagsBits } from "discord.js";
+import { MessageFlags } from "discord.js";
 import { defineButton } from "@core/button";
 import { UserFacingError } from "@core/errors";
-import { modalForm, pickedChannelId, redrawPanel } from "@lib/discord";
+import { modalForm, pickedChannelId, redrawPanel, requireManageServer } from "@lib/discord";
 import { recordsSettings } from "@lib/settings";
 import { applyGoodbye, farewellFor, GOODBYE_PANEL_ID, goodbyePanel, readGoodbye } from "@lib/welcome";
 import { GOODBYE_STYLES, type GoodbyeStyle, sanitiseText, WELCOME_LIMITS } from "@testify/shared";
@@ -19,9 +19,7 @@ export default recordsSettings(
 			const guild = interaction.guild;
 			if (guild === null) return;
 
-			if (interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild) !== true) {
-				throw new UserFacingError("You need the Manage Server permission to change the goodbye message.");
-			}
+			requireManageServer(interaction, "change the goodbye message");
 
 			const ownerId = interaction.user.id;
 			const current = await readGoodbye(guild);

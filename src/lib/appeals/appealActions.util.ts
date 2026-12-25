@@ -1,4 +1,4 @@
-import { type Guild, PermissionFlagsBits } from "discord.js";
+import { DiscordAPIError, type Guild, PermissionFlagsBits } from "discord.js";
 import { MINUTE_MS } from "@config/constants";
 import { type TestifyClient } from "@core/client";
 import { toError, UserFacingError } from "@core/errors";
@@ -21,6 +21,7 @@ import { appealDecisionText, appealPost } from "@lib/appeals/appealPanel.util";
 import { canPostIn } from "@lib/discord/channels.util";
 import { channelUrl } from "@lib/format/format.util";
 import { TimedCache } from "@lib/infra/timedCache.util";
+import { banOn } from "@lib/moderation/bans.util";
 import { moderatorOf, unbanUser } from "@lib/moderation/sanctions.util";
 import {
 	appealAgainAt,
@@ -102,14 +103,9 @@ function canLiftBans(guild: Guild): boolean {
 	return guild.members.me?.permissions.has(PermissionFlagsBits.BanMembers) === true;
 }
 
-/** Discord answers a missing ban with an error, and a ban the bot may not read is treated the same as none. */
+/** A ban the bot may not read is treated the same as none. */
 async function isBanned(guild: Guild, userId: string): Promise<boolean> {
-	if (!canLiftBans(guild)) return false;
-
-	return guild.bans.fetch({ user: userId, force: true }).then(
-		() => true,
-		() => false,
-	);
+	return canLiftBans(guild) && (await banOn(guild, userId)) !== null;
 }
 
 /** The listing's answers, kept a minute so reloading it is not a request to Discord for every server each time. */
@@ -142,7 +138,9 @@ export async function readOwnAppeals(client: TestifyClient, userId: string): Pro
 
 	const servers = await Promise.all(
 		guilds.map(async (guild): Promise<AppealableServer | null> => {
-			if (!(await listedBans.get(`${guild.id}:${userId}`, () => isBanned(guild, userId)))) return null;
+			const banned = listedBans.get(`${guild.id}:${userId}`, () => isBanned(guild, userId));
+			// One server Discord will not answer for leaves the rest of the list standing.
+			if (!(await banned.catch(() => false))) return null;
 
 			const settings = await getAppealSettings(guild.id);
 			const { open, againAt } = await appealBlock(guild, userId, settings?.cooldownDays ?? 0);
@@ -237,13 +235,19 @@ export async function decideOnAppeal(
 	});
 	if (decided === null) throw new UserFacingError("That appeal has already been decided.");
 
-	if (decided.status === "accepted" && (await isBanned(guild, decided.userId))) {
+	if (decided.status === "accepted") {
 		try {
-			await unbanUser(guild, decided.userId, moderatorOf(by), decision.reason || "Appeal accepted");
+			if (await isBanned(guild, decided.userId)) {
+				await unbanUser(guild, decided.userId, moderatorOf(by), decision.reason || "Appeal accepted");
+			}
 		} catch (error) {
 			await reopenAppeal(guild.id, appealId);
 			throw new UserFacingError(
-				error instanceof UserFacingError ? error.message : "Discord refused the unban. Check that I have Ban Members.",
+				error instanceof UserFacingError
+					? error.message
+					: error instanceof DiscordAPIError
+						? "Discord refused the unban. Check that I have Ban Members."
+						: "Discord is not answering, so the appeal is still waiting. Try again in a moment.",
 			);
 		}
 	}

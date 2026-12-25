@@ -1,5 +1,6 @@
-import { type Canvas, createCanvas, type SKRSContext2D } from "@napi-rs/canvas";
+import { type Canvas, type SKRSContext2D } from "@napi-rs/canvas";
 import { type AnimationFrame, encodeAnimation } from "@lib/canvas/gif.util";
+import { createCanvas, pngOf } from "@lib/canvas/native.util";
 import { drawText } from "@lib/canvas/text.util";
 import { pocketColour, WHEEL_ORDER } from "@lib/casino/roulette.util";
 
@@ -243,16 +244,16 @@ export function rouletteStill(pocket: number): Buffer {
 	const canvas = createCanvas(WHEEL_SIZE, WHEEL_SIZE);
 	settledFrame(canvas.getContext("2d"), pocket);
 
-	return canvas.toBuffer("image/png");
+	return pngOf(canvas);
 }
 
 /** The spin as a GIF that plays once and ends on the settled wheel, and how long it runs. */
-export function rouletteSpin(pocket: number): { gif: Buffer; durationMs: number } {
+export async function rouletteSpin(pocket: number): Promise<{ gif: Buffer; durationMs: number }> {
 	const frames: AnimationFrame[] = Array.from({ length: SPIN.frames }, (_, index) => ({
 		draw: (ctx) => spinFrame(ctx, index / (SPIN.frames - 1), pocket),
 		delay: SPIN.frameMs,
 	}));
 	frames.push({ draw: (ctx) => settledFrame(ctx, pocket), delay: 5_000 });
 
-	return { gif: encodeAnimation(WHEEL_SIZE, WHEEL_SIZE, frames), durationMs: SPIN.frames * SPIN.frameMs };
+	return { gif: await encodeAnimation(WHEEL_SIZE, WHEEL_SIZE, frames), durationMs: SPIN.frames * SPIN.frameMs };
 }

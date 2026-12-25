@@ -1,3 +1,4 @@
+import { DiscordAPIError, RESTJSONErrorCodes } from "discord.js";
 import {
 	appealGuildIds,
 	createAppeal,
@@ -46,6 +47,9 @@ const created = jest.mocked(createAppeal);
 const decided = jest.mocked(decideAppeal);
 const unban = jest.mocked(unbanUser);
 
+const refusal = (code: number): DiscordAPIError =>
+	new DiscordAPIError({ code, message: "No" }, code, 403, "GET", "", {});
+
 function appeal(overrides: Partial<StoredAppeal> = {}): StoredAppeal {
 	return {
 		id: "a".repeat(24),
@@ -82,7 +86,9 @@ function world(
 		iconURL: () => null,
 		members: { me: { permissions: { has: () => options.canBan ?? true } } },
 		bans: {
-			fetch: jest.fn(() => (options.banned === false ? Promise.reject(new Error("10026")) : Promise.resolve({}))),
+			fetch: jest.fn(() =>
+				options.banned === false ? Promise.reject(refusal(RESTJSONErrorCodes.UnknownBan)) : Promise.resolve({}),
+			),
 		},
 		channels: { fetch: jest.fn(() => Promise.resolve(channel)) },
 	};
@@ -95,7 +101,7 @@ function world(
 		logger: { debug: jest.fn(), warn: jest.fn() },
 	};
 
-	return { client: client as never, guild: guild as never, channel, send };
+	return { client: client as never, guild: guild as never, bans: guild.bans, channel, send };
 }
 
 beforeEach(() => {
@@ -150,9 +156,20 @@ describe("decideOnAppeal", () => {
 	it("hands the appeal back when Discord refuses the unban", async () => {
 		const { client, guild, send } = world();
 		decided.mockResolvedValue(appeal({ status: "accepted" }));
-		unban.mockRejectedValueOnce(new Error("50013"));
+		unban.mockRejectedValueOnce(refusal(RESTJSONErrorCodes.MissingPermissions));
 
 		await expect(decideOnAppeal(client, guild, appeal().id, ACCEPT, MOD)).rejects.toThrow(/Ban Members/);
+		expect(reopenAppeal).toHaveBeenCalledWith(GUILD, appeal().id);
+		expect(send).not.toHaveBeenCalled();
+	});
+
+	/** A lookup that failed used to read as "not banned", so the person was told they were free while still banned. */
+	it("hands the appeal back when Discord does not say whether they are banned", async () => {
+		const { client, guild, bans, send } = world();
+		decided.mockResolvedValue(appeal({ status: "accepted" }));
+		bans.fetch.mockRejectedValueOnce(new Error("aborted"));
+
+		await expect(decideOnAppeal(client, guild, appeal().id, ACCEPT, MOD)).rejects.toThrow(/still waiting/);
 		expect(reopenAppeal).toHaveBeenCalledWith(GUILD, appeal().id);
 		expect(send).not.toHaveBeenCalled();
 	});

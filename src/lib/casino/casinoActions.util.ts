@@ -3,14 +3,14 @@ import { strings } from "@config/strings";
 import { type TestifyClient } from "@core/client";
 import { UserFacingError, toError } from "@core/errors";
 import { recordCasinoPlays } from "@database/repositories/casinoStatsRepository";
-import { adjustWallet, debitWallet, incrementCounters, requireAccount } from "@database/repositories/economyRepository";
+import { adjustWallet, debitWallet, requireAccount } from "@database/repositories/economyRepository";
 import { CASINO_TIMING } from "@lib/casino/casino.constants";
 import { instantSettledMessage, instantSpinningMessage } from "@lib/casino/casinoPanel.util";
 import { betLimitRefusal, readCasinoSettings } from "@lib/casino/casinoSettings.util";
 import { type InstantOutcome } from "@lib/casino/instantGames.util";
 import { resolveAmount } from "@lib/format/amount.util";
 
-/** Money in and out of the casino: every bet leaves the wallet before a card is dealt, and winnings go straight back. */
+/** Money in and out of the casino: a bet is refused or taken before its game is shown, and winnings go straight back. */
 
 export interface Player {
 	guildId: string;
@@ -25,24 +25,31 @@ export interface Responder {
 	editReply(options: InteractionEditReplyOptions): Promise<unknown>;
 }
 
-/**
- * Resolves `all`, `half` or a number, checks the table's limits, and takes it; the debit is conditional, so it cannot
- * overdraw. The limits are for one bet, so `count` chips put down together are each held to them.
- */
-export async function takeStake(player: Player, amount: string, count = 1): Promise<{ bet: number; wallet: number }> {
-	const account = await requireAccount(player.guildId, player.userId);
-	const each = resolveAmount(amount, account.wallet);
+/** `all`, `half` or a number as one bet, held to the table's limits, and the wallet it was read against. */
+async function readBet(player: Player, amount: string): Promise<{ bet: number; held: number }> {
+	const { wallet } = await requireAccount(player.guildId, player.userId);
+	const bet = resolveAmount(amount, wallet);
 
-	const refusal = betLimitRefusal(await readCasinoSettings(player.guildId), each);
+	const refusal = betLimitRefusal(await readCasinoSettings(player.guildId), bet);
 	if (refusal !== null) throw new UserFacingError(refusal);
 
+	return { bet, held: wallet };
+}
+
+/** Conditional, so it cannot overdraw; a game already decided gives back what it `returned` in the same update. */
+async function debitBet(player: Player, bet: number, held: number, returned = 0): Promise<number> {
+	const debited = await debitWallet(player.guildId, player.userId, bet, { gambled: 1, wallet: returned });
+	if (debited === null) throw new UserFacingError(strings.economy.insufficientWallet(bet - held));
+
+	return debited.wallet;
+}
+
+/** Takes a bet and answers with the wallet after; `count` chips put down together are each held to the limits. */
+export async function takeStake(player: Player, amount: string, count = 1): Promise<{ bet: number; wallet: number }> {
+	const { bet: each, held } = await readBet(player, amount);
 	const bet = each * count;
-	const debited = await debitWallet(player.guildId, player.userId, bet);
-	if (debited === null) throw new UserFacingError(strings.economy.insufficientWallet(bet - account.wallet));
 
-	await incrementCounters(player.guildId, player.userId, { gambled: 1 });
-
-	return { bet, wallet: debited.wallet };
+	return { bet, wallet: await debitBet(player, bet, held) };
 }
 
 /** Takes a further sum for a hand already on the table, or null when the wallet cannot cover it. */
@@ -64,7 +71,7 @@ let reveals = 0;
 /** Players whose last game is still being drawn: a render takes a moment, and a player gets one at a time per server. */
 const drawing = new Set<string>();
 
-/** Takes the stake, settles and pays, then plays the animation and swaps it for the settled picture once it has run. */
+/** Settles the whole game in one update, then plays the animation and swaps it for the settled picture once it has run. */
 export async function playInstant(
 	responder: Responder,
 	client: TestifyClient,
@@ -76,17 +83,17 @@ export async function playInstant(
 	if (drawing.has(key)) throw new UserFacingError("Your last game is still being dealt. Give it a second.");
 
 	const deal = async (): Promise<{ outcome: InstantOutcome; bet: number; wallet: number; durationMs: number }> => {
-		const stake = await takeStake(player, amount);
-		const outcome = settle(stake.bet);
-		const wallet = (await payOut(player, outcome.returned)) ?? stake.wallet;
-		await recordCasinoPlays([{ ...player, game: outcome.game, staked: stake.bet, returned: outcome.returned }]);
+		const { bet, held } = await readBet(player, amount);
+		const outcome = settle(bet);
+		const wallet = await debitBet(player, bet, held, outcome.returned);
+		await recordCasinoPlays([{ ...player, game: outcome.game, staked: bet, returned: outcome.returned }]);
 
 		// Paid before the reply is deferred, so an interaction that has already expired costs the picture, not the winnings.
 		if (!responder.deferred && !responder.replied) await responder.deferReply();
-		const spin = outcome.animate();
-		await responder.editReply(instantSpinningMessage(outcome, stake.bet, spin.gif));
+		const spin = await outcome.animate();
+		await responder.editReply(instantSpinningMessage(outcome, bet, spin.gif));
 
-		return { outcome, bet: stake.bet, wallet, durationMs: spin.durationMs };
+		return { outcome, bet, wallet, durationMs: spin.durationMs };
 	};
 
 	drawing.add(key);

@@ -6,7 +6,7 @@ import { announceGuildChange } from "@lib/bot";
 export default defineEvent({
 	name: Events.GuildDelete,
 	async run(client, guild: Guild) {
-		await purgeGuild(guild.id);
-		await announceGuildChange(client, guild, "left");
+		// Neither waits on the other, so a database that is away cannot hide that the bot was removed.
+		await Promise.all([announceGuildChange(client, guild, "left"), purgeGuild(guild.id)]);
 	},
 });

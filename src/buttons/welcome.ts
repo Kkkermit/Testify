@@ -1,8 +1,8 @@
-import { MessageFlags, PermissionFlagsBits } from "discord.js";
+import { MessageFlags } from "discord.js";
 import { defineButton } from "@core/button";
 import { UserFacingError } from "@core/errors";
 import { disableWelcome, getWelcome, saveWelcome } from "@database/repositories/welcomeRepository";
-import { modalForm, pickedChannelId, redrawPanel } from "@lib/discord";
+import { modalForm, pickedChannelId, redrawPanel, requireManageServer } from "@lib/discord";
 import { readWelcomeConfig, recordsSettings } from "@lib/settings";
 import {
 	canGreet,
@@ -16,7 +16,7 @@ import {
 } from "@lib/welcome";
 
 async function currentConfig(guildId: string): Promise<WelcomeConfig | null> {
-	return normaliseWelcome(await getWelcome(guildId));
+	return normaliseWelcome(await getWelcome(guildId, { picture: false }));
 }
 
 export default recordsSettings(
@@ -28,9 +28,7 @@ export default recordsSettings(
 		async run(interaction, context) {
 			if (interaction.guild === null) return;
 
-			if (interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild) !== true) {
-				throw new UserFacingError("You need the Manage Server permission to change the welcome messages.");
-			}
+			requireManageServer(interaction, "change the welcome messages");
 
 			const guild = interaction.guild;
 			const ownerId = interaction.user.id;

@@ -36,6 +36,12 @@ What good tests here look like:
   literal. A fake binary is a script Node runs, because Windows cannot execute a `#!/bin/sh` file —
   `musicSource.test.ts` shims `spawn` to run a `.cjs` path with `process.execPath`. Pin `process.platform` around a
   branch that acts on the machine, or `devAll.test.ts` would run `taskkill` against a real pid.
+- **Every test passes in every time zone and on every day.** A date written out in an expectation is made at 10:00 to
+  10:59 UTC, which is the same day from Hawaii to New Zealand, and a record with a fixed date is judged against a fixed
+  now, never the real one. The nightly runs in New Zealand's zone on Linux and Newfoundland's on macOS;
+  `TZ=America/New_York npm test` tries one here.
+- **No test reaches the internet.** `tests/setup.ts` refuses `fetch` to anything but this machine, because walking
+  every route once asked GitHub three questions a run.
 - **A suite whose dependency is missing must _skip_, not pass.** `describeWithMongo` decides between `describe`
   and `describe.skip` **before the suite is built**, from a database started once in Jest's `globalSetup`. The
   previous shape discovered it in `beforeAll` and returned early from each test instead — so a run without
@@ -60,7 +66,7 @@ What good tests here look like:
   workers built theirs. So when Jest knows it is on CI (`globalConfig.ci`, which the `CI` variable sets),
   `mongoGlobal.ts` runs `buildTestDatabases.ts` under tsx — the schemas import `@config` aliases, which Node alone
   cannot resolve there — and it creates every model's collection and indexes in each worker's database, one database
-  at a time: 186 collections before the run, none during it, about 3 seconds on Linux. A local run builds lazily, so
+  at a time: over 200 collections before the run, none during it, about 3 seconds on Linux. A local run builds lazily, so
   one test file pays for one collection rather than for every worker's. A builder that fails is fatal under
   `REQUIRE_DB_TESTS`, since the run would quietly be back to stalling, and a warning elsewhere. The emptying hook has
   the setup hook's 60 seconds, because a stall on the shared server is not the suite's doing.

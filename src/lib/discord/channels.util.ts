@@ -1,4 +1,5 @@
 import {
+	type BaseInteraction,
 	type Channel,
 	DiscordAPIError,
 	type Guild,
@@ -109,6 +110,13 @@ export function requireBotCan(
 		throw new UserFacingError(
 			say(language, "iNeedIn", { channel: channel.toString(), permissions: permissionList(language, missing) }),
 		);
+	}
+}
+
+/** Refuses a press from somebody who may no longer change a server's settings, saying what they tried: "change the prefix". */
+export function requireManageServer(interaction: Pick<BaseInteraction, "memberPermissions">, action: string): void {
+	if (interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild) !== true) {
+		throw new UserFacingError(`You need the Manage Server permission to ${action}.`);
 	}
 }
 

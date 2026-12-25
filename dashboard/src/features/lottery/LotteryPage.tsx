@@ -8,7 +8,7 @@ import { LeaveGuard } from "@/app/LeaveGuard";
 import {
 	ChannelPicker,
 	Field,
-	FIELD,
+	NumberInput,
 	Refusal,
 	RowActions,
 	SavingIndicator,
@@ -131,47 +131,41 @@ export function LotteryPage(): React.JSX.Element {
 				</Field>
 
 				<Field label={t("lottery.ticketPrice")} htmlFor="lottery-fee">
-					<input
+					<NumberInput
 						id="lottery-fee"
-						type="number"
-						inputMode="numeric"
 						min={LOTTERY_LIMITS.minEntryFee}
 						max={LOTTERY_LIMITS.maxEntryFee}
 						value={draft.entryFee}
-						onChange={(event) => {
-							set("entryFee", Number(event.target.value));
+						onChange={(value) => {
+							set("entryFee", value);
 						}}
-						className={cn(FIELD, "max-w-40 tabular-nums")}
+						className="max-w-40"
 					/>
 				</Field>
 
 				<Field label={t("lottery.winnersADraw")} htmlFor="lottery-winners">
-					<input
+					<NumberInput
 						id="lottery-winners"
-						type="number"
-						inputMode="numeric"
 						min={LOTTERY_LIMITS.minWinners}
 						max={LOTTERY_LIMITS.maxWinners}
 						value={draft.maxWinners}
-						onChange={(event) => {
-							set("maxWinners", Number(event.target.value));
+						onChange={(value) => {
+							set("maxWinners", value);
 						}}
-						className={cn(FIELD, "max-w-40 tabular-nums")}
+						className="max-w-40"
 					/>
 				</Field>
 
 				<Field label={t("lottery.startingPot")} htmlFor="lottery-base" hint={t("lottery.startingPotHint")}>
-					<input
+					<NumberInput
 						id="lottery-base"
-						type="number"
-						inputMode="numeric"
 						min={LOTTERY_LIMITS.minBasePool}
 						max={LOTTERY_LIMITS.maxBasePool}
 						value={draft.basePrizePool}
-						onChange={(event) => {
-							set("basePrizePool", Number(event.target.value));
+						onChange={(value) => {
+							set("basePrizePool", value);
 						}}
-						className={cn(FIELD, "max-w-40 tabular-nums")}
+						className="max-w-40"
 					/>
 				</Field>
 

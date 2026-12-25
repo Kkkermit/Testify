@@ -87,6 +87,14 @@ export function evalProbeProblem(files: Record<string, string>): string | null {
 		: `${chunk[0]} lets zod probe for eval, which the CSP refuses on every load.`;
 }
 
+const ZOD_LINK = /\/assets\/(zod-[\w-]+\.js)/;
+
+/** Vite links everything the entry imports from the page, so Zod named there is downloaded on every first visit. */
+export function zodOnEveryPageProblem(page: string): string | null {
+	const chunk = ZOD_LINK.exec(page)?.[1];
+	return chunk === undefined ? null : `index.html loads ${chunk}, so every visit downloads Zod.`;
+}
+
 function assetsMatching(extension: string): Record<string, string> {
 	return Object.fromEntries(
 		readdirSync(ASSETS)
@@ -122,7 +130,7 @@ function main(): void {
 
 	if (owner !== null) {
 		console.error(owner);
-		console.error("Check manualChunks in dashboard/vite.config.ts, and that only routes.tsx imports features/owner.");
+		console.error("Check codeSplitting in dashboard/vite.config.ts, and that only routes.tsx imports features/owner.");
 		process.exit(1);
 	}
 
@@ -130,7 +138,17 @@ function main(): void {
 
 	if (probe !== null) {
 		console.error(probe);
-		console.error("Check that dashboard/src/lib/withoutEval.ts is put in the vendor chunk by manualChunks.");
+		console.error("Check zodWithoutEval in dashboard/vite.config.ts.");
+		process.exit(1);
+	}
+
+	const zod = zodOnEveryPageProblem(readFileSync(join(DIST, "index.html"), "utf8"));
+
+	if (zod !== null) {
+		console.error(zod);
+		console.error(
+			"Something every page loads now uses a schema. See docs/conventions/dashboard/bundle-and-console.md.",
+		);
 		process.exit(1);
 	}
 

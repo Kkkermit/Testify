@@ -1,9 +1,10 @@
 import { type TestifyClient } from "@core/client";
 import { toError } from "@core/errors";
 import { type Logger } from "@core/logger";
-import { LOG_RANK, type LogRing, logRing } from "@core/logRing";
+import { type LogRing, logRing } from "@core/logRing";
 import { appendLogLines, beginLogRun, endLogRun } from "@database/repositories/logRepository";
 import { botVersion } from "@lib/bot/runtime.util";
+import { LOG_LEVEL_RANK } from "@testify/shared";
 
 const FLUSH_MS = 5_000;
 
@@ -47,7 +48,7 @@ export class LogArchive {
 					seq: record.seq,
 					at: new Date(record.at),
 					level: record.level,
-					rank: LOG_RANK[record.level],
+					rank: LOG_LEVEL_RANK[record.level],
 					message: record.message,
 					context: JSON.stringify(record.context),
 				})),

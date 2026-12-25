@@ -1,5 +1,5 @@
 import { type RunsBody } from "@testify/shared";
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { OwnerPage } from "@/features/owner/OwnerPage";
@@ -108,12 +108,13 @@ describe("Who ran what", () => {
 		const view = renderRuns();
 		await screen.findByRole("list", { name: t("owner.runs.listLabel") });
 
-		await userEvent.type(screen.getByLabelText(t("owner.runs.person")), PERSON);
-		await userEvent.click(screen.getByRole("button", { name: t("owner.runs.lookUp") }));
+		await userEvent.type(screen.getByLabelText(t("owner.audit.person")), PERSON);
+		await userEvent.click(screen.getByRole("button", { name: t("owner.audit.lookUp") }));
 
-		expect(await screen.findByText(t("owner.runs.onlyPerson", { id: PERSON }))).toBeInTheDocument();
-		const last = sent.at(-1);
-		expect(last?.body.userId).toBe(PERSON);
+		expect(await screen.findByText(t("owner.audit.onlyPerson", { id: PERSON }))).toBeInTheDocument();
+		await waitFor(() => {
+			expect(sent.at(-1)?.body.userId).toBe(PERSON);
+		});
 		for (const { url } of sent) expect(url).not.toContain(PERSON);
 		expect(view.search()).not.toContain(PERSON);
 		expect(window.location.href).not.toContain(PERSON);
@@ -125,10 +126,10 @@ describe("Who ran what", () => {
 		await screen.findByRole("list", { name: t("owner.runs.listLabel") });
 		const before = sent.length;
 
-		await userEvent.type(screen.getByLabelText(t("owner.runs.person")), "maple.fox");
-		await userEvent.click(screen.getByRole("button", { name: t("owner.runs.lookUp") }));
+		await userEvent.type(screen.getByLabelText(t("owner.audit.person")), "maple.fox");
+		await userEvent.click(screen.getByRole("button", { name: t("owner.audit.lookUp") }));
 
-		expect(await screen.findByText(t("owner.runs.notAnId"))).toBeInTheDocument();
+		expect(await screen.findByText(t("owner.audit.notAnId"))).toBeInTheDocument();
 		expect(sent).toHaveLength(before);
 	});
 

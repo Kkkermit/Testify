@@ -1,6 +1,5 @@
 import { TICKET_LIMITS } from "@testify/shared";
 import { Power, Send } from "lucide-react";
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
 import { ErrorState } from "@/app/ErrorState";
@@ -36,6 +35,7 @@ import {
 } from "@/features/tickets/tickets.utils";
 import { useDisableTickets, useSaveTickets, useTickets } from "@/features/tickets/useTickets";
 import { PostPreview } from "@/features/welcome/components/PostPreview";
+import { useDraft } from "@/hooks/useDraft";
 import { usePageTitle } from "@/hooks/usePageTitle";
 import { channelLabel } from "@/lib/channels";
 import { cn } from "@/lib/cn";
@@ -55,20 +55,12 @@ export function TicketsPage(): React.JSX.Element {
 	usePageTitle(t("tickets.title"), overview.data?.name);
 
 	const settings = tickets.data;
-	const saved = settings === undefined ? null : draftOf(settings);
-	const savedKey = JSON.stringify(saved);
-	const [draft, setDraft] = useState<Draft | null>(saved);
-	const [draftFrom, setDraftFrom] = useState(savedKey);
-	// The draft starts again only when what it edits is saved differently, so closing a ticket keeps an edit.
-	if (draftFrom !== savedKey) {
-		setDraftFrom(savedKey);
-		setDraft(saved);
-	}
+	const [draft, setDraft] = useDraft<Draft>(settings === undefined ? undefined : draftOf(settings));
 
 	if (tickets.isLoadingError) return <ErrorState error={tickets.error} onRetry={() => void tickets.refetch()} />;
 	if (channels.isLoadingError) return <ErrorState error={channels.error} onRetry={() => void channels.refetch()} />;
 	if (roles.isLoadingError) return <ErrorState error={roles.error} onRetry={() => void roles.refetch()} />;
-	if (settings === undefined || draft === null || channels.isPending || roles.isPending)
+	if (settings === undefined || draft === undefined || channels.isPending || roles.isPending)
 		return <Skeleton className="h-96 w-full" />;
 
 	const problems = draftProblems(draft, t);
@@ -81,11 +73,11 @@ export function TicketsPage(): React.JSX.Element {
 	const roleProblem = staffRoleWarning(roles.data, draft.staffRoleId, t);
 
 	function set<K extends keyof Draft>(field: K, value: Draft[K]): void {
-		setDraft((current) => (current === null ? current : { ...current, [field]: value }));
+		setDraft((current) => ({ ...current, [field]: value }));
 	}
 
 	function patch(publish = false): void {
-		if (draft === null) return;
+		if (draft === undefined) return;
 		save.mutate({
 			panelChannelId: draft.panelChannelId ?? undefined,
 			categoryId: draft.categoryId ?? undefined,

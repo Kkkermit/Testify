@@ -4,7 +4,8 @@ import { type AddressProblem } from "@testify/shared";
 /** Where a browser opens the website, which is rarely the port the API binds; null when nothing serves it. */
 export function siteUrl(env: Env): string | null {
 	if (!env.DASHBOARD_ENABLED && !env.SITE_ENABLED) return null;
-	return env.DASHBOARD_BASE_URL ?? `http://${env.DASHBOARD_BIND}:${String(env.DASHBOARD_PORT)}`;
+	// Every caller adds a path that starts with a slash, and the setting may end in one.
+	return env.DASHBOARD_BASE_URL?.replace(/\/$/, "") ?? `http://${env.DASHBOARD_BIND}:${String(env.DASHBOARD_PORT)}`;
 }
 
 /** The start-up report's line for the website: where it opens, and whether the dashboard is in it. */

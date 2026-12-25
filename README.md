@@ -48,7 +48,7 @@ You can add the copy that's already running, or host your own. Every feature is 
 code is yours to use, change and share under the [MIT licence](LICENSE). Looking for an open-source alternative to
 MEE6, Dyno or Carl-bot? [See how they compare](docs/comparison.md).
 
-- **92 commands** and 153 subcommands
+- **Over 90 commands** and 150 subcommands
 - **A web dashboard** for server admins, in eight languages
 - **Built with TypeScript**, on [discord.js](https://discord.js.org) v14 and Node.js 24, with MongoDB for data
 - **Easy to host yourself** with npm on Windows, macOS and Linux, or with Docker on amd64 and arm64
@@ -149,7 +149,7 @@ walks you through it, and issues labelled
 [good first issue](https://github.com/Kkkermit/Testify/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)
 are a good place to start.
 
-Pull requests go into the `develop` branch. Before opening one, run `npm run check`, which runs the same checks as CI.
+Pull requests go into the `develop` branch. Before opening one, run `npm run check`, which runs most of what CI does.
 [Contributing](docs/contributing.md) covers the rest, and everyone taking part follows the
 [code of conduct](docs/code-of-conduct.md).
 

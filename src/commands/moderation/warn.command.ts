@@ -7,6 +7,7 @@ import { discordTime, escapeMarkdown, mentionOf, truncate } from "@lib/format";
 import {
 	assertModeratable,
 	issueWarning,
+	memberIn,
 	readWarnLadder,
 	warnLadderPanel,
 	warnedEmbed,
@@ -50,8 +51,9 @@ export default defineCommand({
 
 				if (target.bot) throw new UserFacingError("Bots cannot be warned.");
 
-				const member = await guild.members.fetch(target.id).catch(() => null);
+				const member = await memberIn(guild, target.id);
 				if (member) assertModeratable(interaction, member);
+				await interaction.deferReply();
 
 				const issued = await issueWarning({
 					guild,

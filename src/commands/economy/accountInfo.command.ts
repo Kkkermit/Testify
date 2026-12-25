@@ -27,7 +27,7 @@ export default defineCommand({
 					pet && pet.petId !== null
 						? (() => {
 								const status = petCondition(pet);
-								return `${pet.emoji ?? ""} **${pet.name ?? "Unnamed"}** \u2014 ${status.emoji} ${status.mood}`;
+								return `${pet.emoji ?? ""} **${escapeMarkdown(pet.name ?? "Unnamed")}** \u2014 ${status.emoji} ${status.mood}`;
 							})()
 						: "No pet";
 

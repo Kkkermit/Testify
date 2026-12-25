@@ -8,7 +8,7 @@ import { recordAudit } from "@database/repositories/dashboardAuditRepository";
 import { warningCounts } from "@database/repositories/moderationRepository";
 import { recordCase } from "@lib/moderation/caseActions.util";
 import { type BulkResult, DIRECTORY_LIMITS, type DirectoryPage } from "@testify/shared";
-import { answerLikeTheApp, withSession } from "@tests/helpers/apiHarness";
+import { answerLikeTheApp, withSession, unknownMember } from "@tests/helpers/apiHarness";
 
 jest.mock("@database/repositories/dashboardAuditRepository", () => ({ recordAudit: jest.fn(() => Promise.resolve()) }));
 jest.mock("@database/repositories/dashboardAccessRepository", () => ({
@@ -120,7 +120,7 @@ function app({ holds, extra = 0 }: Scene = {}): Hono<ApiBindings> {
 				return Promise.resolve(new Collection(found.map((member) => [member.id, member])));
 			}
 			const found = byId.get(typeof query === "string" ? query : String(query.user));
-			return found === undefined ? Promise.reject(new Error("Unknown Member")) : Promise.resolve(found);
+			return found === undefined ? Promise.reject(unknownMember()) : Promise.resolve(found);
 		}),
 	};
 	shape.bans = { fetch: () => Promise.reject(new Error("none")) };

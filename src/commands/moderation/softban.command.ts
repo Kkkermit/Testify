@@ -4,15 +4,19 @@ import { defineCommand, inGuild } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import { listActiveSoftbans } from "@database/repositories/moderationRepository";
 import { embed, reply, successEmbed } from "@lib/discord";
-import { discordTime, formatDurationLong, parseDuration } from "@lib/format";
+import { discordTime, parseDuration } from "@lib/format";
 import {
 	actionEmbed,
 	assertModeratable,
 	DEFAULT_REASON,
+	lengthFields,
+	memberIn,
 	moderatorOf,
 	revokeSoftban,
 	softbanUser,
 } from "@lib/moderation";
+
+const SHOWN = 20;
 
 /** An autocomplete row is plain text, so the expiry is written out rather than as a Discord timestamp. */
 const UNTIL = new Intl.DateTimeFormat("en-GB", {
@@ -44,15 +48,13 @@ export default defineCommand({
 				const target = interaction.options.getUser("user", true);
 				const reason = interaction.options.getString("reason") ?? DEFAULT_REASON;
 
-				const durationMs = parseDuration(interaction.options.getString("duration", true));
-				if (durationMs === null) {
-					throw new UserFacingError("That duration is not valid. Try something like `12h` or `7d`.");
-				}
+				const durationMs = parseDuration(interaction.options.getString("duration", true)) ?? 0;
 
-				const member = await guild.members.fetch(target.id).catch(() => null);
+				const member = await memberIn(guild, target.id);
 				if (member) assertModeratable(interaction, member);
+				await interaction.deferReply();
 
-				const { expiresAt } = await softbanUser(
+				const { expiresAt, notified, caseNumber } = await softbanUser(
 					guild,
 					target,
 					member,
@@ -66,14 +68,12 @@ export default defineCommand({
 						actionEmbed({
 							action: "User softbanned",
 							emoji: theme.emoji.moderation,
-							guild,
 							target,
 							moderator: interaction.user,
 							reason,
-							extra: [
-								{ name: "Duration", value: formatDurationLong(durationMs), inline: true },
-								{ name: "Expires", value: discordTime(expiresAt, "R"), inline: true },
-							],
+							caseNumber,
+							notified,
+							extra: lengthFields(durationMs, expiresAt),
 						}),
 					],
 				});
@@ -95,6 +95,7 @@ export default defineCommand({
 				const guild = inGuild(interaction);
 				const userId = interaction.options.getString("user-id", true).replace(/\D/g, "");
 
+				await interaction.deferReply();
 				if (!(await revokeSoftban(guild, userId, moderatorOf(interaction.user)))) {
 					throw new UserFacingError("There is no active softban for that user.");
 				}
@@ -119,11 +120,12 @@ export default defineCommand({
 					embeds: [
 						embed({
 							category: "moderation",
-							title: `Active softbans (${active.length})`,
+							title: `Active softbans (${String(active.length)})`,
 							description: active
-								.slice(0, 20)
+								.slice(0, SHOWN)
 								.map((entry) => `<@${entry.userId}> — expires ${discordTime(entry.expiresAt, "R")}`)
 								.join("\n"),
+							...(active.length > SHOWN ? { footer: `The ${String(SHOWN)} that end soonest` } : {}),
 						}),
 					],
 				});

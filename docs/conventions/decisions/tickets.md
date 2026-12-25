@@ -47,7 +47,7 @@ Discord drew the channel; nothing from a package renders it. Eight things about 
   `requireTranscriptPostable` refuses the close first when the bot may not post in the transcript channel, but not when
   that channel has gone.
 - **The post pings nobody** (`allowedMentions: { parse: [] }`), names the people in the transcript by the names they
-  had when it closed, and links to the dashboard's page for it only when the dashboard is on (`dashboardUrl`).
+  had when it closed, and links to the dashboard's page for it only when others can open the dashboard (`dashboardLink`).
 
 Transcripts posted before Testify wrote its own are not listed on the dashboard; they are still in the transcript
 channel.

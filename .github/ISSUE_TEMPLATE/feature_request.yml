@@ -22,13 +22,15 @@ body:
       label: Area
       options:
         - Moderation
-        - Economy
-        - Levelling
-        - Community
-        - Settings
         - Tickets or giveaways
-        - Integrations
-        - Fun or mini-games
+        - Levelling
+        - Economy or casino
+        - Music
+        - Fun or games
+        - Community
+        - Server settings
+        - Website or dashboard
+        - Self-hosting
         - Core framework
         - Documentation
     validations:

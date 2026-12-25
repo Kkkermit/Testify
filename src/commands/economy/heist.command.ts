@@ -1,10 +1,10 @@
-import { ECONOMY, ECONOMY_COOLDOWNS } from "@config/constants";
+import { ECONOMY } from "@config/constants";
 import { defineCommand, inGuild } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import { getOrCreateAccount } from "@database/repositories/economyRepository";
 import { reply } from "@lib/discord";
-import { activeHeists, finishHeist, type HeistState, heistForming } from "@lib/economy";
-import { formatDuration, formatNumber } from "@lib/format";
+import { activeHeists, finishHeist, type HeistState, heistForming, readyAt } from "@lib/economy";
+import { discordTime, formatNumber } from "@lib/format";
 
 const MIN_STAKE = 100;
 const DEFAULT_STAKE = 500;
@@ -29,12 +29,8 @@ export default defineCommand({
 		const account = await getOrCreateAccount(guild.id, interaction.user.id);
 		const now = Date.now();
 
-		if (account.lastHeist !== null) {
-			const readyAt = account.lastHeist.getTime() + ECONOMY_COOLDOWNS.heist;
-			if (now < readyAt) {
-				throw new UserFacingError(`The heat has not died down. Try again in **${formatDuration(readyAt - now)}**.`);
-			}
-		}
+		const ready = readyAt(account, "heist");
+		if (now < ready) throw new UserFacingError(`The heat has not died down. Try again ${discordTime(ready, "R")}.`);
 
 		const heists = activeHeists();
 		if (heists.has(guild.id)) throw new UserFacingError("A heist is already being organised in this server.");

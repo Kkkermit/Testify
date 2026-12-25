@@ -2,7 +2,7 @@ import { type MessageEditOptions } from "discord.js";
 import { type TestifyClient } from "@core/client";
 import { toError, UserFacingError } from "@core/errors";
 import { recordCasinoPlays } from "@database/repositories/casinoStatsRepository";
-import { requireAccount } from "@database/repositories/economyRepository";
+import { creditEach, requireAccount } from "@database/repositories/economyRepository";
 import {
 	addBets,
 	attachRoundMessage,
@@ -211,12 +211,14 @@ export function refundLine(refunded: number): string {
 	return `Your ${formatNumber(refunded)} is back in your wallet.`;
 }
 
-/** Pays every player from one pocket, one at a time, and only then counts the round. */
+/** Pays the whole table from one pocket, and only then counts the round. */
 async function payEveryone(round: RoundRecord, view: RoundView, pocket: number): Promise<void> {
 	const results = roundResults(view, pocket);
-	for (const result of results) {
-		await payOut({ guildId: round.guildId, userId: result.player.userId }, result.returned);
-	}
+	const won = results.filter((result) => result.returned > 0);
+	await creditEach(
+		round.guildId,
+		won.map(({ player, returned }) => ({ userId: player.userId, gains: { wallet: returned } })),
+	);
 	await recordCasinoPlays(
 		results.map((result) => ({
 			guildId: round.guildId,
@@ -234,10 +236,11 @@ export async function spinRound(client: TestifyClient, roundId: string, roll?: R
 	const round = await claimRound(roundId, pocket);
 	if (round === null) return null;
 
+	// The stakes are owed from here on, so paying them comes before anything that can fail.
+	await payEveryone(round, roundView(round, []), pocket);
 	// Read before this round settles, so it shows the spins before this one.
 	const history = await recentPockets(round.guildId, round.channelId, ROULETTE_ROUND.history);
 	const view = roundView(round, history);
-	await payEveryone(round, view, pocket);
 	const spun = view.players.some((player) => staked(player) > 0);
 	await finishRound(roundId, spun);
 
@@ -246,7 +249,7 @@ export async function spinRound(client: TestifyClient, roundId: string, roll?: R
 		return view;
 	}
 
-	const spin = rouletteSpin(pocket);
+	const spin = await rouletteSpin(pocket);
 	await editRoundMessage(client, round, roundSpinningMessage(view, spin.gif));
 	const landed = { ...view, history: [pocket, ...history].slice(0, ROULETTE_ROUND.history) };
 	client.timers.after(`roulette-reveal-${roundId}`, spin.durationMs + CASINO_TIMING.revealMarginMs, () =>

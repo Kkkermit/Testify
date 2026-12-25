@@ -34,6 +34,7 @@ jest.mock("@lib/casino/casinoActions.util", () => ({
 	payOut: jest.fn(() => Promise.resolve(0)),
 }));
 jest.mock("@database/repositories/economyRepository", () => ({
+	creditEach: jest.fn(() => Promise.resolve()),
 	requireAccount: jest.fn(() => Promise.resolve({ wallet: 1_000 })),
 }));
 jest.mock("@lib/casino/casinoSettings.util", () => ({
@@ -48,7 +49,7 @@ jest.mock("@lib/canvas/rouletteWheel.util", () => ({
 const repository = jest.requireMock("@database/repositories/rouletteRepository");
 const { recordCasinoPlays } = jest.requireMock("@database/repositories/casinoStatsRepository");
 const { takeStake, payOut } = jest.requireMock("@lib/casino/casinoActions.util");
-const { requireAccount } = jest.requireMock("@database/repositories/economyRepository");
+const { creditEach, requireAccount } = jest.requireMock("@database/repositories/economyRepository");
 
 const ROUND = "65f000000000000000000001";
 const ALICE = { guildId: "111111111111111111", userId: "222222222222222222", name: "alice" };
@@ -271,6 +272,16 @@ describe("the spin", () => {
 		"333333333333333333": { name: "bob", joinedAt: 2, bets: [{ spot: "black", amount: 50 }] },
 	};
 
+	/** The history was read between the claim and the payout, so a read that failed left the winners unpaid for good. */
+	it("pays the winners before it reads anything else", async () => {
+		repository.claimRound.mockResolvedValue(record({ status: "spinning", pocket: 0, players: bets }));
+		repository.recentPockets.mockRejectedValueOnce(new Error("the database went away"));
+
+		await expect(spinRound(client(), ROUND, () => 0)).rejects.toThrow("went away");
+
+		expect(creditEach).toHaveBeenCalledWith(ALICE.guildId, [{ userId: ALICE.userId, gains: { wallet: 3_600 } }]);
+	});
+
 	/** Each player's round counts once toward the casino's stats, with everything they staked and got back. */
 	it("records each player's round for the stats once everybody is paid", async () => {
 		repository.claimRound.mockResolvedValue(record({ status: "spinning", pocket: 0, players: bets }));
@@ -314,7 +325,7 @@ describe("the spin", () => {
 		repository.claimRound.mockResolvedValue(null);
 
 		expect(await spinRound(client(), ROUND, () => 0)).toBeNull();
-		expect(payOut).not.toHaveBeenCalled();
+		expect(creditEach).not.toHaveBeenCalled();
 	});
 
 	/** Spin now skips the countdown, so its timer has to go, or it would fire into a round already paid. */

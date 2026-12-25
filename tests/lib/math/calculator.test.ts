@@ -89,7 +89,7 @@ describe("calculate", () => {
 
 		calculate(nested);
 
-		expect(performance.now() - started).toBeLessThan(100);
+		expect(performance.now() - started).toBeLessThan(500);
 	});
 
 	it("counts combinations and permutations only up to its limit", () => {

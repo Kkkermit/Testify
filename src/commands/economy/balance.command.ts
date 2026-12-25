@@ -3,7 +3,7 @@ import { defineCommand, inGuild } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import { requireAccountOf } from "@database/repositories/economyRepository";
 import { reply } from "@lib/discord";
-import { balancePanel, dailyReady } from "@lib/economy";
+import { balancePanel } from "@lib/economy";
 
 export default defineCommand({
 	name: "balance",
@@ -22,19 +22,6 @@ export default defineCommand({
 
 		const account = await requireAccountOf(guild.id, target, interaction.user.id);
 
-		await reply(
-			interaction,
-			balancePanel(
-				{
-					wallet: account.wallet,
-					bank: account.bank,
-					username: target.username,
-					avatarUrl: target.displayAvatarURL(),
-					own: target.id === interaction.user.id,
-					dailyReady: dailyReady(account.lastDaily),
-				},
-				interaction.user.id,
-			),
-		);
+		await reply(interaction, balancePanel(account, target, interaction.user.id));
 	},
 });

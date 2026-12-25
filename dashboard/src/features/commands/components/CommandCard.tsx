@@ -1,26 +1,27 @@
 import { type CommandAvailability, type CommandSummary } from "@testify/shared";
 import { ChevronRight, Lock, Shield } from "lucide-react";
+import { memo } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { Badge, Card, DividedList, Tooltip } from "@/components/primitives";
 import { featureLook } from "@/config/features";
-import { type CommandPlace } from "@/features/commands/commands.utils";
 import { CommandSwitch } from "@/features/commands/components/CommandSwitch";
 import { permissionLabel } from "@/features/commands/permissions.labels";
 import { cn } from "@/lib/cn";
 
-export function CommandCard({
+/** Memoised, because each key pressed in the search draws the page, and the list is ninety of these. */
+export const CommandCard = memo(function CommandCard({
 	command,
 	prefix,
-	place,
+	path,
 	availability,
 	onToggle,
 }: {
 	command: CommandSummary;
 	prefix: string;
-	place: CommandPlace | null;
+	path: string | null;
 	availability?: CommandAvailability;
-	onToggle?: (on: boolean) => void;
+	onToggle?: (name: string) => void;
 }): React.JSX.Element {
 	const { t } = useTranslation();
 	const { icon: Icon, tint } = featureLook(command.category);
@@ -64,12 +65,12 @@ export function CommandCard({
 
 				<div className="ml-auto flex flex-wrap items-center justify-end gap-3 empty:hidden">
 					{availability !== undefined && onToggle !== undefined && (
-						<CommandSwitch name={command.name} availability={availability} onChange={onToggle} />
+						<CommandSwitch name={command.name} availability={availability} onChange={() => onToggle(command.name)} />
 					)}
 
-					{place !== null && (
+					{path !== null && (
 						<Link
-							to={place.path}
+							to={path}
 							className="text-accent hover:bg-muted rounded-card group flex shrink-0 items-center gap-1 px-2 py-1 text-xs font-medium transition-colors duration-150"
 						>
 							{t("commands.configure")}
@@ -127,4 +128,4 @@ export function CommandCard({
 			)}
 		</Card>
 	);
-}
+});

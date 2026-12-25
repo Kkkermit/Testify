@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { TicketsPage } from "@/features/tickets/TicketsPage";
 import { expectNoViolations } from "@/test/axe";
-import { ticketSettings } from "@/test/fixtures/channels";
+import { openTickets, ticketSettings } from "@/test/fixtures/channels";
 import { renderWithProviders } from "@/test/renderWithProviders";
 import { server } from "@/test/setup";
 
@@ -124,6 +124,12 @@ describe("the tickets page", () => {
 });
 
 describe("open tickets", () => {
+	/** The bot's answer to a close, and to every read after it. */
+	const noneLeft = (): Response => {
+		server.use(http.get(`/api/guilds/${GUILD}/tickets/open`, () => HttpResponse.json({ canClose: true, tickets: [] })));
+		return HttpResponse.json({ canClose: true, tickets: [] });
+	};
+
 	/** Closing deletes the channel, so one press only asks; the second press is the one that closes it. */
 	it("asks before it closes a ticket, then closes it", async () => {
 		const user = userEvent.setup();
@@ -131,7 +137,7 @@ describe("open tickets", () => {
 		server.use(
 			http.post("/api/guilds/:guildId/tickets/open/:channelId/close", ({ params }) => {
 				closed = String(params.channelId);
-				return HttpResponse.json({ canClose: true, tickets: [] });
+				return noneLeft();
 			}),
 		);
 		renderPage();
@@ -146,6 +152,30 @@ describe("open tickets", () => {
 		expect(await screen.findByText("No tickets are open")).toBeInTheDocument();
 	});
 
+	/** A ticket whose channel went in Discord stayed on the list with its button, however often it was refused. */
+	it("says beside a ticket why it was not closed, and reads the list again", async () => {
+		const user = userEvent.setup();
+		let reads = 0;
+		server.use(
+			http.get(`/api/guilds/${GUILD}/tickets/open`, () => {
+				reads += 1;
+				return HttpResponse.json(openTickets);
+			}),
+			http.post("/api/guilds/:guildId/tickets/open/:channelId/close", () =>
+				HttpResponse.json({ error: { code: "not_found", message: "That ticket has gone." } }, { status: 404 }),
+			),
+		);
+		renderPage();
+		const close = await screen.findByRole("button", { name: "Close #ticket-a1b2c3" });
+		await user.click(close);
+		await user.click(screen.getByRole("button", { name: "Close the ticket" }));
+
+		expect((await screen.findByText("That ticket has gone.")).closest("li")).toHaveTextContent("ticket-a1b2c3");
+		await waitFor(() => {
+			expect(reads).toBe(2);
+		});
+	});
+
 	/** Closing a ticket changes the count the settings carry, and that once threw away the panel's unsaved wording. */
 	it("keeps the panel's unsaved wording when a ticket is closed", async () => {
 		const user = userEvent.setup();
@@ -154,7 +184,7 @@ describe("open tickets", () => {
 			http.get(`/api/guilds/${GUILD}/tickets`, () => HttpResponse.json({ ...ticketSettings, openTickets: open })),
 			http.post("/api/guilds/:guildId/tickets/open/:channelId/close", () => {
 				open -= 1;
-				return HttpResponse.json({ canClose: true, tickets: [] });
+				return noneLeft();
 			}),
 		);
 		renderPage();

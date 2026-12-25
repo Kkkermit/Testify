@@ -1,18 +1,15 @@
-import { type MemberDetail, MEMBER_TIMEOUT_MINUTES, WARNING_LIMITS, warningProblem } from "@testify/shared";
+import { type MemberDetail, warningProblem } from "@testify/shared";
 import { Timer } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ConfirmField, FIELD, Field, RowActions, SELECT, SettingRows, Warning } from "@/components/form";
+import { ConfirmField, RowActions, SettingRows, Warning } from "@/components/form";
 import { Button } from "@/components/primitives";
-import { durationText } from "@/features/cases/cases.utils";
+import { ReasonField, TimeoutLengthField, type TimeoutMinutes } from "@/features/members/components/SanctionFields";
 import { clearConfirmed } from "@/features/members/memberDetail.utils";
 import { useFocusAcross } from "@/hooks/useFocusAcross";
-import { cn } from "@/lib/cn";
 import { dateAndTime } from "@/lib/datetime";
 import { problemText } from "@/lib/problemText";
 import { sanitiseInput } from "@/lib/sanitise";
-
-type Minutes = (typeof MEMBER_TIMEOUT_MINUTES)[number];
 
 export function TimeoutCard({
 	detail,
@@ -22,12 +19,12 @@ export function TimeoutCard({
 }: {
 	detail: MemberDetail;
 	busy: boolean;
-	onTimeout: (minutes: Minutes, reason: string, confirm: string, done: () => void) => void;
+	onTimeout: (minutes: TimeoutMinutes, reason: string, confirm: string, done: () => void) => void;
 	onLift: () => void;
 }): React.JSX.Element {
 	const { t } = useTranslation();
 	const [open, setOpen] = useState(false);
-	const [minutes, setMinutes] = useState<Minutes>(60);
+	const [minutes, setMinutes] = useState<TimeoutMinutes>(60);
 	const [reason, setReason] = useState("");
 	const [typed, setTyped] = useState("");
 	const box = useFocusAcross(open);
@@ -77,35 +74,9 @@ export function TimeoutCard({
 				</RowActions>
 			) : (
 				<>
-					<Field label={t("members.timeoutLength")} htmlFor="timeout-length">
-						<select
-							id="timeout-length"
-							className={cn(SELECT, "max-w-64")}
-							value={minutes}
-							onChange={(event) => {
-								const chosen = MEMBER_TIMEOUT_MINUTES.find((entry) => entry === Number(event.target.value));
-								if (chosen !== undefined) setMinutes(chosen);
-							}}
-						>
-							{MEMBER_TIMEOUT_MINUTES.map((entry) => (
-								<option key={entry} value={entry}>
-									{durationText(entry * 60_000)}
-								</option>
-							))}
-						</select>
-					</Field>
+					<TimeoutLengthField id="timeout-length" value={minutes} onChange={setMinutes} />
 
-					<Field label={t("members.sanctionReason")} htmlFor="timeout-reason">
-						<input
-							id="timeout-reason"
-							className={FIELD}
-							value={reason}
-							maxLength={WARNING_LIMITS.maxReason}
-							onChange={(event) => {
-								setReason(event.target.value);
-							}}
-						/>
-					</Field>
+					<ReasonField id="timeout-reason" value={reason} onChange={setReason} />
 
 					<ConfirmField
 						id="timeout-confirm"

@@ -1,6 +1,7 @@
 import casino from "@buttons/casino";
 import casinoSettings from "@buttons/casinoSettings";
 import { checkCasinoPlay } from "@core/checks";
+import { UserFacingError } from "@core/errors";
 import type * as Casino from "@lib/casino";
 import { normaliseCasinoSettings } from "@lib/casino/casinoSettings.util";
 
@@ -85,9 +86,8 @@ describe("the casino settings panel", () => {
 	it("reports a pair the rules refuse", async () => {
 		applyCasinoSettings.mockResolvedValue({ problem: "The smallest bet cannot be more than the largest." });
 		const interaction = pressed({ modal: { min: "500", max: "100" } });
-		await run(interaction, "save-limits");
 
-		expect(interaction.reply).toHaveBeenCalled();
+		await expect(run(interaction, "save-limits")).rejects.toBeInstanceOf(UserFacingError);
 		expect(interaction.update).not.toHaveBeenCalled();
 	});
 });

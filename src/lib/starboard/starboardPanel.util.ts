@@ -1,10 +1,15 @@
 import { type MessageCreateOptions } from "discord.js";
-import { customId } from "@core/button";
-import { channelSelect, linkButton, row } from "@lib/discord/components.util";
+import { linkButton, row } from "@lib/discord/components.util";
 import { type ContainerMessage } from "@lib/discord/discord.types";
 import { embed } from "@lib/discord/embeds.util";
 import { channelUrl } from "@lib/format/format.util";
-import { settingsScreen, statusDot, switchAction } from "@lib/settings/settingsScreen.util";
+import {
+	cannotPostRows,
+	channelPicker,
+	postingStatus,
+	settingsScreen,
+	switchAction,
+} from "@lib/settings/settingsScreen.util";
 import { STARBOARD_SETTINGS_ID } from "@lib/starboard/starboard.constants";
 import { STARBOARD_EMOJI, type StarboardSettings } from "@testify/shared";
 
@@ -55,18 +60,16 @@ export function starboardPost(message: StarredMessage, stars: number): MessageCr
 }
 
 export function starboardSettingsPanel(settings: StarboardSettings, ownerId: string, note?: string): ContainerMessage {
-	const status = settings.enabled
-		? `${statusDot(true)} — messages with ${String(settings.threshold)} ${STARBOARD_EMOJI} are reposted in <#${settings.channelId ?? ""}>.`
-		: settings.channelId === null
-			? `${statusDot(false)} — pick a channel below, then turn it on.`
-			: `${statusDot(false)} — nothing is reposted yet.`;
-
 	return settingsScreen({
 		id: STARBOARD_SETTINGS_ID,
 		ownerId,
 		category: "community",
 		title: `${STARBOARD_EMOJI} Starboard`,
-		status,
+		status: postingStatus(
+			settings,
+			(channel) => `messages with ${String(settings.threshold)} ${STARBOARD_EMOJI} are reposted in ${channel}.`,
+			"nothing is reposted yet.",
+		),
 		...(note !== undefined ? { note } : {}),
 		rows: [
 			{
@@ -80,27 +83,15 @@ export function starboardSettingsPanel(settings: StarboardSettings, ownerId: str
 				action: { action: "self", label: settings.selfStar ? "Stop counting it" : "Count it" },
 			},
 			{ label: "Messages on the board", value: String(settings.posts) },
-			...(settings.channelId !== null && !settings.canSend
-				? [
-						{
-							label: "⚠️ I cannot post there",
-							value: "Let me send messages and embed links in that channel, or pick another.",
-						},
-					]
-				: []),
+			...cannotPostRows(settings.channelId, settings.canSend, "send messages and embed links"),
 		],
 		pickers: [
-			{
+			channelPicker(STARBOARD_SETTINGS_ID, "channel", ownerId, {
 				label: "Reposted in",
 				hint: "A channel for highlights. Stars on the board itself do not count.",
-				control: row(
-					channelSelect({
-						id: customId(STARBOARD_SETTINGS_ID, "channel", ownerId),
-						placeholder: "Channel for the starboard…",
-						...(settings.channelId === null ? {} : { defaultChannelIds: [settings.channelId] }),
-					}),
-				),
-			},
+				placeholder: "Channel for the starboard…",
+				channelId: settings.channelId,
+			}),
 		],
 		actions: [switchAction(settings.enabled, settings.channelId !== null)],
 		footer: `React with ${STARBOARD_EMOJI} to a message. Deleting the original takes its repost down too, and a repost a moderator deletes stays off the board.`,

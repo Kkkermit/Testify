@@ -27,7 +27,6 @@ jest.mock("@database/repositories/economyRepository", () => ({
 	requireAccount: jest.fn(),
 	debitWallet: jest.fn(),
 	adjustWallet: jest.fn(),
-	incrementCounters: jest.fn(() => Promise.resolve()),
 }));
 
 const PLAYER = { guildId: "900000000000000001", userId: "100000000000000001" };

@@ -63,8 +63,6 @@ export function describe(error: unknown, t: TFunction): { title: string; body: s
 			return { title: t("guilds.notGrantedTitle"), body: t("guilds.notGranted"), retryable: false };
 		case "rate_limited":
 			return { title: t("error.rateLimitedTitle"), body: error.message, retryable: true };
-		case "setup_required":
-			return { title: t("error.setupRequiredTitle"), body: t("error.setupRequiredBody"), retryable: false };
 		default:
 			return { title: t("error.unreachableTitle"), body: error.message, retryable: error.status >= 500 };
 	}

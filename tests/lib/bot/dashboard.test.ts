@@ -16,6 +16,7 @@ it("gives a link button only an address other machines could open", () => {
 	const linked = (DASHBOARD_BASE_URL: string): string | null => dashboardLink(envFor({ DASHBOARD_BASE_URL }), "/x");
 
 	expect(linked("https://testify.example")).toBe("https://testify.example/x");
+	expect(linked("https://testify.example/")).toBe("https://testify.example/x");
 	for (const local of ["http://localhost:3000", "http://127.0.0.1:3000", "http://0.0.0.0:3000", "http://nas:3000"]) {
 		expect(linked(local)).toBeNull();
 	}

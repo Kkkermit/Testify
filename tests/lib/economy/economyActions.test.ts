@@ -1,10 +1,5 @@
 import { ECONOMY, ECONOMY_COOLDOWNS } from "@config/constants";
-import {
-	addInventoryItem,
-	findAccount,
-	buyBankUpgrade,
-	getOrCreateAccount,
-} from "@database/repositories/economyRepository";
+import { buyBankUpgrade, buyItem, findAccount, getOrCreateAccount } from "@database/repositories/economyRepository";
 import { claimDaily, useItem } from "@lib/economy/economyActions.util";
 import { describeWithMongo } from "@tests/helpers/mongo";
 
@@ -18,7 +13,7 @@ const reward = (streak: number): number => ECONOMY.dailyBase + streak * ECONOMY.
 
 async function holding(itemId: string, quantity: number): Promise<void> {
 	await getOrCreateAccount(GUILD, ALICE);
-	await addInventoryItem(GUILD, ALICE, { itemId, name: itemId, emoji: "🎣", quantity });
+	await buyItem(GUILD, ALICE, { itemId, name: itemId, emoji: "🎣", quantity }, 0);
 }
 
 describeWithMongo("claimDaily", () => {

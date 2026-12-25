@@ -8,8 +8,9 @@ import { type Env } from "@config/env";
 import { type LensTarget, type TestifyClient } from "@core/client";
 import { type Command, type GivenOption, subcommandsOf } from "@core/command";
 import { toError, UserFacingError } from "@core/errors";
-import { ErrorThrottle } from "@core/resilience";
+import { ErrorThrottle } from "@core/errorThrottle";
 import { readOptOuts } from "@database/repositories/analyticsOptOutRepository";
+import { countDone } from "@lib/bot/alive.util";
 import { startInBotCollector } from "@lib/bot/mongoCollector.util";
 import { botVersion } from "@lib/bot/runtime.util";
 import { collectorOrigin } from "@lib/bot/shardlensReader.util";
@@ -72,6 +73,7 @@ export function recordEvent<N extends keyof LensEventProps>(
 }
 
 export function recordAction(client: TestifyClient, action: AutomaticAction, guildId?: string | null): void {
+	countDone(action);
 	client.shardlens?.track(action, {}, inGuild(guildId));
 }
 
@@ -264,7 +266,11 @@ export async function startShardlens(client: TestifyClient): Promise<Shardlens |
 		logger: {
 			debug: (message) => client.logger.debug(sdkLine(message, target.inBot !== null)),
 			info: (message) => client.logger.info(sdkLine(message, target.inBot !== null)),
-			warn: (message) => client.logger.warn(sdkLine(message, target.inBot !== null)),
+			// The bot always offers the audit fields, so a collector left in privacy mode, the default, is no problem to report.
+			warn: (message) =>
+				client.logger[message.includes("the collector is in privacy mode") ? "debug" : "warn"](
+					sdkLine(message, target.inBot !== null),
+				),
 		},
 	});
 

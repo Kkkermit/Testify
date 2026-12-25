@@ -197,6 +197,18 @@ describe("the log ring", () => {
 
 			expect(found.lines.map((line) => line.message)).toEqual(["[BAN] Failed"]);
 		});
+
+		/** The list shows a field as its name and its value, and a search typed that way met only JSON's own quotes. */
+		it.each(["guildId=9000", "@guildId: 900000000000000001", "durationMs=6100", 'said "no"'])(
+			"finds a field searched for as %s",
+			(search) => {
+				const ring = searchable();
+				ring.push(record("warn", "[SLOW] Took long", { durationMs: 6_100, guildId: "90001", note: 'he said "no"' }));
+
+				expect(ring.recent({ search }).matched).toBeGreaterThan(0);
+				expect(ring.recent({ search: `${search}x` }).matched).toBe(0);
+			},
+		);
 	});
 });
 
@@ -253,16 +265,28 @@ describe("the logger's ring hook", () => {
 		expect(ring.recent().lines.map((line) => line.message)).toEqual(["kept"]);
 	});
 
-	/** Railway and most collectors read the level by name, so a number left every error filed as info. */
-	it("names the level in the JSON a host collects", () => {
+	/** Railway reads `message` and four level words; under pino's own names an entry had no text and no severity. */
+	it("writes one JSON object a line with the keys and levels a host reads", () => {
 		const printed: string[] = [];
-		const logger = createLogger("info", false, new LogRing(10), { write: (line: string) => void printed.push(line) });
+		const logger = createLogger("trace", false, new LogRing(10), { write: (line: string) => void printed.push(line) });
 
-		logger.error("[API_ERROR] A dashboard request failed");
-		logger.warn("[CONFIG] Something to look at");
+		logger.fatal("[STARTUP_ERROR] Stopped");
+		logger.error({ err: new Error("one\ntwo"), guildId: "900000000000000001" }, "[API_ERROR] A request failed");
+		logger.warn(new Error("bare"));
 		logger.info("[READY] Online");
+		logger.trace("[X] Fine detail");
 
-		expect(printed.map((line) => (JSON.parse(line) as { level: unknown }).level)).toEqual(["error", "warn", "info"]);
+		expect(printed.every((line) => line.indexOf("\n") === line.length - 1)).toBe(true);
+		const entries = printed.map((line) => JSON.parse(line) as Record<string, unknown>);
+		expect(entries.map(({ level }) => level)).toEqual(["error", "error", "warn", "info", "debug"]);
+		expect(entries[1]).toEqual({
+			level: "error",
+			time: expect.any(Number),
+			message: "[API_ERROR] A request failed",
+			guildId: "900000000000000001",
+			err: expect.objectContaining({ message: "one\ntwo" }),
+		});
+		expect(entries[2]).toMatchObject({ message: "bare", err: { name: "Error" } });
 	});
 
 	/** The terminal and a host's log collector read the same lines, so they get the same redaction the ring does. */

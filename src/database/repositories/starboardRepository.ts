@@ -6,6 +6,7 @@ import {
 	StarPost,
 	type StarPostRecord,
 } from "@database/models/starboard.schema";
+import { ReadCache } from "@database/readCache.util";
 
 type StoredStarboardSettings = Pick<StarboardSettingsRecord, "enabled" | "channelId" | "threshold" | "selfStar">;
 
@@ -14,6 +15,8 @@ export type StoredStarPost = Omit<StarPostRecord, "createdAt" | "updatedAt">;
 type Lean = StarPostRecord & { _id: Types.ObjectId };
 
 const SETTINGS_FIELDS = "enabled channelId threshold selfStar";
+
+const cache = new ReadCache<StoredStarboardSettings | null>();
 
 function toPost(row: Lean): StoredStarPost {
 	return {
@@ -29,7 +32,9 @@ function toPost(row: Lean): StoredStarPost {
 }
 
 export async function getStarboardSettings(guildId: string): Promise<StoredStarboardSettings | null> {
-	return StarboardSettingsConfig.findOne({ guildId }).select(SETTINGS_FIELDS).lean<StoredStarboardSettings>().exec();
+	return cache.read(guildId, () =>
+		StarboardSettingsConfig.findOne({ guildId }).select(SETTINGS_FIELDS).lean<StoredStarboardSettings>().exec(),
+	);
 }
 
 export async function saveStarboardSettings(
@@ -37,14 +42,18 @@ export async function saveStarboardSettings(
 	changes: Partial<StoredStarboardSettings>,
 	updatedBy: string | null,
 ): Promise<StoredStarboardSettings> {
-	return StarboardSettingsConfig.findOneAndUpdate(
-		{ guildId },
-		{ $set: { ...changes, updatedBy } },
-		{ upsert: true, returnDocument: "after", setDefaultsOnInsert: true },
-	)
-		.select(SETTINGS_FIELDS)
-		.lean<StoredStarboardSettings>()
-		.exec();
+	try {
+		return await StarboardSettingsConfig.findOneAndUpdate(
+			{ guildId },
+			{ $set: { ...changes, updatedBy } },
+			{ upsert: true, returnDocument: "after", setDefaultsOnInsert: true },
+		)
+			.select(SETTINGS_FIELDS)
+			.lean<StoredStarboardSettings>()
+			.exec();
+	} finally {
+		cache.forget(guildId);
+	}
 }
 
 export async function findStarPost(guildId: string, messageId: string): Promise<StoredStarPost | null> {
@@ -52,12 +61,13 @@ export async function findStarPost(guildId: string, messageId: string): Promise<
 	return row === null ? null : toPost(row);
 }
 
-export async function findStarPostByBoardMessage(
-	guildId: string,
-	boardMessageId: string,
-): Promise<StoredStarPost | null> {
-	const row = await StarPost.findOne({ guildId, boardMessageId }).lean<Lean>().exec();
-	return row === null ? null : toPost(row);
+/** The posts these messages are, whether a message starred or its repost on the board. */
+export async function starPostsOf(guildId: string, messageIds: readonly string[]): Promise<StoredStarPost[]> {
+	const ids = { $in: [...messageIds] };
+	const rows = await StarPost.find({ guildId, $or: [{ messageId: ids }, { boardMessageId: ids }] })
+		.lean<Lean[]>()
+		.exec();
+	return rows.map(toPost);
 }
 
 /** The unique index decides a race: whoever inserts the record is the one who posts, and everybody else updates. */
@@ -124,4 +134,5 @@ export async function countStarPosts(guildId: string): Promise<number> {
 
 export async function purgeStarboard(guildId: string): Promise<void> {
 	await Promise.all([StarPost.deleteMany({ guildId }).exec(), StarboardSettingsConfig.deleteMany({ guildId }).exec()]);
+	cache.forget(guildId);
 }

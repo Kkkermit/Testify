@@ -16,9 +16,9 @@ When the bot refuses a change, the reason appears beside the control you used.
 - **A value is out of range**, such as a message that is too long. The message says which limit it hit.
 
 ### Deleting, and undoing it
-Deleting a role menu, an idea, a sticky message or a giveaway shows **Undo** for a few seconds, and nothing is deleted until that has passed. If something you deleted comes back, the bot refused to delete it, and the notice says why.
+Deleting something, such as a role menu, an idea, a sticky message or a giveaway, shows **Undo** for a few seconds, and nothing is deleted until that has passed. If something you deleted comes back, the bot refused to delete it, and the notice says why.
 
 ### Leaving with changes unsaved
-Audit logging, Tickets and the role menu form keep your changes until you press Save. Leaving with changes still unsaved asks first, so a stray click cannot lose them.
+A form with a Save button, such as Audit log, Tickets or a role menu, keeps your changes until you press it. Leaving with changes still unsaved asks first, so a stray click cannot lose them.
 
 > **Tip:** If nothing loads at all, check the [status page](/status).

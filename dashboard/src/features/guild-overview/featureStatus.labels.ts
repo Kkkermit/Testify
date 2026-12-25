@@ -1,9 +1,8 @@
 import { type FeatureCount, type FeatureDetail, type WatchedPermission } from "@testify/shared";
 import { type TFunction } from "i18next";
 import { permissionLabel } from "@/features/commands/permissions.labels";
-import { ageText } from "@/features/raid-protection/raid.utils";
 import { type TranslationKey } from "@/i18n";
-import { formatNumber } from "@/lib/intl";
+import { formatLength, formatNumber } from "@/lib/intl";
 
 const FEATURE_LABELS: Record<string, TranslationKey> = {
 	levelling: "levelling.title",
@@ -74,7 +73,7 @@ export function describeDetail(detail: FeatureDetail, t: TFunction, channel: (id
 				t("overview.countBoosts", { count: detail.boosts }),
 			].join(t("common.listSeparator"));
 		case "holding":
-			return t("overview.detailHolding", { age: ageText(detail.minutes) });
+			return t("overview.detailHolding", { age: formatLength(detail.minutes * 60_000) });
 		case "watching":
 			return t("overview.detailWatching");
 		case "bypass":

@@ -9,7 +9,7 @@ import { createMockClient, createMockMessage } from "@tests/helpers/mocks";
 jest.mock("@database/repositories/antiLinkRepository", () => ({ getAntiLink: jest.fn() }));
 jest.mock("@lib/moderation/warnActions.util", () => ({
 	...jest.requireActual<object>("@lib/moderation/warnActions.util"),
-	issueWarning: jest.fn(() => Promise.resolve()),
+	issueWarning: jest.fn(() => Promise.resolve({ outcome: { count: 1 } })),
 }));
 
 function linked(deletes: boolean) {

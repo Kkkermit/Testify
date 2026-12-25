@@ -5,18 +5,18 @@ import { theme } from "@config/theme";
 import { defineCommand, inGuild } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import {
-	adjustWallet,
 	claimCooldown,
 	debitWallet,
 	findAccount,
 	getOrCreateAccount,
 	incrementCounters,
 	removeInventoryItem,
+	transfer,
 } from "@database/repositories/economyRepository";
 import { getTuning } from "@database/repositories/tuningRepository";
 import { embed, reply } from "@lib/discord";
-import { planRobbery } from "@lib/economy";
-import { discordTime, escapeMarkdown, formatDuration, formatNumber } from "@lib/format";
+import { planRobbery, readyAt } from "@lib/economy";
+import { discordTime, escapeMarkdown, formatNumber } from "@lib/format";
 
 interface RobberyOutcome {
 	title: string;
@@ -62,12 +62,8 @@ export default defineCommand({
 		const account = await getOrCreateAccount(guild.id, interaction.user.id);
 		const now = Date.now();
 
-		if (account.lastRobbed !== null) {
-			const readyAt = account.lastRobbed.getTime() + ECONOMY_COOLDOWNS.rob;
-			if (now < readyAt) {
-				throw new UserFacingError(`Lay low for **${formatDuration(readyAt - now)}** first.`);
-			}
-		}
+		const ready = readyAt(account, "rob");
+		if (now < ready) throw new UserFacingError(`Lay low for now. You can rob again ${discordTime(ready, "R")}.`);
 
 		const victim = await findAccount(guild.id, target.id);
 		if (!victim) throw new UserFacingError(strings.economy.targetNoAccount(escapeMarkdown(target.username)));
@@ -105,27 +101,29 @@ export default defineCommand({
 			plan.line.replaceAll("{amount}", formatNumber(amount)).replaceAll("{target}", () => name);
 
 		if (plan.rule.success) {
-			const taken = await debitWallet(guild.id, target.id, plan.amount);
-			if (!taken)
+			if (!(await transfer(guild.id, target.id, interaction.user.id, plan.amount))) {
 				throw new UserFacingError(`${escapeMarkdown(target.username)} emptied their wallet before you got there.`);
-
-			const after = await adjustWallet(guild.id, interaction.user.id, plan.amount);
+			}
 			await incrementCounters(guild.id, interaction.user.id, { robberySuccess: 1 });
+			const after = await findAccount(guild.id, interaction.user.id);
 			await send({
 				title: `💰 You robbed ${escapeMarkdown(target.displayName)}`,
 				line: line(plan.amount),
 				result: `+${formatNumber(plan.amount)}`,
 				colour: theme.colours.success,
-				wallet: after.wallet,
+				wallet: after?.wallet ?? null,
 			});
 			return;
 		}
 
 		// A fine is taken only if the wallet still holds it; one spent since the robbery began costs nothing.
-		const paid = plan.amount > 0 ? await debitWallet(guild.id, interaction.user.id, plan.amount) : null;
-		const lost = paid === null ? 0 : plan.amount;
-		if (lost > 0 && plan.rule.toTarget === true) await adjustWallet(guild.id, target.id, lost);
+		const fine = async (): Promise<boolean> =>
+			plan.rule.toTarget === true
+				? transfer(guild.id, interaction.user.id, target.id, plan.amount)
+				: (await debitWallet(guild.id, interaction.user.id, plan.amount)) !== null;
+		const lost = plan.amount > 0 && (await fine()) ? plan.amount : 0;
 		await incrementCounters(guild.id, interaction.user.id, { robberyFailed: 1 });
+		const after = lost > 0 ? await findAccount(guild.id, interaction.user.id) : null;
 
 		await send({
 			title: `🚨 Your robbery of ${escapeMarkdown(target.displayName)} failed`,
@@ -138,7 +136,7 @@ export default defineCommand({
 					? `−${formatNumber(lost)}${plan.rule.toTarget === true ? ` to ${escapeMarkdown(target.displayName)}` : ""}`
 					: "Nothing lost",
 			colour: lost > 0 ? theme.colours.error : theme.colours.warning,
-			wallet: paid?.wallet ?? null,
+			wallet: after?.wallet ?? null,
 		});
 	},
 });

@@ -1,67 +1,52 @@
 import pino from "pino";
-import { type LogRecord, type LogRing, logRing, redact, scrubSecrets } from "@core/logRing";
-import { colourEnabled } from "@core/terminal";
-
-export type LogLevel = "trace" | "debug" | "info" | "warn" | "error" | "fatal";
+import { logLine } from "@core/logLine";
+import { type LogLevel, type LogRecord, type LogRing, logRing } from "@core/logRing";
+import { painter, readByAPerson } from "@core/terminal";
 
 export type Logger = pino.Logger;
 
 const LEVELS: Record<number, LogLevel> = { 10: "trace", 20: "debug", 30: "info", 40: "warn", 50: "error", 60: "fatal" };
 
-/** pino takes either `(message)` or `(context, message)`, and the ring wants them apart. */
-function splitLogArgs(args: unknown[]): Pick<LogRecord, "message" | "context"> {
-	const [first, second] = args;
+/** The four levels Railway and most collectors know; any other word is filed as info. */
+const COLLECTED_AS: Record<string, string> = { trace: "debug", fatal: "error" };
 
-	if (typeof first === "object" && first !== null) {
-		return { context: first as Record<string, unknown>, message: typeof second === "string" ? second : "" };
-	}
+/** pino takes `(message)`, `(context, message)` or an error, and everything after this wants the two apart. */
+function splitLogArgs([first, second]: unknown[]): Pick<LogRecord, "message" | "context"> {
+	const message = typeof second === "string" ? second : "";
+	if (first instanceof Error) return { context: { err: first }, message: message === "" ? first.message : message };
+	if (typeof first === "object" && first !== null) return { context: first as Record<string, unknown>, message };
 
 	return { context: {}, message: typeof first === "string" ? first : "" };
 }
 
-/** What pino is handed: the same redacted context the ring keeps, so the terminal and a log collector never see more. */
-function safeLogArgs(args: unknown[]): unknown[] {
-	const [first, ...rest] = args;
-	const scrubbed = rest.map((value) => (typeof value === "string" ? scrubSecrets(value) : value));
-
-	if (first instanceof Error) {
-		const [message, ...more] = scrubbed;
-		return [{ err: redact(first) }, typeof message === "string" ? message : scrubSecrets(first.message), ...more];
-	}
-	if (typeof first === "object" && first !== null) return [redact(first), ...scrubbed];
-	return [typeof first === "string" ? scrubSecrets(first) : first, ...scrubbed];
-}
-
-/** Pretty on a terminal or through `npm run dev:all`'s pipe, JSON otherwise, and every line copied into `ring`. */
+/**
+ * Drawn for a person or one JSON object a line for a host to collect, and every line kept in `ring`, which takes the
+ * secrets out once for all three.
+ */
 export function createLogger(
 	level: LogLevel,
-	pretty: boolean = process.stdout.isTTY === true || colourEnabled(),
+	drawn: boolean = readByAPerson(),
 	ring: LogRing = logRing,
 	destination?: pino.DestinationStream,
 ): Logger {
+	const paint = painter();
+
 	const options: pino.LoggerOptions = {
 		level,
-		// The hook below has already turned every error into a redacted plain object.
+		base: null,
+		messageKey: "message",
+		formatters: { level: (label) => ({ level: COLLECTED_AS[label] ?? label }) },
+		// The ring has already turned every error into a plain object.
 		serializers: { err: (value: unknown) => value },
 		hooks: {
 			logMethod(args, method, methodLevel) {
-				ring.push({ at: Date.now(), level: LEVELS[methodLevel] ?? "info", ...splitLogArgs([...args]) });
+				const record = ring.push({ at: Date.now(), level: LEVELS[methodLevel] ?? "info", ...splitLogArgs(args) });
 
-				return method.apply(this, safeLogArgs([...args]) as Parameters<typeof method>);
+				if (drawn) process.stdout.write(`${logLine(record, paint)}\n`);
+				else method.call(this, record.context, record.message);
 			},
 		},
 	};
 
-	// A host's log collector reads `"level":"error"` as an error, and pino's default `"level":50` as nothing at all.
-	const json: pino.LoggerOptions = { ...options, formatters: { level: (label) => ({ level: label }) } };
-	if (destination !== undefined) return pino(json, destination);
-	if (!pretty) return pino(json);
-
-	return pino({
-		...options,
-		transport: {
-			target: "pino-pretty",
-			options: { colorize: colourEnabled(), translateTime: "HH:MM:ss", ignore: "pid,hostname" },
-		},
-	});
+	return destination === undefined ? pino(options) : pino(options, destination);
 }

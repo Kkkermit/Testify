@@ -40,6 +40,7 @@ jest.mock("@database/repositories/economyRepository", () => ({
 	removeInventoryItem: jest.fn(() => Promise.resolve(null)),
 	debitWallet: jest.fn(() => Promise.resolve({ wallet: 700 })),
 	adjustWallet: jest.fn(() => Promise.resolve({ wallet: 1_000 })),
+	transfer: jest.fn(() => Promise.resolve(true)),
 	incrementCounters: jest.fn(() => Promise.resolve()),
 	emptySlot: jest.fn(() => Promise.resolve(false)),
 	updatePet: jest.fn(() => Promise.resolve(false)),
@@ -66,7 +67,7 @@ it("pays nothing to a run that loses the race for its cooldown", async () => {
 	const paid: string[] = [];
 	for (const [name, command, options] of runs) {
 		await expect(run(command, null, options)).rejects.toBeInstanceOf(UserFacingError);
-		if (repository.adjustWallet.mock.calls.length > 0 || repository.debitWallet.mock.calls.length > 0) paid.push(name);
+		if (repository.transfer.mock.calls.length > 0 || repository.debitWallet.mock.calls.length > 0) paid.push(name);
 		jest.clearAllMocks();
 	}
 
@@ -80,19 +81,21 @@ it("pays a shift at the job's level, counts it, and says when it brought the nex
 
 	await work.run?.(interaction, createMockClient());
 
-	expect(repository.adjustWallet).toHaveBeenCalledWith(expect.any(String), expect.any(String), 1_800);
-	expect(repository.incrementCounters.mock.calls[0]?.[2]).toMatchObject({ jobShifts: 1 });
+	expect(repository.claimCooldown.mock.calls[0]?.at(-1)).toEqual({
+		wallet: 1_800,
+		worked: 1,
+		hoursWorked: 1,
+		jobShifts: 1,
+	});
 	expect(JSON.stringify(jest.mocked(interaction.reply).mock.calls[0])).toContain("**level 3** Doctor");
 });
 
 /** Rehoming twice at once refunded twice, and a feed landing after a rehome wrote the pet back, so both were kept. */
 it("pays out and keeps money only for a pet that is still there", async () => {
 	await expect(run(pet, "rehome")).rejects.toBeInstanceOf(UserFacingError);
-	expect(repository.adjustWallet).not.toHaveBeenCalled();
-
-	await expect(run(pet, "feed")).rejects.toBeInstanceOf(UserFacingError);
-	expect(repository.debitWallet).toHaveBeenCalledTimes(1);
-	expect(repository.adjustWallet.mock.calls[0]?.[2]).toBe(repository.debitWallet.mock.calls[0]?.[2]);
+	await expect(run(pet, "feed")).rejects.toThrow(/nothing was taken/);
+	expect(repository.updatePet.mock.calls[0]?.at(-1)).toBeGreaterThan(0);
+	expect(repository.debitWallet).not.toHaveBeenCalled();
 
 	await expect(run(pet, "walk")).rejects.toBeInstanceOf(UserFacingError);
 	await expect(run(pet, "rename", { name: "Rex" })).rejects.toBeInstanceOf(UserFacingError);

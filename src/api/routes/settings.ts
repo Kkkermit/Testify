@@ -1,6 +1,6 @@
 import { DiscordAPIError, type GuildMember, PermissionFlagsBits } from "discord.js";
 import { type Context, Hono } from "hono";
-import { auditChange, auditSettings } from "@api/audit";
+import { auditChange, auditSettings, counted } from "@api/audit";
 import { type ApiBindings, guildIdOf, guildOf } from "@api/context";
 import { badRequest, notInGuild } from "@api/errors";
 import { requireGrantable, requirePermission } from "@api/middleware/reach";
@@ -12,10 +12,9 @@ import { disableAntiLink, setAntiLink } from "@database/repositories/antiLinkRep
 import { setAutoRoles } from "@database/repositories/autoRoleRepository";
 import { disableCounting, resetCount, setCounting } from "@database/repositories/countingRepository";
 import { setPrefix, setPrefixEnabled } from "@database/repositories/prefixRepository";
-import { setVoiceCounter } from "@database/repositories/voiceCounterRepository";
 import { requireSendable } from "@lib/discord";
 import { offerProblem } from "@lib/roles";
-import { readServerSettings } from "@lib/settings";
+import { readServerSettings, saveVoiceCounters } from "@lib/settings";
 import {
 	type AntiLinkPatch,
 	antiLinkPatch,
@@ -126,7 +125,7 @@ settings.put("/auto-roles", requirePermission(PermissionFlagsBits.ManageRoles), 
 		guildId,
 		before,
 		"settings.auto-roles",
-		`Now giving ${count(body.roleIds.length, "role")} on join`,
+		`Now giving ${counted(body.roleIds.length, "role")} on join`,
 	);
 });
 
@@ -162,12 +161,7 @@ settings.patch("/voice-stats", async (context) => {
 		}
 	}
 
-	// An absent key means "leave it", so only the keys that were sent reach `$set`.
-	await setVoiceCounter(guildId, {
-		...(patch.memberChannelId === undefined ? {} : { memberChannelId: patch.memberChannelId }),
-		...(patch.botChannelId === undefined ? {} : { botChannelId: patch.botChannelId }),
-	});
-
+	await saveVoiceCounters(context.get("client"), guildOf(context), patch);
 	return answer(context, guildId, before, "settings.voice-stats", "Changed the voice stat channels");
 });
 
@@ -182,10 +176,6 @@ async function answer(
 	await auditSettings(context, { action, summary, before, after });
 
 	return context.json(after);
-}
-
-function count(value: number, noun: string): string {
-	return `${String(value)} ${noun}${value === 1 ? "" : "s"}`;
 }
 
 function summarisePrefix(patch: PrefixPatch): string {

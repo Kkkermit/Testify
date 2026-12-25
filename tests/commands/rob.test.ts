@@ -1,18 +1,20 @@
 import { type APIEmbed } from "discord.js";
 import rob from "@commands/economy/rob.command";
 import type * as Economy from "@lib/economy";
-import { createMockClient, createMockInteraction, createMockUser } from "@tests/helpers/mocks";
+import { createMockClient, createMockInteraction, createMockUser, USER_ID } from "@tests/helpers/mocks";
 
 jest.mock("@database/repositories/tuningRepository", () => ({
 	getTuning: jest.fn(() => Promise.resolve({ robbing: true })),
 }));
 jest.mock("@database/repositories/economyRepository", () => ({
 	getOrCreateAccount: jest.fn(() => Promise.resolve({ wallet: 1_000, lastRobbed: null })),
-	findAccount: jest.fn(() => Promise.resolve({ wallet: 10_000 })),
+	findAccount: jest.fn((_guild: string, userId: string) =>
+		Promise.resolve({ wallet: userId === "300000000000000003" ? 10_000 : 2_000 }),
+	),
 	claimCooldown: jest.fn(() => Promise.resolve(true)),
 	removeInventoryItem: jest.fn(() => Promise.resolve(false)),
 	debitWallet: jest.fn(() => Promise.resolve({ wallet: 850 })),
-	adjustWallet: jest.fn(() => Promise.resolve({ wallet: 2_000 })),
+	transfer: jest.fn(() => Promise.resolve(true)),
 	incrementCounters: jest.fn(() => Promise.resolve()),
 }));
 jest.mock("@lib/economy", () => ({
@@ -67,7 +69,7 @@ describe("/rob", () => {
 		expect(fields(built).Result).toBe("+1,000");
 		expect(fields(built)["Your wallet"]).toBe("2,000");
 		expect(built.thumbnail?.url).toBe("https://cdn.discord/avatar.png");
-		expect(repository.debitWallet).toHaveBeenCalledWith(expect.any(String), "300000000000000003", 1_000);
+		expect(repository.transfer).toHaveBeenCalledWith(expect.any(String), "300000000000000003", USER_ID, 1_000);
 	});
 
 	it("hands a fought-back fine to the person you tried to rob", async () => {
@@ -77,7 +79,7 @@ describe("/rob", () => {
 
 		expect(built.title).toBe("🚨 Your robbery of Bob failed");
 		expect(fields(built).Result).toBe("−100 to Bob");
-		expect(repository.adjustWallet).toHaveBeenCalledWith(expect.any(String), "300000000000000003", 100);
+		expect(repository.transfer).toHaveBeenCalledWith(expect.any(String), USER_ID, "300000000000000003", 100);
 	});
 
 	it("keeps a police fine, rather than giving it to anybody", async () => {
@@ -85,7 +87,8 @@ describe("/rob", () => {
 
 		await robbed();
 
-		expect(repository.adjustWallet).not.toHaveBeenCalled();
+		expect(repository.debitWallet).toHaveBeenCalledWith(expect.any(String), USER_ID, 150);
+		expect(repository.transfer).not.toHaveBeenCalled();
 	});
 
 	it("says nothing was lost when the robber just walks away", async () => {

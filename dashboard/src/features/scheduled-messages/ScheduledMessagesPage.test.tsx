@@ -1,5 +1,5 @@
 import { type ScheduledMessageList } from "@testify/shared";
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { toLocalInput } from "@/features/scheduled-messages/scheduledMessages.utils";
@@ -98,6 +98,33 @@ describe("the scheduled messages page", () => {
 					nextAt: ENTRY.nextAt,
 				},
 			});
+		});
+	});
+
+	/** The bot posting it moves the time on, and that threw away the words being typed for the next one. */
+	it("keeps the words being typed when the post goes out meanwhile, and saves them for the next time", async () => {
+		const user = userEvent.setup();
+		const sent: unknown[] = [];
+		const nextAt = new Date(Date.parse(ENTRY.nextAt) + 7 * 24 * 60 * 60 * 1000).toISOString();
+		const { client } = renderPage();
+		await user.type(within(await row()).getByLabelText(/^Message/), " Bring snacks.");
+
+		server.use(
+			http.get(`/api/guilds/${GUILD}/scheduled-messages`, () =>
+				HttpResponse.json({ limit: 10, messages: [{ ...ENTRY, nextAt }] }),
+			),
+			http.put(`/api/guilds/${GUILD}/scheduled-messages/:id`, async ({ request }) => {
+				sent.push(await request.json());
+				return HttpResponse.json(scheduledMessageList);
+			}),
+		);
+		await act(() => client.invalidateQueries());
+		const entry = await row();
+		expect(within(entry).getByLabelText(/^Next post/)).toHaveValue(toLocalInput(nextAt));
+		await user.click(within(entry).getByRole("button", { name: /save/i }));
+
+		await waitFor(() => {
+			expect(sent).toEqual([expect.objectContaining({ message: `${ENTRY.message} Bring snacks.`, nextAt })]);
 		});
 	});
 

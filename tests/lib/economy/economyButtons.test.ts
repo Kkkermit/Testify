@@ -4,6 +4,7 @@ import reset from "@buttons/reset";
 import shop from "@buttons/shop";
 import { checkOpenControl } from "@core/checks";
 import { UserFacingError } from "@core/errors";
+import { findBusiness, findHouse, findPet, findShopItem } from "@lib/economy";
 import { activeHeists } from "@lib/economy/heistState.util";
 import { createMockClient, createMockGuild, USER_ID } from "@tests/helpers/mocks";
 
@@ -15,16 +16,14 @@ jest.mock("@database/repositories/economyRepository", () => ({
 	requireAccount: jest.fn(),
 	findAccount: jest.fn(() => Promise.resolve({ wallet: 1_000, lastHeist: null })),
 	debitWallet: jest.fn(() => Promise.resolve({ wallet: 0 })),
-	adjustWallet: jest.fn(() => Promise.resolve({ wallet: 0 })),
+	creditEach: jest.fn(() => Promise.resolve()),
 	fillSlot: jest.fn(() => Promise.resolve(false)),
 	emptySlot: jest.fn(() => Promise.resolve(false)),
 	addBusiness: jest.fn(() => Promise.resolve(false)),
-	addInventoryItem: jest.fn(() => Promise.resolve(null)),
 	buyBankUpgrade: jest.fn(() => Promise.resolve(false)),
+	buyItem: jest.fn(() => Promise.resolve(false)),
 	buyTool: jest.fn(() => Promise.resolve(false)),
 	setAccountFields: jest.fn(),
-	setCooldown: jest.fn(() => Promise.resolve()),
-	incrementCounters: jest.fn(() => Promise.resolve()),
 	resetGuildEconomy: jest.fn(() => Promise.resolve(3)),
 }));
 jest.mock("@database/repositories/levelRepository", () => ({ resetGuildLevels: jest.fn(() => Promise.resolve(3)) }));
@@ -85,25 +84,21 @@ beforeEach(() => {
 
 describe("the shop", () => {
 	/** A second purchase landing first meant this one was charged for something it never got. */
-	it("gives the price back when the last place for it was taken while the purchase was on its way", async () => {
+	it("charges each thing its own price, and says when it was not sold", async () => {
 		repository.requireAccount.mockResolvedValue(ACCOUNT);
-		const buys: [section: string, id: string][] = [
-			["houses", "small_apartment"],
-			["businesses", "coffee_shop"],
-			["pets", "hamster"],
-			["items", "padlock"],
-		];
+		const buys = [
+			["houses", findHouse("small_apartment"), "fillSlot"],
+			["businesses", findBusiness("coffee_shop"), "addBusiness"],
+			["pets", findPet("hamster"), "fillSlot"],
+			["items", findShopItem("padlock"), "buyItem"],
+			["items", findShopItem("laptop"), "buyTool"],
+		] as const;
 
-		const kept: string[] = [];
-		for (const [section, id] of buys) {
-			await expect(shopPress("buy", section, id)).rejects.toBeInstanceOf(UserFacingError);
-			const [, , charged] = repository.debitWallet.mock.calls[0] ?? [];
-			const [, , refunded] = repository.adjustWallet.mock.calls[0] ?? [];
-			if (charged === undefined || refunded !== charged) kept.push(id);
-			jest.clearAllMocks();
+		for (const [section, sold, by] of buys) {
+			await expect(shopPress("buy", section, sold!.id)).rejects.toThrow(/nothing was taken/);
+			expect(repository[by].mock.calls.at(-1)?.at(-1)).toBe(sold!.price);
 		}
-
-		expect(kept).toEqual([]);
+		expect(repository.debitWallet).not.toHaveBeenCalled();
 	});
 
 	/** One press on another job would otherwise throw away weeks of shifts. */
@@ -135,8 +130,7 @@ describe("the shop", () => {
 
 		await expect(shopPress("sell-yes", "houses", "small_apartment")).rejects.toBeInstanceOf(UserFacingError);
 
-		expect(repository.emptySlot).toHaveBeenCalledWith(expect.any(String), USER_ID, "house", "small_apartment");
-		expect(repository.adjustWallet).not.toHaveBeenCalled();
+		expect(repository.emptySlot).toHaveBeenCalledWith(expect.any(String), USER_ID, "house", "small_apartment", 500);
 	});
 });
 

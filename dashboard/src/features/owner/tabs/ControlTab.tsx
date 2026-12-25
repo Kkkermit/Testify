@@ -198,7 +198,7 @@ export function ControlTab(): React.JSX.Element {
 
 			<Card className="flex flex-col gap-4">
 				<div>
-					<h2 className={CARD_HEADING}>{t("owner.nameAndPicture")}</h2>
+					<h2 className={CARD_HEADING}>{t("owner.botName")}</h2>
 					<p className="text-muted-foreground text-sm">{t("owner.identityBody")}</p>
 				</div>
 

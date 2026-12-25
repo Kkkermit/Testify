@@ -77,7 +77,8 @@ export function select(options: {
 		.setCustomId(options.id)
 		.addOptions(...options.options)
 		.setMinValues(options.minValues ?? 1)
-		.setMaxValues(options.maxValues ?? 1)
+		// Discord refuses a menu that lets somebody pick more than it lists.
+		.setMaxValues(Math.min(options.maxValues ?? 1, options.options.length))
 		.setDisabled(options.disabled ?? false);
 
 	if (options.placeholder !== undefined) builder.setPlaceholder(truncate(options.placeholder, CAPS.placeholder));
@@ -146,7 +147,9 @@ export function option(config: {
 		.setValue(config.value)
 		.setDefault(config.selected ?? false);
 
-	if (config.description !== undefined) builder.setDescription(truncate(config.description, CAPS.optionText));
+	if (config.description !== undefined && config.description.trim() !== "") {
+		builder.setDescription(truncate(config.description, CAPS.optionText));
+	}
 	if (config.emoji !== undefined) builder.setEmoji(config.emoji);
 	return builder;
 }
@@ -245,7 +248,8 @@ export function modalForm(options: {
 
 			if (field.placeholder !== undefined) input.setPlaceholder(truncate(field.placeholder, CAPS.inputPlaceholder));
 			if (field.maxLength !== undefined) input.setMaxLength(field.maxLength);
-			if (field.value !== undefined && field.value !== "") input.setValue(field.value);
+			// Words saved under a longer limit would have Discord refuse the form, and so never be edited again.
+			if (field.value !== undefined && field.value !== "") input.setValue(field.value.slice(0, field.maxLength));
 
 			return new LabelBuilder().setLabel(truncate(field.label, CAPS.modalText)).setTextInputComponent(input);
 		}),

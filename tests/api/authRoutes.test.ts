@@ -18,7 +18,6 @@ import {
 	readTokens,
 } from "@database/repositories/dashboardSessionRepository";
 import { eraseAccount } from "@lib/account";
-import { type SetupStatus } from "@testify/shared";
 import { answerLikeTheApp } from "@tests/helpers/apiHarness";
 
 jest.mock("@database/repositories/dashboardAccessRepository", () => ({
@@ -123,25 +122,6 @@ beforeEach(() => {
 	});
 	guildsFetched.mockResolvedValue([]);
 	sessionCreated.mockResolvedValue({ id: "new-session-id", csrfSecret: "new-csrf", expiresAt: new Date() });
-});
-
-describe("GET /auth/setup", () => {
-	it("says a full install is configured, and never what anything is set to", async () => {
-		const body = (await (await app().request("/auth/setup")).json()) as SetupStatus;
-
-		expect(body).toMatchObject({ configured: true, missing: [] });
-		expect(JSON.stringify(body)).not.toContain("a-client-secret");
-	});
-
-	/** A half-install has to show what to add rather than a stack trace, and this is unauthenticated on purpose. */
-	it("names every missing setting at once", async () => {
-		const half = envFor({ DISCORD_CLIENT_SECRET: undefined, DASHBOARD_SESSION_SECRET: undefined });
-
-		const body = (await (await app(half).request("/auth/setup")).json()) as SetupStatus;
-
-		expect(body.configured).toBe(false);
-		expect(body.missing).toEqual(expect.arrayContaining(["DISCORD_CLIENT_SECRET", "DASHBOARD_SESSION_SECRET"]));
-	});
 });
 
 describe("GET /auth/login", () => {

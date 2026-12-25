@@ -65,6 +65,17 @@ describe("watching the bot", () => {
 		expect(scripts["dev"]).toContain(`tsx ${BOT_WATCH.join(" ")}`);
 	});
 
+	/** `npm run docs:commands` crashed on an old build of shared, naming nothing that pointed at it. */
+	it("runs every other script on shared's source too", () => {
+		const { scripts } = JSON.parse(readFileSync(resolve(__dirname, "../../package.json"), "utf8")) as {
+			scripts: Record<string, string>;
+		};
+		const typescript = Object.entries(scripts).filter(([, command]) => /\btsx\b/.test(command));
+
+		expect(typescript.length).toBeGreaterThan(10);
+		expect(typescript.filter(([, command]) => !command.includes("--conditions=development"))).toEqual([]);
+	});
+
 	/** A project on an iCloud-synced Desktop crashed on every restart with nothing to say why. */
 	it("recognises the read macOS cancels in a synced folder, and nothing else", () => {
 		const cancelled = "Error: ECANCELED: operation canceled, read\n    at Object.readFileSync (node:fs:440:20)";

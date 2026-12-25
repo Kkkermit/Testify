@@ -1,5 +1,5 @@
 import { useQuery, type UseQueryResult } from "@tanstack/react-query";
-import { type MeResponse, type SetupStatus } from "@testify/shared";
+import { type MeResponse } from "@testify/shared";
 import { api, ApiError } from "@/lib/api";
 import { keys } from "@/lib/queries";
 
@@ -26,13 +26,5 @@ export function useMe({
 		},
 		retry: false,
 		staleTime: 60_000,
-	});
-}
-
-export function useSetup(): UseQueryResult<SetupStatus> {
-	return useQuery({
-		queryKey: keys.setup(),
-		queryFn: () => api.get<SetupStatus>("/auth/setup"),
-		staleTime: Infinity,
 	});
 }

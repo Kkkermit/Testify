@@ -9,6 +9,7 @@ import { loadEverything, publishCommands, publishScope } from "@core/loader";
 import { createLogger, type Logger } from "@core/logger";
 import { hideInLogs } from "@core/logRing";
 import { handleProcessSignals, isShuttingDown } from "@core/shutdown";
+import { readByAPerson } from "@core/terminal";
 import { connectDatabase } from "@database/connection";
 import { buildIndexes } from "@database/indexes.util";
 import { dateUndatedDirectMessages } from "@database/repositories/profileRepository";
@@ -24,12 +25,11 @@ import {
 	logArchive,
 	MINIMUM_NODE,
 	nodeTooOld,
-	printStartupFailure,
+	reportStartupFailure,
 	shardlensLine,
 	startShardlens,
 	websiteLine,
 } from "@lib/bot";
-import { cardFontStatus, missingFontsNote } from "@lib/canvas";
 import { BOT_FEATURE_KEYS, BOT_FEATURES, switchedOff } from "@testify/shared";
 
 /** Direct messages the JavaScript bot kept have no `createdAt`, so until they get one the 90-day expiry never deletes them. */
@@ -50,18 +50,22 @@ async function dateOldDirectMessages(logger: Logger): Promise<void> {
 	}
 }
 
+/** Known once the settings load, and what decides whether a failure before that is drawn or logged. */
+let mode: string | undefined;
+
 async function main(): Promise<void> {
 	const env = loadEnv();
+	mode = env.NODE_ENV;
 	hideInLogs(secretValues(env));
 	const instance = instanceFile(env);
 	loadInstance(env);
-	// A development bot always prints readable lines, even through `npm run dev:all`'s pipe.
-	const logger = createLogger(env.LOG_LEVEL, process.stdout.isTTY === true || env.NODE_ENV === "development");
+	const drawn = readByAPerson(mode);
+	const logger = createLogger(env.LOG_LEVEL, drawn);
 
 	const client = new TestifyClient(env, logger);
 	handleProcessSignals(client);
 
-	const report = new BootReport().stopWhen(isShuttingDown);
+	const report = new BootReport(drawn ? null : logger).stopWhen(isShuttingDown);
 	report.header({
 		name: botName(),
 		version: botVersion(),
@@ -110,9 +114,6 @@ async function main(): Promise<void> {
 
 	await buildIndexes(logger);
 
-	const fonts = missingFontsNote(cardFontStatus());
-	if (fonts !== null) report.note("warning", "Card fonts", fonts);
-
 	await report.step(
 		"Commands",
 		() => publishCommands(client),
@@ -147,6 +148,6 @@ async function main(): Promise<void> {
 main().catch((error: unknown) => {
 	// A reload or Ctrl+C partway through: shutdown() is already exiting, and whatever failed was its doing.
 	if (isShuttingDown()) return;
-	printStartupFailure(error);
+	reportStartupFailure(error, mode);
 	process.exit(1);
 });

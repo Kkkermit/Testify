@@ -35,21 +35,22 @@ Discord. It is the safe way to look at a screen (`testify-screen-check`).
 
 ## Everything else
 
-| Script                                                                   | Notes                                                                                                |
-| ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
-| `check`, `typecheck`, `lint`, `format`, `test`, `test:coverage`, `build` | see `testify-verify`. `lint -- --cache` is off by default on purpose                                 |
-| `build:shared`                                                           | by hand after editing `shared/src`, before any `tsx` run but the dev bot                             |
-| `verify:bundle`                                                          | `build:dashboard` runs it: two Reacts, source maps, the owner chunk, Zod's `jitless`, `light-dark()` |
-| `commit`                                                                 | the guided commit; refuses a header past 100 characters as it is typed                               |
-| `audit`                                                                  | `better-npm-audit` at high, reading `.nsprc`                                                         |
-| `setup` (`-- --dev`)                                                     | interactive; writes `.env` (or `.env.development`) and optionally `testify.config.json`              |
-| `secret`                                                                 | prints a session secret; `-- --write` puts it in `.env`, `-- --write --dev` in `.env.development`    |
-| `music:setup`                                                            | downloads yt-dlp into `bin/`; re-runnable                                                            |
-| `release:bump -- 2.7.0`                                                  | the five version files (`testify-release`)                                                           |
+| Script                                                                   | Notes                                                                                                 |
+| ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------- |
+| `check`, `typecheck`, `lint`, `format`, `test`, `test:coverage`, `build` | see `testify-verify`. `lint -- --cache` is off by default on purpose                                  |
+| `build:shared`                                                           | by hand after editing `shared/src`, before running the built bot; every other script reads the source |
+| `verify:bundle`                                                          | `build:dashboard` runs it: two Reacts, source maps, the owner chunk, Zod's `jitless`, `light-dark()`  |
+| `commit`                                                                 | the guided commit; refuses a header past 100 characters as it is typed                                |
+| `audit`                                                                  | `better-npm-audit` at high, reading `.nsprc`                                                          |
+| `setup` (`-- --dev`)                                                     | interactive; writes `.env` (or `.env.development`) and optionally `testify.config.json`               |
+| `secret`                                                                 | prints a session secret; `-- --write` puts it in `.env`, `-- --write --dev` in `.env.development`     |
+| `music:setup`                                                            | downloads yt-dlp into `bin/`; re-runnable                                                             |
+| `release:bump -- 2.7.0`                                                  | the five version files (`testify-release`)                                                            |
 
 Never print, log or paste a value from `.env`; name the variable instead.
 
 **Adding a script**: `scripts/<camelCase>.ts` with a one-line `/** */` header; export the pure parts and end with
 `if (require.main === module) main();` so `tests/scripts/<name>.test.ts` can import them (`release.ts`,
-`createSecret.ts`); add it to `package.json` and `docs/conventions/verifying.md`. Anything that downloads is opt-in,
+`createSecret.ts`); add it to `package.json`, with `--conditions=development` so it reads
+`shared/src` and not an old build, and to `docs/conventions/verifying.md`. Anything that downloads is opt-in,
 never part of `npm ci`.

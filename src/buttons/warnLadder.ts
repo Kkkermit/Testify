@@ -1,6 +1,6 @@
-import { PermissionFlagsBits } from "discord.js";
 import { defineButton } from "@core/button";
 import { UserFacingError } from "@core/errors";
+import { requireManageServer } from "@lib/discord";
 import {
 	expiryLabel,
 	readWarnLadder,
@@ -21,9 +21,7 @@ export default defineButton({
 		const guild = interaction.guild;
 		if (guild === null || !interaction.isMessageComponent()) return;
 
-		if (interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild) !== true) {
-			throw new UserFacingError("You need the Manage Server permission to change warning punishments.");
-		}
+		requireManageServer(interaction, "change warning punishments");
 
 		const { steps } = await readWarnLadder(guild.id);
 		let next: WarnStep[];

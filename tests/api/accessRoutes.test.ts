@@ -14,7 +14,7 @@ import {
 } from "@database/repositories/dashboardAccessRepository";
 import { auditsBy, changesBy, recordAudit } from "@database/repositories/dashboardAuditRepository";
 import { ACCESS_LIMITS, type AccessPerson } from "@testify/shared";
-import { answerLikeTheApp, withSession } from "@tests/helpers/apiHarness";
+import { answerLikeTheApp, withSession, unknownMember } from "@tests/helpers/apiHarness";
 
 jest.mock("@database/repositories/dashboardAccessRepository", () => ({
 	addAccess: jest.fn(),
@@ -79,7 +79,7 @@ function app(as = ADMIN) {
 			fetch: jest.fn((query: string | { user: string[] }) => {
 				if (typeof query === "string") {
 					const found = MEMBERS.get(query);
-					return found === undefined ? Promise.reject(new Error("Unknown Member")) : Promise.resolve(found);
+					return found === undefined ? Promise.reject(unknownMember()) : Promise.resolve(found);
 				}
 				return Promise.resolve(
 					new Collection(query.user.flatMap((id) => [MEMBERS.get(id)].flatMap((m) => (m ? [[id, m] as const] : [])))),

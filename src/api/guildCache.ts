@@ -1,5 +1,8 @@
-import { DiscordAPIError, type Guild, type GuildMember, RESTJSONErrorCodes } from "discord.js";
+import { type Guild, type GuildMember } from "discord.js";
+import { type Context } from "hono";
+import { type ApiBindings, guildOf, sessionOf } from "@api/context";
 import { type OauthGuild } from "@api/discord";
+import { memberIn } from "@lib/moderation";
 
 /** Reused outright inside this window; Discord limits `/users/@me/guilds` tightly. */
 const FRESH_MS = 30_000;
@@ -76,16 +79,16 @@ export class AbsentMembers {
 
 export const absentMembers = new AbsentMembers();
 
-/** The member, or null when they are not in the server; only Discord saying so is remembered, never an outage. */
-export async function memberOrNull(guild: Guild, userId: string): Promise<GuildMember | null> {
+/** Whoever is signed in, as a member of the server, whose absence is remembered for a while. */
+export async function callerOrNull(guild: Guild, userId: string): Promise<GuildMember | null> {
 	if (absentMembers.has(guild.id, userId)) return null;
 
-	try {
-		return await guild.members.fetch(userId);
-	} catch (error) {
-		if (error instanceof DiscordAPIError && error.code === RESTJSONErrorCodes.UnknownMember) {
-			absentMembers.add(guild.id, userId);
-		}
-		return null;
-	}
+	const member = await memberIn(guild, userId);
+	if (member === null) absentMembers.add(guild.id, userId);
+	return member;
+}
+
+/** Whoever is asking, as a member of the server; `requireGuild` reads them for everybody but a bot owner. */
+export async function askingMember(context: Context<ApiBindings>): Promise<GuildMember | null> {
+	return context.get("member") ?? memberIn(guildOf(context), sessionOf(context).userId);
 }

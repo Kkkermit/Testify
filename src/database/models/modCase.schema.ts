@@ -44,7 +44,6 @@ const caseSchema = new Schema<ModCaseRecord>(
 
 caseSchema.index({ guildId: 1, number: 1 }, { unique: true });
 caseSchema.index({ guildId: 1, userId: 1 });
-caseSchema.index({ guildId: 1, createdAt: -1 });
 
 const counterSchema = new Schema<ModCaseCounterRecord>({
 	guildId: { type: String, required: true, unique: true },

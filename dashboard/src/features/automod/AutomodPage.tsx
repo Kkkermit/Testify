@@ -16,6 +16,7 @@ import {
 	Field,
 	FIELD,
 	fieldProblem,
+	NumberInput,
 	Refusal,
 	RowActions,
 	SavingIndicator,
@@ -160,18 +161,14 @@ export function AutomodPage(): React.JSX.Element {
 
 					{preset === "mention-spam" && (
 						<Field label={t("automod.mentionsToAllow")} htmlFor="automod-limit" hint={t("automod.mentionsHint")}>
-							<input
+							<NumberInput
 								id="automod-limit"
-								type="number"
-								inputMode="numeric"
 								min={AUTOMOD_LIMITS.minMentions}
 								max={AUTOMOD_LIMITS.maxMentions}
 								value={limit}
-								onChange={(event) => {
-									setLimit(Number(event.target.value));
-								}}
+								onChange={setLimit}
 								{...fieldProblem("automod-limit", blocked !== null)}
-								className={cn(FIELD, "w-24")}
+								className="w-24"
 							/>
 							{blocked !== null && <Warning id="automod-limit-problem">{blocked}</Warning>}
 						</Field>

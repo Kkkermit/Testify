@@ -1,5 +1,6 @@
-import { type Canvas, createCanvas, type SKRSContext2D } from "@napi-rs/canvas";
+import { type Canvas, type SKRSContext2D } from "@napi-rs/canvas";
 import { roundedRect } from "@lib/canvas/canvas.util";
+import { createCanvas } from "@lib/canvas/native.util";
 import { drawText, measureText, type TextStyle } from "@lib/canvas/text.util";
 import { isRed } from "@lib/casino/cards.util";
 import { type Card, type Suit } from "@lib/casino/casino.types";

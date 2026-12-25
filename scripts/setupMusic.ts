@@ -56,7 +56,7 @@ async function main(): Promise<void> {
 	writeFileSync(target, Buffer.from(await response.arrayBuffer()));
 	if (process.platform !== "win32") chmodSync(target, 0o755);
 
-	const fetched = findBinaries({ MUSIC_YTDLP_PATH: target });
+	const fetched = await findBinaries({ MUSIC_YTDLP_PATH: target });
 	if (fetched.ytDlp === null) process.exitCode = 1;
 	say(
 		fetched.ytDlp === null
@@ -70,7 +70,7 @@ async function main(): Promise<void> {
 				),
 	);
 
-	const found = findBinaries({});
+	const found = await findBinaries({});
 	if (found.ytDlp !== null && found.ytDlp !== target) {
 		say(
 			stepLine(

@@ -8,9 +8,10 @@ import { RoleSwatch } from "@/components/form/RoleSwatch";
 import { Button, Card, DividedList, EmptyState, SectionHeading, Skeleton } from "@/components/primitives";
 import { useRemoveShopRole, useSellShopRole, useShopRoles } from "@/features/economy/useShopRoles";
 import { useRoles } from "@/features/levelling/useLevelling";
-import { numberIn } from "@/features/raid-protection/raid.utils";
+import { useDraft } from "@/hooks/useDraft";
 import { cn } from "@/lib/cn";
 import { formatNumber } from "@/lib/intl";
+import { numberIn } from "@/lib/numberIn";
 
 /** Roles members can buy in the shop: nothing that moderates, and nothing the bot cannot give. */
 export function ShopRolesSection({ guildId }: { guildId: string }): React.JSX.Element {
@@ -28,8 +29,11 @@ export function ShopRolesSection({ guildId }: { guildId: string }): React.JSX.El
 		(role) => role.id !== guildId && !role.managed && !role.powerful && role.assignableByBot && !listed.has(role.id),
 	);
 	const amount = numberIn(price, SHOP_ROLE_LIMITS.minPrice, SHOP_ROLE_LIMITS.maxPrice);
-	const failed = shop.isError ? shop : roles.isLoadingError ? roles : null;
+	const failed = shop.isLoadingError ? shop : roles.isLoadingError ? roles : null;
 	const full = (shop.data?.roles.length ?? 0) >= SHOP_ROLE_LIMITS.max;
+	const removedLast = remove.submittedAt > sell.submittedAt;
+	const refused = removedLast ? remove.error : sell.error;
+	const refusedRole = removedLast ? remove.variables : sell.variables?.roleId;
 
 	return (
 		<section aria-labelledby="shop-roles" className="flex flex-col gap-3">
@@ -58,6 +62,7 @@ export function ShopRolesSection({ guildId }: { guildId: string }): React.JSX.El
 									entry={entry}
 									canManage={canManage}
 									busy={sell.isPending || remove.isPending}
+									failure={refusedRole === entry.roleId ? refused : null}
 									onPrice={(next) => {
 										sell.mutate({ roleId: entry.roleId, price: next });
 									}}
@@ -129,7 +134,7 @@ export function ShopRolesSection({ guildId }: { guildId: string }): React.JSX.El
 					</Button>
 				</form>
 			)}
-			<Refusal error={sell.error ?? remove.error} />
+			{(refusedRole === undefined || !listed.has(refusedRole)) && <Refusal error={refused} />}
 		</section>
 	);
 }
@@ -139,7 +144,7 @@ function PriceRange({ id }: { id: string }): React.JSX.Element {
 
 	return (
 		<Warning id={id}>
-			{t("raid.outOfRange", {
+			{t("common.outOfRange", {
 				min: formatNumber(SHOP_ROLE_LIMITS.minPrice),
 				max: formatNumber(SHOP_ROLE_LIMITS.maxPrice),
 			})}
@@ -151,17 +156,19 @@ function ShopRoleRow({
 	entry,
 	canManage,
 	busy,
+	failure,
 	onPrice,
 	onRemove,
 }: {
 	entry: ShopRole;
 	canManage: boolean;
 	busy: boolean;
+	failure: Error | null;
 	onPrice: (price: number) => void;
 	onRemove: () => void;
 }): React.JSX.Element {
 	const { t } = useTranslation();
-	const [text, setText] = useState(String(entry.price));
+	const [text, setText] = useDraft(String(entry.price));
 	const amount = numberIn(text, SHOP_ROLE_LIMITS.minPrice, SHOP_ROLE_LIMITS.maxPrice);
 	const name = entry.name ?? t("economy.deletedRole");
 	const id = `shop-price-${entry.roleId}`;
@@ -205,6 +212,7 @@ function ShopRoleRow({
 				</>
 			)}
 			{amount === null && <PriceRange id={`${id}-problem`} />}
+			<Refusal error={failure} />
 		</li>
 	);
 }

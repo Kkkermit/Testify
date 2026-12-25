@@ -1,6 +1,5 @@
 import { ECONOMY, ECONOMY_COOLDOWN_FIELDS, ECONOMY_COOLDOWNS } from "@config/constants";
 import {
-	adjustWallet,
 	claimCooldown,
 	claimDailySlot,
 	findAccount,
@@ -10,7 +9,7 @@ import {
 import { getTuning } from "@database/repositories/tuningRepository";
 import { readyAt } from "@lib/economy/cooldowns.util";
 import { BANK_UPGRADE_FITTED, findShopItem } from "@lib/economy/shop.util";
-import { formatDuration, formatNumber } from "@lib/format/format.util";
+import { discordTime, formatNumber } from "@lib/format/format.util";
 import { atRate } from "@testify/shared";
 
 /** Economy actions that more than one surface performs. */
@@ -23,29 +22,25 @@ interface DailyResult {
 	streak?: number;
 }
 
-const alreadyClaimed = (readyAt: number, now: number): DailyResult => ({
+const alreadyClaimed = (ready: number): DailyResult => ({
 	claimed: false,
-	message: `You have already claimed today. Come back in **${formatDuration(readyAt - now)}**.`,
+	message: `You have already claimed today. Come back ${discordTime(ready, "R")}.`,
 });
 
 export async function claimDaily(guildId: string, userId: string, now = Date.now()): Promise<DailyResult> {
 	const account = await getOrCreateAccount(guildId, userId);
+	const ready = readyAt(account, "daily");
+	if (now < ready) return alreadyClaimed(ready);
+
 	const lastDaily = account.lastDaily ?? null;
-
-	if (lastDaily !== null && now < lastDaily.getTime() + ECONOMY_COOLDOWNS.daily) {
-		return alreadyClaimed(lastDaily.getTime() + ECONOMY_COOLDOWNS.daily, now);
-	}
-
 	// A gap of more than two days breaks the streak.
 	const continues = lastDaily !== null && now - lastDaily.getTime() < ECONOMY_COOLDOWNS.daily * 2;
 	const streak = continues ? Math.min(account.dailyStreak + 1, ECONOMY.dailyStreakCap) : 1;
 	const reward = atRate(ECONOMY.dailyBase + streak * ECONOMY.dailyStreakBonus, (await getTuning(guildId)).payRate);
 
-	// The claim is taken before the money moves, so a second press that read the same day is the one refused.
-	if (!(await claimDailySlot(guildId, userId, lastDaily, new Date(now), streak))) {
-		return alreadyClaimed(now + ECONOMY_COOLDOWNS.daily, now);
+	if (!(await claimDailySlot(guildId, userId, lastDaily, new Date(now), streak, reward))) {
+		return alreadyClaimed(now + ECONOMY_COOLDOWNS.daily);
 	}
-	await adjustWallet(guildId, userId, reward);
 
 	return {
 		claimed: true,
@@ -53,10 +48,6 @@ export async function claimDaily(guildId: string, userId: string, now = Date.now
 		streak,
 		message: `You collected **${formatNumber(reward)}** — day **${streak}** of your streak.`,
 	};
-}
-
-export function dailyReady(lastDaily: Date | null, now = Date.now()): boolean {
-	return lastDaily === null || now >= lastDaily.getTime() + ECONOMY_COOLDOWNS.daily;
 }
 
 interface UseResult {
@@ -91,17 +82,14 @@ export async function useItem(
 
 	const ready = readyAt(account, trip.cooldown);
 	if (now < ready) {
-		return { used: false, message: `You can use your ${name} again in **${formatDuration(ready - now)}**.` };
+		return { used: false, message: `You can use your ${name} again ${discordTime(ready, "R")}.` };
 	}
 
-	// The cooldown is claimed before the money moves, so two presses at once cannot both be paid.
 	const last = account[ECONOMY_COOLDOWN_FIELDS[trip.cooldown]] ?? null;
-	if (!(await claimCooldown(guildId, userId, trip.cooldown, last, new Date(now)))) {
+	const reward = roll(trip.min, trip.max);
+	if (!(await claimCooldown(guildId, userId, trip.cooldown, last, new Date(now), { wallet: reward }))) {
 		return { used: false, message: `You have only just used your ${name}.` };
 	}
-
-	const reward = roll(trip.min, trip.max);
-	await adjustWallet(guildId, userId, reward);
 
 	return { used: true, reward, message: `${emoji} ${trip.verb} — **${formatNumber(reward)}**.` };
 }

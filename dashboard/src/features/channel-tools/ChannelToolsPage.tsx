@@ -25,12 +25,13 @@ import {
 	Skeleton,
 	Summary,
 } from "@/components/primitives";
-import { restricted, slowmodeChoices, slowmodeText } from "@/features/channel-tools/channelTools.utils";
+import { restricted, slowmodeChoices } from "@/features/channel-tools/channelTools.utils";
 import { useChannelTools, useUpdateChannel } from "@/features/channel-tools/useChannelTools";
 import { NeedsPermission } from "@/features/guild-overview/components/NeedsPermission";
 import { useGuildOverview } from "@/features/guild-overview/useGuildOverview";
 import { useHolds, useLacks } from "@/features/guild-overview/useLacks";
 import { usePageTitle } from "@/hooks/usePageTitle";
+import { formatLength } from "@/lib/intl";
 
 export function ChannelToolsPage(): React.JSX.Element {
 	const { t } = useTranslation();
@@ -175,7 +176,7 @@ function ChannelControls({
 				>
 					{slowmodeChoices(channel.slowmodeSeconds).map((seconds) => (
 						<option key={seconds} value={seconds}>
-							{seconds === 0 ? t("channelTools.off") : slowmodeText(seconds)}
+							{seconds === 0 ? t("channelTools.off") : formatLength(seconds * 1_000)}
 						</option>
 					))}
 				</select>
@@ -194,7 +195,7 @@ function RestrictedRow({ channel, onChoose }: { channel: ToolChannel; onChoose: 
 				<span className="min-w-0 text-sm font-medium wrap-anywhere">#{channel.name}</span>
 				{channel.locked && <Badge tone="warning">{t("channelTools.lockedBadge")}</Badge>}
 				{channel.slowmodeSeconds > 0 && (
-					<Badge>{t("channelTools.slowBadge", { length: slowmodeText(channel.slowmodeSeconds) })}</Badge>
+					<Badge>{t("channelTools.slowBadge", { length: formatLength(channel.slowmodeSeconds * 1_000) })}</Badge>
 				)}
 			</div>
 			<Button variant="ghost" aria-label={t("channelTools.chooseName", { name: channel.name })} onClick={onChoose}>
