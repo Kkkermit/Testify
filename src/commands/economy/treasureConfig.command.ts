@@ -1,12 +1,14 @@
 import { PermissionFlagsBits } from "discord.js";
-import { TREASURE_DEFAULTS } from "@config/constants";
-import { defineCommand, inGuild } from "@core/command";
+import { type CommandInput, defineCommand, inGuild } from "@core/command";
 import { UserFacingError } from "@core/errors";
-import { getTreasureConfig, saveTreasureConfig } from "@database/repositories/treasureRepository";
-import { embed, reply, successEmbed } from "@lib/discord";
-import { readTreasure, treasurePanel } from "@lib/economy";
-import { formatDuration, formatNumber } from "@lib/format";
+import { reply, successEmbed } from "@lib/discord";
+import { applyTreasure, readTreasure, treasurePanel } from "@lib/economy";
 import { recordsSettings } from "@lib/settings";
+
+/** The numbers and the buttons that change them, under `status` too, since a slash command has no bare form. */
+async function showPanel(interaction: CommandInput): Promise<void> {
+	await reply(interaction, treasurePanel(await readTreasure(inGuild(interaction).id), interaction.user.id));
+}
 
 export default recordsSettings(
 	["treasure.update"],
@@ -42,30 +44,20 @@ export default recordsSettings(
 				],
 				async run(interaction) {
 					const guild = inGuild(interaction);
-					const existing = await getTreasureConfig(guild.id);
+					const given = (name: string): number | undefined => interaction.options.getInteger(name) ?? undefined;
 
-					const minMessages =
-						interaction.options.getInteger("min-messages") ?? existing?.minMessages ?? TREASURE_DEFAULTS.minMessages;
-					const maxMessages =
-						interaction.options.getInteger("max-messages") ?? existing?.maxMessages ?? TREASURE_DEFAULTS.maxMessages;
-					const minAmount =
-						interaction.options.getInteger("min-amount") ?? existing?.minAmount ?? TREASURE_DEFAULTS.minAmount;
-					const maxAmount =
-						interaction.options.getInteger("max-amount") ?? existing?.maxAmount ?? TREASURE_DEFAULTS.maxAmount;
-
-					if (minMessages > maxMessages)
-						throw new UserFacingError("The minimum message count cannot exceed the maximum.");
-					if (minAmount > maxAmount) throw new UserFacingError("The minimum amount cannot exceed the maximum.");
-
-					await saveTreasureConfig(guild.id, {
-						isEnabled: interaction.options.getBoolean("enabled", true),
-						minMessages,
-						maxMessages,
-						minAmount,
-						maxAmount,
-						cooldownMs: existing?.cooldownMs ?? TREASURE_DEFAULTS.cooldownMs,
-						lastModifiedBy: interaction.user.id,
-					});
+					const result = await applyTreasure(
+						guild.id,
+						{
+							enabled: interaction.options.getBoolean("enabled", true),
+							minMessages: given("min-messages"),
+							maxMessages: given("max-messages"),
+							minAmount: given("min-amount"),
+							maxAmount: given("max-amount"),
+						},
+						interaction.user.id,
+					);
+					if ("problem" in result) throw new UserFacingError(result.problem);
 
 					await reply(interaction, { embeds: [successEmbed("Treasure drop settings saved.")] });
 				},
@@ -73,48 +65,10 @@ export default recordsSettings(
 			{
 				name: "status",
 				description: "Show the current treasure settings.",
-				async run(interaction) {
-					const guild = inGuild(interaction);
-					const config = await getTreasureConfig(guild.id);
-
-					await reply(interaction, {
-						embeds: [
-							embed({
-								category: "economy",
-								title: "Treasure drops",
-								description: config
-									? config.isEnabled
-										? "Enabled."
-										: "Configured but currently disabled."
-									: "Not configured. Use `/treasure configure`.",
-								...(config
-									? {
-											fields: [
-												{
-													name: "Messages between drops",
-													value: `${config.minMessages}\u2013${config.maxMessages}`,
-													inline: true,
-												},
-												{
-													name: "Drop size",
-													value: `${formatNumber(config.minAmount)}\u2013${formatNumber(config.maxAmount)}`,
-													inline: true,
-												},
-												{ name: "Cooldown", value: formatDuration(config.cooldownMs), inline: true },
-											],
-										}
-									: {}),
-							}),
-						],
-					});
-				},
+				run: showPanel,
 			},
 		],
 
-		async run(interaction) {
-			const guild = inGuild(interaction);
-
-			await reply(interaction, treasurePanel(await readTreasure(guild.id)));
-		},
+		run: showPanel,
 	}),
 );

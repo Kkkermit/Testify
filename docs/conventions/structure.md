@@ -122,7 +122,8 @@ Each is a pure state→message function paired with a handler in `src/buttons/`.
 | `balancePanel.util.ts`        | `buttons/balance.ts`           | Hub panel, read-only mode for other users                  |
 | `moneyPanel.util.ts`          | `buttons/money.ts`             | A step that returns to the panel it was opened from        |
 | `inventoryScreen.util.ts`     | `buttons/inventory.ts`         | Per-row action button, paging in the custom ID             |
-| `settingsPanel.util.ts`       | —                              | Generic settings rows + pre-filled modal editors           |
+| `settingsScreen.util.ts`      | —                              | Generic settings rows, each with the control that edits it |
+| `treasurePanel.util.ts`       | `buttons/treasure.ts`          | Rows whose Change opens a form, and a reset that asks      |
 | `musicPanel.util.ts`          | `buttons/music.ts`             | Live state: re-reads the session on every press            |
 | `musicSystemPanel.util.ts`    | `buttons/music.ts`             | A switch and a pre-ticked role select, applied immediately |
 | `casinoPanel.util.ts`         | `buttons/casino.ts`            | A picture per state, re-read from the database every press |
@@ -141,10 +142,6 @@ still renders when Discord's CDN is unreachable.
 `native.util.ts` is the only file that loads `@napi-rs/canvas`, at the first card, since the library and its fonts take
 about 35 MB; everything else imports its types.
 
-**A panel writes on every press** (`levelPanel`, `settingsPanel`, `auditPanel`): it re-reads the record, changes only
+**A panel writes on every press** (`levelPanel`, `settingsScreen`, `auditPanel`): it re-reads the record, changes only
 what was pressed and redraws. There is no Save button in Discord, because a draft held in a message writes back what
 somebody else changed since it was opened.
-
-One exception worth knowing: `buttons/treasure.ts` keeps its `treasurePanel` and `settingsOf` in the handler file
-rather than a separate renderer (it composes `settingsPanel.util.ts` instead). It is fine; new panels should prefer
-the split.

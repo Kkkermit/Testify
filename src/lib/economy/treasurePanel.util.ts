@@ -1,34 +1,53 @@
 import { ButtonStyle } from "discord.js";
-import { type RenderedScreen } from "@lib/discord/discord.types";
+import { type ContainerMessage } from "@lib/discord/discord.types";
 import { TREASURE_PANEL_ID } from "@lib/economy/economy.constants";
 import { formatDuration, formatNumber } from "@lib/format/format.util";
-import { settingsPanel, statusValue } from "@lib/settings/settingsPanel.util";
+import { settingsScreen, statusDot, switchAction } from "@lib/settings/settingsScreen.util";
 import { type TreasureSettings } from "@testify/shared";
 
-export function treasurePanel(settings: TreasureSettings): RenderedScreen {
-	return settingsPanel({
+const range = (min: number, max: number): string => `${formatNumber(min)}–${formatNumber(max)}`;
+
+export function treasurePanel(settings: TreasureSettings, ownerId: string): ContainerMessage {
+	return settingsScreen({
 		id: TREASURE_PANEL_ID,
+		ownerId,
 		category: "economy",
-		title: "⚙️ Treasure drops — settings",
-		description: settings.configured
-			? "Random money drops in chat. Press a setting to change it."
-			: "Not set up yet. These are the defaults — press **Turn on** to switch drops on.",
-		fields: [
-			{ name: "Status", value: statusValue(settings.enabled) },
-			{ name: "Messages between drops", value: `${settings.minMessages}–${settings.maxMessages}` },
-			{ name: "Drop size", value: `${formatNumber(settings.minAmount)}–${formatNumber(settings.maxAmount)}` },
-			{ name: "Cooldown", value: formatDuration(settings.cooldownMs) },
-		].map((field) => ({ label: field.name, value: field.value })),
-		actions: [
+		title: "⚙️ Treasure drops",
+		status: statusDot(settings.enabled),
+		note: settings.configured
+			? "Random money drops in chat."
+			: "Not set up yet. These are the defaults. Press **Turn on** to switch drops on.",
+		rows: [
 			{
-				action: "toggle",
-				label: settings.enabled ? "Turn off" : "Turn on",
-				style: settings.enabled ? ButtonStyle.Danger : ButtonStyle.Success,
+				label: "Messages between drops",
+				value: range(settings.minMessages, settings.maxMessages),
+				action: { action: "edit-messages", label: "Change" },
 			},
-			{ action: "edit-messages", label: "Message range" },
-			{ action: "edit-amount", label: "Drop size" },
-			{ action: "edit-cooldown", label: "Cooldown" },
-			{ action: "reset", label: "Reset to defaults" },
+			{
+				label: "Drop size",
+				value: range(settings.minAmount, settings.maxAmount),
+				action: { action: "edit-amount", label: "Change" },
+			},
+			{
+				label: "Cooldown",
+				value: formatDuration(settings.cooldownMs),
+				action: { action: "edit-cooldown", label: "Change" },
+			},
+		],
+		actions: [switchAction(settings.enabled), { action: "reset", label: "Reset to defaults" }],
+	});
+}
+
+export function treasureResetPanel(ownerId: string): ContainerMessage {
+	return settingsScreen({
+		id: TREASURE_PANEL_ID,
+		ownerId,
+		category: "economy",
+		title: "⚙️ Reset treasure drops?",
+		status: "Every number goes back to its default. Whether drops are on stays as it is.",
+		actions: [
+			{ action: "reset-yes", label: "Reset", style: ButtonStyle.Danger },
+			{ action: "reset-no", label: "Cancel" },
 		],
 	});
 }
