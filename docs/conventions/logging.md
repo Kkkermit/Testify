@@ -10,8 +10,8 @@ error and `@guildId=…` or `@command=…` finds its lines. A line break inside 
 call a field `message`, `level` or `time`.
 
 **What `info` is for: a few dozen lines a day that show a healthy bot.** A bot that logged nothing between its start and
-its next failure looked the same as a stuck one for twenty-one hours. Info is the start (one `[START]` line a step, then
-`[READY]` with version, servers, commands and time taken), one `[ALIVE]` line an hour, servers joined and left, what a
+its next failure looked the same as a stuck one for twenty-one hours. Info is one `[READY]` line a start, with the
+version, servers, commands and time taken, one `[ALIVE]` line an hour, servers joined and left, what a
 job did when it did something, and `[SHUTDOWN]` with the reason. **What happens too often for a line of its own is
 counted**: `countDone("hand_settled")` in `alive.util.ts` puts it on the next `[ALIVE]` line, whose fields must stay
 cheap to read, so nothing on it asks the database or Discord. A command that succeeds is not logged; one slower than
@@ -51,17 +51,17 @@ script draws with the same `painter`, `box`, `badge` and `stepLine`. Three thing
   its banner is coloured. `docker-compose.yml` sets `tty: true` because `docker compose logs` is read by a person.
 - **Start-up is a list of steps, and a failure is a box, not a stack.** `BootReport` prints a line per step as it
   finishes — settings, database, modules, commands, dashboard, Discord — so a slow or failing one shows where it
-  happens. A host files every printed line as an entry of its own, so where nobody is watching the report goes through
-  the logger instead, the banner is left out and a failed start is one `[STARTUP_ERROR]` line: drawn, a start was
-  forty-five entries. `explainStartupFailure` turns `EnvError` (each unset variable with where to find it), `SetupError`, and
-  Discord's 401, 10002 and 50001 into advice; only an error it does not recognise keeps its stack, because that is
-  a bug. `exitOnFatalClose` catches gateway close codes 4004 and 4014: without it a bot missing the privileged
-  intents logged one line and then waited for ever, never becoming ready. **A signal partway through start-up ends
-  it quietly.** `shutdown()` closes the database while `main()` is still starting, so a reload mid-start used to
-  print "connected", then the log history failing and the connection "lost" — what its own shutdown had done. The
-  report is built with `stopWhen(isShuttingDown)`: it prints nothing once shutting down, its next step throws
-  `StartupStopped`, and `main().catch` leaves the exit to `shutdown()`. A disconnect `disconnectDatabase` asked for is
-  never reported as a lost connection.
+  happens. The steps and the banner are drawn everywhere, on a host that collects the output too: the owner wants them
+  there, though the host files each line as an entry of its own. Only a failed start differs, one `[STARTUP_ERROR]`
+  line where nobody is watching, so that it is filed as an error. `explainStartupFailure` turns `EnvError` (each unset
+  variable with where to find it), `SetupError`, and Discord's 401, 10002 and 50001 into advice; only an error it does
+  not recognise keeps its stack, because that is a bug. `exitOnFatalClose` catches gateway close codes 4004 and 4014:
+  without it a bot missing the privileged intents logged one line and then waited for ever, never becoming ready. **A
+  signal partway through start-up ends it quietly.** `shutdown()` closes the database while `main()` is still
+  starting, so a reload mid-start used to print "connected", then the log history failing and the connection "lost" —
+  what its own shutdown had done. The report is built with `stopWhen(isShuttingDown)`: it prints nothing once shutting
+  down, its next step throws `StartupStopped`, and `main().catch` leaves the exit to `shutdown()`. A disconnect
+  `disconnectDatabase` asked for is never reported as a lost connection.
 - **Boxes are measured, not guessed.** `visibleWidth` strips colour codes and counts `\p{Emoji_Presentation}` as
   two columns and everything else as one; counting a range of code points put `➜` at two, which pushed the right
   edge of one line out. Keep every box line under 80 columns, which is why the hints are short.

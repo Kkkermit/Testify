@@ -59,13 +59,12 @@ async function main(): Promise<void> {
 	hideInLogs(secretValues(env));
 	const instance = instanceFile(env);
 	loadInstance(env);
-	const drawn = readByAPerson(mode);
-	const logger = createLogger(env.LOG_LEVEL, drawn);
+	const logger = createLogger(env.LOG_LEVEL, readByAPerson(mode));
 
 	const client = new TestifyClient(env, logger);
 	handleProcessSignals(client);
 
-	const report = new BootReport(drawn ? null : logger).stopWhen(isShuttingDown);
+	const report = new BootReport().stopWhen(isShuttingDown);
 	report.header({
 		name: botName(),
 		version: botVersion(),
