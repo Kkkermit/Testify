@@ -1,7 +1,7 @@
-import { ButtonStyle } from "discord.js";
+import { ButtonStyle, type ChannelType } from "discord.js";
 import { type Category } from "@config/categories";
 import { customId } from "@core/button";
-import { button, row } from "@lib/discord/components.util";
+import { button, channelSelect, row } from "@lib/discord/components.util";
 import { container, containerMessage, divider, sectionWithButton, text } from "@lib/discord/containers.util";
 import { type ContainerMessage, type ContainerPart } from "@lib/discord/discord.types";
 
@@ -34,6 +34,35 @@ interface ScreenPicker {
 	/** A line of smaller text under the label. */
 	hint?: string;
 	control: ContainerPart;
+}
+
+/** A channel menu under its caption, showing the one chosen; `optional` lets it be cleared again. */
+export function channelPicker(
+	id: string,
+	action: string,
+	ownerId: string,
+	picker: {
+		label: string;
+		hint: string;
+		placeholder: string;
+		channelId: string | null;
+		channelTypes?: ChannelType[];
+		optional?: boolean;
+	},
+): ScreenPicker {
+	return {
+		label: picker.label,
+		hint: picker.hint,
+		control: row(
+			channelSelect({
+				id: customId(id, action, ownerId),
+				placeholder: picker.placeholder,
+				...(picker.channelTypes === undefined ? {} : { channelTypes: picker.channelTypes }),
+				...(picker.optional === true ? { minValues: 0 } : {}),
+				...(picker.channelId === null ? {} : { defaultChannelIds: [picker.channelId] }),
+			}),
+		),
+	};
 }
 
 export interface ScreenRow {
@@ -119,6 +148,22 @@ export function settingsScreen(options: SettingsScreenOptions): ContainerMessage
 
 export function statusDot(enabled: boolean): string {
 	return enabled ? "🟢 On" : "🔴 Off";
+}
+
+/** What a feature posting in one channel says of itself: on, off with nowhere to post, or off. */
+export function postingStatus(
+	place: { enabled: boolean; channelId: string | null },
+	on: (channel: string) => string,
+	off: string,
+): string {
+	if (place.enabled) return `${statusDot(true)} — ${on(channelValue(place.channelId))}`;
+	return `${statusDot(false)} — ${place.channelId === null ? "pick a channel below, then turn it on." : off}`;
+}
+
+/** The warning under a channel the bot has lost its way into, and nothing while it can post there. */
+export function cannotPostRows(channelId: string | null, canSend: boolean, needs = "send messages"): ScreenRow[] {
+	if (channelId === null || canSend) return [];
+	return [{ label: "⚠️ I cannot post there", value: `Let me ${needs} in that channel, or pick another.` }];
 }
 
 export function channelValue(channelId: string | null | undefined): string {

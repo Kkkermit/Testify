@@ -2,7 +2,7 @@ import { PermissionFlagsBits } from "discord.js";
 import { defineCommand } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import { embed, reply } from "@lib/discord";
-import { escapeMarkdown, humanisePermission } from "@lib/format";
+import { escapeMarkdown, permissionNames } from "@lib/format";
 
 export default defineCommand({
 	name: "permissions",
@@ -18,21 +18,18 @@ export default defineCommand({
 		if (!member) throw new UserFacingError("That member is not in this server.");
 
 		const all = Object.keys(PermissionFlagsBits) as (keyof typeof PermissionFlagsBits)[];
-		const granted = all.filter((flag) => member.permissions.has(PermissionFlagsBits[flag]));
-		const denied = all.filter((flag) => !member.permissions.has(PermissionFlagsBits[flag]));
-
-		const format = (flags: string[]): string =>
-			flags.length > 0 ? flags.map((flag) => `\`${humanisePermission(flag)}\``).join(", ") : "None";
+		const list = (heading: string, held: boolean): string => {
+			const names = permissionNames(all.filter((flag) => member.permissions.has(PermissionFlagsBits[flag]) === held));
+			return `### ${heading} (${String(names.length)})\n${names.map((name) => `\`${name}\``).join(", ") || "None"}`;
+		};
 
 		await reply(interaction, {
 			embeds: [
 				embed({
 					category: "info",
 					title: `Permissions for ${escapeMarkdown(member.displayName)}`,
-					fields: [
-						{ name: `✅ Granted (${granted.length})`, value: format(granted) },
-						{ name: `❌ Denied (${denied.length})`, value: format(denied) },
-					],
+					// Not fields, which are too short to hold every permission there is.
+					description: [list("✅ Granted", true), list("❌ Denied", false)].join("\n"),
 					thumbnail: target.displayAvatarURL(),
 					footer: `${target.username} • ${target.id}`,
 				}),

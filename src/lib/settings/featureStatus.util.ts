@@ -104,7 +104,7 @@ export const FEATURE_SOURCES: readonly FeatureSource[] = [
 		key: "welcome",
 		label: "Welcome messages",
 		async read(guild) {
-			const channelId = (await getWelcome(guild.id))?.channelId ?? null;
+			const channelId = (await getWelcome(guild.id, { picture: false }))?.channelId ?? null;
 			return {
 				enabled: channelId !== null,
 				detail: channelId === null ? null : posting(channelId),

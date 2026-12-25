@@ -44,6 +44,13 @@ describe("normaliseWelcome", () => {
 		const empty = stored({ background: { data: Buffer.alloc(0), contentType: "image/png", name: "b.png" } });
 		expect(normaliseWelcome(empty)?.hasBackground).toBe(false);
 	});
+
+	it("knows of a background whose picture was left in the database", () => {
+		expect(normaliseWelcome(stored({ background: null }))?.hasBackground).toBe(false);
+		expect(
+			normaliseWelcome({ ...stored(), background: { contentType: "image/png", name: "b.png" } })?.hasBackground,
+		).toBe(true);
+	});
 });
 
 describe("fillTemplate", () => {
@@ -126,8 +133,8 @@ describe("the welcome panel", () => {
 		const fresh = welcomePanel({ config: null }, OWNER);
 
 		/** Every other control needs a channel to act on. */
-		it("disables every button until a channel is picked", () => {
-			for (const control of buttonsOf(fresh)) expect(control.disabled).toBe(true);
+		it("offers nothing but the channel until one is picked", () => {
+			expect(idsOf(fresh).map((id) => parseCustomId(id).action)).toEqual(["channel"]);
 		});
 	});
 

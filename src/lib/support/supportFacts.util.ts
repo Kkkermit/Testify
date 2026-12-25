@@ -6,7 +6,7 @@ import { CASINO_TIMING } from "@lib/casino/casino.constants";
 import { COINFLIP_RETURN, DICE_RETURNS } from "@lib/casino/chance.util";
 import { HILO_EDGE, HILO_MAX_MULTIPLIER } from "@lib/casino/hilo.util";
 import { SLOT_PAYTABLE, slotsReturnToPlayer } from "@lib/casino/slots.util";
-import { formatDurationLong, formatNumber, humanisePermission } from "@lib/format/format.util";
+import { formatDurationLong, formatNumber, permissionNames } from "@lib/format/format.util";
 import { POLL_LIMITS } from "@lib/polls/polls.constants";
 import { REMINDER_LIMITS } from "@lib/reminders/reminders.constants";
 import { SCHEDULE_TIMING } from "@lib/scheduledMessages/scheduledMessages.constants";
@@ -41,10 +41,7 @@ const FACTS: Readonly<Record<string, string>> = {
 		return instanceConfig().defaultPrefix;
 	},
 	"prefix.maxLength": formatNumber(SETTINGS_LIMITS.maxPrefix),
-	"invite.permissions": new PermissionsBitField(BigInt(INVITE_PERMISSIONS))
-		.toArray()
-		.map((name) => humanisePermission(name))
-		.join(", "),
+	"invite.permissions": permissionNames(new PermissionsBitField(BigInt(INVITE_PERMISSIONS)).toArray()).join(", "),
 
 	"economy.startingWallet": formatNumber(ECONOMY.startingWallet),
 	"economy.dailyBase": formatNumber(ECONOMY.dailyBase),

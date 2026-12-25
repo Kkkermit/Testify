@@ -15,13 +15,15 @@ import {
 // Declared in `@testify/shared` so the dashboard's form validates against the same rules.
 export { DEFAULT_WELCOME_MESSAGE, fillTemplate, isWelcomeStyle, WELCOME_LIMITS, WELCOME_PLACEHOLDERS };
 
-/** What each placeholder stands for, in the words the Discord panel prints beside it. */
-export const PLACEHOLDER_HELP: Record<WelcomePlaceholder, string> = {
-	"{user}": "Mentions them",
-	"{username}": "Their name, unlinked",
-	"{server}": "This server's name",
-	"{count}": "How many members there are now",
+const PLACEHOLDER_HELP: Record<WelcomePlaceholder, string> = {
+	"{user}": "mentions them",
+	"{username}": "their name, unlinked",
+	"{server}": "this server's name",
+	"{count}": "how many members there are now",
 };
+
+/** The line both panels end with, so a manager knows what may go in the message. */
+export const PLACEHOLDER_LINE = `Placeholders: ${WELCOME_PLACEHOLDERS.map((token) => `\`${token}\` ${PLACEHOLDER_HELP[token]}`).join(" · ")}.`;
 
 const CODE_OR_LINK = /(```[\s\S]*?```|`[^`\n]+`|https?:\/\/\S+)/;
 
@@ -38,18 +40,22 @@ export function fillPost(template: string, context: Parameters<typeof fillTempla
 		.join("");
 }
 
-type AddedLater = "style" | "background";
-export type StoredWelcomeSettings = Omit<WelcomeSettings, AddedLater> & Partial<Pick<WelcomeSettings, AddedLater>>;
+export type StoredWelcomeSettings = Omit<WelcomeSettings, "style" | "background"> & {
+	style?: WelcomeSettings["style"];
+	/** Its bytes are missing when it was read with `picture: false`. */
+	background?: Partial<NonNullable<WelcomeSettings["background"]>> | null;
+};
 
 /** Folds the old `isEmbed` flag into the three-way style, so no other file knows it existed. */
 export function normaliseWelcome(settings: StoredWelcomeSettings | null): WelcomeConfig | null {
 	if (settings === null) return null;
+	const { background = null } = settings;
 
 	return {
 		channelId: settings.channelId,
 		message: settings.message,
 		style: settings.style ?? (settings.isEmbed ? "embed" : "text"),
-		hasBackground: (settings.background?.data.byteLength ?? 0) > 0,
+		hasBackground: background !== null && background.data?.byteLength !== 0,
 	};
 }
 

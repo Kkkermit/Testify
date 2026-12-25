@@ -1,4 +1,4 @@
-import Anthropic from "@anthropic-ai/sdk";
+import type Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import { observe } from "@lib/infra/serviceHealth.util";
 import { type SupportEntry, type SupportPick, type SupportPicker } from "@lib/support/support.types";
@@ -65,8 +65,8 @@ export function readPick(message: Reply, ids: ReadonlySet<string>): SupportPick 
 
 /** A refusal of this one request says nothing about whether the service is up; only a 5xx or no answer does. */
 export function blamesAnthropic(error: unknown): boolean {
-	if (!(error instanceof Anthropic.APIError) || error.status === undefined) return true;
-	return error.status >= 500;
+	const status: unknown = error instanceof Error && "status" in error ? error.status : undefined;
+	return typeof status !== "number" || status >= 500;
 }
 
 interface PickerOptions {
@@ -78,18 +78,22 @@ interface PickerOptions {
 	client?: Pick<Anthropic, "beta">;
 }
 
-export function createClaudePicker(options: PickerOptions): SupportPicker {
-	// Every connection setting is explicit, so nothing from the host's environment redirects the key.
-	const client =
-		options.client ??
-		new Anthropic({
-			apiKey: options.apiKey,
-			authToken: null,
-			baseURL: "https://api.anthropic.com",
-			timeout: TIMEOUT_MS,
-			maxRetries: 1,
-		});
+/** Loaded with the first question, since the library is 5 MB of heap that a bot without a key would never use. */
+async function connect(apiKey: string): Promise<Pick<Anthropic, "beta">> {
+	const { default: Client } = await import("@anthropic-ai/sdk");
 
+	// Every connection setting is explicit, so nothing from the host's environment redirects the key.
+	return new Client({
+		apiKey,
+		authToken: null,
+		baseURL: "https://api.anthropic.com",
+		timeout: TIMEOUT_MS,
+		maxRetries: 1,
+	});
+}
+
+export function createClaudePicker(options: PickerOptions): SupportPicker {
+	let client = options.client;
 	const ids = options.entries.map((entry) => entry.id);
 	const known = new Set(ids);
 	const system = systemPrompt(
@@ -102,10 +106,11 @@ export function createClaudePicker(options: PickerOptions): SupportPicker {
 
 	return {
 		async pick(question: string): Promise<SupportPick> {
+			const api = (client ??= await connect(options.apiKey));
 			const message = await observe(
 				ANTHROPIC_API,
 				() =>
-					client.beta.messages.create(
+					api.beta.messages.create(
 						{
 							model: options.model,
 							max_tokens: MAX_TOKENS,

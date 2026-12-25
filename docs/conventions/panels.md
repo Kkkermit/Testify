@@ -12,8 +12,13 @@ Both call the same renderer, so the first render and every re-render cannot drif
 `balancePanel.util.ts` + `buttons/balance.ts`, `inventoryScreen.util.ts` + `buttons/inventory.ts`.
 
 A handler shows the next state with `redrawPanel` from `@lib/discord`, which edits the panel in place and answers
-privately instead when its form was opened from somewhere the panel cannot be edited. A settings panel's on and off
-button is `switchAction(enabled, ready)`, so every switch reads, colours and refuses the same way.
+privately instead when its form was opened from somewhere the panel cannot be edited.
+
+A settings panel is drawn by `settingsScreen()` from `@lib/settings`, so all of them have one shape, and its parts come
+from beside it: `switchAction(enabled, ready)` is the on and off button, `channelPicker` a channel menu under its
+caption, `postingStatus` the line saying it is on, off, or has nowhere to post, and `cannotPostRows` the warning for a
+channel the bot has lost. A feature that posts in one channel saves what `nextPlace` answers, which turns it off when
+its channel is cleared and refuses one it cannot post in.
 
 ## Custom IDs
 
@@ -44,8 +49,8 @@ router compares the last argument, and refuses everybody a custom ID with nothin
 (`expect(parseCustomId(id).args.at(-1)).toBe(OWNER)`).
 
 `ownerOnly` says who opened the panel, not what they may still do. A panel outlives the permission it was opened
-with, so a settings panel asks its command's permission again on every press (`interaction.memberPermissions`), as
-every one in `src/buttons/` does; the audit logging panel once did not, and a demoted moderator could switch the log
+with, so a settings panel asks its command's permission again on every press (`requireManageServer`), as every one in
+`src/buttons/` does; the audit logging panel once did not, and a demoted moderator could switch the log
 off. Manage Roles is asked of `interaction.member.permissions` instead, because in `memberPermissions` it can be one
 channel's Manage Permissions.
 

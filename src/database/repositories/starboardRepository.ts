@@ -71,14 +71,6 @@ export async function starPostsOf(guildId: string, messageIds: readonly string[]
 	return rows.map(toPost);
 }
 
-export async function findStarPostByBoardMessage(
-	guildId: string,
-	boardMessageId: string,
-): Promise<StoredStarPost | null> {
-	const row = await StarPost.findOne({ guildId, boardMessageId }).lean<Lean>().exec();
-	return row === null ? null : toPost(row);
-}
-
 /** The unique index decides a race: whoever inserts the record is the one who posts, and everybody else updates. */
 export async function claimStarPost(
 	fields: Pick<StarPostRecord, "guildId" | "messageId" | "channelId" | "authorId" | "stars">,

@@ -1,7 +1,5 @@
-import { PermissionFlagsBits } from "discord.js";
 import { defineButton } from "@core/button";
-import { UserFacingError } from "@core/errors";
-import { pickedChannelId } from "@lib/discord";
+import { pickedChannelId, requireManageServer } from "@lib/discord";
 import { applyIdeaSettings, IDEA_SETTINGS_ID, ideaSettingsPanel, readIdeaSettings } from "@lib/ideas";
 import { recordsSettings } from "@lib/settings";
 
@@ -15,9 +13,7 @@ export default recordsSettings(
 			const guild = interaction.guild;
 			if (guild === null || !interaction.isMessageComponent()) return;
 
-			if (interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild) !== true) {
-				throw new UserFacingError("You need the Manage Server permission to change the idea board.");
-			}
+			requireManageServer(interaction, "change the idea board");
 
 			const ownerId = interaction.user.id;
 

@@ -1,6 +1,6 @@
 import { PermissionFlagsBits } from "discord.js";
 import { LIMITS } from "@config/constants";
-import { defineCommand, inGuild } from "@core/command";
+import { type CommandInput, defineCommand, inGuild } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import { getWelcome, saveWelcome } from "@database/repositories/welcomeRepository";
 import { MAX_PICTURE_SIDE, safeToDecode } from "@lib/canvas";
@@ -15,6 +15,13 @@ import {
 	readGoodbye,
 	welcomePanel,
 } from "@lib/welcome";
+
+async function openPanel(interaction: CommandInput): Promise<void> {
+	const guild = inGuild(interaction);
+	const config = normaliseWelcome(await getWelcome(guild.id, { picture: false }));
+
+	await reply(interaction, welcomePanel({ config, canSend: canGreet(guild, config) }, interaction.user.id));
+}
 
 export default recordsSettings(
 	["welcome.update"],
@@ -31,12 +38,7 @@ export default recordsSettings(
 			{
 				name: "setup",
 				description: "Open the welcome panel.",
-				async run(interaction) {
-					const guild = inGuild(interaction);
-					const config = normaliseWelcome(await getWelcome(guild.id));
-
-					await reply(interaction, welcomePanel({ config, canSend: canGreet(guild, config) }, interaction.user.id));
-				},
+				run: openPanel,
 			},
 			{
 				name: "background",
@@ -51,8 +53,8 @@ export default recordsSettings(
 				],
 				async run(interaction) {
 					const guild = inGuild(interaction);
-					const config = normaliseWelcome(await getWelcome(guild.id));
-					if (config === null) throw new UserFacingError("Set the welcome system up first with `/welcome setup`.");
+					if ((await getWelcome(guild.id, { picture: false })) === null)
+						throw new UserFacingError("Set the welcome system up first with `/welcome setup`.");
 
 					const file = interaction.options.getAttachment("image", true);
 
@@ -125,11 +127,6 @@ export default recordsSettings(
 			},
 		],
 
-		async run(interaction) {
-			const guild = inGuild(interaction);
-			const config = normaliseWelcome(await getWelcome(guild.id));
-
-			await reply(interaction, welcomePanel({ config, canSend: canGreet(guild, config) }, interaction.user.id));
-		},
+		run: openPanel,
 	}),
 );

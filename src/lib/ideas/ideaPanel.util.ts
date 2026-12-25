@@ -2,12 +2,18 @@ import { ButtonStyle } from "discord.js";
 import { theme } from "@config/theme";
 import { customId } from "@core/button";
 import { type StoredIdea } from "@database/repositories/ideaRepository";
-import { button, channelSelect, row } from "@lib/discord/components.util";
+import { button, row } from "@lib/discord/components.util";
 import { container, containerMessage, divider, text, withoutPings } from "@lib/discord/containers.util";
 import { type ContainerMessage, type ContainerPart } from "@lib/discord/discord.types";
 import { blockquote, discordTime, escapeMarkdown, mentionWithName } from "@lib/format/format.util";
 import { IDEA_ID, IDEA_SETTINGS_ID } from "@lib/ideas/ideas.constants";
-import { settingsScreen, statusDot, switchAction } from "@lib/settings/settingsScreen.util";
+import {
+	cannotPostRows,
+	channelPicker,
+	postingStatus,
+	settingsScreen,
+	switchAction,
+} from "@lib/settings/settingsScreen.util";
 import { type IdeaSettings, type IdeaStatus } from "@testify/shared";
 
 const STATUS_WORD: Record<Exclude<IdeaStatus, "open">, string> = {
@@ -76,40 +82,28 @@ export function decisionText(idea: StoredIdea, guildName: string, link: string |
 /** `/idea settings`: the switch, the channel and how many ideas stand where, each applied on the press. */
 export function ideaSettingsPanel(settings: IdeaSettings, ownerId: string, note?: string): ContainerMessage {
 	const { counts } = settings;
-	const status = settings.enabled
-		? `${statusDot(true)} — ideas are posted in <#${settings.channelId ?? ""}>.`
-		: settings.channelId === null
-			? `${statusDot(false)} — pick a channel below, then turn it on.`
-			: `${statusDot(false)} — members cannot post ideas yet.`;
 
 	return settingsScreen({
 		id: IDEA_SETTINGS_ID,
 		ownerId,
 		category: "community",
 		title: "💡 Idea board",
-		status,
+		status: postingStatus(settings, (channel) => `ideas are posted in ${channel}.`, "members cannot post ideas yet."),
 		...(note !== undefined ? { note } : {}),
 		rows: [
 			{
 				label: "Ideas so far",
 				value: `${String(counts.open)} open · ${String(counts.accepted)} accepted · ${String(counts.declined)} declined`,
 			},
-			...(settings.channelId !== null && !settings.canSend
-				? [{ label: "⚠️ I cannot post there", value: "Let me send messages in that channel, or pick another." }]
-				: []),
+			...cannotPostRows(settings.channelId, settings.canSend),
 		],
 		pickers: [
-			{
+			channelPicker(IDEA_SETTINGS_ID, "channel", ownerId, {
 				label: "Posted in",
 				hint: "Each idea becomes a post here, with buttons to vote on it.",
-				control: row(
-					channelSelect({
-						id: customId(IDEA_SETTINGS_ID, "channel", ownerId),
-						placeholder: "Channel for ideas…",
-						...(settings.channelId === null ? {} : { defaultChannelIds: [settings.channelId] }),
-					}),
-				),
-			},
+				placeholder: "Channel for ideas…",
+				channelId: settings.channelId,
+			}),
 		],
 		actions: [switchAction(settings.enabled, settings.channelId !== null)],
 		footer:

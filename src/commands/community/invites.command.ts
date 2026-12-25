@@ -1,10 +1,16 @@
 import { PermissionFlagsBits } from "discord.js";
 import { defineCommand, inGuild } from "@core/command";
-import { latestJoinOf, standingOf, topInviters } from "@database/repositories/inviteRepository";
+import { getInviteSettings, latestJoinOf, standingOf, topInviters } from "@database/repositories/inviteRepository";
 import { embed, reply } from "@lib/discord";
 import { escapeMarkdown, formatNumber, mentionOf } from "@lib/format";
 import { INVITE_COMMAND, inviteSettingsPanel, readInviteSettings, standingLines } from "@lib/invites";
 import { INVITE_LIMITS } from "@testify/shared";
+
+/** Nothing counted and nobody counting look the same without this. */
+async function offNote(guildId: string): Promise<string> {
+	if ((await getInviteSettings(guildId))?.enabled === true) return "";
+	return "\n-# Invite tracking is off here. Somebody with Manage Server can turn it on with `/invites settings`.";
+}
 
 export default defineCommand({
 	name: INVITE_COMMAND,
@@ -19,9 +25,10 @@ export default defineCommand({
 			async run(interaction) {
 				const guild = inGuild(interaction);
 				const target = interaction.options.getUser("user") ?? interaction.user;
-				const [standing, joined] = await Promise.all([
+				const [standing, joined, note] = await Promise.all([
 					standingOf(guild.id, target.id),
 					latestJoinOf(guild.id, target.id),
+					offNote(guild.id),
 				]);
 
 				const inviterId = joined?.inviterId ?? null;
@@ -37,7 +44,7 @@ export default defineCommand({
 						embed({
 							category: "community",
 							title: `📨 ${escapeMarkdown(target.username)}'s invites`,
-							description: `Their invites brought in **${formatNumber(standing.joins)}** ${standing.joins === 1 ? "member" : "members"}.`,
+							description: `Their invites brought in **${formatNumber(standing.joins)}** ${standing.joins === 1 ? "member" : "members"}.${note}`,
 							fields: [
 								{ name: "Still here", value: formatNumber(standing.joins - standing.left), inline: true },
 								{ name: "Left since", value: formatNumber(standing.left), inline: true },
@@ -54,10 +61,11 @@ export default defineCommand({
 			description: "Shows the members whose invites brought in the most people who stayed.",
 			async run(interaction) {
 				const guild = inGuild(interaction);
-				const top = await topInviters(guild.id, INVITE_LIMITS.top);
+				const [top, note] = await Promise.all([topInviters(guild.id, INVITE_LIMITS.top), offNote(guild.id)]);
+				const description = `${standingLines(top)}${note}`;
 
 				await reply(interaction, {
-					embeds: [embed({ category: "community", title: "📨 Top inviters", description: standingLines(top) })],
+					embeds: [embed({ category: "community", title: "📨 Top inviters", description })],
 					allowedMentions: { parse: [] },
 				});
 			},

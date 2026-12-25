@@ -1,8 +1,6 @@
-import { ButtonStyle } from "discord.js";
-import { customId } from "@core/button";
 import { defineCommand } from "@core/command";
-import { button, reply, row } from "@lib/discord";
-import { avatarEmbed } from "@lib/info";
+import { reply } from "@lib/discord";
+import { avatarEmbed, userScreensRow } from "@lib/info";
 
 export default defineCommand({
 	name: "avatar",
@@ -16,26 +14,7 @@ export default defineCommand({
 
 		await reply(interaction, {
 			embeds: [avatarEmbed(target)],
-			components: [
-				row(
-					button({
-						id: customId("userinfo", "avatar", target.id, interaction.user.id),
-						label: "Avatar",
-						style: ButtonStyle.Primary,
-						disabled: true,
-					}),
-					button({
-						id: customId("userinfo", "banner", target.id, interaction.user.id),
-						label: "Banner",
-						style: ButtonStyle.Secondary,
-					}),
-					button({
-						id: customId("userinfo", "info", target.id, interaction.user.id),
-						label: "User info",
-						style: ButtonStyle.Secondary,
-					}),
-				),
-			],
+			components: [userScreensRow(target.id, "avatar", interaction.user.id)],
 		});
 	},
 });

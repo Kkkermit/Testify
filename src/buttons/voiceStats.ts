@@ -1,19 +1,37 @@
-import { PermissionFlagsBits } from "discord.js";
-import { defineButton } from "@core/button";
-import { UserFacingError } from "@core/errors";
+import { type Guild } from "discord.js";
+import { type ComponentInteraction, defineButton } from "@core/button";
+import { toError, UserFacingError } from "@core/errors";
 import { getVoiceCounter, setVoiceCounter } from "@database/repositories/voiceCounterRepository";
+import { requireManageServer } from "@lib/discord";
 import {
+	recordsSettings,
 	syncVoiceCounters,
 	VOICESTATS_PANEL_ID,
 	voiceStatsPanel,
 	type VoiceStatsPanelState,
-	recordsSettings,
 } from "@lib/settings";
 
-export async function voiceStatsState(guildId: string): Promise<VoiceStatsPanelState> {
-	const settings = await getVoiceCounter(guildId);
+type Counters = Pick<VoiceStatsPanelState, "memberChannelId" | "botChannelId">;
 
-	return { memberChannelId: settings?.memberChannelId ?? null, botChannelId: settings?.botChannelId ?? null };
+function withStuck(guild: Guild, counters: Counters): VoiceStatsPanelState {
+	const chosen = [counters.memberChannelId, counters.botChannelId].filter((id) => id !== null);
+	return { ...counters, stuck: chosen.filter((id) => guild.channels.cache.get(id)?.manageable !== true) };
+}
+
+export async function voiceStatsState(guild: Guild): Promise<VoiceStatsPanelState> {
+	const settings = await getVoiceCounter(guild.id);
+	return withStuck(guild, {
+		memberChannelId: settings?.memberChannelId ?? null,
+		botChannelId: settings?.botChannelId ?? null,
+	});
+}
+
+function pickedVoice(interaction: ComponentInteraction, other: string | null): string | null {
+	const channelId = interaction.isChannelSelectMenu() ? (interaction.values[0] ?? null) : null;
+	if (channelId !== null && channelId === other) {
+		throw new UserFacingError("That channel already shows the other count.");
+	}
+	return channelId;
 }
 
 export default recordsSettings(
@@ -23,54 +41,47 @@ export default recordsSettings(
 		ownerOnly: true,
 
 		async run(interaction, context) {
-			if (interaction.guild === null) return;
-			if (!interaction.isMessageComponent()) return;
-
-			if (interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild) !== true) {
-				throw new UserFacingError("You need the Manage Server permission to change the voice counters.");
-			}
-
 			const guild = interaction.guild;
-			const ownerId = interaction.user.id;
-			const state = await voiceStatsState(guild.id);
+			if (guild === null || !interaction.isMessageComponent()) return;
 
-			const save = async (next: VoiceStatsPanelState, note?: string): Promise<void> => {
-				await setVoiceCounter(guild.id, { memberChannelId: next.memberChannelId, botChannelId: next.botChannelId });
-				await interaction.update(voiceStatsPanel({ ...next, ...(note !== undefined ? { note } : {}) }, ownerId));
+			requireManageServer(interaction, "change the voice counters");
 
-				await syncVoiceCounters(context.client, guild);
-			};
+			const state = await voiceStatsState(guild);
+			let next: VoiceStatsPanelState = state;
+			let note: string | undefined;
 
 			switch (context.action) {
-				case "members": {
-					if (!interaction.isChannelSelectMenu()) return;
-					await save({ ...state, memberChannelId: interaction.values[0] ?? null });
-					return;
-				}
-
-				case "bots": {
-					if (!interaction.isChannelSelectMenu()) return;
-					await save({ ...state, botChannelId: interaction.values[0] ?? null });
-					return;
-				}
-
-				case "refresh": {
-					await interaction.update(voiceStatsPanel({ ...state, note: "Counts updated." }, ownerId));
-					await syncVoiceCounters(context.client, guild);
-					return;
-				}
-
-				case "off": {
-					await save(
-						{ memberChannelId: null, botChannelId: null },
-						"Counters removed. The channel names stay as they are.",
-					);
-					return;
-				}
-
+				case "members":
+					next = withStuck(guild, { ...state, memberChannelId: pickedVoice(interaction, state.botChannelId) });
+					break;
+				case "bots":
+					next = withStuck(guild, { ...state, botChannelId: pickedVoice(interaction, state.memberChannelId) });
+					break;
+				case "refresh":
+					note = "Updating now. Discord may hold a rename back for up to ten minutes.";
+					break;
+				case "off":
+					next = { memberChannelId: null, botChannelId: null };
+					note = "Counters removed. The channel names stay as they are.";
+					break;
 				default:
 					return;
 			}
+
+			if (next !== state) {
+				await setVoiceCounter(guild.id, { memberChannelId: next.memberChannelId, botChannelId: next.botChannelId });
+			}
+			await interaction.update(
+				voiceStatsPanel({ ...next, ...(note !== undefined ? { note } : {}) }, interaction.user.id),
+			);
+
+			// Discord can hold a rename for ten minutes, which nothing else here should wait for.
+			void syncVoiceCounters(context.client, guild).catch((error: unknown) => {
+				context.client.logger.warn(
+					{ err: toError(error), guildId: guild.id },
+					"[MEMBER_COUNT] Could not bring the counter channels up to date.",
+				);
+			});
 		},
 	}),
 );

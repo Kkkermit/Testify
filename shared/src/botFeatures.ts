@@ -197,7 +197,7 @@ export const BOT_FEATURES: Readonly<Record<BotFeature, BotFeatureParts>> = {
 		commands: ["starboard"],
 		buttons: ["starboardsettings"],
 		menus: ["Add to starboard"],
-		events: ["starboardDelete", "starboardReactionAdd", "starboardReactionRemove"],
+		events: ["starboardBulkDelete", "starboardDelete", "starboardReactionAdd", "starboardReactionRemove"],
 		routes: [guild("starboard")],
 		screens: [guild("starboard")],
 		articles: ["starboard"],

@@ -1,9 +1,8 @@
-import { PermissionFlagsBits } from "discord.js";
 import { instanceConfig } from "@config/instance";
 import { defineButton } from "@core/button";
 import { UserFacingError } from "@core/errors";
 import { getPrefixConfig, setPrefix, setPrefixEnabled } from "@database/repositories/prefixRepository";
-import { modalForm, redrawPanel } from "@lib/discord";
+import { modalForm, redrawPanel, requireManageServer } from "@lib/discord";
 import { inlineCode } from "@lib/format";
 import {
 	checkPrefix,
@@ -27,9 +26,7 @@ export default recordsSettings(
 		async run(interaction, context) {
 			if (interaction.guild === null) return;
 
-			if (interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild) !== true) {
-				throw new UserFacingError("You need the Manage Server permission to change the prefix.");
-			}
+			requireManageServer(interaction, "change the prefix");
 
 			const guildId = interaction.guild.id;
 			const ownerId = interaction.user.id;
@@ -69,7 +66,7 @@ export default recordsSettings(
 					if (!parsed.ok) throw new UserFacingError(parsed.reason);
 
 					await setPrefix(guildId, parsed.value);
-					await show({ ...state, prefix: parsed.value }, `Commands now start with \`${parsed.value}\`.`);
+					await show({ ...state, prefix: parsed.value }, `Commands now start with ${inlineCode(parsed.value)}.`);
 					return;
 				}
 

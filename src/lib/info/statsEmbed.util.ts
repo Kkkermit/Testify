@@ -4,6 +4,7 @@ import { botName } from "@core/brand";
 import { type TestifyClient } from "@core/client";
 import { embed } from "@lib/discord/embeds.util";
 import { formatBytes, formatNumber, formatUptime } from "@lib/format/format.util";
+import { isListed } from "@lib/info/helpPages.util";
 
 /** How big the bot is and how it is doing right now, as `/bot info` and the statistics message both show it. */
 export function reachFields(client: TestifyClient): { name: string; value: string; inline: boolean }[] {
@@ -12,7 +13,7 @@ export function reachFields(client: TestifyClient): { name: string; value: strin
 	return [
 		{ name: "Servers", value: formatNumber(client.guilds.cache.size), inline: true },
 		{ name: "Members", value: formatNumber(members), inline: true },
-		{ name: "Commands", value: formatNumber(client.commands.size), inline: true },
+		{ name: "Commands", value: formatNumber(client.commands.filter(isListed).size), inline: true },
 		{ name: "Uptime", value: formatUptime(client.startedAt), inline: true },
 		{ name: "Latency", value: `${Math.max(0, Math.round(client.ws.ping))}ms`, inline: true },
 	];

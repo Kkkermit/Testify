@@ -1,7 +1,5 @@
-import { PermissionFlagsBits } from "discord.js";
 import { defineButton } from "@core/button";
-import { UserFacingError } from "@core/errors";
-import { modalForm, pickedChannelId, redrawPanel } from "@lib/discord";
+import { modalForm, pickedChannelId, redrawPanel, requireManageServer } from "@lib/discord";
 import { recordsSettings } from "@lib/settings";
 import {
 	applyStarboardSettings,
@@ -23,9 +21,7 @@ export default recordsSettings(
 			const guild = interaction.guild;
 			if (guild === null) return;
 
-			if (interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild) !== true) {
-				throw new UserFacingError("You need the Manage Server permission to change the starboard.");
-			}
+			requireManageServer(interaction, "change the starboard");
 
 			const ownerId = interaction.user.id;
 			const current = await readStarboardSettings(guild);

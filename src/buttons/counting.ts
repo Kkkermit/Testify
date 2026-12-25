@@ -2,7 +2,7 @@ import { type Guild, PermissionFlagsBits } from "discord.js";
 import { defineButton } from "@core/button";
 import { UserFacingError } from "@core/errors";
 import { disableCounting, getCounting, resetCount, setCounting } from "@database/repositories/countingRepository";
-import { canPostIn, modalForm, pickedChannelId, redrawPanel } from "@lib/discord";
+import { canPostIn, modalForm, pickedChannelId, redrawPanel, requireManageServer } from "@lib/discord";
 import { formatNumber } from "@lib/format";
 import {
 	COUNTING_LIMITS,
@@ -40,9 +40,7 @@ export default recordsSettings(
 		async run(interaction, context) {
 			if (interaction.guild === null) return;
 
-			if (interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild) !== true) {
-				throw new UserFacingError("You need the Manage Server permission to change counting.");
-			}
+			requireManageServer(interaction, "change counting");
 
 			const guild = interaction.guild;
 			const ownerId = interaction.user.id;

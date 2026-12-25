@@ -1,11 +1,12 @@
 import { MessageFlags } from "discord.js";
 import supportButton from "@buttons/support";
 import ask from "@commands/info/ask.command";
+import { type Env } from "@config/env";
 import { dispatch } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import { type ContainerMessage } from "@lib/discord/discord.types";
 import { resetSupportDesk } from "@lib/support/supportDesk.util";
-import { textOf } from "@tests/helpers/containers";
+import { buttonsOf, textOf } from "@tests/helpers/containers";
 import { createMockClient, createMockInteraction } from "@tests/helpers/mocks";
 
 jest.mock("@database/repositories/prefixRepository", () => ({ getPrefix: jest.fn(() => Promise.resolve("!")) }));
@@ -72,6 +73,27 @@ describe("/ask's autocomplete", () => {
 	it("never offers more than Discord accepts", async () => {
 		expect((await choicesFor("the bot")).length).toBeLessThanOrEqual(25);
 	});
+});
+
+/** Discord refuses the whole message for a button to an address only the bot's own machine opens. */
+it.each([
+	["http://localhost:3000", []],
+	["https://testify.example", ["https://testify.example/help"]],
+])("links to the help page from a bot at %s only when Discord takes the link", async (address, expected) => {
+	const env = { DASHBOARD_ENABLED: true, DASHBOARD_BASE_URL: address, DISCORD_OWNER_IDS: [] } as unknown as Env;
+	const client = createMockClient({ env });
+	const interaction = createMockInteraction({ options: { question: "article:tickets" } });
+	const update = jest.fn(() => Promise.resolve());
+	const press = { isButton: () => true, guild: null, user: { id: "100000000000000001" }, update };
+
+	await ask.run?.(interaction, client);
+	await supportButton.run(press as never, { client, action: "open", args: ["music"] });
+
+	const screens = [interaction.sent[0], (update.mock.calls as unknown[][])[0]?.[0]] as unknown as ContainerMessage[];
+	const links = screens.map((screen) =>
+		buttonsOf(screen).flatMap((link) => (link.label === "Help page" ? [link.url] : [])),
+	);
+	expect(links).toEqual([expected, expected]);
 });
 
 describe("the support button", () => {

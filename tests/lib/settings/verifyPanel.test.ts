@@ -1,6 +1,6 @@
 import { MessageFlags } from "discord.js";
 import { parseCustomId } from "@core/button";
-import { type VerifySettings } from "@database/models/verification.schema";
+import { type StoredVerifyConfig } from "@database/repositories/verificationRepository";
 import { VERIFY_PANEL_ID } from "@lib/settings/settings.constants";
 import { type VerifyConfig } from "@lib/settings/settings.types";
 import {
@@ -15,14 +15,14 @@ const OWNER = "100000000000000001";
 const CHANNEL = "200000000000000002";
 const ROLE = "300000000000000003";
 
-function stored(overrides: Partial<VerifySettings> = {}): StoredVerifySettings {
+function stored(overrides: Partial<StoredVerifyConfig> = {}): StoredVerifySettings {
 	return {
 		guildId: "1",
 		channelId: CHANNEL,
 		roleId: ROLE,
 		messageId: null,
 		message: "Press to verify",
-		verifiedIds: [],
+		verifiedCount: 0,
 		createdAt: new Date(),
 		updatedAt: new Date(),
 		...overrides,
@@ -55,7 +55,7 @@ describe("normaliseVerify", () => {
 	/** The wording was a command option before, so an existing document has no message. */
 	it("falls back to the default wording for a document written before it existed", () => {
 		const legacy = stored();
-		delete (legacy as Partial<VerifySettings>).message;
+		delete (legacy as Partial<StoredVerifyConfig>).message;
 
 		expect(normaliseVerify(legacy).message).toBe(DEFAULT_VERIFY_MESSAGE);
 	});

@@ -17,6 +17,7 @@ import { canPostIn } from "@lib/discord/channels.util";
 import { channelUrl, formatNumber } from "@lib/format/format.util";
 import { decisionText, ideaPost } from "@lib/ideas/ideaPanel.util";
 import { IDEA_PAUSE_MS } from "@lib/ideas/ideas.constants";
+import { nextPlace } from "@lib/settings/postingPlace.util";
 import {
 	IDEA_LIMITS,
 	type IdeaRow,
@@ -42,24 +43,15 @@ export async function readIdeaSettings(guild: Guild): Promise<IdeaSettings> {
 	};
 }
 
-/** The board cannot be on with nowhere to post, so clearing its channel turns it off; a channel is checked as it is chosen. */
 export async function applyIdeaSettings(
 	guild: Guild,
 	patch: IdeaSettingsPatch,
 	updatedBy: string | null,
 ): Promise<IdeaSettings> {
 	const current = await readIdeaSettings(guild);
-	const channelId = patch.channelId === undefined ? current.channelId : patch.channelId;
-	const enabled = patch.enabled ?? current.enabled;
+	const nowhere = "Pick a channel for ideas before turning the board on.";
 
-	if (patch.enabled === true && channelId === null) {
-		throw new UserFacingError("Pick a channel for ideas before turning the board on.");
-	}
-	if (patch.channelId !== undefined && patch.channelId !== null && !canPostIn(guild, patch.channelId)) {
-		throw new UserFacingError("I cannot post in that channel. Pick one I can send messages to.");
-	}
-
-	await saveIdeaSettings(guild.id, { enabled: channelId === null ? false : enabled, channelId }, updatedBy);
+	await saveIdeaSettings(guild.id, nextPlace(guild, current, patch, nowhere), updatedBy);
 	return readIdeaSettings(guild);
 }
 

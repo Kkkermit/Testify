@@ -17,8 +17,16 @@ function generateCode(length = 6): string {
 	return code;
 }
 
-export async function getVerifyConfig(guildId: string): Promise<VerifySettings | null> {
-	return VerifyConfig.findOne({ guildId }).lean<VerifySettings>().exec();
+export type StoredVerifyConfig = Omit<VerifySettings, "verifiedIds"> & { verifiedCount: number };
+
+/** Everybody ever verified is counted by the database, never sent. */
+export async function getVerifyConfig(guildId: string): Promise<StoredVerifyConfig | null> {
+	const [config] = await VerifyConfig.aggregate<StoredVerifyConfig>([
+		{ $match: { guildId } },
+		{ $set: { verifiedCount: { $size: { $ifNull: ["$verifiedIds", []] } } } },
+		{ $unset: "verifiedIds" },
+	]).exec();
+	return config ?? null;
 }
 
 export async function saveVerifyConfig(

@@ -6,7 +6,7 @@ import { HIDDEN_CATEGORIES } from "@config/categories";
 import { type Command, type CommandOption } from "@core/command";
 import { allOf } from "@core/language";
 import { assetPath } from "@core/paths";
-import { formatDurationLong, humanisePermission } from "@lib/format/format.util";
+import { formatDurationLong, permissionNames } from "@lib/format/format.util";
 import { type SupportContext, type SupportEntry } from "@lib/support/support.types";
 import { fillFacts, unknownFacts } from "@lib/support/supportFacts.util";
 import { isSupportTopic, plainLine, SUPPORT_ARTICLE_ID, SUPPORT_LIMITS } from "@testify/shared";
@@ -104,7 +104,7 @@ export function loadArticles(directory = assetPath("support")): ArticleResult[] 
 
 function permissionList(permissions: PermissionResolvable[] | undefined): string[] {
 	if (permissions === undefined || permissions.length === 0) return [];
-	return new PermissionsBitField(permissions).toArray().map((name) => `**${humanisePermission(name)}**`);
+	return permissionNames(new PermissionsBitField(permissions).toArray()).map((name) => `**${name}**`);
 }
 
 function usage(path: string, options: readonly CommandOption[]): string {
