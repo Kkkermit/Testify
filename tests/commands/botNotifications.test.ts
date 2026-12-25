@@ -16,6 +16,7 @@ const USER = "100000000000000002";
 function ran(owner: boolean, prefix = false): { input: CommandInput; client: TestifyClient } {
 	const input = {
 		user: { id: USER },
+		options: {},
 		deferred: false,
 		replied: false,
 		reply: jest.fn(() => Promise.resolve()),

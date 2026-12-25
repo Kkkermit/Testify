@@ -8,7 +8,7 @@ const UNANSWERED = "100000000000000002";
 /** While Discord was failing, everybody picked was reported as having left the server. */
 it("says somebody has left only when Discord does", async () => {
 	const gone = new DiscordAPIError({ code: UnknownMember, message: "" }, UnknownMember, 404, "GET", "", {});
-	const fetch = ({ user }: { user: string }) => Promise.reject(user === GONE ? gone : new Error("aborted"));
+	const fetch = (userId: string) => Promise.reject(userId === GONE ? gone : new Error("aborted"));
 	const guild = { members: { fetch } };
 	const actor = { readerId: "1", moderator: null, botId: "2" };
 

@@ -24,7 +24,13 @@ describe("/delete-my-data", () => {
 
 	it("answers a slash run with the panel", async () => {
 		const reply = jest.fn((_options: unknown) => Promise.resolve());
-		const input = { user: { id: USER }, deferred: false, replied: false, reply } as unknown as CommandInput;
+		const input = {
+			user: { id: USER },
+			options: {},
+			deferred: false,
+			replied: false,
+			reply,
+		} as unknown as CommandInput;
 
 		await deleteMyData.run?.(input, client);
 
