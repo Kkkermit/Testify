@@ -45,9 +45,10 @@ Rules:
    knows the old shape existed. **Migrate on read, in one place, with a test per field.**
 8. **A setting read on every message or command is cached in a `ReadCache`** (`src/database/readCache.util.ts`):
    the prefix, the blacklist, the casino, music, tuning, toggles, raid, the honeypot, invites, mod mail,
-   auto-responders, notices and away notes. A repository calls `set` or `forget` **after** its write, never before, and
-   a read that a write overtook is answered but not kept, so a save can never be undone by a slow read putting the old
-   value back.
+   auto-responders, notices, away notes, levelling, treasure drops, whether a server counts and which channels have a
+   sticky message. A repository calls `forget` **after** its write, never before, and a read that a write overtook is
+   answered but not kept, so a save can never be undone by a slow read putting the old value back. A value that names a
+   person is left out of what is kept, or Delete my data has to clear the cache too.
    `isDuplicateKey` and `recordIn` (one record in one server) beside it are the other two helpers every repository
    shares.
 9. **Start-up waits up to a minute for every index before it logs in** (`buildIndexes` in
