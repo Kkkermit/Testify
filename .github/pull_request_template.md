@@ -23,6 +23,6 @@
 - [ ] Every promise is awaited
 - [ ] Timers are registered with the timer registry
 - [ ] New custom IDs use the codec and a unique namespace
-- [ ] New environment variables are in `src/config/env.ts` and `scripts/setupEnv.ts`
+- [ ] New environment variables are in `src/config/env.ts`, both `.env*.example` files and `docker-compose.yml`
 - [ ] `npm run docs:commands` re-run if a command changed
 - [ ] Documentation updated if behaviour changed

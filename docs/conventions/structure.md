@@ -5,7 +5,7 @@ Grouped by **technical role first, then domain**. One feature is spread across l
 ```
 src/
 ├── index.ts              Entry point. One async main() that awaits each step in order.
-├── core/                 The framework. 24 files, no domain logic.
+├── core/                 The framework, no domain logic.
 │   ├── client.ts         TestifyClient — subclasses discord.js Client, declares its own fields
 │   ├── loader.ts         Finds and registers everything from disk. Globs live here.
 │   ├── command.ts        Command + CommandInput contract, defineCommand, asSubcommand
@@ -19,7 +19,12 @@ src/
 │   ├── checks.ts         Gates: permissions, cooldowns, guildOnly, ownerOnly, nsfw
 │   ├── rateLimiter.ts    So many a minute for one key, for the API and anything a press sends
 │   ├── errors.ts         UserFacingError, toError, runCommand wrapper
+│   ├── resilience.ts     Where every unhandled failure lands, logged once and then summarised
+│   ├── databaseDown.ts, storageFull.ts   One warning for an outage or a full database, however much it breaks
 │   ├── logger.ts         pino transport
+│   ├── logRing.ts        This run's log lines in memory, redacted, for the owner console
+│   ├── terminal.ts       Colour, boxes and step lines for what a person reads in a terminal
+│   ├── brand.ts          The bot's display name, for code with no client to ask
 │   ├── shutdown.ts       Graceful shutdown + signal handlers
 │   ├── paths.ts          Path resolution from __dirname (never the CWD)
 │   └── index.ts          Barrel
@@ -27,16 +32,18 @@ src/
 │   ├── env.ts            EVERYTHING from process.env, zod-validated. Nothing else reads env.
 │   ├── categories.ts     The category union — single source of truth
 │   ├── constants.ts      Fixed operational values (ECONOMY, cooldowns …)
-│   ├── theme.ts          Colours, emoji, repo URL
+│   ├── instance.ts       testify.config.json: links, operator, default prefix, brand colours
+│   ├── settingProblem.ts What a wrong setting says to the person fixing it
+│   ├── theme.ts          Colours and emoji
 │   ├── languages.ts      The bot's eight languages and the Discord locales each answers
 │   ├── replies.ts        The refusals and apology every command shares, in each language
 │   ├── permissionNames.ts What each language calls the permissions a refusal names
 │   └── strings.ts        User-facing copy
-├── commands/<category>/  119 files. Deeper `subcommands/` folders are NOT auto-loaded.
-├── events/               53 handlers in command, community, create, logging, ready and message
-├── buttons/              55 component handlers, keyed by custom-ID prefix
-├── menus/                4 right-click actions, on a member or a message
-├── lib/                  241 helpers in 35 domain folders, each behind its own index.ts barrel
+├── commands/<category>/  One file each. Deeper `subcommands/` folders are NOT auto-loaded.
+├── events/               Handlers in command, community, create, logging, ready and message
+├── buttons/              Component handlers, keyed by custom-ID prefix
+├── menus/                Right-click actions, on a member or a message
+├── lib/                  Helpers in domain folders, each behind its own index.ts barrel
 │   ├── discord/          components, containers, embeds, reply, pagination, channel pickers
 │   ├── format/           numbers, durations, amounts, and the English for a shared refusal
 │   ├── canvas/           the drawing primitives and every image card
@@ -50,14 +57,15 @@ src/
 │       honeypot/ site/ notices/ account/ appeals/ modmail/ invites/
 ├── database/
 │   ├── connection.ts, indexes.util.ts
-│   ├── models/           53 Mongoose schemas, one file per feature
-│   ├── repositories/     55 query layers, one per feature. Commands never touch a model directly.
-│   └── readCache.util.ts, duplicateKey.util.ts, recordFilter.util.ts — what every repository shares
-├── jobs/                 12 scheduled jobs (lottery, income, bot stats, softbans, heartbeat, casino hands, reminders,
+│   ├── models/           Mongoose schemas, one file per feature
+│   ├── repositories/     Query layers, one per feature. Commands never touch a model directly.
+│   └── readCache.util.ts, duplicateKey.util.ts, recordFilter.util.ts, query.util.ts — what every repository shares
+├── jobs/                 Scheduled jobs (lottery, income, bot stats, softbans, heartbeat, casino hands, reminders,
 │                         scheduled messages, join-to-create channels, birthdays, music download folders, thumbs up)
-└── api/                  The website's and the dashboard's HTTP API — see docs/conventions/dashboard/.
+├── api/                  The website's and the dashboard's HTTP API — see docs/conventions/dashboard/.
+└── healthcheck.ts        What the Docker image's HEALTHCHECK runs
 
-tests/                    Mirrors src/. 411 suites; the dashboard's 203 sit beside its code.
+tests/                    Mirrors src/. The dashboard's sit beside its code.
 └── helpers/              mocks.ts, mongo.ts, containers.ts (shared harness — not tests)
 scripts/                  One-off tooling. `no-console` is off here.
 shared/                   npm workspace @testify/shared — types and zod both surfaces import

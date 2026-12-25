@@ -79,7 +79,7 @@ are all contributions.
    npm ci
    ```
 
-4. **Make your change**, then run the same checks CI runs:
+4. **Make your change**, then run the checks:
 
    ```bash
    npm run check
