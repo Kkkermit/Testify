@@ -1,7 +1,7 @@
 import { type Guild, type GuildMember } from "discord.js";
 import { type TestifyClient } from "@core/client";
 import { toError } from "@core/errors";
-import { moderationBlock } from "@lib/moderation/moderationActions.util";
+import { memberIn, moderationBlock } from "@lib/moderation/moderationActions.util";
 import { type BulkOutcome, type BulkSkip } from "@testify/shared";
 
 /** One action on several members: each in turn, each answered for, and nobody ever acted on who should not be. */
@@ -30,12 +30,12 @@ async function actOnOne(
 	ranked: boolean,
 	attempt: Attempt,
 ): Promise<BulkOutcome> {
-	const member = await guild.members.fetch(userId).catch(() => null);
+	const member = await memberIn(guild, userId).catch(() => undefined);
 	const username = member?.user.username ?? null;
 
 	const fixed = neverActedOn(guild, userId, actor);
 	if (fixed !== null) return { userId, username, skipped: fixed };
-	if (member === null) return { userId, username, skipped: "left" };
+	if (!member) return { userId, username, skipped: member === null ? "left" : "failed" };
 
 	if (ranked) {
 		const block = actor.moderator === null ? "notMember" : moderationBlock(actor.moderator, member, actor.botId);
