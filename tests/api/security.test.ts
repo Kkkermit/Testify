@@ -385,9 +385,9 @@ describe("the CSRF check and the session it reads", () => {
 	/** The cookies ran out a week after the sign-in however much they were used, though the setting is for an idle one. */
 	it("moves a session's end on with its use, cookies and all, and leaves one just moved alone", async () => {
 		const read = async (daysLeft: number): Promise<string[]> => {
-			const response = await apiFor(oauthEnv(), withSession(daysLeft)).request("/api/auth/me", {
-				headers: { cookie: "__Host-dash_session=session-id" },
-			});
+			const app = apiFor(oauthEnv(), withSession(daysLeft));
+			app.get("/api/thing", (context) => context.text("ok"));
+			const response = await app.request("/api/thing", { headers: { cookie: "__Host-dash_session=session-id" } });
 			return response.headers.getSetCookie();
 		};
 
