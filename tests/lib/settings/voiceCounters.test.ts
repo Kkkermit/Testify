@@ -67,7 +67,8 @@ describe("syncVoiceCounters", () => {
 		expect(members.setName).toHaveBeenCalledWith("Members: 6", expect.any(String));
 	});
 
-	it("renames a counter twice, not once a member, when a crowd joins", async () => {
+	it("reads and renames twice, not once a member, when a crowd joins", async () => {
+		getVoiceCounter.mockClear();
 		const members = channel("Members: 0");
 		const guild = guildWith({ m: members }, 0, 0);
 		members.setName.mockImplementation((name: string) => {
@@ -84,6 +85,7 @@ describe("syncVoiceCounters", () => {
 
 		expect(members.name).toBe("Members: 50");
 		expect(members.setName.mock.calls.length).toBeLessThanOrEqual(2);
+		expect(getVoiceCounter.mock.calls.length).toBeLessThanOrEqual(2);
 	});
 
 	it("never reports a negative member count", async () => {

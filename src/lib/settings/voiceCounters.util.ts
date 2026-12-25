@@ -3,24 +3,33 @@ import { type TestifyClient } from "@core/client";
 import { toError } from "@core/errors";
 import { getVoiceCounter } from "@database/repositories/voiceCounterRepository";
 import { formatNumber } from "@lib/format/format.util";
+import { readMemberCounts } from "@lib/info/memberCount.util";
 import { inOrder } from "@lib/infra/inOrder.util";
 
-/** One at a time, since Discord allows a channel only two renames in ten minutes. */
+/** The count each server has waiting to start, which will take in whoever joins before it does. */
+const waiting = new Map<string, Promise<void>>();
+
+/** One at a time, since Discord allows a channel only two renames in ten minutes, and never more than one behind it. */
 export async function syncVoiceCounters(client: TestifyClient, guild: Guild): Promise<void> {
-	await inOrder(`voice-counters:${guild.id}`, () => renameCounters(client, guild));
+	let next = waiting.get(guild.id);
+	if (next === undefined) {
+		next = inOrder(`voice-counters:${guild.id}`, () => {
+			waiting.delete(guild.id);
+			return renameCounters(client, guild);
+		});
+		waiting.set(guild.id, next);
+	}
+	await next;
 }
 
 async function renameCounters(client: TestifyClient, guild: Guild): Promise<void> {
 	const settings = await getVoiceCounter(guild.id);
 	if (!settings || (settings.memberChannelId === null && settings.botChannelId === null)) return;
 
-	if (guild.members.cache.size < guild.memberCount) await guild.members.fetch().catch(() => null);
-
-	const bots = guild.members.cache.filter((member) => member.user.bot).size;
-	const humans = Math.max(0, guild.memberCount - bots);
+	const { people, bots } = await readMemberCounts(guild);
 
 	await Promise.all([
-		rename(client, guild, settings.memberChannelId, `Members: ${formatNumber(humans)}`),
+		rename(client, guild, settings.memberChannelId, `Members: ${formatNumber(people)}`),
 		rename(client, guild, settings.botChannelId, `Bots: ${formatNumber(bots)}`),
 	]);
 }

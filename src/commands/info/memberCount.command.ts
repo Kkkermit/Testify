@@ -4,6 +4,8 @@ import { embed, reply } from "@lib/discord";
 import { escapeMarkdown, formatNumber } from "@lib/format";
 import { readMemberCounts } from "@lib/info";
 
+const COLOURS = ["#36a2eb", "#ffce56", "#ff6384", "#cc65fe", "#66ff99"];
+
 export default defineCommand({
 	name: "member-count",
 	description: "Charts the member breakdown for this server.",
@@ -32,20 +34,23 @@ export default defineCommand({
 		const chartType = interaction.options.getString("chart-type") ?? "bar";
 		const { total, people, bots, joinedDay, joinedWeek } = await readMemberCounts(guild);
 
+		const counts = [
+			["People", people],
+			["Bots", bots],
+			["Joined 24h", joinedDay],
+			["Joined 7d", joinedWeek],
+			["Total", total],
+		] as const;
+		// A slice is part of the whole, which the newest members and the total are not.
+		const shown = chartType === "bar" ? counts : counts.slice(0, 2);
+
 		const chart = new QuickChart()
 			.setConfig({
 				type: chartType,
 				data: {
-					labels: ["Total", "People", "Bots", "Joined 24h", "Joined 7d"],
-					datasets: [
-						{
-							label: "Members",
-							data: [total, people, bots, joinedDay, joinedWeek],
-							backgroundColor: ["#36a2eb", "#ffce56", "#ff6384", "#cc65fe", "#66ff99"],
-						},
-					],
+					labels: shown.map(([label]) => label),
+					datasets: [{ label: "Members", data: shown.map(([, value]) => value), backgroundColor: COLOURS }],
 				},
-				options: { plugins: { title: { display: true, text: guild.name } } },
 			})
 			.setWidth(600)
 			.setHeight(340)

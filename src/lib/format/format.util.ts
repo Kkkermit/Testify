@@ -171,11 +171,17 @@ export function titleCase(text: string): string {
 
 /** "MANAGE_ROLES" / "ManageRoles" → "manage roles", for permission listings. */
 export function humanisePermission(flag: string): string {
-	return flag
+	// discord.js still lists the same bit under the name it had before Discord renamed it.
+	return (flag === "ManageEmojisAndStickers" ? "ManageGuildExpressions" : flag)
 		.replace(/_/g, " ")
 		.replace(/([a-z])([A-Z])|([A-Z])([A-Z][a-z])/g, "$1$3 $2$4")
 		.toLowerCase()
 		.trim();
+}
+
+/** Each permission once, though discord.js names one of them twice. */
+export function permissionNames(flags: readonly string[]): string[] {
+	return [...new Set(flags.map(humanisePermission))];
 }
 
 export function progressBar(value: number, total: number, size = 20): string {

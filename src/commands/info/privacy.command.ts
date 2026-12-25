@@ -1,7 +1,7 @@
 import { SECOND_MS } from "@config/constants";
 import { defineCommand } from "@core/command";
 import { type AnalyticsChoice, analyticsChoice, chooseAnalytics, eraseAnalytics, siteUrl } from "@lib/bot";
-import { embed, reply, successEmbed } from "@lib/discord";
+import { embed, reply, successEmbed, warningEmbed } from "@lib/discord";
 
 const SENT: Record<AnalyticsChoice["sending"], string> = {
 	off: "The bot isn't sending usage analytics anywhere right now. If it starts, it will keep to the choice below.",
@@ -82,7 +82,7 @@ export default defineCommand({
 			async run(interaction, client) {
 				await interaction.deferReply();
 				const outcome = await eraseAnalytics(client, interaction.user.id);
-				await reply(interaction, { embeds: [successEmbed(ERASED[outcome])] });
+				await reply(interaction, { embeds: [(outcome === "failed" ? warningEmbed : successEmbed)(ERASED[outcome])] });
 			},
 		},
 	],

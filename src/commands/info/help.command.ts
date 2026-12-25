@@ -3,6 +3,7 @@ import { defineCommand } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import { getPrefix } from "@database/repositories/prefixRepository";
 import { reply } from "@lib/discord";
+import { inlineCode, truncate } from "@lib/format";
 import {
 	categoryControls,
 	categoryMenu,
@@ -10,6 +11,7 @@ import {
 	commandPage,
 	helpHome,
 	helpLinks,
+	isListed,
 	pagesOf,
 	resolveCategory,
 } from "@lib/info";
@@ -31,7 +33,7 @@ export default defineCommand({
 			const alias = client.aliases.get(query)?.split(" ")[0];
 			const command = client.commands.get(query) ?? client.commands.get(alias ?? "");
 
-			if (command) {
+			if (command !== undefined && (isListed(command) || client.isOwner(interaction.user.id))) {
 				await reply(interaction, { embeds: [commandPage(command, surface, prefix)] });
 				return;
 			}
@@ -50,7 +52,9 @@ export default defineCommand({
 				return;
 			}
 
-			throw new UserFacingError(`Nothing matches \`${query}\`. Run \`/help\` on its own to browse everything.`);
+			throw new UserFacingError(
+				`Nothing matches ${inlineCode(truncate(query, 100))}. Run \`/help\` on its own to browse everything.`,
+			);
 		}
 
 		await reply(interaction, {
@@ -61,7 +65,7 @@ export default defineCommand({
 
 	async autocomplete(interaction, client) {
 		const query = interaction.options.getFocused().toLowerCase();
-		const names = [...client.commands.keys()].filter((name) => name.includes(query)).slice(0, 25);
+		const names = [...client.commands.filter(isListed).keys()].filter((name) => name.includes(query)).slice(0, 25);
 		await interaction.respond(names.map((name) => ({ name, value: name })));
 	},
 });
