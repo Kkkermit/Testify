@@ -1,3 +1,4 @@
+import { DEFAULT_PREFIX } from "@testify/shared";
 import { BookOpen, Code2, ExternalLink, MessageCircleQuestion, Terminal } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
@@ -8,6 +9,7 @@ import { useMe } from "@/features/auth/useMe";
 import { AskCard } from "@/features/help/components/AskCard";
 import { helpAreas } from "@/features/help/help.utils";
 import { useFeaturesOff } from "@/features/site/useFeaturesOff";
+import { useSite } from "@/features/site/useSite";
 import { usePageTitle } from "@/hooks/usePageTitle";
 import { BUILT_IN_BOT_NAME } from "@/lib/brand";
 import { cn } from "@/lib/cn";
@@ -20,6 +22,7 @@ export function HelpPage(): React.JSX.Element {
 
 	const me = useMe();
 	const bot = useBot();
+	const site = useSite();
 	const areas = helpAreas(me.data?.isOwner === true, useFeaturesOff());
 	const name = bot.data?.name ?? BUILT_IN_BOT_NAME;
 
@@ -58,7 +61,10 @@ export function HelpPage(): React.JSX.Element {
 					dense
 					rows={[
 						{ label: t("help.slashTerm"), value: t("help.slashDetail") },
-						{ label: t("help.prefixTerm"), value: t("help.prefixDetail") },
+						{
+							label: t("help.prefixTerm"),
+							value: t("help.prefixDetail", { prefix: site.data?.defaultPrefix ?? DEFAULT_PREFIX }),
+						},
 						{ label: t("help.switchTerm"), value: t("help.switchDetail") },
 					]}
 					className="gap-3"

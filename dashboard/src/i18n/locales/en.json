@@ -407,7 +407,7 @@
 		"slashTerm": "Slash commands",
 		"slashDetail": "Type a slash in any channel and Discord lists them, along with the options each one takes.",
 		"prefixTerm": "Prefix commands",
-		"prefixDetail": "The same commands, typed as ordinary text. The prefix is t? until you change it under Settings.",
+		"prefixDetail": "The same commands, typed as ordinary text. The prefix is {{prefix}} until you change it under Settings.",
 		"switchTerm": "Switching one off",
 		"switchDetail": "Any command can be turned off for one server, or for every server, without removing the bot.",
 		"tourTitle": "What each section is for",

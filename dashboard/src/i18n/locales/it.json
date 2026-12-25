@@ -415,7 +415,7 @@
 		"slashTerm": "Comandi slash",
 		"slashDetail": "Digita una barra in un canale qualsiasi e Discord li elenca, con le opzioni di ciascuno.",
 		"prefixTerm": "Comandi con prefisso",
-		"prefixDetail": "Gli stessi comandi, scritti come testo normale. Il prefisso è t? finché non lo cambi in Impostazioni.",
+		"prefixDetail": "Gli stessi comandi, scritti come testo normale. Il prefisso è {{prefix}} finché non lo cambi in Impostazioni.",
 		"switchTerm": "Disattivarne uno",
 		"switchDetail": "Ogni comando può essere disattivato in un server, o in tutti, senza rimuovere il bot.",
 		"tourTitle": "A cosa serve ogni sezione",

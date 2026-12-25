@@ -407,7 +407,7 @@
 		"slashTerm": "Slash-Befehle",
 		"slashDetail": "Tippe einen Schrägstrich in einen Kanal, und Discord listet sie samt ihrer Optionen auf.",
 		"prefixTerm": "Präfix-Befehle",
-		"prefixDetail": "Dieselben Befehle als gewöhnlicher Text. Das Präfix ist t?, bis du es unter Einstellungen änderst.",
+		"prefixDetail": "Dieselben Befehle als gewöhnlicher Text. Das Präfix ist {{prefix}}, bis du es unter Einstellungen änderst.",
 		"switchTerm": "Einen abschalten",
 		"switchDetail": "Jeder Befehl lässt sich für einen Server oder für alle abschalten, ohne den Bot zu entfernen.",
 		"tourTitle": "Wofür jeder Bereich da ist",

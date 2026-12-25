@@ -415,7 +415,7 @@
 		"slashTerm": "Comandos de barra",
 		"slashDetail": "Escribe una barra en cualquier canal y Discord los lista, junto con las opciones de cada uno.",
 		"prefixTerm": "Comandos con prefijo",
-		"prefixDetail": "Los mismos comandos, escritos como texto normal. El prefijo es t? hasta que lo cambies en Ajustes.",
+		"prefixDetail": "Los mismos comandos, escritos como texto normal. El prefijo es {{prefix}} hasta que lo cambies en Ajustes.",
 		"switchTerm": "Desactivar uno",
 		"switchDetail": "Cualquier comando puede desactivarse en un servidor, o en todos, sin quitar el bot.",
 		"tourTitle": "Para qué sirve cada sección",

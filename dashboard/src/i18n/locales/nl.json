@@ -407,7 +407,7 @@
 		"slashTerm": "Slash-commando’s",
 		"slashDetail": "Typ een slash in een kanaal en Discord toont ze, met de opties die elk commando heeft.",
 		"prefixTerm": "Prefix-commando’s",
-		"prefixDetail": "Dezelfde commando’s, getypt als gewone tekst. Het prefix is t? totdat je het onder Instellingen wijzigt.",
+		"prefixDetail": "Dezelfde commando’s, getypt als gewone tekst. Het prefix is {{prefix}} totdat je het onder Instellingen wijzigt.",
 		"switchTerm": "Er een uitzetten",
 		"switchDetail": "Elk commando kan voor één server of voor alle servers worden uitgezet, zonder de bot te verwijderen.",
 		"tourTitle": "Waar elk onderdeel voor is",

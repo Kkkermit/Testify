@@ -415,7 +415,7 @@
 		"slashTerm": "Commandes slash",
 		"slashDetail": "Tapez une barre oblique dans un salon et Discord les liste, avec les options de chacune.",
 		"prefixTerm": "Commandes à préfixe",
-		"prefixDetail": "Les mêmes commandes, écrites en texte ordinaire. Le préfixe est t? jusqu’à ce que vous le changiez dans Réglages.",
+		"prefixDetail": "Les mêmes commandes, écrites en texte ordinaire. Le préfixe est {{prefix}} jusqu’à ce que vous le changiez dans Réglages.",
 		"switchTerm": "En désactiver une",
 		"switchDetail": "Chaque commande peut être désactivée sur un serveur, ou sur tous, sans retirer le bot.",
 		"tourTitle": "À quoi sert chaque section",
