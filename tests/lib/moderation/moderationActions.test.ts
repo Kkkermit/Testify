@@ -110,9 +110,8 @@ describe("notifyTarget", () => {
 describe("dmEmbed", () => {
 	const base = {
 		action: "banned from Test Server",
-		emoji: "🔨",
 		guild: createMockGuild(),
-		moderator: createMockUser({ username: "mod" }),
+		by: "mod",
 		reason: "spamming",
 	};
 

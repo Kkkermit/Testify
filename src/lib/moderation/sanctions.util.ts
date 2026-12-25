@@ -91,9 +91,8 @@ export async function kickMember(
 
 	const note = dmEmbed({
 		action: `kicked from ${escapeMarkdown(guild.name)}`,
-		emoji: theme.emoji.moderation,
 		guild,
-		moderator: { username: moderator.name },
+		by: moderator.name,
 		reason,
 	});
 	const hasGone = async (): Promise<boolean> => (await memberIn(guild, member.id, true)) === null;
@@ -121,9 +120,8 @@ export async function banUser(
 
 		const note = dmEmbed({
 			action: `banned from ${escapeMarkdown(guild.name)}`,
-			emoji: theme.emoji.moderation,
 			guild,
-			moderator: { username: moderator.name },
+			by: moderator.name,
 			reason,
 			extra: member === null ? [] : await appealFields(guild),
 		});
@@ -168,9 +166,8 @@ export async function softbanUser(
 		const ends = discordTime(expiresAt, "R");
 		const note = dmEmbed({
 			action: `temporarily banned from ${escapeMarkdown(guild.name)}`,
-			emoji: theme.emoji.moderation,
 			guild,
-			moderator: { username: moderator.name },
+			by: moderator.name,
 			reason,
 			extra: [{ name: "Ends", value: `${ends}, and you can join again after that.` }],
 		});
@@ -254,9 +251,8 @@ export async function timeoutMember(
 		member.user,
 		dmEmbed({
 			action: `timed out in ${escapeMarkdown(guild.name)}`,
-			emoji: theme.emoji.moderation,
 			guild,
-			moderator: { username: moderator.name },
+			by: moderator.name,
 			reason,
 			extra: lengthFields(durationMs, endsAt),
 		}),
@@ -311,7 +307,7 @@ export async function removeTimeout(
 			headline: `Your timeout in ${escapeMarkdown(guild.name)} was lifted`,
 			emoji: theme.emoji.success,
 			guild,
-			moderator: { username: moderator.name },
+			by: moderator.name,
 			reason,
 		}),
 	);

@@ -227,7 +227,7 @@ export async function issueWarning(options: {
 						action: `warned in ${escapeMarkdown(guild.name)}`,
 						emoji: theme.emoji.warning,
 						guild,
-						moderator: { username: moderator.tag },
+						by: moderator.tag,
 						reason,
 						extra: [
 							{ name: "Warning ID", value: `\`${entry.warnId}\``, inline: true },

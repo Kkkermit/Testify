@@ -8,6 +8,7 @@ import {
 	type User,
 } from "discord.js";
 import { strings } from "@config/strings";
+import { theme } from "@config/theme";
 import { asMember, type CommandInput, inGuild } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import { embed } from "@lib/discord/embeds.util";
@@ -144,22 +145,23 @@ export function actionEmbed(options: {
 /** `action` reads after "You were"; `headline` is a whole title, for news that is not something done to them. */
 export function dmEmbed(
 	options: ({ action: string } | { headline: string }) & {
-		emoji: string;
+		emoji?: string;
 		guild: Guild;
-		moderator: Pick<User, "username">;
+		by: string;
 		reason: string;
 		extra?: Field[];
 	},
 ): EmbedBuilder {
+	const { emoji = theme.emoji.moderation, guild, by, reason, extra = [] } = options;
 	return embed({
 		category: "moderation",
-		title: `${options.emoji} ${"headline" in options ? options.headline : `You were ${options.action}`}`,
+		title: `${emoji} ${"headline" in options ? options.headline : `You were ${options.action}`}`,
 		fields: [
-			{ name: "Server", value: escapeMarkdown(options.guild.name), inline: true },
-			{ name: "Moderator", value: escapeMarkdown(options.moderator.username), inline: true },
-			{ name: "Reason", value: options.reason },
-			...(options.extra ?? []),
+			{ name: "Server", value: escapeMarkdown(guild.name), inline: true },
+			{ name: "Moderator", value: escapeMarkdown(by), inline: true },
+			{ name: "Reason", value: reason },
+			...extra,
 		],
-		footer: options.guild.name,
+		footer: guild.name,
 	});
 }

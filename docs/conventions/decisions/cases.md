@@ -1,6 +1,6 @@
 # Moderation cases number every action, wherever it came from
 
-`/case` and the **Cases** screen. Six things about them are load-bearing:
+`/case` and the **Cases** screen. Seven things about them are load-bearing:
 
 - **`recordCase` is the one write.** `kickMember`, `banUser`, `unbanUser`, `timeoutMember`, `removeTimeout`,
   `issueWarning` and the step it takes, the softban, `revokeSoftban` and the honeypot all call it, so `/kick`, the
@@ -17,6 +17,8 @@
 - **A lookup that failed is not an answer.** `banOn` asks Discord and never the cache, which is wrong until the gateway
   catches up, and `memberIn` is null only when Discord says somebody is not here. A failed member lookup once read as
   "they have left", which skipped the role check, and a moderator could ban somebody above them.
+- **A command acknowledges before it acts.** The DM, the action and the case can take longer than the three seconds Discord
+  waits, and a moderator told "the application did not respond" warns the member a second time.
 - **Warnings written before cases existed are migrated on read.** `readCases` merges in every warning with no
   `caseNumber` as a case numbered `null`, so the list is whole with no migration script, and a warning written since
   carries the number of its case.
