@@ -25,7 +25,7 @@ const WRITERS: Record<RestorableAction, string[]> = {
 	"settings.anti-link": ["setAntiLink", "disableAntiLink"],
 	"settings.auto-roles": ["setAutoRoles"],
 	"settings.counting": ["setCounting", "disableCounting"],
-	"settings.voice-stats": ["setVoiceCounter"],
+	"settings.voice-stats": ["saveVoiceCounters"],
 };
 
 function modules(dir: string): string[] {

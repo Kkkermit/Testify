@@ -1,10 +1,11 @@
 import { type Guild } from "discord.js";
 import { type TestifyClient } from "@core/client";
-import { toError } from "@core/errors";
-import { getVoiceCounter } from "@database/repositories/voiceCounterRepository";
+import { toError, UserFacingError } from "@core/errors";
+import { getVoiceCounter, setVoiceCounter } from "@database/repositories/voiceCounterRepository";
 import { formatNumber } from "@lib/format/format.util";
 import { readMemberCounts } from "@lib/info/memberCount.util";
 import { inOrder } from "@lib/infra/inOrder.util";
+import { type VoiceStatsPatch } from "@testify/shared";
 
 /** The count each server has waiting to start, which will take in whoever joins before it does. */
 const waiting = new Map<string, Promise<void>>();
@@ -20,6 +21,26 @@ export async function syncVoiceCounters(client: TestifyClient, guild: Guild): Pr
 		waiting.set(guild.id, next);
 	}
 	await next;
+}
+
+/** Not waited for, since Discord can hold a rename back for ten minutes. */
+export function refreshVoiceCounters(client: TestifyClient, guild: Guild): void {
+	void syncVoiceCounters(client, guild).catch((error: unknown) => {
+		client.logger.warn(
+			{ err: toError(error), guildId: guild.id },
+			"[MEMBER_COUNT] Could not bring the counter channels up to date.",
+		);
+	});
+}
+
+export async function saveVoiceCounters(client: TestifyClient, guild: Guild, patch: VoiceStatsPatch): Promise<void> {
+	const { memberChannelId, botChannelId } = { ...(await getVoiceCounter(guild.id)), ...patch };
+	if (memberChannelId && memberChannelId === botChannelId) {
+		throw new UserFacingError("That channel already shows the other count.");
+	}
+
+	await setVoiceCounter(guild.id, patch);
+	refreshVoiceCounters(client, guild);
 }
 
 async function renameCounters(client: TestifyClient, guild: Guild): Promise<void> {
