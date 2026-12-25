@@ -46,7 +46,7 @@ Rules:
 8. **A setting read on every message or command is cached in a `ReadCache`** (`src/database/readCache.util.ts`):
    the prefix, the blacklist, the casino, music, tuning, toggles, raid, the honeypot, invites, mod mail,
    auto-responders, notices, away notes, levelling, treasure drops, the starboard, voice channels on demand, whether a
-   server counts and which channels have a sticky message. A repository calls `forget` **after** its write, never before, and a read that a write overtook is
+   server counts and which channels have a sticky message; so is the status page's month of heartbeats. A repository calls `forget` **after** its write, never before, and a read that a write overtook is
    answered but not kept, so a save can never be undone by a slow read putting the old value back. A value that names a
    person is left out of what is kept, or Delete my data has to clear the cache too.
    `isDuplicateKey` and `recordIn` (one record in one server) beside it are the other two helpers every repository
