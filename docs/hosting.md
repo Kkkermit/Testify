@@ -189,6 +189,18 @@ beside them to put it in, so it gets there one of two ways:
 
 Without either, the bot runs with the built-in settings, exactly as a copy with no file does.
 
+### MongoDB on Railway
+
+Left alone, MongoDB keeps up to half the host's memory as cache, far more than the bot needs, and logs every connection.
+In the MongoDB service's **Settings → Deploy → Custom Start Command**, this keeps the cache to a quarter of a gigabyte
+(0.5 or 1 suits a bot in thousands of servers) and leaves those lines out:
+
+```bash
+docker-entrypoint.sh mongod --ipv6 --bind_ip ::,0.0.0.0 --setParameter diagnosticDataCollectionEnabled=false --wiredTigerCacheSizeGB 0.25 --quiet
+```
+
+It changes nothing stored. `docker-compose.yml` already starts its own MongoDB this way.
+
 ### Analytics on Railway
 
 `SHARDLENS_MONGODB=true` runs the Shardlens collector inside the bot service and keeps everything in the bot's own
