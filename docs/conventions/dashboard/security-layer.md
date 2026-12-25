@@ -3,18 +3,18 @@
 Built before the first screen, deliberately: retrofitting a guard into fifteen routes is much harder than
 writing it once. Every piece has a test proven able to fail.
 
-| Where                     | What it does                                                                               |
-| ------------------------- | ------------------------------------------------------------------------------------------ |
-| `middleware/security.ts`  | CSP, `frame-ancestors 'none'`, `nosniff`, `no-referrer`, `no-store`, HSTS                  |
-| `middleware/csrf.ts`      | Double-submit on every mutating verb, compared with `timingSafeEqual`                      |
-| `middleware/host.ts`      | A public name other than `DASHBOARD_BASE_URL`'s is refused, so DNS rebinding reads nothing |
-| `middleware/rateLimit.ts` | Fixed window per session, falling back to address. Bounded, so it cannot leak              |
-| `middleware/reach.ts`     | The command's own permission, and every channel and role kept within reach                 |
-| `middleware/blacklist.ts` | A blacklisted session reaches only who it is, signing out and Delete my data               |
-| `validate.ts`             | `parseParams` / `parseQuery` / `parseBody`, all zod, all 400 with field issues             |
-| `cookies.ts`              | The only place a cookie is set, so none can be written without its flags                   |
-| `errors.ts`               | `ApiProblem` — a status and a stable `code`, never a stack                                 |
-| `lib/secretBox.util.ts`   | AES-256-GCM over the OAuth tokens, keyed by HKDF from the session secret                   |
+| Where                         | What it does                                                                               |
+| ----------------------------- | ------------------------------------------------------------------------------------------ |
+| `middleware/security.ts`      | CSP, `frame-ancestors 'none'`, `nosniff`, `no-referrer`, `no-store`, HSTS                  |
+| `middleware/csrf.ts`          | Double-submit on every mutating verb, compared with `timingSafeEqual`                      |
+| `middleware/host.ts`          | A public name other than `DASHBOARD_BASE_URL`'s is refused, so DNS rebinding reads nothing |
+| `middleware/rateLimit.ts`     | Fixed window per session, falling back to address. Bounded, so it cannot leak              |
+| `middleware/reach.ts`         | The command's own permission, and every channel and role kept within reach                 |
+| `middleware/blacklist.ts`     | A blacklisted session reaches only who it is, signing out and Delete my data               |
+| `validate.ts`                 | `parseParams` / `parseQuery` / `parseBody`, all zod, all 400 with field issues             |
+| `cookies.ts`                  | The only place a cookie is set, so none can be written without its flags                   |
+| `errors.ts`                   | `ApiProblem` — a status and a stable `code`, never a stack                                 |
+| `lib/infra/secretBox.util.ts` | AES-256-GCM over the OAuth tokens, keyed by HKDF from the session secret                   |
 
 Rules that are easy to break and silent when broken:
 
@@ -50,6 +50,12 @@ Rules that are easy to break and silent when broken:
   rate-limit bucket.
 - **Rotating `DASHBOARD_SESSION_SECRET` signs everybody out**, because the sealed tokens no longer open. That
   is the intended behaviour after a leak, and `npm run secret -- --write` is the whole procedure.
+- **What was turned away is told once a minute** (`RefusalTally`), as `[API_REFUSED]` with a count for each code a 401,
+  403 or 429 answered with, and `sign_in_state` or `sign_in_failed` for a sign-in that did not finish. Each refusal is
+  its own line only at `debug`, so a burst is found at the usual level without filling the log, and no address is
+  written down. Discord or GitHub failing is one warning a minute with the same count, since every open page goes on
+  asking. Many `sign_in_state` usually means the site is opened at another address than `DASHBOARD_BASE_URL`. A bug
+  (`[API_ERROR]`) is always logged in full.
 - **A session is stored as a digest of its cookie** (`storedSessionId`, SHA-256 in hex), and `findSession` takes the
   cookie and hashes it. The cookie was once the document's `_id`, so anybody holding a copy of the database could
   sign in as anybody, an owner included; every other session function takes the stored id a found session carries.

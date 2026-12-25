@@ -1,6 +1,7 @@
 import { Status } from "discord.js";
 import { ApiProblem, UpstreamProblem } from "@api/errors";
 import { createApi, listenAdvice, startApi, worthRetrying } from "@api/server";
+import { MINUTE_MS } from "@config/constants";
 import { type Env } from "@config/env";
 import { type TestifyClient } from "@core/client";
 import { databaseConnected } from "@database/connection";
@@ -103,6 +104,32 @@ describe("the error boundary", () => {
 			expect.objectContaining({ service: "Discord", status: 429 }),
 			expect.any(String),
 		);
+	});
+
+	/** Refusals were at debug alone, and a sign-in that failed left nothing; an outage left a line for every request. */
+	it("tells the operator once a minute what was turned away, and names an outage once", async () => {
+		jest.useFakeTimers({ doNotFake: ["nextTick", "queueMicrotask", "setImmediate"] });
+		const client = readyClient();
+		const [info, warnings] = [jest.spyOn(client.logger, "info"), jest.spyOn(client.logger, "warn")];
+		const app = apiFor(client);
+		app.get("/api/upstream", () => {
+			throw new UpstreamProblem(0, "Discord did not answer. Try again shortly.");
+		});
+		const told = (): unknown[] => info.mock.calls.map(([fields]) => fields);
+
+		for (const path of ["/api/notices", "/api/notices", "/api/auth/me", "/api/auth/callback", "/api/nope"]) {
+			await app.request(path);
+		}
+		for (let asked = 0; asked < 3; asked++) await app.request("/api/upstream");
+
+		expect(told()).toEqual([]);
+		jest.advanceTimersByTime(MINUTE_MS);
+		expect(told()).toEqual([{ refused: { unauthenticated: 2, sign_in_failed: 1, discord_unreachable: 3 } }]);
+		expect(warnings).toHaveBeenCalledTimes(1);
+
+		jest.advanceTimersByTime(MINUTE_MS);
+		expect(info).toHaveBeenCalledTimes(1);
+		jest.useRealTimers();
 	});
 
 	it("sends a sign-in that fails back to the page with the button on it", async () => {
