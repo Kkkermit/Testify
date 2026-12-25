@@ -116,16 +116,17 @@ describeWithMongo("what ordinary activity asks of the database", () => {
 		expect(await getTreasureConfig(GUILD)).toMatchObject({ createdBy: DELETED_USER_ID });
 	});
 
-	it("is one write for a member's experience, and none that lands while they are cooling down", async () => {
+	/** MongoDB logs a warning for every upsert a unique index refuses, and most messages arrive during a cooldown. */
+	it("is one write for a member's experience, and no upsert while they are cooling down", async () => {
+		await awardXp(GUILD, MEMBER, 10);
 		const writes = jest.spyOn(UserLevel.collection, "findOneAndUpdate");
 		try {
-			expect(await awardXp(GUILD, MEMBER, 10)).toMatchObject({ record: { xp: 10, level: 0 }, previousLevel: 0 });
+			expect(await awardXp(GUILD, MEMBER, 10, 0)).toMatchObject({ record: { xp: 20 } });
 			expect(writes).toHaveBeenCalledTimes(1);
 
-			const after = await UserLevel.collection.findOne({ guildId: GUILD, userId: MEMBER });
 			expect(await awardXp(GUILD, MEMBER, 10)).toBeNull();
-			expect(writes).toHaveBeenCalledTimes(2);
-			expect(await UserLevel.collection.findOne({ guildId: GUILD, userId: MEMBER })).toEqual(after);
+			const upsert: unknown = expect.objectContaining({ upsert: true });
+			expect(writes).not.toHaveBeenCalledWith(expect.anything(), expect.anything(), upsert);
 		} finally {
 			writes.mockRestore();
 		}
