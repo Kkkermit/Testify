@@ -56,7 +56,7 @@ const config: Config = {
 		"^@testify/shared/(.*)$": "<rootDir>/../shared/src/$1",
 		"\\.css$": "<rootDir>/src/test/styleMock.ts",
 	},
-	collectCoverageFrom: ["src/**/*.{ts,tsx}", "!src/components/ui/**", "!src/main.tsx", "!src/**/*.d.ts"],
+	collectCoverageFrom: ["src/**/*.{ts,tsx}", "!src/main.tsx", "!src/**/*.d.ts"],
 };
 
 export default config;

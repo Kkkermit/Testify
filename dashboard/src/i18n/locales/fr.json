@@ -352,8 +352,6 @@
 		"notAMemberTitle": "Vous n’êtes pas sur ce serveur",
 		"notAMemberBody": "Rejoignez-le et réessayez.",
 		"rateLimitedTitle": "Trop de requêtes",
-		"setupRequiredTitle": "Le tableau de bord n’est pas configuré",
-		"setupRequiredBody": "Terminez la configuration sur la page de connexion.",
 		"backToServers": "Retour aux serveurs"
 	},
 	"routeError": {
@@ -659,13 +657,7 @@
 		"removeRule": "Supprimer {{name}}"
 	},
 	"auth": {
-		"almostThere": "Presque terminé",
 		"signIn": "Se connecter",
-		"finishSetup": "Terminer la configuration",
-		"setup": "Configuration",
-		"envBody": "Le tableau de bord est activé mais ne peut encore connecter personne. Ajoutez ceci à votre <code>.env</code> et redémarrez le bot :",
-		"secretBody": "Lancez <code>npm run secret -- --write</code> pour générer celle-ci.",
-		"redirectBody": "Ajoutez ensuite ceci sous OAuth2 → Redirects dans le portail développeur Discord :",
 		"configureBody": "Configurez {{name}} dans les serveurs que vous gérez, ou contestez un bannissement et voyez ce qu’il conserve sur vous.",
 		"cancelled": "Vous avez annulé la connexion Discord. Rien n’a été partagé.",
 		"signInStale": "Cette connexion avait expiré ou avait commencé dans un autre onglet, vous n’êtes donc pas connecté. Réessayez.",

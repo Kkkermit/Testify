@@ -345,8 +345,6 @@
 		"notAMemberTitle": "Je zit niet in die server",
 		"notAMemberBody": "Word weer lid en probeer het opnieuw.",
 		"rateLimitedTitle": "Te veel verzoeken",
-		"setupRequiredTitle": "Het dashboard is niet ingesteld",
-		"setupRequiredBody": "Rond de stappen op de inlogpagina af.",
 		"backToServers": "Terug naar servers"
 	},
 	"routeError": {
@@ -638,13 +636,7 @@
 		"removeRule": "{{name}} verwijderen"
 	},
 	"auth": {
-		"almostThere": "Bijna klaar",
 		"signIn": "Inloggen",
-		"finishSetup": "Rond de installatie af",
-		"setup": "Installatie",
-		"envBody": "Het dashboard staat aan, maar kan nog niemand laten inloggen. Voeg deze toe aan je <code>.env</code> en herstart de bot:",
-		"secretBody": "Voer <code>npm run secret -- --write</code> uit om die te maken.",
-		"redirectBody": "Voeg dit daarna toe onder OAuth2 → Redirects in het Discord Developer Portal:",
 		"configureBody": "Stel {{name}} in op de servers die je beheert, of maak bezwaar tegen een ban en bekijk wat er over je wordt bewaard.",
 		"cancelled": "Je hebt het inloggen bij Discord geannuleerd. Er is niets gedeeld.",
 		"signInStale": "Deze aanmelding was verlopen of in een ander tabblad begonnen, dus je bent niet ingelogd. Probeer het opnieuw.",

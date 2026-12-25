@@ -352,8 +352,6 @@
 		"notAMemberTitle": "Non sei in quel server",
 		"notAMemberBody": "Rientra e riprova.",
 		"rateLimitedTitle": "Troppe richieste",
-		"setupRequiredTitle": "La dashboard non è configurata",
-		"setupRequiredBody": "Completa la configurazione nella schermata di accesso.",
 		"backToServers": "Torna ai server"
 	},
 	"routeError": {
@@ -659,13 +657,7 @@
 		"removeRule": "Rimuovi {{name}}"
 	},
 	"auth": {
-		"almostThere": "Ci siamo quasi",
 		"signIn": "Accedi",
-		"finishSetup": "Completa la configurazione",
-		"setup": "Configurazione",
-		"envBody": "La dashboard è attiva ma non può ancora far accedere nessuno. Aggiungi questi al tuo <code>.env</code> e riavvia il bot:",
-		"secretBody": "Esegui <code>npm run secret -- --write</code> per generarlo.",
-		"redirectBody": "Poi aggiungi questo in OAuth2 → Redirects nel Discord Developer Portal:",
 		"configureBody": "Configura {{name}} nei server che gestisci, oppure fai ricorso contro un ban e vedi cosa conserva su di te.",
 		"cancelled": "Hai annullato l’accesso con Discord. Non è stato condiviso nulla.",
 		"signInStale": "Questo accesso era scaduto o era iniziato in un’altra scheda, quindi non è andato a buon fine. Riprova.",
