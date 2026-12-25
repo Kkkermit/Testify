@@ -16,7 +16,6 @@ type Lean = StarPostRecord & { _id: Types.ObjectId };
 
 const SETTINGS_FIELDS = "enabled channelId threshold selfStar";
 
-/** Read on every deleted message, and on every star. */
 const cache = new ReadCache<StoredStarboardSettings | null>();
 
 function toPost(row: Lean): StoredStarPost {

@@ -36,7 +36,6 @@ export interface CommandLogEntry {
 	guild: LoggedGuild | null;
 	channel: LoggedPlace | null;
 	outcome: ActivityOutcome;
-	/** What finds an unexpected failure in the error channel and the log. */
 	reference: string | null;
 	durationMs: number;
 	at: number;

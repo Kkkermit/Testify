@@ -39,7 +39,6 @@ describe("normaliseWelcome", () => {
 		expect(normaliseWelcome(legacy)?.style).toBe("embed");
 	});
 
-	/** Reading the settings leaves the picture in the database, and an empty one is no background. */
 	it("knows whether there is a background without needing its picture", () => {
 		const file = { contentType: "image/png", name: "b.png" };
 		const has = (background: NonNullable<StoredWelcomeSettings["background"]> | null) =>

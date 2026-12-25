@@ -57,7 +57,6 @@ const SIGN_IN_PAGES: ReadonlySet<string> = new Set(["/api/auth/login", "/api/aut
 /** Large, and holding neither a secret nor anything the caller wrote, which is what makes them safe to compress. */
 const FIXED_ANSWERS = ["/api/support", "/api/support/articles/*", "/api/site/*", "/api/commands"];
 
-/** Not signed in, not allowed, or asking too often. */
 const TURNED_AWAY: ReadonlySet<number> = new Set([401, 403, 429]);
 
 /** A question may cost the owner a model call, so it is counted apart and far tighter than reading a page. */

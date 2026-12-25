@@ -2,7 +2,6 @@ import { TreasureConfig, type TreasureConfigSettings } from "@database/models/tr
 import { UPSERT } from "@database/query.util";
 import { ReadCache } from "@database/readCache.util";
 
-/** Read on every message. */
 const cache = new ReadCache<TreasureConfigSettings | null>();
 
 export async function getTreasureConfig(guildId: string): Promise<TreasureConfigSettings | null> {

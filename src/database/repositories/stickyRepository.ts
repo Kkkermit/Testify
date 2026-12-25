@@ -2,7 +2,6 @@ import { Sticky, type StickyMessage } from "@database/models/sticky.schema";
 import { UPSERT } from "@database/query.util";
 import { ReadCache } from "@database/readCache.util";
 
-/** The channels with a sticky message in each server, asked on every message. */
 const channels = new ReadCache<ReadonlySet<string>>();
 
 export async function listSticky(guildId: string): Promise<StickyMessage[]> {

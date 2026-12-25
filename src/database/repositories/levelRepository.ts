@@ -4,7 +4,6 @@ import { ReadCache } from "@database/readCache.util";
 
 const LEAN = { lean: true as const, returnDocument: "after" as const };
 
-/** Read on every message. */
 const cache = new ReadCache<LevelSettings | null>();
 
 export async function getLevelSettings(guildId: string): Promise<LevelSettings | null> {

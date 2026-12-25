@@ -150,7 +150,6 @@ export function statusDot(enabled: boolean): string {
 	return enabled ? "🟢 On" : "🔴 Off";
 }
 
-/** What a feature posting in one channel says of itself: on, off with nowhere to post, or off. */
 export function postingStatus(
 	place: { enabled: boolean; channelId: string | null },
 	on: (channel: string) => string,
@@ -160,7 +159,6 @@ export function postingStatus(
 	return `${statusDot(false)} — ${place.channelId === null ? "pick a channel below, then turn it on." : off}`;
 }
 
-/** The warning under a channel the bot has lost its way into, and nothing while it can post there. */
 export function cannotPostRows(channelId: string | null, canSend: boolean, needs = "send messages"): ScreenRow[] {
 	if (channelId === null || canSend) return [];
 	return [{ label: "⚠️ I cannot post there", value: `Let me ${needs} in that channel, or pick another.` }];

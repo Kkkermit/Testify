@@ -1,5 +1,3 @@
-/** Reads the numbers typed into a settings form, with a reason for every one that will not do. */
-
 export function parseWholeNumber(
 	raw: string,
 	label: string,

@@ -72,7 +72,6 @@ async function write(
 	countChange(context, entry.action);
 }
 
-/** "1 role", "2 roles", for an entry's summary. */
 export function counted(value: number, noun: string): string {
 	return `${String(value)} ${noun}${value === 1 ? "" : "s"}`;
 }

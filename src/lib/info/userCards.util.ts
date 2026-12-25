@@ -30,7 +30,6 @@ export function listRoles(held: Collection<string, Role>, guildId: string): { co
 
 const SCREENS = { info: "User info", avatar: "Avatar", banner: "Banner" } as const;
 
-/** What there is to see of somebody, with the screen on show marked. */
 export function userScreensRow(
 	userId: string,
 	current: keyof typeof SCREENS,

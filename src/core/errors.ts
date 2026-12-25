@@ -92,7 +92,6 @@ interface RunOutcome {
 	reference: string | null;
 	/** What the command threw, undefined when it finished. */
 	error: unknown;
-	/** How long the reader waited for the first answer. */
 	durationMs: number;
 }
 

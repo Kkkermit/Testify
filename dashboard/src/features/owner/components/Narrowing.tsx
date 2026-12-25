@@ -50,7 +50,6 @@ export function PersonLookup({ onPick }: { onPick: (userId: string) => void }): 
 	);
 }
 
-/** What a list is narrowed to, each with a button that widens it again. */
 export function NarrowedBy({ by }: { by: { label: string; onClear: () => void }[] }): React.JSX.Element | null {
 	const { t } = useTranslation();
 	if (by.length === 0) return null;

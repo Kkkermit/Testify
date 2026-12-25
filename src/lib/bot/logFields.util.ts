@@ -82,7 +82,6 @@ export function loggedChannel(channel: { id: string } | null, fallbackId: string
 	return fallbackId === null ? null : { id: fallbackId, name: null };
 }
 
-/** Who did something and the server and channel they did it in: the three fields every post about a person opens with. */
 export function whoAndWhere(input: {
 	user: User;
 	guild: Parameters<typeof loggedGuild>[0];

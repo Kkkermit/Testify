@@ -136,7 +136,6 @@ describe("a lobby deleted in Discord", () => {
 	});
 });
 
-/** Every join, move and leave in every server comes through here, and so does every mute and deafen. */
 describe("a voice change that has nothing to do with it", () => {
 	it("asks for nothing but the settings in a server that never set this up, and for nothing at all on a mute", async () => {
 		const { guild } = world({ channels: [channel(LOBBY), channel(MADE)] });

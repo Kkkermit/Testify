@@ -392,7 +392,6 @@ async function sell(
 	return result.matchedCount === 1;
 }
 
-/** Sells an item that stacks; false when it is not affordable. */
 export async function buyItem(
 	guildId: string,
 	userId: string,

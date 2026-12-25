@@ -94,7 +94,6 @@ function page<Name extends string, Props extends object>(
 	return lazy<ComponentType<Props>>(async () => ({ default: (await load())[name] }));
 }
 
-/** Each document and its words come with the page that prints it. */
 function legalPage(name: "PRIVACY" | "TERMS"): LazyExoticComponent<ComponentType> {
 	return lazy(async () => {
 		const [{ LegalPage }, documents] = await Promise.all([

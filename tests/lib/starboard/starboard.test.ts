@@ -379,7 +379,6 @@ describe("handleStarredDelete", () => {
 		expect(jest.mocked(markStarPostRemoved).mock.calls).toEqual([[GUILD, "500000000000000002"]]);
 	});
 
-	/** Every deletion in every server comes through here. */
 	it("looks for no posts in a server that never set the board up", async () => {
 		const { guild } = world();
 		jest.mocked(getStarboardSettings).mockResolvedValue(null);

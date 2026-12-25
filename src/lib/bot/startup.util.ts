@@ -2,8 +2,6 @@ import { type Logger } from "@core/logger";
 import { type Paint, painter, stepLine, type StepState } from "@core/terminal";
 import { databaseAddress } from "@database/connection";
 
-/** What is seen while the bot starts: one line per step, as each finishes. */
-
 interface BootFacts {
 	name: string;
 	version: string;

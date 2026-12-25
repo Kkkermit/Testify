@@ -22,7 +22,6 @@ const PLACEHOLDER_HELP: Record<WelcomePlaceholder, string> = {
 	"{count}": "how many members there are now",
 };
 
-/** The line both panels end with, so a manager knows what may go in the message. */
 export const PLACEHOLDER_LINE = `Placeholders: ${WELCOME_PLACEHOLDERS.map((token) => `\`${token}\` ${PLACEHOLDER_HELP[token]}`).join(" · ")}.`;
 
 const CODE_OR_LINK = /(```[\s\S]*?```|`[^`\n]+`|https?:\/\/\S+)/;

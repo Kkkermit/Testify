@@ -18,7 +18,6 @@ type Lean = TempChannelRecord & { _id: Types.ObjectId };
 
 const SETTINGS_FIELDS = "enabled lobbyChannelId categoryId nameTemplate userLimit";
 
-/** Read whenever anybody joins, leaves or moves between voice channels. */
 const cache = new ReadCache<StoredTempVoiceSettings | null>();
 
 function toChannel(row: Lean): StoredTempChannel {

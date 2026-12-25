@@ -19,7 +19,6 @@ export const CommandCard = memo(function CommandCard({
 }: {
 	command: CommandSummary;
 	prefix: string;
-	/** The page that sets it up, for a command that has one. */
 	path: string | null;
 	availability?: CommandAvailability;
 	onToggle?: (name: string) => void;

@@ -109,7 +109,6 @@ export function pickYtDlp(found: Found[], configured?: string): Found | null {
 	return best;
 }
 
-/** Every copy that runs, in precedence order. */
 async function copiesOf(name: Program, configured: string | undefined): Promise<Found[]> {
 	// A configured value is run without looking for the file first, because it may be a bare name on PATH.
 	const candidates = candidatesFor(name, configured).filter((path) => path === configured || existsSync(path));

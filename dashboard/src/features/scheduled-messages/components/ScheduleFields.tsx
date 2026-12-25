@@ -24,7 +24,6 @@ export function ScheduleFields({
 	onChange,
 }: {
 	id: string;
-	/** What its time is called: the first post of a new one, the next of one already running. */
 	when: string;
 	value: ScheduleDraft;
 	channels: ChannelSummary[];

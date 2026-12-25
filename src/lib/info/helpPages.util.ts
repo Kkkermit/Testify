@@ -30,7 +30,6 @@ type Row = ActionRowBuilder<MessageActionRowComponentBuilder>;
 
 const HELP_PAGE_SIZE = 6;
 
-/** Whether a command is anybody's to use, rather than the bot owner's. */
 export function isListed(command: Command): boolean {
 	return !HIDDEN_CATEGORIES.includes(command.category);
 }

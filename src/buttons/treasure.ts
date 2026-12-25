@@ -19,7 +19,6 @@ interface Form {
 	read: (typed: (id: string) => string) => TreasurePatch;
 }
 
-/** A form for both ends of a range, each held to `limits`. */
 function rangeForm(options: {
 	title: string;
 	labels: Parameters<typeof parseRange>[1];

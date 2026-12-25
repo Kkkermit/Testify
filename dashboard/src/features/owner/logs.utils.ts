@@ -70,7 +70,6 @@ export function readContext(context: Record<string, unknown>): {
 	return { errors, fields, folded };
 }
 
-/** The `[TAG]` a line opens with, apart from its sentence. */
 export function splitTag(message: string): { tag: string | null; said: string } {
 	const tag = LOG_TAG.exec(message);
 	return tag === null ? { tag: null, said: message } : { tag: tag[0].trim(), said: message.slice(tag[0].length) };
