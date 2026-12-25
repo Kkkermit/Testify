@@ -9,7 +9,7 @@ import {
 	statesMatch,
 } from "@api/discord";
 import { UpstreamProblem } from "@api/errors";
-import { missingSettings, oauthConfigFrom } from "@api/oauth";
+import { oauthConfigFrom } from "@api/oauth";
 import { type Env } from "@config/env";
 
 function envWith(overrides: Partial<Env> = {}): Env {
@@ -160,16 +160,11 @@ describe("asking Discord on somebody's behalf", () => {
 
 describe("the OAuth configuration", () => {
 	it("is complete when all three settings are present", () => {
-		expect(missingSettings(envWith())).toEqual([]);
 		expect(oauthConfigFrom(envWith())).not.toBeNull();
 	});
 
-	/** Enabling the dashboard with nothing filled in must show instructions, not a 500. */
-	it("names each missing setting rather than failing", () => {
-		const env = envWith({ DISCORD_CLIENT_SECRET: undefined, DASHBOARD_SESSION_SECRET: undefined });
-
-		expect(missingSettings(env)).toEqual(["DISCORD_CLIENT_SECRET", "DASHBOARD_SESSION_SECRET"]);
-		expect(oauthConfigFrom(env)).toBeNull();
+	it("is nothing while one is missing", () => {
+		expect(oauthConfigFrom(envWith({ DASHBOARD_SESSION_SECRET: undefined }))).toBeNull();
 	});
 
 	it("carries the session TTL through, so the cookie and the document expire together", () => {

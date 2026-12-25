@@ -10,7 +10,7 @@ import { findBlacklistEntry } from "@database/repositories/blacklistRepository";
 const OPEN: readonly { methods: readonly string[]; path: RegExp }[] = [
 	{ methods: ["GET", "HEAD"], path: /^\/api\/(?:status|(?:health|bot|site)(?:\/[^?]*)?)$/ },
 	{ methods: ["GET", "HEAD"], path: /^\/api\/support(?:\/articles\/[^/]+)?$/ },
-	{ methods: ["GET", "HEAD"], path: /^\/api\/auth\/(?:setup|login|callback|me)$/ },
+	{ methods: ["GET", "HEAD"], path: /^\/api\/auth\/(?:login|callback|me)$/ },
 	{ methods: ["POST"], path: /^\/api\/auth\/(?:logout|logout-all|erase)$/ },
 ];
 

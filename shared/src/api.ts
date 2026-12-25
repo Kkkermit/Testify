@@ -80,13 +80,6 @@ export interface MeResponse {
 	blacklist: BlacklistNotice | null;
 }
 
-/** Told to an unauthenticated caller: which variables are missing, never their values. */
-export interface SetupStatus {
-	configured: boolean;
-	missing: string[];
-	redirectUri: string;
-}
-
 export type FeatureCount =
 	| "events"
 	| "birthdays"

@@ -11,7 +11,7 @@ export interface ApiBindings {
 	Variables: {
 		client: TestifyClient;
 		env: Env;
-		/** Null while the install is unfinished, which is a setup screen rather than an error. */
+		/** Null while the dashboard is off, when no route that needs it is mounted. */
 		oauth: OauthConfig | null;
 		/** Set by the session middleware once one is proven; absent means the caller is not signed in. */
 		session?: DashboardSession;
