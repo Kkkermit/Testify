@@ -69,9 +69,11 @@ result, and `docs/articles/discord-bot-code-that-works.md` answers a search for 
 versions and table of errors are checked again each December. The source browser is not indexed: a crawler sees an
 empty shell titled like the home page there, and a source file is GitHub's to be found by, not this copy's.
 `serveDashboard` answers a path with a file extension under `/source-code/` with the page rather than a 404, because
-`src/core/loader.ts` is a route there, not an asset. A `/docs/<slug>` that names no pre-rendered page, and a help
-article this copy hides or never had, gets the app, which draws its own not-found, with a 404 and `noindex`, so a
-mistyped address is never a page a search engine keeps.
+`src/core/loader.ts` is a route there, not an asset. Anywhere else an extension or a segment starting with a dot
+(`/.env`, `/.git/config`) that names no built file is a plain 404 without the page, which is what a scanner asks for.
+An address the app has no screen for (`APP_PAGES`, read against `routes.tsx` by `static.test.ts`), a `/docs/<slug>`
+that names no pre-rendered page, and a help article this copy hides or never had, gets the app, which draws its own
+not-found, with a 404 and `noindex`, so a mistyped address is never a page a search engine keeps.
 
 **Every public page is also plain HTML, for a reader that runs no script.** Most AI crawlers and some search engines
 never run the app, so they used to see an empty `<div id="root">`. Four things about it are load-bearing:
