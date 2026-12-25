@@ -41,6 +41,7 @@ import { Ticket, TicketTranscript } from "@database/models/tickets.schema";
 import { TreasureConfig } from "@database/models/treasure.schema";
 import { TuningConfig } from "@database/models/tuning.schema";
 import { PendingVerify, VerifyConfig } from "@database/models/verification.schema";
+import { clearTreasureCache } from "@database/repositories/treasureRepository";
 import { DELETED_USER_ID, DELETED_USER_NAME } from "@testify/shared";
 
 /** `delete` drops the record, `remove` takes the id off a list, `anonymise` swaps it for `DELETED_USER_ID` or null. */
@@ -243,6 +244,7 @@ export async function eraseUserData(userId: string): Promise<ErasedPost[]> {
 		TuningConfig.updateMany({ updatedBy: userId }, { $set: { updatedBy: null } }).exec(),
 		ShopRoleEntry.updateMany({ updatedBy: userId }, { $set: { updatedBy: null } }).exec(),
 	]);
+	clearTreasureCache();
 
 	// A record written before its post went up has neither field, and nothing to take down.
 	return [...ideas, ...appeals].flatMap(({ channelId, messageId }) =>

@@ -1,38 +1,40 @@
 import { LEVELLING } from "@config/constants";
+import { isDuplicateKey } from "@database/duplicateKey.util";
 import { LevelConfig, type LevelSettings, UserLevel, type UserLevelRecord } from "@database/models/levelling.schema";
+import { ReadCache } from "@database/readCache.util";
 
 const LEAN = { lean: true as const, returnDocument: "after" as const };
 
+/** Read on every message. */
+const cache = new ReadCache<LevelSettings | null>();
+
 export async function getLevelSettings(guildId: string): Promise<LevelSettings | null> {
-	return LevelConfig.findOne({ guildId }).lean<LevelSettings>().exec();
+	return cache.read(guildId, () => LevelConfig.findOne({ guildId }).lean<LevelSettings>().exec());
 }
 
 export async function saveLevelSettings(
 	guildId: string,
 	settings: Partial<Omit<LevelSettings, "guildId" | "createdAt" | "updatedAt">>,
 ): Promise<LevelSettings> {
-	return LevelConfig.findOneAndUpdate(
-		{ guildId },
-		{ $set: settings, $setOnInsert: { guildId } },
-		{ ...LEAN, upsert: true, setDefaultsOnInsert: true },
-	).exec() as Promise<LevelSettings>;
+	try {
+		return (await LevelConfig.findOneAndUpdate(
+			{ guildId },
+			{ $set: settings, $setOnInsert: { guildId } },
+			{ ...LEAN, upsert: true, setDefaultsOnInsert: true },
+		).exec()) as LevelSettings;
+	} finally {
+		cache.forget(guildId);
+	}
 }
 
 export async function deleteLevelSettings(guildId: string): Promise<boolean> {
 	const result = await LevelConfig.deleteOne({ guildId }).exec();
+	cache.forget(guildId);
 	return result.deletedCount > 0;
 }
 
 export async function getUserLevel(guildId: string, userId: string): Promise<UserLevelRecord | null> {
 	return UserLevel.findOne({ guildId, userId }).lean<UserLevelRecord>().exec();
-}
-
-async function getOrCreateUserLevel(guildId: string, userId: string): Promise<UserLevelRecord> {
-	return UserLevel.findOneAndUpdate(
-		{ guildId, userId },
-		{ $setOnInsert: { guildId, userId } },
-		{ ...LEAN, upsert: true, setDefaultsOnInsert: true },
-	).exec() as Promise<UserLevelRecord>;
 }
 
 interface XpResult {
@@ -41,7 +43,10 @@ interface XpResult {
 	previousLevel: number;
 }
 
-/** The per-user message cooldown is in the query filter, so spam cannot farm XP. */
+/**
+ * The per-user message cooldown is in the query filter, so spam cannot farm XP. A member still cooling down matches
+ * nothing, and the record the upsert then tries to make is refused by the unique index.
+ */
 export async function awardXp(
 	guildId: string,
 	userId: string,
@@ -49,27 +54,28 @@ export async function awardXp(
 	cooldownMs: number = LEVELLING.messageCooldownMs,
 ): Promise<XpResult | null> {
 	const threshold = new Date(Date.now() - cooldownMs);
-	const before = await getOrCreateUserLevel(guildId, userId);
+	let updated: UserLevelRecord;
+	try {
+		updated = (await UserLevel.findOneAndUpdate(
+			{ guildId, userId, $or: [{ lastMessageAt: null }, { lastMessageAt: { $lte: threshold } }] },
+			{ $inc: { xp: amount }, $set: { lastMessageAt: new Date() } },
+			{ ...LEAN, upsert: true, setDefaultsOnInsert: true },
+		).exec()) as UserLevelRecord;
+	} catch (error) {
+		if (isDuplicateKey(error)) return null;
+		throw error;
+	}
 
-	const updated = await UserLevel.findOneAndUpdate(
-		{ guildId, userId, $or: [{ lastMessageAt: null }, { lastMessageAt: { $lte: threshold } }] },
-		{ $inc: { xp: amount }, $set: { lastMessageAt: new Date() } },
-		LEAN,
-	)
-		.lean<UserLevelRecord>()
-		.exec();
-
-	if (!updated) return null;
-
+	const previousLevel = updated.level;
 	const level = levelFromXp(updated.xp);
 	if (level !== updated.level) {
 		const synced = await UserLevel.findOneAndUpdate({ guildId, userId }, { $set: { level } }, LEAN)
 			.lean<UserLevelRecord>()
 			.exec();
-		return { record: synced ?? { ...updated, level }, levelledUp: level > before.level, previousLevel: before.level };
+		return { record: synced ?? { ...updated, level }, levelledUp: level > previousLevel, previousLevel };
 	}
 
-	return { record: updated, levelledUp: false, previousLevel: before.level };
+	return { record: updated, levelledUp: false, previousLevel };
 }
 
 /** The curve inverted, then nudged past any rounding, since `/give xp` can add 2^53 at a time. */
