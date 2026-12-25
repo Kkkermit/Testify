@@ -12,4 +12,4 @@ related: dashboard-tour, bot-permissions
 - **Get started** turns on levelling, welcome messages and a private audit log, one click each.
 - **Features** lists what the bot is running here, with a link to each one's screen.
 - **{bot} is missing permissions** appears when a feature is set up but the bot lacks a permission it needs. Those features quietly do nothing until the permission is given.
-- **Recent changes** lists every change made from the dashboard: who made it, what changed and when.
+- **Recent changes** lists the latest changes to {bot}'s settings here, from the dashboard or a command: who made each, what changed and when. **See every change** opens the rest.

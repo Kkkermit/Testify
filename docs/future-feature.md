@@ -22,8 +22,8 @@ tab is a worse tool than doing it in the channel, where you can see them.
 ## Features worth adding
 
 Added on 27 November 2026. Each one can be built from what the bot already has, works for a self-hoster with no account,
-key or paid service, and fits Discord's limit of 100 top-level commands, of which the bot registers 98: three of them
-are subcommands of commands that exist, so only tags would take a new name.
+key or paid service, and fits Discord's limit of 100 top-level commands, of which the bot registers 99: three of them
+are subcommands of commands that exist, and only tags would take the last name.
 
 Each still needs what every feature here has: a declaration in `shared/src/botFeatures.ts` so a host can switch it off,
 a `purge…` in `purgeGuild`, a line in `ERASURE` for any field that names a person, the privacy notice saying what is
@@ -50,7 +50,7 @@ kept, the eight languages, a help article, `npm run docs:commands`, and tests pr
   stops retyping it. The name is autocompleted from the server's tags, never typed blind (anti-pattern 19), and
   `t?rules` works on the prefix. A tag is an auto-responder that answers when it is asked rather than when it hears a
   word, so it can share the record, the editor and the cap. The difference is a `mode`, and the prefix handler looks up
-  a tag only after no command matched. `/tag` would be the 99th top-level command. To keep both remaining slots, the
+  a tag only after no command matched. `/tag` would take the last top-level slot. To keep it, the
   slash side could instead be a subcommand of `/auto-responder`. Build on `responderMatches`, `triggerKey`,
   `AUTO_RESPONDER_LIMITS` and the Auto-responders screen.
 - **Temporary roles: give a role for a set time.** For a trial role, an event's role or a week as a contest winner:
@@ -210,7 +210,7 @@ server, and each should be before it is relied on.
   stripe as Discord's client draws it.
 - **The atomic database changes**, proved only by the MongoDB suites, which run on CI: a deposit or withdrawal as one
   update, the guarded pushes behind `addInventoryItem` and the lottery's `addEntry`, `recordWarning` counting from its
-  own write, `claimCooldown`, `fillSlot`, `emptySlot`, `updatePet` and `addBusiness`, `retrySoftbanAt`, and the
+  own write, `claimCooldown`, `fillSlot`, `emptySlot`, `updatePet` and `addBusiness`, `claimExpiredSoftban`, and the
   settings caches on `ReadCache`.
 
 ## Upkeep
