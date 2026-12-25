@@ -1,7 +1,5 @@
 import { type ContainerMessage } from "@lib/discord/discord.types";
 
-/** Reading a Components V2 payload back out. */
-
 /** Anything with `components`, so this works on a V2 container and on plain rows alike. */
 interface Rendered {
 	components: readonly unknown[];
@@ -26,7 +24,7 @@ function walk(rendered: Rendered, visit: (node: Record<string, unknown>) => void
 }
 
 /** Every custom ID in a rendered message, whichever component style it uses and however deeply nested. */
-export function customIdsOf(rendered: Rendered): string[] {
+export function idsOf(rendered: Rendered): string[] {
 	const found: string[] = [];
 	walk(rendered, (node) => {
 		if (typeof node.custom_id === "string") found.push(node.custom_id);
@@ -34,13 +32,11 @@ export function customIdsOf(rendered: Rendered): string[] {
 	return found;
 }
 
-export const idsOf: (rendered: ContainerMessage) => string[] = customIdsOf;
-
 export function duplicateIds(rendered: Rendered): string[] {
 	const seen = new Set<string>();
 	const repeated = new Set<string>();
 
-	for (const id of customIdsOf(rendered)) {
+	for (const id of idsOf(rendered)) {
 		if (seen.has(id)) repeated.add(id);
 		seen.add(id);
 	}

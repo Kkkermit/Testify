@@ -20,7 +20,7 @@ You need:
 | Operating system        | Works | Notes                                                                      |
 | ----------------------- | :---: | -------------------------------------------------------------------------- |
 | Windows 10 / 11         |  Yes  | Tested on every push. The scripts work in Command Prompt and PowerShell    |
-| macOS                   |  Yes  | Tested every night. Apple Silicon and Intel                                |
+| macOS                   |  Yes  | Apple Silicon or Intel. Apple Silicon is tested every night                |
 | Linux (Ubuntu / Debian) |  Yes  | Tested every night                                                         |
 | Linux (Fedora / Arch)   |  Yes  |                                                                            |
 | Linux (Alpine)          |  Yes  | Run `apk add --no-cache python3 make g++` first, for the native modules    |
