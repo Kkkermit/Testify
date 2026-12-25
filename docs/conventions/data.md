@@ -10,16 +10,20 @@ Rules:
    a credit, so `debitWallet` and `debitBank` throw on a negative or non-finite amount before the query. A deposit
    or a withdrawal is one update that moves both sides, and the dashboard's take from a member (`changeMoney`) goes
    through the same conditional debits, so a balance spent since it was read is refused rather than overdrawn.
-   **A cooldown or a one-of slot is claimed in the update that checks it**: `claimCooldown` for `/beg`, `/work`,
-   `/rob`, the fishing rod and the rifle, `fillSlot` and `emptySlot` for a house or a pet, `addBusiness`,
-   `buyTool` and `buyBankUpgrade`, which also take the price in that update, `updatePet` (which writes only while it is
-   the same pet), a `$ne` guard on the push behind `addInventoryItem` and the lottery's `addEntry`, and a unique index
-   on the one idea that holds its author's pause (`createIdea`), so two presses at once can neither pay twice, charge
-   twice nor post twice. A new account gets the starting wallet and no cooldowns, so
+   **What belongs together on one account is one update.** `claimCooldown` and `claimDailySlot` pay in the update that
+   moves the cooldown, and `sell`, behind every purchase (`fillSlot`, `addBusiness`, `buyItem`, `buyTool`,
+   `buyBankUpgrade`, a pet's feed through `updatePet`), takes the price in the update that gives the goods, only while
+   they still fit. Nothing is refunded there, because nothing can happen by halves. The lottery's `addEntry` guards its
+   push with `$ne`, and a unique index holds the one idea that carries its author's pause (`createIdea`), so two
+   presses at once can neither pay twice, charge twice nor post twice.
+   **Money between two accounts goes in one message to the database.** A single `mongod` has no transactions, so
+   `transfer` sends the debit and the credit as one ordered `bulkWrite`, whose credit never runs when the debit cannot,
+   and `creditEach` pays a heist's crew or a roulette table the same way. Written one after the other, the database
+   going away between the two took the money and gave it to nobody, and the refund failed with it. A new account gets the starting wallet and no cooldowns, so
    `/economy delete` closes one only a day after it opened and once every cooldown has run (`closableAt`); closing
    and opening again while paying an alt once printed money and dailies without end.
-2. **Debit before you deliver.** Every purchase branch takes payment first and only writes the goods on success,
-   so a failed payment can never hand out the item.
+2. **Debit before you deliver** where the goods are not on the account: a shop role, a lottery ticket and a casino hand
+   take the money first, and give it back if the goods are refused.
 3. **`getOrCreate*` never returns null.** Use it when absence should mean "start them off"; use `find*` when
    absence is meaningful.
 4. **One collection per shape.** Two models sharing a collection with different shapes was the single worst

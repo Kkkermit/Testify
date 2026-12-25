@@ -1,16 +1,10 @@
 import { strings } from "@config/strings";
 import { defineCommand, inGuild } from "@core/command";
 import { UserFacingError } from "@core/errors";
-import {
-	adjustWallet,
-	debitWallet,
-	emptySlot,
-	requireAccount,
-	updatePet,
-} from "@database/repositories/economyRepository";
+import { emptySlot, requireAccount, updatePet } from "@database/repositories/economyRepository";
 import { embed, reply, successEmbed } from "@lib/discord";
 import { balancesOf, findPet, isPetRarity, PET_RARITIES, petCondition, petIncome, shopScreen } from "@lib/economy";
-import { discordTime, formatNumber, progressBar } from "@lib/format";
+import { discordTime, escapeMarkdown, formatNumber, progressBar } from "@lib/format";
 
 const GONE = "Your pet has just been rehomed, so nothing changed.";
 const NO_PET = "You do not have a pet yet. Adopt one with `/pet shop`.";
@@ -63,7 +57,9 @@ export default defineCommand({
 				if (name.length === 0) throw new UserFacingError("Give it an actual name.");
 
 				if (!(await updatePet(guild.id, interaction.user.id, pet.petId, { name }))) throw new UserFacingError(GONE);
-				await reply(interaction, { embeds: [successEmbed(`${pet.emoji ?? ""} is now called **${name}**.`)] });
+				await reply(interaction, {
+					embeds: [successEmbed(`${pet.emoji ?? ""} is now called **${escapeMarkdown(name)}**.`)],
+				});
 			},
 		},
 		{
@@ -80,13 +76,13 @@ export default defineCommand({
 				const species = findPet(pet.petId);
 				const refund = Math.floor((species?.price ?? 0) / 2);
 
-				if (!(await emptySlot(guild.id, interaction.user.id, "pet", pet.petId))) throw new UserFacingError(GONE);
-				if (refund > 0) await adjustWallet(guild.id, interaction.user.id, refund);
+				if (!(await emptySlot(guild.id, interaction.user.id, "pet", pet.petId, refund)))
+					throw new UserFacingError(GONE);
 
 				await reply(interaction, {
 					embeds: [
 						successEmbed(
-							`${pet.emoji ?? ""} **${pet.name ?? "Your pet"}** has found a new home. You received **${formatNumber(refund)}**.`,
+							`${pet.emoji ?? ""} **${escapeMarkdown(pet.name ?? "Your pet")}** has found a new home. You received **${formatNumber(refund)}**.`,
 						),
 					],
 				});
@@ -110,7 +106,7 @@ export default defineCommand({
 					embeds: [
 						embed({
 							category: "economy",
-							title: `${pet.emoji ?? ""} ${pet.name ?? "Your pet"}`,
+							title: `${pet.emoji ?? ""} ${escapeMarkdown(pet.name ?? "Your pet")}`,
 							description: `${status.emoji} **${status.mood}**`,
 							fields: [
 								{ name: "Species", value: species?.name ?? pet.type ?? "Unknown", inline: true },
@@ -151,17 +147,20 @@ export default defineCommand({
 				const species = findPet(pet.petId);
 				const cost = species?.feedCost ?? 50;
 
-				const paid = await debitWallet(guild.id, interaction.user.id, cost);
-				if (!paid) throw new UserFacingError(strings.economy.insufficientWallet(cost - account.wallet));
+				if (account.wallet < cost) {
+					throw new UserFacingError(strings.economy.insufficientWallet(cost - account.wallet));
+				}
 
-				if (!(await updatePet(guild.id, interaction.user.id, pet.petId, { hunger: 100, lastFed: new Date() }))) {
-					await adjustWallet(guild.id, interaction.user.id, cost);
-					throw new UserFacingError(GONE);
+				const fed = { hunger: 100, lastFed: new Date() };
+				if (!(await updatePet(guild.id, interaction.user.id, pet.petId, fed, cost))) {
+					throw new UserFacingError("Your pet or your wallet changed while I was doing that, so nothing was taken.");
 				}
 
 				await reply(interaction, {
 					embeds: [
-						successEmbed(`You fed ${pet.emoji ?? ""} **${pet.name ?? "your pet"}** for **${formatNumber(cost)}**.`),
+						successEmbed(
+							`You fed ${pet.emoji ?? ""} **${escapeMarkdown(pet.name ?? "your pet")}** for **${formatNumber(cost)}**.`,
+						),
 					],
 				});
 			},
@@ -186,7 +185,7 @@ export default defineCommand({
 				await reply(interaction, {
 					embeds: [
 						successEmbed(
-							`You took ${pet.emoji ?? ""} **${pet.name ?? "your pet"}** out. Happiness is now **${happiness}%**.`,
+							`You took ${pet.emoji ?? ""} **${escapeMarkdown(pet.name ?? "your pet")}** out. Happiness is now **${happiness}%**.`,
 						),
 					],
 				});

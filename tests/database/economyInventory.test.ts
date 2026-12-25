@@ -1,6 +1,6 @@
 import {
-	addInventoryItem,
 	buyBankUpgrade,
+	buyItem,
 	buyTool,
 	findAccount,
 	getOrCreateAccount,
@@ -24,15 +24,16 @@ describeWithMongo("economyRepository's inventory", () => {
 	it("stacks one item bought twice at once into one row", async () => {
 		await getOrCreateAccount(GUILD, ALICE);
 
-		await Promise.all([addInventoryItem(GUILD, ALICE, ROD), addInventoryItem(GUILD, ALICE, ROD)]);
+		await Promise.all([buyItem(GUILD, ALICE, ROD, 100), buyItem(GUILD, ALICE, ROD, 100)]);
 
 		expect(await rows()).toEqual([["fishing-rod", 2]]);
+		expect((await findAccount(GUILD, ALICE))?.wallet).toBe(300);
 	});
 
 	it("adds to a stack it already has, and uses one up without going below none", async () => {
 		await getOrCreateAccount(GUILD, ALICE);
-		await addInventoryItem(GUILD, ALICE, ROD);
-		await addInventoryItem(GUILD, ALICE, { ...ROD, quantity: 2 });
+		await buyItem(GUILD, ALICE, ROD, 100);
+		await buyItem(GUILD, ALICE, { ...ROD, quantity: 2 }, 100);
 
 		const used = await Promise.all([1, 2, 3, 4].map(() => removeInventoryItem(GUILD, ALICE, "fishing-rod")));
 
@@ -52,6 +53,16 @@ describeWithMongo("economyRepository's inventory", () => {
 		expect(sold.filter(Boolean)).toHaveLength(1);
 		expect((await findAccount(GUILD, ALICE))?.wallet).toBe(600);
 		expect(await rows()).toContainEqual(["fishing-rod", 1]);
+	});
+
+	it("sells no more of an item than the wallet covers", async () => {
+		await getOrCreateAccount(GUILD, ALICE);
+
+		const sold = await Promise.all([1, 2, 3].map(() => buyItem(GUILD, ALICE, ROD, 200)));
+
+		expect(sold.filter(Boolean)).toHaveLength(2);
+		expect((await findAccount(GUILD, ALICE))?.wallet).toBe(100);
+		expect(await rows()).toEqual([["fishing-rod", 2]]);
 	});
 
 	it("fits no bank upgrade that is not paid for", async () => {

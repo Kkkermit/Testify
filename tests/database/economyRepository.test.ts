@@ -1,9 +1,11 @@
 import { ECONOMY } from "@config/constants";
+import { Economy } from "@database/models/economy.schema";
 import {
 	addBusiness,
 	adjustBank,
 	adjustWallet,
 	claimCooldown,
+	creditEach,
 	debitWallet,
 	deposit,
 	emptySlot,
@@ -89,6 +91,66 @@ describeWithMongo("economyRepository", () => {
 		expect((await findAccount(GUILD, BOB))?.wallet).toBe(600);
 	});
 
+	/** The two halves were two messages, and losing the database between them took the money and gave it to nobody. */
+	it("loses no money whenever the database goes away during a transfer", async () => {
+		await getOrCreateAccount(GUILD, ALICE);
+		await getOrCreateAccount(GUILD, BOB);
+		const totals: number[] = [];
+
+		for (const answered of [0, 1, 2, 3]) {
+			let left = answered;
+			const spies = (["exists", "findOneAndUpdate", "bulkWrite"] as const).map((method) => {
+				const real = Economy[method].bind(Economy) as (...args: unknown[]) => unknown;
+				return jest.spyOn(Economy, method).mockImplementation(((...args: unknown[]) => {
+					left -= 1;
+					if (left < 0) throw new Error("the database went away");
+					return real(...args);
+				}) as never);
+			});
+			await transfer(GUILD, ALICE, BOB, 100).catch(() => undefined);
+			for (const spy of spies) spy.mockRestore();
+
+			const wallets = await Promise.all([ALICE, BOB].map((userId) => findAccount(GUILD, userId)));
+			totals.push(wallets.reduce((sum, account) => sum + (account?.wallet ?? 0), 0));
+		}
+
+		expect(totals).toEqual([1_000, 1_000, 1_000, 1_000]);
+		expect((await findAccount(GUILD, BOB))?.wallet).toBe(600);
+	});
+
+	it("neither makes an account to overdraw nor pays out when the sender has none", async () => {
+		await getOrCreateAccount(GUILD, BOB);
+
+		expect(await transfer(GUILD, ALICE, BOB, 100)).toBe(false);
+		expect(await findAccount(GUILD, ALICE)).toBeNull();
+		expect((await findAccount(GUILD, BOB))?.wallet).toBe(500);
+	});
+
+	it("never overdraws when several transfers race", async () => {
+		await getOrCreateAccount(GUILD, ALICE);
+		await getOrCreateAccount(GUILD, BOB);
+
+		const moved = await Promise.all(Array.from({ length: 8 }, () => transfer(GUILD, ALICE, BOB, 200)));
+
+		expect(moved.filter(Boolean)).toHaveLength(2);
+		expect((await findAccount(GUILD, ALICE))?.wallet).toBe(100);
+		expect((await findAccount(GUILD, BOB))?.wallet).toBe(900);
+	});
+
+	it("pays a whole crew at once, an account closed meanwhile included", async () => {
+		await getOrCreateAccount(GUILD, ALICE);
+		const at = new Date();
+
+		await creditEach(
+			GUILD,
+			[ALICE, BOB].map((userId) => ({ userId, gains: { wallet: 50, heistSuccess: 1 } })),
+			{ lastHeist: at },
+		);
+
+		expect(await findAccount(GUILD, ALICE)).toMatchObject({ wallet: 550, heistSuccess: 1, lastHeist: at });
+		expect(await findAccount(GUILD, BOB)).toMatchObject({ wallet: 50, job: "Unemployed" });
+	});
+
 	it("ranks the leaderboard by the requested field", async () => {
 		await getOrCreateAccount(GUILD, ALICE);
 		await getOrCreateAccount(GUILD, BOB);
@@ -112,12 +174,13 @@ describeWithMongo("economyRepository", () => {
 		const at = new Date();
 
 		const claims = await Promise.all([
-			claimCooldown(GUILD, ALICE, "beg", account.lastBegged, at),
-			claimCooldown(GUILD, ALICE, "beg", account.lastBegged, at),
+			claimCooldown(GUILD, ALICE, "beg", account.lastBegged, at, { wallet: 30, begged: 1 }),
+			claimCooldown(GUILD, ALICE, "beg", account.lastBegged, at, { wallet: 30, begged: 1 }),
 		]);
 
 		expect(claims.filter(Boolean)).toHaveLength(1);
-		expect((await findAccount(GUILD, ALICE))?.lastBegged).toEqual(at);
+		expect(await findAccount(GUILD, ALICE)).toMatchObject({ lastBegged: at, wallet: 530, begged: 1 });
+		expect(await claimCooldown(GUILD, ALICE, "rob", null, at)).toBe(true);
 	});
 
 	/** Pressing Sell twice refunded the house twice, and buying two houses at once kept one and charged for both. */
@@ -126,18 +189,19 @@ describeWithMongo("economyRepository", () => {
 		const house = { houseId: "cabin", name: "Cabin", emoji: "🏠", value: 100, purchasedAt: new Date() };
 
 		const fills = await Promise.all([
-			fillSlot(GUILD, ALICE, "house", house),
-			fillSlot(GUILD, ALICE, "house", { ...house, houseId: "manor" }),
+			fillSlot(GUILD, ALICE, "house", house, 200),
+			fillSlot(GUILD, ALICE, "house", { ...house, houseId: "manor" }, 200),
 		]);
 		expect(fills.filter(Boolean)).toHaveLength(1);
+		expect((await findAccount(GUILD, ALICE))?.wallet).toBe(300);
 
 		const owned = (await findAccount(GUILD, ALICE))?.house?.houseId ?? "";
 		const empties = await Promise.all([
-			emptySlot(GUILD, ALICE, "house", owned),
-			emptySlot(GUILD, ALICE, "house", owned),
+			emptySlot(GUILD, ALICE, "house", owned, 50),
+			emptySlot(GUILD, ALICE, "house", owned, 50),
 		]);
 		expect(empties.filter(Boolean)).toHaveLength(1);
-		expect((await findAccount(GUILD, ALICE))?.house).toBeNull();
+		expect(await findAccount(GUILD, ALICE)).toMatchObject({ house: null, wallet: 350 });
 	});
 
 	/** Feeding a pet while rehoming it wrote the whole pet back after the refund, so both were kept. */
@@ -154,14 +218,15 @@ describeWithMongo("economyRepository", () => {
 			lastFed: null,
 			lastWalked: null,
 		};
-		await fillSlot(GUILD, ALICE, "pet", pet);
+		await fillSlot(GUILD, ALICE, "pet", pet, 0);
 
-		expect(await updatePet(GUILD, ALICE, "cat", { hunger: 100 })).toBe(true);
-		expect((await findAccount(GUILD, ALICE))?.pet).toMatchObject({ hunger: 100, happiness: 50 });
+		expect(await updatePet(GUILD, ALICE, "cat", { hunger: 100 }, 501)).toBe(false);
+		expect(await updatePet(GUILD, ALICE, "cat", { hunger: 100 }, 100)).toBe(true);
+		expect(await findAccount(GUILD, ALICE)).toMatchObject({ wallet: 400, pet: { hunger: 100, happiness: 50 } });
 
-		await emptySlot(GUILD, ALICE, "pet", "cat");
-		expect(await updatePet(GUILD, ALICE, "cat", { hunger: 100 })).toBe(false);
-		expect((await findAccount(GUILD, ALICE))?.pet).toBeNull();
+		await emptySlot(GUILD, ALICE, "pet", "cat", 0);
+		expect(await updatePet(GUILD, ALICE, "cat", { hunger: 100 }, 100)).toBe(false);
+		expect(await findAccount(GUILD, ALICE)).toMatchObject({ wallet: 400, pet: null });
 	});
 
 	/** Two businesses bought at once each wrote the list as it was read, so one of them vanished after being paid for. */
@@ -178,12 +243,13 @@ describeWithMongo("economyRepository", () => {
 		});
 
 		const added = await Promise.all([
-			addBusiness(GUILD, ALICE, business("bakery")),
-			addBusiness(GUILD, ALICE, business("garage")),
-			addBusiness(GUILD, ALICE, business("bakery")),
+			addBusiness(GUILD, ALICE, business("bakery"), 100),
+			addBusiness(GUILD, ALICE, business("garage"), 100),
+			addBusiness(GUILD, ALICE, business("bakery"), 100),
 		]);
 
 		expect(added.filter(Boolean)).toHaveLength(2);
+		expect((await findAccount(GUILD, ALICE))?.wallet).toBe(300);
 		expect((await findAccount(GUILD, ALICE))?.businesses.map((owned) => owned.businessId).sort()).toEqual([
 			"bakery",
 			"garage",

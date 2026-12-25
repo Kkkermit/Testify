@@ -7,7 +7,7 @@ import {
 } from "discord.js";
 import { ECONOMY } from "@config/constants";
 import { customId } from "@core/button";
-import { adjustWallet, debitWallet, incrementCounters, setCooldown } from "@database/repositories/economyRepository";
+import { creditEach, debitWallet } from "@database/repositories/economyRepository";
 import { button, row } from "@lib/discord/components.util";
 import { embed } from "@lib/discord/embeds.util";
 import { HEIST_ID } from "@lib/economy/economy.constants";
@@ -73,7 +73,10 @@ export async function finishHeist(guildId: string, post: (message: HeistPost) =>
 	}
 
 	if (paid.length < ECONOMY.heistMinPlayers) {
-		for (const userId of paid) await adjustWallet(state.guildId, userId, state.stake);
+		await creditEach(
+			state.guildId,
+			paid.map((userId) => ({ userId, gains: { wallet: state.stake } })),
+		);
 		await post(calledOff("Too many of the crew could not cover the stake, so everybody has been refunded."));
 		return;
 	}
@@ -83,10 +86,14 @@ export async function finishHeist(guildId: string, post: (message: HeistPost) =>
 	const succeeded = Math.random() < chance;
 	const pot = state.stake * paid.length;
 
-	for (const userId of paid) {
-		await setCooldown(state.guildId, userId, "heist", new Date());
-		await incrementCounters(state.guildId, userId, succeeded ? { heistSuccess: 1 } : { heistFailed: 1 });
-	}
+	const multiplier = 1.5 + randomInt(0, 100) / 100;
+	const payout = Math.floor((pot * multiplier) / paid.length);
+	const gains = succeeded ? { heistSuccess: 1, wallet: payout } : { heistFailed: 1 };
+	await creditEach(
+		state.guildId,
+		paid.map((userId) => ({ userId, gains })),
+		{ lastHeist: new Date() },
+	);
 
 	const crew = { name: "Crew", value: paid.map((id) => `<@${id}>`).join(", ") };
 
@@ -103,11 +110,6 @@ export async function finishHeist(guildId: string, post: (message: HeistPost) =>
 		});
 		return;
 	}
-
-	const multiplier = 1.5 + randomInt(0, 100) / 100;
-	const payout = Math.floor((pot * multiplier) / paid.length);
-
-	for (const userId of paid) await adjustWallet(state.guildId, userId, payout);
 
 	await post({
 		embeds: [

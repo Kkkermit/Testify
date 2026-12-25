@@ -5,9 +5,9 @@
 it. Five things about it are load-bearing:
 
 - **The money moves before anything is drawn.** `takeStake` checks the table's limits, then debits with the
-  conditional `debitWallet`, so a bet can never overdraw and a limit is refused before a coin moves. The game is
-  then settled and paid in the same request, before the reply is even deferred, and only after that is the
-  animation rendered. A crash between the payout and the picture, or an interaction that expired, costs a picture,
+  conditional `debitWallet`, so a bet can never overdraw and a limit is refused before a coin moves. Slots, coinflip
+  and dice are decided at once, so `playInstant` takes the bet and gives back what it returned in one update, before the
+  reply is even deferred, and only after that is the animation rendered. A crash between the payout and the picture, or an interaction that expired, costs a picture,
   never a stake or a win.
 - **The animation is replaced by the result, not trusted to stop.** A GIF is written to play once (`repeat: -1`),
   but a client that loops it would spin the wheel for ever, so `playInstant` edits the message to the settled
@@ -47,7 +47,8 @@ entry leads with the profit or loss, then the stake, what came back and a line p
   with `takeStake`, then `addBets` pushes it with the open status, the close and the player's room all in the
   update's filter, so ten presses cannot land eleven bets; a push that fails hands the stake straight back.
 - **One spin, one payout.** `claimRound` turns the round from betting to spinning with its pocket in the same update,
-  and only the call that gets the round back pays, so a timer and the sweep arriving together cannot both pay.
+  and only the call that gets the round back pays, so a timer and the sweep arriving together cannot both pay. It pays
+  before it reads anything else, and the whole table in one message, since nothing pays a round left spinning.
 - **A restart cannot strand a stake.** The timer is in memory, so `spinOverdueRounds` runs every minute and spins any
   round still open `overdueMs` past its close.
 - **Play again opens a fresh round on the same message**, and a partial unique index on `messageId` for open rounds

@@ -4,11 +4,9 @@ import { UserFacingError } from "@core/errors";
 import { type EconomyAccount } from "@database/models/economy.schema";
 import {
 	addBusiness,
-	addInventoryItem,
 	buyBankUpgrade,
+	buyItem,
 	buyTool,
-	adjustWallet,
-	debitWallet,
 	emptySlot,
 	fillSlot,
 	requireAccount,
@@ -41,6 +39,10 @@ async function balancesFor(guild: Guild, userId: string, account: EconomyAccount
 	return balancesOf(account, await rolesForSale(guild, member));
 }
 
+/** The screen drew it as for sale, so what it read has changed since: the wallet, or what the buyer owns. */
+const unsold = (name: string): UserFacingError =>
+	new UserFacingError(`You cannot afford the ${name} any more, or already have all you can. Nothing was taken.`);
+
 async function purchase(state: ShopState, guild: Guild, userId: string, account: EconomyAccount): Promise<string> {
 	const id = state.selectedId ?? "";
 	const guildId = guild.id;
@@ -51,21 +53,9 @@ async function purchase(state: ShopState, guild: Guild, userId: string, account:
 			if (!house) throw new UserFacingError("That house is no longer for sale.");
 			if (account.house !== null) throw new UserFacingError("You already own a house. Sell it first.");
 
-			if (!(await debitWallet(guildId, userId, house.price))) {
-				throw new UserFacingError("You cannot afford that any more.");
-			}
-
-			const moved = await fillSlot(guildId, userId, "house", {
-				houseId: house.id,
-				name: house.name,
-				emoji: house.emoji,
-				value: house.price,
-				purchasedAt: new Date(),
-			});
-			if (!moved) {
-				await adjustWallet(guildId, userId, house.price);
-				throw new UserFacingError("You already own a house, so your money has gone back.");
-			}
+			const deed = { houseId: house.id, name: house.name, emoji: house.emoji, value: house.price };
+			const sold = await fillSlot(guildId, userId, "house", { ...deed, purchasedAt: new Date() }, house.price);
+			if (!sold) throw unsold(house.name);
 
 			return `You bought ${house.emoji} **${house.name}**.`;
 		}
@@ -77,11 +67,7 @@ async function purchase(state: ShopState, guild: Guild, userId: string, account:
 				throw new UserFacingError("You already own that business.");
 			}
 
-			if (!(await debitWallet(guildId, userId, business.price))) {
-				throw new UserFacingError("You cannot afford that any more.");
-			}
-
-			const added = await addBusiness(guildId, userId, {
+			const opened = {
 				businessId: business.id,
 				name: business.name,
 				emoji: business.emoji,
@@ -89,11 +75,8 @@ async function purchase(state: ShopState, guild: Guild, userId: string, account:
 				income: business.income,
 				purchasedAt: new Date(),
 				lastCollected: null,
-			});
-			if (!added) {
-				await adjustWallet(guildId, userId, business.price);
-				throw new UserFacingError("You already own that business, so your money has gone back.");
-			}
+			};
+			if (!(await addBusiness(guildId, userId, opened, business.price))) throw unsold(business.name);
 
 			return `You bought ${business.emoji} **${business.name}**.`;
 		}
@@ -118,11 +101,7 @@ async function purchase(state: ShopState, guild: Guild, userId: string, account:
 			if (!pet) throw new UserFacingError("That pet is no longer available.");
 			if (account.pet !== null) throw new UserFacingError("You already have a pet. Rehome it first.");
 
-			if (!(await debitWallet(guildId, userId, pet.price))) {
-				throw new UserFacingError("You cannot afford that any more.");
-			}
-
-			const adopted = await fillSlot(guildId, userId, "pet", {
+			const adopted = {
 				petId: pet.id,
 				name: pet.name,
 				type: pet.name,
@@ -132,11 +111,8 @@ async function purchase(state: ShopState, guild: Guild, userId: string, account:
 				purchasedAt: new Date(),
 				lastFed: null,
 				lastWalked: null,
-			});
-			if (!adopted) {
-				await adjustWallet(guildId, userId, pet.price);
-				throw new UserFacingError("You already have a pet, so your money has gone back.");
-			}
+			};
+			if (!(await fillSlot(guildId, userId, "pet", adopted, pet.price))) throw unsold(pet.name);
 
 			return `You adopted ${pet.emoji} **${pet.name}**. Look after it with \`/pet view\`.`;
 		}
@@ -145,23 +121,17 @@ async function purchase(state: ShopState, guild: Guild, userId: string, account:
 			const item = findShopItem(id);
 			if (!item) throw new UserFacingError("That item is no longer for sale.");
 
-			const upgrade = item.id === BANK_UPGRADE_ID;
-			const bought = { itemId: item.id, name: item.name, emoji: item.emoji };
-			if (upgrade || item.category === "tools") {
-				const sold = upgrade
-					? await buyBankUpgrade(guildId, userId, item.price)
-					: await buyTool(guildId, userId, bought, item.price);
-				if (!sold) throw new UserFacingError(`You cannot afford another ${item.name}, or already have all you can.`);
-				if (upgrade) return BANK_UPGRADE_FITTED;
-			} else {
-				if (!(await debitWallet(guildId, userId, item.price))) {
-					throw new UserFacingError("You cannot afford that any more.");
-				}
-				if ((await addInventoryItem(guildId, userId, { ...bought, quantity: 1 })) === null) {
-					await adjustWallet(guildId, userId, item.price);
-					throw new UserFacingError(`I could not give you the ${item.name}, so your money has gone back.`);
-				}
+			if (item.id === BANK_UPGRADE_ID) {
+				if (!(await buyBankUpgrade(guildId, userId, item.price))) throw unsold(item.name);
+				return BANK_UPGRADE_FITTED;
 			}
+
+			const bought = { itemId: item.id, name: item.name, emoji: item.emoji };
+			const sold =
+				item.category === "tools"
+					? await buyTool(guildId, userId, bought, item.price)
+					: await buyItem(guildId, userId, { ...bought, quantity: 1 }, item.price);
+			if (!sold) throw unsold(item.name);
 
 			return `Bought ${item.emoji} **${item.name}** for **${formatNumber(item.price)}**.`;
 		}
@@ -241,10 +211,9 @@ export default defineButton({
 			const refund = Math.floor(account.house.value / 2);
 			const name = account.house.name;
 
-			if (!(await emptySlot(guildId, userId, "house", account.house.houseId))) {
+			if (!(await emptySlot(guildId, userId, "house", account.house.houseId, refund))) {
 				throw new UserFacingError("That house has already been sold.");
 			}
-			await adjustWallet(guildId, userId, refund);
 
 			const updated = await requireAccount(guildId, userId);
 			await interaction.update(

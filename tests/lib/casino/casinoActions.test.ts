@@ -11,7 +11,6 @@ jest.mock("@database/repositories/economyRepository", () => ({
 	requireAccount: jest.fn(),
 	debitWallet: jest.fn(),
 	adjustWallet: jest.fn(),
-	incrementCounters: jest.fn(() => Promise.resolve()),
 }));
 
 const PLAYER = { guildId: "900000000000000001", userId: "100000000000000001" };
@@ -60,9 +59,9 @@ beforeEach(() => {
 	wallet = 1_000;
 	jest.mocked(getCasinoSettings).mockResolvedValue(null);
 	jest.mocked(requireAccount).mockImplementation(() => Promise.resolve({ wallet } as never));
-	jest.mocked(debitWallet).mockImplementation((_guild, _user, amount) => {
+	jest.mocked(debitWallet).mockImplementation((_guild, _user, amount, gains) => {
 		if (wallet < amount) return Promise.resolve(null);
-		wallet -= amount;
+		wallet += (gains?.wallet ?? 0) - amount;
 		return Promise.resolve({ wallet } as never);
 	});
 	jest.mocked(adjustWallet).mockImplementation((_guild, _user, amount) => {
@@ -132,5 +131,6 @@ describe("an instant game", () => {
 			"Unknown interaction",
 		);
 		expect(wallet).toBe(1_095);
+		expect(debitWallet).toHaveBeenCalledTimes(1);
 	});
 });
