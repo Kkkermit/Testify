@@ -238,7 +238,7 @@ export function DirectoryTab({ guildId }: { guildId: string }): React.JSX.Elemen
 				/>
 			)}
 
-			{directory.isError ? (
+			{directory.isLoadingError ? (
 				<ErrorState as="h2" error={directory.error} onRetry={() => void directory.refetch()} />
 			) : results === undefined ? (
 				<RowsSkeleton />
@@ -276,7 +276,7 @@ export function DirectoryTab({ guildId }: { guildId: string }): React.JSX.Elemen
 			)}
 
 			{/* Kept while a later page loads, so the button just pressed is still there to hold focus. */}
-			{!directory.isError && (results !== undefined || trail.cursors.length > 1) && (
+			{!directory.isLoadingError && (results !== undefined || trail.cursors.length > 1) && (
 				<Pager {...trailPages(trail, results)} label={t("directory.pages")} onChange={turn} />
 			)}
 		</div>

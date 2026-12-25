@@ -27,7 +27,7 @@ export function OpenTicketsCard({ guildId }: { guildId: string }): React.JSX.Ele
 					</p>
 				</div>
 
-				{open.isError ? (
+				{open.isLoadingError ? (
 					<ErrorState as="h2" error={open.error} onRetry={() => void open.refetch()} />
 				) : open.data === undefined ? (
 					<Skeleton className="h-32 w-full" />
