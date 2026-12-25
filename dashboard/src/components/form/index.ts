@@ -13,6 +13,7 @@ export { Refusal } from "@/components/form/Refusal";
 export { RoleChecklist } from "@/components/form/RoleChecklist";
 export { RowActions } from "@/components/form/RowActions";
 export { RowLayout } from "@/components/form/rowLayout";
+export { SavedNumberField } from "@/components/form/SavedNumberField";
 export { SavingIndicator, savingStateOf, type SavingState } from "@/components/form/SavingIndicator";
 export { holdsFocus, savesOnLeave } from "@/components/form/savesOnLeave";
 export { SearchField } from "@/components/form/SearchField";

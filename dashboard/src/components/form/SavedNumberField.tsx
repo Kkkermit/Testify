@@ -1,5 +1,8 @@
 import { useTranslation } from "react-i18next";
-import { Field, FIELD, fieldProblem, Warning } from "@/components/form";
+import { Field } from "@/components/form/Field";
+import { fieldProblem } from "@/components/form/fieldProblem";
+import { FIELD } from "@/components/form/fieldStyles";
+import { Warning } from "@/components/form/Warning";
 import { useDraft } from "@/hooks/useDraft";
 import { cn } from "@/lib/cn";
 import { formatNumber } from "@/lib/intl";
@@ -44,7 +47,7 @@ export function SavedNumberField({
 			/>
 			{value === null && (
 				<Warning id={`${id}-problem`}>
-					{t("raid.outOfRange", { min: formatNumber(min), max: formatNumber(max) })}
+					{t("common.outOfRange", { min: formatNumber(min), max: formatNumber(max) })}
 				</Warning>
 			)}
 		</Field>

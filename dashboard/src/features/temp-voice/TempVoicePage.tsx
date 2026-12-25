@@ -13,13 +13,13 @@ import {
 	SettingRows,
 	Toggle,
 	Warning,
+	SavedNumberField,
 } from "@/components/form";
 import { Button, PageHeader, Skeleton, Summary } from "@/components/primitives";
 import { NeedsPermission } from "@/features/guild-overview/components/NeedsPermission";
 import { useGuildOverview } from "@/features/guild-overview/useGuildOverview";
 import { useLacks } from "@/features/guild-overview/useLacks";
 import { useChannels } from "@/features/levelling/useLevelling";
-import { SavedNumberField } from "@/features/raid-protection/components/SavedNumberField";
 import { nameTemplateFrom, tempVoiceSummary } from "@/features/temp-voice/tempVoice.utils";
 import { useMakeLobby, useSaveTempVoice, useTempVoice } from "@/features/temp-voice/useTempVoice";
 import { usePageTitle } from "@/hooks/usePageTitle";

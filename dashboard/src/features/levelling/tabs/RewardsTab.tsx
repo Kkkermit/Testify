@@ -117,7 +117,7 @@ export function RewardsTab({
 			)}
 
 			{!blocked && full && <Warning>{t("levelling.rewardsFull")}</Warning>}
-			{level === null && <Warning id="reward-level-problem">{t("raid.outOfRange", LEVEL_RANGE)}</Warning>}
+			{level === null && <Warning id="reward-level-problem">{t("common.outOfRange", LEVEL_RANGE)}</Warning>}
 			{taken && <Warning id="reward-level-problem">{t("levelling.levelTaken", { level })}</Warning>}
 			{assignable.length < roles.length && <Warning>{t("levelling.hierarchyNote")}</Warning>}
 			<Refusal error={update.error} />

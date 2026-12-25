@@ -11,11 +11,11 @@ import {
 	SettingRows,
 	Toggle,
 	Warning,
+	SavedNumberField,
 } from "@/components/form";
 import { PageHeader, Skeleton, Summary } from "@/components/primitives";
 import { useGuildOverview } from "@/features/guild-overview/useGuildOverview";
 import { useChannels } from "@/features/levelling/useLevelling";
-import { SavedNumberField } from "@/features/raid-protection/components/SavedNumberField";
 import { starboardSummary } from "@/features/starboard/starboard.utils";
 import { useSaveStarboard, useStarboard } from "@/features/starboard/useStarboard";
 import { usePageTitle } from "@/hooks/usePageTitle";

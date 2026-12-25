@@ -143,7 +143,7 @@ function PriceRange({ id }: { id: string }): React.JSX.Element {
 
 	return (
 		<Warning id={id}>
-			{t("raid.outOfRange", {
+			{t("common.outOfRange", {
 				min: formatNumber(SHOP_ROLE_LIMITS.minPrice),
 				max: formatNumber(SHOP_ROLE_LIMITS.maxPrice),
 			})}

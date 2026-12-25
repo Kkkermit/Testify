@@ -13,6 +13,7 @@ import {
 	SettingRows,
 	Toggle,
 	Warning,
+	SavedNumberField,
 } from "@/components/form";
 import { PageHeader, Skeleton, Summary } from "@/components/primitives";
 import { NeedsPermission } from "@/features/guild-overview/components/NeedsPermission";
@@ -20,7 +21,6 @@ import { useGuildOverview } from "@/features/guild-overview/useGuildOverview";
 import { useLacks } from "@/features/guild-overview/useLacks";
 import { useChannels, useRoles } from "@/features/levelling/useLevelling";
 import { AgeField } from "@/features/raid-protection/components/AgeField";
-import { SavedNumberField } from "@/features/raid-protection/components/SavedNumberField";
 import { raidSummary } from "@/features/raid-protection/raid.utils";
 import { useRaid, useUpdateRaid } from "@/features/raid-protection/useRaid";
 import { usePageTitle } from "@/hooks/usePageTitle";

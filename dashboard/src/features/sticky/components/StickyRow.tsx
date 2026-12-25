@@ -99,7 +99,7 @@ export function StickyRow({
 				</Button>
 			</div>
 
-			{!capAllowed(cap) && <Warning id={`cap-${entry.channelId}-problem`}>{t("raid.outOfRange", CAP_RANGE)}</Warning>}
+			{!capAllowed(cap) && <Warning id={`cap-${entry.channelId}-problem`}>{t("common.outOfRange", CAP_RANGE)}</Warning>}
 			{!entry.canSend && <Warning>{t("sticky.cannotPost", { channel: name })}</Warning>}
 			<Refusal error={failure} />
 		</li>

@@ -2,13 +2,12 @@ import { TUNING_LIMITS } from "@testify/shared";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
 import { ErrorState } from "@/app/ErrorState";
-import { Refusal, SavingIndicator, savingStateOf, SettingRows, Toggle } from "@/components/form";
+import { Refusal, SavingIndicator, savingStateOf, SettingRows, Toggle, SavedNumberField } from "@/components/form";
 import { PageHeader, Skeleton, Summary } from "@/components/primitives";
 import { RateSelect } from "@/features/economy/components/RateSelect";
 import { ShopRolesSection } from "@/features/economy/components/ShopRolesSection";
 import { useSaveTuning, useTuning } from "@/features/economy/useTuning";
 import { useGuildOverview } from "@/features/guild-overview/useGuildOverview";
-import { SavedNumberField } from "@/features/raid-protection/components/SavedNumberField";
 import { usePageTitle } from "@/hooks/usePageTitle";
 import { formatNumber, formatPercent } from "@/lib/intl";
 

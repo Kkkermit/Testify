@@ -174,7 +174,7 @@ export function StickyPage(): React.JSX.Element {
 					</div>
 				</Field>
 
-				{!capAllowed(cap) && <Warning id="sticky-cap-problem">{t("raid.outOfRange", CAP_RANGE)}</Warning>}
+				{!capAllowed(cap) && <Warning id="sticky-cap-problem">{t("common.outOfRange", CAP_RANGE)}</Warning>}
 				{markup !== null && <Warning>{markup}</Warning>}
 				{full && <Warning>{t("sticky.full")}</Warning>}
 				{blocked !== null && message !== "" && <Warning>{blocked}</Warning>}
