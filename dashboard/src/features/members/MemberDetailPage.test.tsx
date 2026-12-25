@@ -187,11 +187,11 @@ describe("the member detail page", () => {
 		);
 		renderPage();
 		await userEvent.type(await screen.findByLabelText("Amount"), "5");
-		await userEvent.click(screen.getByRole("button", { name: "Take from wallet" }));
+		const take = screen.getByRole("button", { name: "Take from wallet" });
+		await userEvent.click(take);
 
 		const refusal = await screen.findByText("They spent it meanwhile.");
-		const next = screen.getByRole("heading", { name: "Level and XP" });
-		expect(refusal.compareDocumentPosition(next)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+		expect(take.closest("section")?.nextElementSibling).toContainElement(refusal);
 	});
 
 	describe("the level controls", () => {

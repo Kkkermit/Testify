@@ -114,6 +114,17 @@ const HALF_TYPED: {
 		element: <BanAppealsPage />,
 		open: async () => (await screen.findAllByRole("textbox", { name: /reason/i }))[0]!,
 	},
+	{
+		name: "the reason for a kick",
+		path: "members",
+		at: "members",
+		element: <MembersPage />,
+		open: async () => {
+			await userEvent.click(await screen.findByRole("button", { name: "Actions for Kate" }));
+			await userEvent.click(screen.getByRole("button", { name: "Kick" }));
+			return screen.getByLabelText("Reason");
+		},
+	},
 ];
 
 it.each(HALF_TYPED)(

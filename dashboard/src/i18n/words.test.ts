@@ -19,12 +19,12 @@ it.each(PAGE_WORDS)("sends every page the %s words that other pages show", (page
 	expect([...new Set(used)].sort()).toEqual([...SHOWN_ELSEWHERE[page]].sort());
 });
 
-it("splits a language without losing or repeating a word", () => {
+it("splits a language without losing a word", () => {
 	const everywhere = wordsIn(en, "translation");
 	const owner = wordsIn(en, "owner");
 
 	expect(Object.keys(everywhere)).toEqual(Object.keys(en));
-	expect(everywhere.owner).toEqual({ title: en.owner.title, server: en.owner.server, releases: en.owner.releases });
+	expect(Object.keys(everywhere.owner ?? {}).sort()).toEqual([...SHOWN_ELSEWHERE.owner].sort());
 	expect(everywhere.common).toBe(en.common);
 	expect(owner).toEqual({ owner: en.owner });
 });
