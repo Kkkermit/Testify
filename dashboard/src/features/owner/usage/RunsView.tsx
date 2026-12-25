@@ -25,6 +25,7 @@ import {
 	runWhat,
 } from "@/features/owner/usage/runs.utils";
 import { useRuns, useTopRunners } from "@/features/owner/useOwner";
+import { useFocusAcross } from "@/hooks/useFocusAcross";
 import { cn } from "@/lib/cn";
 import { dateAndTime } from "@/lib/datetime";
 import { cursorAt, type CursorTrail, FIRST_CURSOR_PAGE, trailPages, turnTo } from "@/lib/paging";
@@ -111,9 +112,10 @@ function RunFilters({
 	const { t } = useTranslation();
 	const commands = useCommands();
 	const names = (commands.data?.commands ?? []).map((command) => command.name).sort();
+	const box = useFocusAcross([filters.userId, filters.guildId].join(), { quietly: true });
 
 	return (
-		<Card padding="compact" className="flex flex-col gap-4">
+		<Card ref={box} padding="compact" className="flex flex-col gap-4">
 			<div className="grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
 				<div className="flex min-w-0 flex-col gap-1">
 					<span className={LABEL}>{t("owner.runs.outcome")}</span>

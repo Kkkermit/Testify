@@ -24,6 +24,7 @@ import { NarrowedBy, PersonLookup } from "@/features/owner/components/Narrowing"
 import { formatMs } from "@/features/owner/owner.utils";
 import { narrowed } from "@/features/owner/usage/runs.utils";
 import { type ActivityFilters, useActivity } from "@/features/owner/useAudit";
+import { useFocusAcross } from "@/hooks/useFocusAcross";
 import { cn } from "@/lib/cn";
 import { dateAndTime } from "@/lib/datetime";
 import { cursorAt, type CursorTrail, FIRST_CURSOR_PAGE, trailPages, turnTo } from "@/lib/paging";
@@ -88,9 +89,10 @@ function Filters({
 	const outcomeId = useId();
 	const nameId = useId();
 	const [name, setName] = useState(filters.q ?? "");
+	const box = useFocusAcross([filters.user, filters.guild].join(), { quietly: true });
 
 	return (
-		<Card padding="compact" className="flex flex-col gap-4">
+		<Card ref={box} padding="compact" className="flex flex-col gap-4">
 			<div className="grid items-end gap-4 sm:grid-cols-2">
 				<div className="flex min-w-0 flex-col gap-1">
 					<label htmlFor={kindId} className={LABEL}>
