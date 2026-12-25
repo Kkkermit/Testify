@@ -1,7 +1,7 @@
 import { availabilityOf, countSubcommands, toggleName } from "@testify/shared";
 import { type TFunction } from "i18next";
 import { SearchX } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams, useSearchParams } from "react-router";
 import { ErrorState } from "@/app/ErrorState";
@@ -60,17 +60,20 @@ export function CommandsPage({ scope }: { scope?: "global" } = {}): React.JSX.El
 	const shown = useMemo(() => filterCommands(commands, { search, category }), [commands, search, category]);
 	const groups = useMemo(() => groupByCategory(shown, catalogue.data?.categories ?? []), [shown, catalogue.data]);
 
+	const state = toggles.data;
+	const { mutate } = saveToggles;
+	const toggle = useCallback(
+		(name: string) => {
+			if (state !== undefined) mutate({ disabled: toggleName(state.disabled, name) });
+		},
+		[state, mutate],
+	);
+
 	if (catalogue.isPending) return <Skeleton className="h-96 w-full" />;
 	if (catalogue.isLoadingError)
 		return <ErrorState as={global ? "h2" : "h1"} error={catalogue.error} onRetry={() => void catalogue.refetch()} />;
 
 	const { covered, total } = coverage(commands);
-	const state = toggles.data;
-
-	function setDisabled(name: string): void {
-		if (state === undefined) return;
-		saveToggles.mutate({ disabled: toggleName(state.disabled, name) });
-	}
 
 	return (
 		<div className="flex flex-col gap-6">
@@ -147,14 +150,12 @@ export function CommandsPage({ scope }: { scope?: "global" } = {}): React.JSX.El
 										<CommandCard
 											command={command}
 											prefix={catalogue.data.prefix}
-											place={configurableAt(command, guildId)}
+											path={configurableAt(command, guildId)?.path ?? null}
 											{...(state === undefined
 												? {}
 												: {
 														availability: availabilityOf(command.name, state),
-														onToggle: () => {
-															setDisabled(command.name);
-														},
+														onToggle: toggle,
 													})}
 										/>
 									</li>
