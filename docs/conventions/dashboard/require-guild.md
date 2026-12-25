@@ -16,7 +16,7 @@ Everything behind it assumes it ran, so six things in it are load-bearing:
    like a bug rather than a 403 that looks like a denial. A member comes from the cache and costs nothing, but somebody
    who is not one costs a request to Discord every time, so Discord's `Unknown Member` is remembered for `ABSENT_MS`
    (`absentMembers`): a signed-in stranger reloading a server's pages cannot queue requests in front of the bot's own
-   for that server. **An outage is never an absence**, here or for the member a route acts on (`memberOrNull`): it is
+   for that server. **An outage is never an absence**, here or for the member a route acts on (`memberIn`): it is
    thrown and answers 502. Read as "not in the server", it told a manager they were not in their own, and let the
    Warnings screen skip its rank check, which only somebody still in the server gets.
 6. **Somebody without Manage Server gets in only by being given screens.** `findAccess` is read on every request, so

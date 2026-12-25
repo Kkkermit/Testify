@@ -33,9 +33,11 @@ export async function unlessUnknown<T>(work: Promise<T>, ...codes: number[]): Pr
 /** Null only when Discord says they are not here: a failed lookup read that way would skip every check on their roles. */
 export async function memberIn(guild: Guild, userId: string, force = false): Promise<GuildMember | null> {
 	return unlessUnknown(
-		guild.members.fetch({ user: userId, force }),
+		guild.members.fetch(force ? { user: userId, force } : userId),
 		RESTJSONErrorCodes.UnknownMember,
 		RESTJSONErrorCodes.UnknownUser,
+		// What a number too large to be an ID is answered with.
+		RESTJSONErrorCodes.InvalidFormBodyOrContentType,
 	);
 }
 

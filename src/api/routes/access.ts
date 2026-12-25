@@ -3,7 +3,6 @@ import { type Context, Hono } from "hono";
 import { auditChange, counted } from "@api/audit";
 import { actorOf, type ApiBindings, guildOf } from "@api/context";
 import { ApiProblem, notFound } from "@api/errors";
-import { memberOrNull } from "@api/guildCache";
 import { requirePermission } from "@api/middleware/reach";
 import { requireGuild } from "@api/middleware/session";
 import { parseBody, parseParams } from "@api/validate";
@@ -17,6 +16,7 @@ import {
 	type StoredAccess,
 } from "@database/repositories/dashboardAccessRepository";
 import { auditsBy, type ChangeTally, changesBy } from "@database/repositories/dashboardAuditRepository";
+import { memberIn } from "@lib/moderation";
 import {
 	ACCESS_LIMITS,
 	type AccessActivity,
@@ -99,7 +99,7 @@ access.post("/", async (context) => {
 		throw new ApiProblem(409, "too_many", `At most ${String(ACCESS_LIMITS.maxPeople)} people can be given access.`);
 	}
 
-	const member = await memberOrNull(guild, userId);
+	const member = await memberIn(guild, userId);
 	if (member === null) throw new ApiProblem(400, "not_a_member", "That person is not in this server.");
 	if (member.user.bot) throw new ApiProblem(400, "is_bot", "A bot cannot sign in to the dashboard.");
 	if (member.permissions.has(PermissionFlagsBits.ManageGuild) || context.get("client").isOwner(userId)) {

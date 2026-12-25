@@ -3,7 +3,7 @@ import { type Context, Hono } from "hono";
 import { auditChange, counted } from "@api/audit";
 import { actorOf, type ApiBindings, guildOf } from "@api/context";
 import { forbidden, notFound } from "@api/errors";
-import { askingMember, memberOrNull } from "@api/guildCache";
+import { askingMember } from "@api/guildCache";
 import { requirePermission } from "@api/middleware/reach";
 import { requireGuild } from "@api/middleware/session";
 import { parseBody, parseParams, parseQuery } from "@api/validate";
@@ -11,6 +11,7 @@ import { clearWarnings, editWarning, getWarnings, removeWarning } from "@databas
 import {
 	blockText,
 	issueWarning,
+	memberIn,
 	moderationProblem,
 	readGuildWarnings,
 	readWarnLadder,
@@ -46,7 +47,7 @@ async function requireRank(context: Context<ApiBindings>, member: GuildMember): 
 
 /** Somebody still in the server keeps the hierarchy check; once they have left there are no roles to compare. */
 async function mayChange(context: Context<ApiBindings>, userId: string): Promise<void> {
-	const member = await memberOrNull(guildOf(context), userId);
+	const member = await memberIn(guildOf(context), userId);
 	if (member !== null) await requireRank(context, member);
 }
 
@@ -79,7 +80,7 @@ warnings.post("/", requirePermission(PermissionFlagsBits.ModerateMembers), async
 	const guild = guildOf(context);
 	const body = await parseBody(context, warningAdd);
 
-	const member = await memberOrNull(guild, body.userId);
+	const member = await memberIn(guild, body.userId);
 	if (member === null) throw notFound("member_not_found", "They are not in this server.");
 	if (member.user.bot) throw forbidden("cannot_moderate", "Bots cannot be warned.");
 	await requireRank(context, member);
