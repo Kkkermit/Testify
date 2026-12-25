@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { LOG_LEVEL_RANK, LOG_LIMITS, type ReportedLogLevel } from "@testify/shared";
+import { LOG_LEVEL_RANK, LOG_LIMITS, logFieldPattern, type ReportedLogLevel } from "@testify/shared";
 
 /** This run's log lines in memory for the owner console, and the ones the database has not been handed yet. */
 
@@ -19,11 +19,11 @@ type LogInput = Omit<LogRecord, "seq">;
 
 export const LOG_RANK = LOG_LEVEL_RANK;
 
-/** Matched against the message and against the stringified context, so a guild id finds every line about it. */
-function lineMentions(record: Pick<LogRecord, "message" | "context">, needle: string): boolean {
-	if (record.message.toLowerCase().includes(needle)) return true;
-
-	return JSON.stringify(record.context).toLowerCase().includes(needle);
+/** Finds the text in a line's message or in its stringified context, so a guild id finds every line about it. */
+function lineFinder(text: string): (record: Pick<LogRecord, "message" | "context">) => boolean {
+	const needle = text.toLowerCase();
+	const inFields = logFieldPattern(text);
+	return ({ message, context }) => message.toLowerCase().includes(needle) || inFields.test(JSON.stringify(context));
 }
 
 /**
@@ -149,11 +149,10 @@ export class LogRing {
 		matched: number;
 	} {
 		const floor = LOG_RANK[minLevel];
-		const needle = search?.trim().toLowerCase() ?? "";
+		const wanted = search?.trim() ?? "";
+		const finds = wanted === "" ? () => true : lineFinder(wanted);
 
-		const found = this.records.filter(
-			(record) => LOG_RANK[record.level] >= floor && (needle === "" || lineMentions(record, needle)),
-		);
+		const found = this.records.filter((record) => LOG_RANK[record.level] >= floor && finds(record));
 
 		return { lines: found.slice(-limit).reverse(), matched: found.length };
 	}
@@ -171,10 +170,10 @@ export class LogRing {
 
 	/** Drops every line that mentions `needle`, here and among those not yet written. */
 	forget(needle: string): void {
-		const lower = needle.toLowerCase();
-		const kept = this.records.filter((record) => !lineMentions(record, lower));
+		const finds = lineFinder(needle);
+		const kept = this.records.filter((record) => !finds(record));
 		this.records.splice(0, this.records.length, ...kept);
-		this.unsent = this.unsent.filter((record) => !lineMentions(record, lower));
+		this.unsent = this.unsent.filter((record) => !finds(record));
 	}
 
 	/** How many lines it holds went wrong, and when the newest was written. */

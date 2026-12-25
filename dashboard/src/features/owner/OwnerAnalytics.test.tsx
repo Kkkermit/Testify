@@ -113,7 +113,7 @@ describe("the logs tab", () => {
 	/** Every level is offered, so a debug line can be found. */
 	it("offers every level the bot can write", async () => {
 		renderTab("logs");
-		await screen.findByText("[READY] Logged in");
+		await screen.findByText("Logged in");
 
 		for (const label of ["All", "Debug", "Info", "Warnings", "Errors", "Fatal"]) {
 			expect(screen.getByRole("button", { name: label })).toBeInTheDocument();
@@ -130,7 +130,7 @@ describe("the logs tab", () => {
 	/** A run can last for days, so a line from the run going now carries its date as well as its time. */
 	it("stamps every line with its date, day first, and its time", async () => {
 		renderTab("logs");
-		const line = (await screen.findByText("[READY] Logged in")).closest("li");
+		const line = (await screen.findByText("Logged in")).closest("li");
 
 		const at = new Date("2026-08-01T11:59:00.000Z");
 		const day = [at.getDate(), at.getMonth() + 1].map((part) => String(part).padStart(2, "0")).join("/");
@@ -163,7 +163,7 @@ describe("the logs tab", () => {
 		const { search } = renderTab("logs");
 
 		await user.click(await screen.findByRole("radio", { name: /30 Jul 2026/ }));
-		const line = await screen.findByText("[COMMAND_ERROR] A command failed.");
+		const line = await screen.findByText("A command failed.");
 		await user.click(line);
 
 		expect(search()).toContain(`run=${PAST_RUN}`);
@@ -172,7 +172,7 @@ describe("the logs tab", () => {
 		expect(screen.getByText("Caused by")).toBeVisible();
 		expect(screen.getByText(/at clear\.js:61:5/)).toBeVisible();
 		expect(screen.getByText(/"code": 50035/)).toBeVisible();
-		expect(screen.getByText(/"command": "clear"/)).toBeVisible();
+		expect(line.closest("li")).toHaveTextContent("command clear");
 	});
 
 	/** A reference from an old failure is in one of six runs, and the list says which before anybody opens one. */
@@ -199,7 +199,7 @@ describe("the logs tab", () => {
 			route: "/owner?tab=logs&run=00000000-0000-4000-8000-000000000009",
 		});
 
-		expect(await screen.findByText("[READY] Logged in")).toBeInTheDocument();
+		expect(await screen.findByText("Logged in")).toBeInTheDocument();
 		expect(screen.getByRole("radio", { name: /Running now/ })).toBeChecked();
 	});
 
@@ -231,10 +231,10 @@ describe("the logs tab", () => {
 		const user = userEvent.setup();
 		renderTab("logs");
 
-		await screen.findByText("[READY] Logged in");
+		await screen.findByText("Logged in");
 		await user.click(screen.getByRole("button", { name: "Clear this run’s logs" }));
 
-		expect(screen.queryByText("[READY] Logged in")).toBeNull();
+		expect(screen.queryByText("Logged in")).toBeNull();
 		expect(screen.getByRole("radio", { name: /Running now/ })).toBeInTheDocument();
 		expect(screen.getByText(/Deleted the logs of the run going now/)).toBeInTheDocument();
 	});
@@ -243,7 +243,7 @@ describe("the logs tab", () => {
 	it("reads the logs again on demand and says that it has", async () => {
 		const user = userEvent.setup();
 		renderTab("logs");
-		await screen.findByText("[READY] Logged in");
+		await screen.findByText("Logged in");
 
 		const latest = { at: "2026-08-01T12:01:00.000Z", level: "info", message: "[HEARTBEAT] Still here", context: {} };
 		server.use(
@@ -251,7 +251,7 @@ describe("the logs tab", () => {
 		);
 		await user.click(screen.getByRole("button", { name: "Refresh" }));
 
-		expect(await screen.findByText("[HEARTBEAT] Still here")).toBeInTheDocument();
+		expect(await screen.findByText("Still here")).toBeInTheDocument();
 		expect((await screen.findByText(/^Refreshed at /)).closest("[role=status]")).toHaveClass("text-success");
 	});
 
@@ -259,7 +259,7 @@ describe("the logs tab", () => {
 	it("says why a refresh failed, and keeps the lines it had", async () => {
 		const user = userEvent.setup();
 		renderTab("logs");
-		await screen.findByText("[READY] Logged in");
+		await screen.findByText("Logged in");
 
 		server.use(
 			http.get("/api/analytics/logs", () =>
@@ -272,7 +272,7 @@ describe("the logs tab", () => {
 			/^Couldn’t refresh the logs\. The log store is busy\. The lines shown were read at /,
 		);
 		expect(note.closest("[role=status]")).toHaveClass("text-destructive-text");
-		expect(screen.getByText("[READY] Logged in")).toBeInTheDocument();
+		expect(screen.getByText("Logged in")).toBeInTheDocument();
 		expect(screen.queryByText(/^Refreshed at /)).toBeNull();
 	});
 });

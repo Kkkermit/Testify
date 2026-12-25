@@ -1,5 +1,6 @@
 import { type LogLevel, type LogRecord } from "@core/logRing";
 import { type Paint, painter } from "@core/terminal";
+import { LOG_TAG } from "@testify/shared";
 
 /** One log line as a person reads it: the time, the level, the `[TAG]`, the sentence, its fields and any error under it. */
 
@@ -14,8 +15,6 @@ const LEVEL: Record<LogLevel, (paint: Paint) => (text: string) => string> = {
 
 const LEVEL_WIDTH = 5;
 const INDENT = "         ";
-
-const TAG = /^\[([A-Z\d_]+)\]\s*/;
 
 /** A command as people type it, a time taken, or a Discord id: what the eye looks for in a sentence. */
 const WORTH_FINDING =
@@ -57,7 +56,7 @@ function errorLines(detail: Record<string, unknown> & { stack: string }, paint: 
 export function logLine(record: Pick<LogRecord, "at" | "level" | "message" | "context">, paint = painter()): string {
 	const { at, level, message, context } = record;
 	const colour = LEVEL[level](paint);
-	const tag = TAG.exec(message);
+	const tag = LOG_TAG.exec(message);
 	const said = message.slice(tag?.[0].length ?? 0).replaceAll("\n", `\n${INDENT}`);
 	const quiet = level === "trace" || level === "debug";
 

@@ -197,6 +197,18 @@ describe("the log ring", () => {
 
 			expect(found.lines.map((line) => line.message)).toEqual(["[BAN] Failed"]);
 		});
+
+		/** The list shows a field as its name and its value, and a search typed that way met only JSON's own quotes. */
+		it.each(["guildId=9000", "@guildId: 900000000000000001", "durationMs=6100", 'said "no"'])(
+			"finds a field searched for as %s",
+			(search) => {
+				const ring = searchable();
+				ring.push(record("warn", "[SLOW] Took long", { durationMs: 6_100, guildId: "90001", note: 'he said "no"' }));
+
+				expect(ring.recent({ search }).matched).toBeGreaterThan(0);
+				expect(ring.recent({ search: `${search}x` }).matched).toBe(0);
+			},
+		);
 	});
 });
 
