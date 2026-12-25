@@ -16,7 +16,9 @@ job did when it did something, and `[SHUTDOWN]` with the reason. **What happens 
 counted**: `countDone("hand_settled")` in `alive.util.ts` puts it on the next `[ALIVE]` line, whose fields must stay
 cheap to read, so nothing on it asks the database or Discord. A command that succeeds is not logged; one slower than
 `STATUS_LIMITS.commandSlowMs` is a `warn`, and a failed one an `error`, both with `command`, `surface`, `userId`,
-`guildId`, `channelId` and `durationMs` as fields.
+`guildId`, `channelId` and `durationMs` as fields. **A command's time is how long its first answer took**, which `reply()`
+notes with `noteAnswered`: `/fun hack` sleeps for twelve seconds on purpose and `/game fast-type` waits a minute for its
+players, and timed to the end of the run, one of either had the public status page call the bot degraded for an hour.
 
 - **`no-console: "error"`** in application code (off in `scripts/` and tests). Use `client.logger`.
 - **Facts go in fields, the sentence says what happened.** A number inside prose cannot be searched for or compared.

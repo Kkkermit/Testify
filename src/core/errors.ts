@@ -8,6 +8,7 @@ import {
 	RESTJSONErrorCodes,
 } from "discord.js";
 import { theme } from "@config/theme";
+import { answeredAfter } from "@core/answered";
 import { type ComponentInteraction } from "@core/button";
 import { type TestifyClient } from "@core/client";
 import { type Command, type CommandInput, commandWithSubcommand, dispatch, givenOptions } from "@core/command";
@@ -91,7 +92,7 @@ interface RunOutcome {
 	reference: string | null;
 	/** What the command threw, undefined when it finished. */
 	error: unknown;
-	/** The command's own time, without what reporting a failure took. */
+	/** How long the reader waited for an answer; a run that failed is timed to its failure. */
 	durationMs: number;
 }
 
@@ -105,7 +106,7 @@ export async function runCommand(
 	const started = Date.now();
 	try {
 		await measured(client, interaction, () => dispatch(interaction, command, client));
-		const durationMs = Date.now() - started;
+		const durationMs = answeredAfter(interaction, started);
 		noteSlow(client, interaction, command, durationMs);
 		return { outcome: "ok", reference: null, error: undefined, durationMs };
 	} catch (error) {
@@ -155,7 +156,7 @@ function surfaceOf(interaction: Answerable): "slash" | "prefix" | "button" | "me
 }
 
 /** Who ran what, where and for how long, as fields, so a search of the log finds every line about one of them. */
-function attemptFields(interaction: Answerable, { label, command, durationMs }: Attempt): Record<string, unknown> {
+function attemptFields(interaction: Answerable, { label, command, durationMs }: Attempt) {
 	return {
 		// Only a command's own input is ever handed over with a command.
 		command: command === undefined ? label : commandWithSubcommand(interaction as CommandInput, command),
@@ -174,9 +175,10 @@ function noteSlow(client: TestifyClient, interaction: CommandInput, command: Com
 	const repeated = slow.repeats(command.name);
 	if (repeated === null) return;
 
+	const fields = attemptFields(interaction, { label: command.name, command, durationMs });
 	client.logger.warn(
-		{ ...attemptFields(interaction, { label: command.name, command, durationMs }), ...repeated },
-		`[COMMAND] /${command.name} worked, but took ${formatMs(durationMs)}.`,
+		{ ...fields, ...repeated },
+		`[COMMAND] /${fields.command} took ${formatMs(durationMs)} to answer.`,
 	);
 }
 
@@ -187,19 +189,17 @@ async function reportFailure(
 	attempt: Attempt,
 ): Promise<string | null> {
 	const { label, command } = attempt;
+	const fields = attemptFields(interaction, attempt);
 	if (error instanceof UserFacingError || error instanceof SetupError) {
 		if (error instanceof SetupError)
-			client.logger.warn(
-				{ ...attemptFields(interaction, attempt), err: error },
-				"[SETUP] A command needs a setting this bot does not have.",
-			);
+			client.logger.warn({ ...fields, err: error }, "[SETUP] A command needs a setting this bot does not have.");
 		await tell(interaction, failureEmbed(error.message));
 		return null;
 	}
 
 	if (error instanceof ServiceError) {
 		const context = {
-			...attemptFields(interaction, attempt),
+			...fields,
 			service: error.service,
 			status: error.status,
 			err: error,
@@ -223,7 +223,7 @@ async function reportFailure(
 
 	if (error instanceof DiscordAPIError && error.code === RESTJSONErrorCodes.UnknownInteraction) {
 		client.logger.warn(
-			attemptFields(interaction, attempt),
+			fields,
 			"[COMMAND] Discord closed an interaction before it was answered. The bot or the network was slow.",
 		);
 		return null;
@@ -231,8 +231,8 @@ async function reportFailure(
 
 	const reference = errorReference();
 	client.logger.error(
-		{ reference, ...attemptFields(interaction, attempt), err: toError(error) },
-		`[COMMAND_ERROR] ${command === undefined ? `The ${label} ${surfaceOf(interaction)}` : `/${label}`} failed. Its reference is ${reference}.`,
+		{ reference, ...fields, err: toError(error) },
+		`[COMMAND_ERROR] ${command === undefined ? `The ${label} ${fields.surface}` : `/${fields.command}`} failed. Its reference is ${reference}.`,
 	);
 	const language = readerLanguage(interaction);
 	const doing =

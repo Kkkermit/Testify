@@ -1,6 +1,7 @@
 import { runInNewContext } from "node:vm";
 import { type APIEmbed, MessageFlags } from "discord.js";
 import { isCategory } from "@config/categories";
+import { noteAnswered } from "@core/answered";
 import { type TestifyClient } from "@core/client";
 import { type Command, type CommandInput } from "@core/command";
 import { runButton, runCommand, ServiceError, toError, UserFacingError } from "@core/errors";
@@ -8,7 +9,12 @@ import { createMockClient, createMockInteraction, GUILD_ID } from "@tests/helper
 import { FAKE } from "@tests/helpers/support";
 
 describe("runCommand", () => {
-	const command = (run: () => Promise<void>): Command => ({ name: "demo", description: "d", category: "info", run });
+	const command = (run: NonNullable<Command["run"]>): Command => ({
+		name: "demo",
+		description: "d",
+		category: "info",
+		run,
+	});
 
 	/** A user's own mistake is not a bug, so it must not reach the logs as one. */
 	it("does not log a UserFacingError as a failure", async () => {
@@ -56,8 +62,31 @@ describe("runCommand", () => {
 
 		expect(client.logger.warn).toHaveBeenCalledWith(
 			expect.objectContaining({ command: "demo", surface: "slash", guildId: GUILD_ID, durationMs: 6_100 }),
-			"[COMMAND] /demo worked, but took 6.1s.",
+			"[COMMAND] /demo took 6.1s to answer.",
 		);
+	});
+
+	/** One joke command that sleeps between its lines marked the bot slow on the public status page for an hour. */
+	it("times a command by its first answer, not by how long it then waits for players", async () => {
+		const client = createMockClient({ logger: { warn: jest.fn() } } as never);
+		const interaction = createMockInteraction();
+		const clock = jest.spyOn(Date, "now").mockReturnValue(0);
+
+		const { durationMs } = await runCommand(
+			interaction,
+			command((input) => {
+				clock.mockReturnValue(300);
+				noteAnswered(input);
+				clock.mockReturnValue(60_000);
+				noteAnswered(input);
+				return Promise.resolve();
+			}),
+			client,
+		);
+		clock.mockRestore();
+
+		expect(durationMs).toBe(300);
+		expect(client.logger.warn).not.toHaveBeenCalled();
 	});
 
 	/** The apology and its reference reach a French reader in French, with the reference still the one in the log. */
