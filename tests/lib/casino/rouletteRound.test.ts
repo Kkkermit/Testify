@@ -6,7 +6,7 @@ import { ROULETTE_ID, ROULETTE_ROUND } from "@lib/casino/casino.constants";
 import { ROULETTE_SPOTS } from "@lib/casino/roulette.util";
 import { roundBettingMessage, roundSettledMessage } from "@lib/casino/roulettePanel.util";
 import { parseNumbers, roundView } from "@lib/casino/rouletteRound.util";
-import { customIdsOf, duplicateIds, textOf } from "@tests/helpers/containers";
+import { duplicateIds, idsOf, textOf } from "@tests/helpers/containers";
 
 const ALICE = "222222222222222222";
 const BOB = "333333333333333333";
@@ -80,7 +80,7 @@ describe("the open table", () => {
 	/** Anybody in the channel may bet, so no control may carry one person's id as its owner. */
 	it("offers a button for every outside bet, a number, the chip sizes and clearing, open to everybody", () => {
 		const message = roundBettingMessage(roundView(busy));
-		const actions = customIdsOf(message).map((id) => parseCustomId(id));
+		const actions = idsOf(message).map((id) => parseCustomId(id));
 
 		expect(actions.every((parsed) => parsed.id === ROULETTE_ID)).toBe(true);
 		expect(
@@ -95,7 +95,7 @@ describe("the open table", () => {
 		);
 		expect(actions.map((parsed) => parsed.action)).toEqual(expect.arrayContaining(["num", "clear", "chip", "chipto"]));
 		expect(duplicateIds(message)).toEqual([]);
-		for (const id of customIdsOf(message)) expect(id.length).toBeLessThanOrEqual(100);
+		for (const id of idsOf(message)) expect(id.length).toBeLessThanOrEqual(100);
 	});
 
 	it("stays within Discord's 40-component limit", () => {

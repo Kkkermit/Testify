@@ -15,6 +15,7 @@ const RESETS: readonly (readonly [module: string, name: string])[] = [
 	["@database/repositories/noticeRepository", "clearNoticeCache"],
 	["@database/repositories/prefixRepository", "clearPrefixCache"],
 	["@database/repositories/raidRepository", "clearRaidCache"],
+	["@database/repositories/treasureRepository", "clearTreasureCache"],
 	["@database/repositories/tuningRepository", "clearTuningCache"],
 	["@lib/appeals/appealActions.util", "clearListedBans"],
 	["@lib/bot/performance.util", "resetCommandTimes"],

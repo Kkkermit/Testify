@@ -14,7 +14,7 @@ Shared harness in `tests/helpers/` (these are not tests):
   override of `null`/`0`/`false` is honoured rather than falling through to the default.
 - **`mongo.ts`** — `mongodb-memory-server-core` setup. The core package runs no install script, so `npm ci` fetches
   no MongoDB; the first test run does, into `~/.cache/mongodb-binaries`, where every later run and checkout finds it.
-- **`containers.ts`** — `customIdsOf()`, `buttonsOf()`, `textOf()` for walking a Components V2 tree. A container nests
+- **`containers.ts`** — `idsOf()`, `buttonsOf()`, `textOf()` for walking a Components V2 tree. A container nests
   sections inside containers and buttons inside sections, so asserting on one means walking it.
 - **`apiHarness.ts`** — `ask()` against the real app, and for a route mounted on its own, `withSession()` for the
   context the middleware would set and `answerLikeTheApp()` for the boundary's own error mapping (`asProblem`).
@@ -37,7 +37,7 @@ What good tests here look like:
   `musicSource.test.ts` shims `spawn` to run a `.cjs` path with `process.execPath`. Pin `process.platform` around a
   branch that acts on the machine, or `devAll.test.ts` would run `taskkill` against a real pid.
 - **Every test passes in every time zone and on every day.** A date written out in an expectation is made at 10:00 to
-  11:59 UTC, which is the same day from Hawaii to New Zealand, and a record with a fixed date is judged against a fixed
+  10:59 UTC, which is the same day from Hawaii to New Zealand, and a record with a fixed date is judged against a fixed
   now, never the real one. The nightly runs in New Zealand's zone on Linux and Newfoundland's on macOS;
   `TZ=America/New_York npm test` tries one here.
 - **No test reaches the internet.** `tests/setup.ts` refuses `fetch` to anything but this machine, because walking
