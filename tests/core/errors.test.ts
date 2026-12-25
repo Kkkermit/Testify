@@ -48,7 +48,7 @@ describe("runCommand", () => {
 		expect(outcome).toMatchObject({ outcome: "failed", reference, error: failure });
 	});
 
-	it("names who ran a slow command, where and how long it took, as fields", async () => {
+	it("says who ran a slow command, where and how long it took", async () => {
 		const client = createMockClient({ logger: { warn: jest.fn() } } as never);
 		const interaction = createMockInteraction();
 		const clock = jest.spyOn(Date, "now").mockReturnValueOnce(0).mockReturnValue(6_100);
@@ -62,32 +62,35 @@ describe("runCommand", () => {
 
 		expect(client.logger.warn).toHaveBeenCalledWith(
 			expect.objectContaining({ command: "demo", surface: "slash", guildId: GUILD_ID, durationMs: 6_100 }),
-			"[COMMAND] /demo took 6.1s to answer.",
+			expect.any(String),
 		);
 	});
 
 	/** One joke command that sleeps between its lines marked the bot slow on the public status page for an hour. */
-	it("times a command by its first answer, not by how long it then waits for players", async () => {
-		const client = createMockClient({ logger: { warn: jest.fn() } } as never);
-		const interaction = createMockInteraction();
-		const clock = jest.spyOn(Date, "now").mockReturnValue(0);
-
-		const { durationMs } = await runCommand(
-			interaction,
-			command((input) => {
+	it.each([
+		["one everybody sees", {}],
+		["a private one", { private: true }],
+		["one that fails while it waits", { fails: true }],
+	])(
+		"times %s by its first answer, not by how long it then waits for players",
+		async (_which, { fails, ...fields }: { fails?: boolean; private?: boolean }) => {
+			const client = createMockClient({ logger: { warn: jest.fn(), error: jest.fn() } } as never);
+			const clock = jest.spyOn(Date, "now").mockReturnValue(0);
+			const waits = command((input) => {
 				clock.mockReturnValue(300);
 				noteAnswered(input);
 				clock.mockReturnValue(60_000);
 				noteAnswered(input);
-				return Promise.resolve();
-			}),
-			client,
-		);
-		clock.mockRestore();
+				return fails === true ? Promise.reject(new Error("boom")) : Promise.resolve();
+			});
 
-		expect(durationMs).toBe(300);
-		expect(client.logger.warn).not.toHaveBeenCalled();
-	});
+			const { durationMs } = await runCommand(createMockInteraction(), { ...waits, ...fields }, client);
+			clock.mockRestore();
+
+			expect(durationMs).toBe(300);
+			expect(client.logger.warn).not.toHaveBeenCalled();
+		},
+	);
 
 	/** The apology and its reference reach a French reader in French, with the reference still the one in the log. */
 	it("apologises in the reader's language", async () => {

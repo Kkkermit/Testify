@@ -92,7 +92,7 @@ interface RunOutcome {
 	reference: string | null;
 	/** What the command threw, undefined when it finished. */
 	error: unknown;
-	/** How long the reader waited for an answer; a run that failed is timed to its failure. */
+	/** How long the reader waited for the first answer. */
 	durationMs: number;
 }
 
@@ -110,7 +110,7 @@ export async function runCommand(
 		noteSlow(client, interaction, command, durationMs);
 		return { outcome: "ok", reference: null, error: undefined, durationMs };
 	} catch (error) {
-		const durationMs = Date.now() - started;
+		const durationMs = answeredAfter(interaction, started);
 		const reference = await reportFailure(interaction, error, client, { label: command.name, command, durationMs });
 		return { outcome: outcomeOf(error), reference, error, durationMs };
 	}
