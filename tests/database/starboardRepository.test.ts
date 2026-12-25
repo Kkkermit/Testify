@@ -4,7 +4,6 @@ import {
 	countStarPosts,
 	deleteStarPost,
 	findStarPost,
-	findStarPostByBoardMessage,
 	getStarboardSettings,
 	markStarPostRemoved,
 	recordStars,
@@ -80,11 +79,9 @@ describeWithMongo("starboardRepository", () => {
 		await setBoardMessage(GUILD, MESSAGE, { channelId: BOARD, messageId: "600000000000000001" });
 		await recordStars(GUILD, MESSAGE, 7);
 
-		expect(await findStarPostByBoardMessage(GUILD, "600000000000000001")).toMatchObject({
-			messageId: MESSAGE,
-			boardChannelId: BOARD,
-			stars: 7,
-		});
+		expect(await starPostsOf(GUILD, ["600000000000000001"])).toMatchObject([
+			{ messageId: MESSAGE, boardChannelId: BOARD, stars: 7 },
+		]);
 		expect(await countStarPosts(GUILD)).toBe(1);
 
 		await claimStarPost({ ...fields(), messageId: "500000000000000009" });

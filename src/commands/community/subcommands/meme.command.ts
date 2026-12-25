@@ -1,11 +1,12 @@
 import { randomInt } from "node:crypto";
 import { z } from "zod";
+import { MINUTE_MS } from "@config/constants";
 import { botName } from "@core/brand";
 import { defineCommand } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import { ageRestricted, embed, reply } from "@lib/discord";
 import { formatNumber } from "@lib/format";
-import { fetchJson } from "@lib/infra";
+import { fetchJson, TimedCache } from "@lib/infra";
 
 const listingSchema = z.object({
 	data: z.object({
@@ -25,6 +26,21 @@ const listingSchema = z.object({
 		),
 	}),
 });
+
+type Post = z.infer<typeof listingSchema>["data"]["children"][number]["data"];
+
+/** What is hot barely moves in ten minutes, so everybody asking in that time is picked one from the same list. */
+const listings = new TimedCache<Post[]>(10 * MINUTE_MS);
+
+async function hotPictures(subreddit: string): Promise<Post[]> {
+	const listing = await fetchJson("reddit", `https://www.reddit.com/r/${subreddit}/hot.json`, listingSchema, {
+		query: { limit: 60 },
+		headers: { "User-Agent": `${botName()} Discord bot` },
+	});
+	return listing.data.children
+		.map((child) => child.data)
+		.filter((post) => !post.is_video && /\.(png|jpe?g|gif|webp)$/i.test(post.url));
+}
 
 const SUBREDDITS = ["memes", "dankmemes", "me_irl", "wholesomememes", "ProgrammerHumor"] as const;
 
@@ -47,18 +63,13 @@ export default defineCommand({
 
 		const subreddit =
 			interaction.options.getString("subreddit") ?? SUBREDDITS[randomInt(SUBREDDITS.length)] ?? SUBREDDITS[0];
-		const listing = await fetchJson("reddit", `https://www.reddit.com/r/${subreddit}/hot.json`, listingSchema, {
-			query: { limit: 60 },
-			headers: { "User-Agent": `${botName()} Discord bot` },
-		});
 
 		const nsfwAllowed = ageRestricted(interaction.channel);
-		const posts = listing.data.children
-			.map((child) => child.data)
-			.filter((post) => !post.is_video && (nsfwAllowed || !post.over_18))
-			.filter((post) => /\.(png|jpe?g|gif|webp)$/i.test(post.url));
+		const posts = (await listings.get(subreddit, () => hotPictures(subreddit))).filter(
+			(post) => nsfwAllowed || !post.over_18,
+		);
 
-		const post = posts[Math.floor(Math.random() * posts.length)];
+		const post = posts.length === 0 ? undefined : posts[randomInt(posts.length)];
 		if (!post) throw new UserFacingError("I could not find a suitable meme just now. Try again.");
 
 		await reply(interaction, {

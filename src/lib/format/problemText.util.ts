@@ -1,3 +1,4 @@
+import { formatNumber } from "@lib/format/format.util";
 import { type Problem, type ProblemCode } from "@testify/shared";
 
 /** The English sentence for a refusal `@testify/shared` names, so the rule lives there and the wording here. */
@@ -16,9 +17,9 @@ const SENTENCES: Record<ProblemCode, (values: Record<string, number>) => string>
 	"lottery.channel": () => "Choose where draws are announced.",
 	"lottery.entryFee": ({ min = 0 }) => `A ticket has to cost at least ${String(min)}.`,
 	"money.amount": () => "Enter an amount to add or take away.",
-	"money.tooLarge": ({ max = 0 }) => `One change cannot be more than ${max.toLocaleString()}.`,
-	"money.walletShort": ({ held = 0 }) => `They only have ${held.toLocaleString()} in their wallet.`,
-	"money.bankShort": ({ held = 0 }) => `They only have ${held.toLocaleString()} in their bank.`,
+	"money.tooLarge": ({ max = 0 }) => `One change cannot be more than ${formatNumber(max)}.`,
+	"money.walletShort": ({ held = 0 }) => `They only have ${formatNumber(held)} in their wallet.`,
+	"money.bankShort": ({ held = 0 }) => `They only have ${formatNumber(held)} in their bank.`,
 	"warning.reason": () => "Say why they are being warned.",
 	"warning.reasonLength": ({ max = 0 }) => `A reason cannot be longer than ${String(max)} characters.`,
 	"sticky.channel": () => "Pick a channel for this sticky.",
