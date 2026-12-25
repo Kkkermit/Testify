@@ -41,7 +41,7 @@ async function balancesFor(guild: Guild, userId: string, account: EconomyAccount
 
 /** The screen drew it as for sale, so what it read has changed since: the wallet, or what the buyer owns. */
 const unsold = (name: string): UserFacingError =>
-	new UserFacingError(`You cannot afford the ${name} any more, or already have all you can. Nothing was taken.`);
+	new UserFacingError(`You already have the ${name}, or can no longer afford it, so nothing was taken.`);
 
 async function purchase(state: ShopState, guild: Guild, userId: string, account: EconomyAccount): Promise<string> {
 	const id = state.selectedId ?? "";

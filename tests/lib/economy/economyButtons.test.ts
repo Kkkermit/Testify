@@ -84,7 +84,7 @@ beforeEach(() => {
 
 describe("the shop", () => {
 	/** A second purchase landing first meant this one was charged for something it never got. */
-	it("sells everything at its price in the update that gives it, and says so when that is refused", async () => {
+	it("charges each thing its own price, and says when it was not sold", async () => {
 		repository.requireAccount.mockResolvedValue(ACCOUNT);
 		const buys = [
 			["houses", findHouse("small_apartment"), "fillSlot"],
@@ -95,7 +95,7 @@ describe("the shop", () => {
 		] as const;
 
 		for (const [section, sold, by] of buys) {
-			await expect(shopPress("buy", section, sold!.id)).rejects.toThrow(/Nothing was taken/);
+			await expect(shopPress("buy", section, sold!.id)).rejects.toThrow(/nothing was taken/);
 			expect(repository[by].mock.calls.at(-1)?.at(-1)).toBe(sold!.price);
 		}
 		expect(repository.debitWallet).not.toHaveBeenCalled();
