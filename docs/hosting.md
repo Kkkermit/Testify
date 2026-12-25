@@ -126,7 +126,7 @@ yt-dlp; the last keeps only what runs.
 
 - **The dashboard's React tree is not installed at runtime.** It is a build-time dependency: the API serves the
   compiled assets as static files. The runtime install is
-  `npm ci --omit=dev --workspace @testify/shared --include-workspace-root`.
+  `npm ci --omit=dev --ignore-scripts --workspace @testify/shared --include-workspace-root`.
 - **Three font packages are installed for what the cards' own fonts lack.** The bot brings the fonts its rank,
   leaderboard, welcome and casino cards are set in. `fonts-dejavu-core`, `fonts-noto-color-emoji` and
   `fonts-wqy-zenhei` add symbols, emoji and Chinese, Japanese and Korean, and the bot's own copies of those stay out
@@ -301,11 +301,9 @@ Discord. Separately, in a Linux sandbox:
   `build:dashboard`, and `verify:bundle` reports one copy of React inside the image.
 - **The stack starts under compose.** The bot waits for MongoDB's health check, connects to it at `mongo:27017`,
   and loads every command, button and event from the runtime install.
-
 - **The health check runs in the image.** Docker reads it from the image, runs it as the `node` user, reports
   `healthy` against a listener that answers like a ready bot, and fails it with nothing listening; with the website
   and the dashboard both off it passes.
-
 - **The release workflow passes `actionlint`**, and the architecture switch picks `yt-dlp_linux` for `amd64` and
   `yt-dlp_linux_aarch64` for `arm64`, both of which yt-dlp publishes.
 
