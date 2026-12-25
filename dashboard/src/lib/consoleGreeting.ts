@@ -1,6 +1,4 @@
-import { type SiteInfo } from "@testify/shared";
 import { i18next, type TranslationKey } from "@/i18n";
-import { api } from "@/lib/api";
 import { themeColour } from "@/lib/tokens";
 
 interface ConsoleLine {
@@ -51,15 +49,8 @@ function printGreeting(lines: ConsoleLine[]): void {
 	for (const line of lines) console.log(line.text, ...line.styles);
 }
 
-/** The repository this copy says it runs, which a fork sets to its own; the greeting goes out without it on a failure. */
-function readRepository(): Promise<string | null> {
-	return api.get<SiteInfo>("/site").then(
-		(site) => site.repository,
-		() => null,
-	);
-}
-
-export async function greetTheConsole(repository: Promise<string | null> = readRepository()): Promise<void> {
+/** `repository` is the address this copy says it runs, which a fork sets to its own, or null when it cannot be read. */
+export async function greetTheConsole(repository: Promise<string | null>): Promise<void> {
 	const loaded = i18next.isInitialized
 		? Promise.resolve()
 		: new Promise<void>((resolve) => i18next.on("initialized", () => resolve()));

@@ -1,6 +1,7 @@
 import { CASINO_GAMES, CASINO_LIMITS, type CasinoGame, type CasinoSettings, casinoProblem } from "@testify/shared";
 import { type TFunction } from "i18next";
 import { type TranslationKey } from "@/i18n";
+import { numberIn } from "@/lib/numberIn";
 import { problemText } from "@/lib/problemText";
 
 export const GAME_LABELS: Record<CasinoGame, TranslationKey> = {
@@ -35,10 +36,7 @@ export function draftOf(settings: Pick<CasinoSettings, "minBet" | "maxBet">): Li
 }
 
 function wholeBet(raw: string): number | null {
-	const value = Number(raw.trim());
-	if (raw.trim() === "" || !Number.isInteger(value)) return null;
-
-	return value >= CASINO_LIMITS.minBet && value <= CASINO_LIMITS.maxBet ? value : null;
+	return numberIn(raw, CASINO_LIMITS.minBet, CASINO_LIMITS.maxBet);
 }
 
 export function limitsOf(draft: LimitsDraft): { minBet: number; maxBet: number | null } | null {

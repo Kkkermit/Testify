@@ -80,7 +80,7 @@ export function BanAppealsPage(): React.JSX.Element {
 			/>
 
 			<Summary>{appealSummary(settings.data, channel, t)}</Summary>
-			{settings.data.channelId !== null && !settings.data.canSend && (
+			{postable.some(({ id }) => id === settings.data.channelId) && !settings.data.canSend && (
 				<Warning>{t("common.cannotPostIn", { channel })}</Warning>
 			)}
 
@@ -113,7 +113,7 @@ export function BanAppealsPage(): React.JSX.Element {
 
 				{blocked ? (
 					<NeedsPermission permission="BanMembers" />
-				) : list.isError ? (
+				) : list.isLoadingError ? (
 					<ErrorState as="h2" error={list.error} onRetry={() => void list.refetch()} />
 				) : results === undefined ? (
 					<Skeleton className="h-48 w-full" />

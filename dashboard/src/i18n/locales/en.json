@@ -345,8 +345,6 @@
 		"notAMemberTitle": "You are not in that server",
 		"notAMemberBody": "Rejoin it and try again.",
 		"rateLimitedTitle": "Too many requests",
-		"setupRequiredTitle": "The dashboard is not configured",
-		"setupRequiredBody": "Finish the setup steps on the sign-in page.",
 		"backToServers": "Back to servers"
 	},
 	"routeError": {
@@ -638,13 +636,7 @@
 		"removeRule": "Remove {{name}}"
 	},
 	"auth": {
-		"almostThere": "Almost there",
 		"signIn": "Sign in",
-		"finishSetup": "Finish setting up",
-		"setup": "Setup",
-		"envBody": "The dashboard is switched on but cannot sign anybody in yet. Add these to your <code>.env</code> and restart the bot:",
-		"secretBody": "Run <code>npm run secret -- --write</code> to generate that one.",
-		"redirectBody": "Then add this under OAuth2 → Redirects in the Discord Developer Portal:",
 		"configureBody": "Set {{name}} up in the servers you manage, or appeal a ban and see what it keeps about you.",
 		"cancelled": "You cancelled the Discord sign-in. Nothing was shared.",
 		"signInStale": "That sign-in had run out or was started in another tab, so nothing was signed in. Try again.",

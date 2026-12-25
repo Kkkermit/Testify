@@ -27,7 +27,7 @@ import {
 	Skeleton,
 	Summary,
 } from "@/components/primitives";
-import { ACTION_LABELS, durationText } from "@/features/cases/cases.utils";
+import { ACTION_LABELS } from "@/features/cases/cases.utils";
 import { useCases, useCaseSettings, useUpdateCaseSettings } from "@/features/cases/useCases";
 import { NeedsPermissionPanel } from "@/features/guild-overview/components/NeedsPermission";
 import { useGuildOverview } from "@/features/guild-overview/useGuildOverview";
@@ -37,6 +37,7 @@ import { useDebounced } from "@/hooks/useDebounced";
 import { usePageTitle } from "@/hooks/usePageTitle";
 import { channelLabel } from "@/lib/channels";
 import { dateAndTime } from "@/lib/datetime";
+import { formatLength } from "@/lib/intl";
 import { pageCount } from "@/lib/paging";
 import { personName } from "@/lib/people";
 import { currentData } from "@/lib/queries";
@@ -100,7 +101,9 @@ function LogCard({ guildId }: { guildId: string }): React.JSX.Element {
 						update.mutate({ logChannelId });
 					}}
 				/>
-				{settings.data.logChannelId !== null && !settings.data.canSend && <Warning>{t("cases.cannotSend")}</Warning>}
+				{channels.data.some(({ id }) => id === settings.data.logChannelId) && !settings.data.canSend && (
+					<Warning>{t("cases.cannotSend")}</Warning>
+				)}
 				<Refusal error={update.error} />
 			</SettingRows>
 		</>
@@ -216,7 +219,7 @@ function CaseRow({ guildId, modCase }: { guildId: string; modCase: ModCase }): R
 			<p className="text-sm break-words">{modCase.reason}</p>
 			<p className="text-muted-foreground text-xs">
 				{t("cases.by", { name: personName(modCase.moderatorName, t), when: dateAndTime(modCase.at) })}
-				{modCase.durationMs !== null && ` · ${t("cases.for", { length: durationText(modCase.durationMs) })}`}
+				{modCase.durationMs !== null && ` · ${t("cases.for", { length: formatLength(modCase.durationMs) })}`}
 			</p>
 		</li>
 	);

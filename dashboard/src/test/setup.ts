@@ -1,3 +1,4 @@
+import { subscribe, unsubscribe } from "node:diagnostics_channel";
 import "@testing-library/jest-dom";
 import { configure } from "@testing-library/react";
 import { setupServer } from "msw/node";
@@ -10,19 +11,34 @@ jest.setTimeout(20_000);
 
 export const server = setupServer(...handlers);
 
+/** MSW destroys a socket without closing its handle, and an open handle keeps this file's whole page in memory. */
+const CONNECTED = "undici:client:connected";
+interface MockedSocket {
+	_handle: { close: () => void } | null;
+}
+const sockets = new Set<MockedSocket>();
+const remember = (message: unknown): void => {
+	sockets.add((message as { socket: MockedSocket }).socket);
+};
+
 // "error" rather than "warn": a request nothing handles is a test lying about what the API does.
 beforeAll(() => {
+	subscribe(CONNECTED, remember);
 	server.listen({ onUnhandledFrame: "error" });
 });
 
 afterEach(() => {
 	server.resetHandlers();
-	// Any test that renders the shell remembers the bot's look, which would answer the next test before its request did.
+	// Any test that draws the bot remembers its name and look, which would answer the next test before its request did.
+	localStorage.removeItem("testify:botName");
 	localStorage.removeItem("testify:botLook");
 });
 
 afterAll(() => {
 	server.close();
+	unsubscribe(CONNECTED, remember);
+	for (const socket of sockets) socket._handle?.close();
+	sockets.clear();
 });
 
 // jsdom has no `matchMedia`, and the motion hooks read it.

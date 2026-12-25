@@ -7,15 +7,19 @@ is a pointer affordance; a control labelled only by one is unreachable to anybod
 Five things follow, and all five have tests proved able to fail:
 
 - It opens on `focusin` as well as hover, so a keyboard reaches it.
-- **It never opens for touch input** (`touch: false`). A tap already follows the link, and a box that appeared
-  under a finger stopped the mobile drawer scrolling mid-swipe — measured with real touch events, where three swipes
-  in fourteen died exactly when a tooltip was showing.
+- **It never opens for a tap on a link or a button.** The tap already does something, and a box that appeared under a
+  finger stopped the mobile drawer scrolling mid-swipe — measured with real touch events, where three swipes in
+  fourteen died exactly when a tooltip was showing. On anything else a tap is the only way to it, so it opens.
 - It sets `aria-describedby`, never `aria-labelledby`.
 - **Escape closes it without moving focus.** tippy binds no key handler of its own — read out of
   `tippy.cjs.js`, not assumed — so a box covering the control underneath it had no way out but tabbing away.
   That is WCAG 2.2 1.4.13, dismissible.
 - **`interactive: true` and a 120ms hide delay** let the pointer reach the box, which is the same criterion's
   other half. With the default `[350, 0]` it vanished before a pointer could arrive.
+
+**Nothing is made until somebody reaches for it.** The commands page holds about 250 of these, so a mounted tooltip is
+four listeners; tippy is downloaded, and the box built, on the first hover or focus, and the box is destroyed once it
+hides.
 
 It drives `tippy.js` directly rather than through `@tippyjs/react`, which reads `element.ref` — removed in React
 19, so the wrapper warns on every render and is one release from breaking. Popper positions with inline styles,

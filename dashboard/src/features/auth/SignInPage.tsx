@@ -5,9 +5,7 @@ import { BotBanner } from "@/components/brand/BotBanner";
 import { BotMark } from "@/components/brand/BotMark";
 import { LanguageSelect } from "@/components/form/LanguageSelect";
 import { Button, Card, PAGE_TITLE, Skeleton } from "@/components/primitives";
-import { SetupNeeded } from "@/features/auth/SetupNeeded";
 import { useBotLook } from "@/features/auth/useBot";
-import { useSetup } from "@/features/auth/useMe";
 import { DashboardOff } from "@/features/site/components/DashboardOff";
 import { useSite } from "@/features/site/useSite";
 import { usePageTitle } from "@/hooks/usePageTitle";
@@ -30,7 +28,6 @@ export function SignInPage(): React.JSX.Element {
 	const { t } = useTranslation();
 	usePageTitle(t("auth.title"));
 	const [params] = useSearchParams();
-	const setup = useSetup();
 	const bot = useBotLook();
 	const site = useSite();
 	// The server refuses any other address, which would end the sign-in on an error rather than on a page.
@@ -42,8 +39,6 @@ export function SignInPage(): React.JSX.Element {
 	const outcome = outcomeOf(params);
 
 	if (site.data?.dashboard === false) return <DashboardOff />;
-	if (setup.data?.configured === false)
-		return <SetupNeeded missing={setup.data.missing} redirectUri={setup.data.redirectUri} />;
 
 	return (
 		<main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-6 p-6">

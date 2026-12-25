@@ -7,16 +7,9 @@ import {
 	type HealthResponse,
 	type ManageableGuild,
 	type MeResponse,
-	type SetupStatus,
 } from "@testify/shared";
 
 export const healthy: HealthResponse = { ok: true, uptimeMs: 65_000, discord: "ready", database: "connected" };
-
-export const configured: SetupStatus = {
-	configured: true,
-	missing: [],
-	redirectUri: "http://localhost:5174/api/auth/callback",
-};
 
 export const botProfile: BotIdentity = {
 	id: "100000000000000001",

@@ -108,7 +108,8 @@ function WelcomePost({ guildId }: { guildId: string }): React.JSX.Element {
 	const update = useUpdateWelcome(guildId);
 	const overview = useGuildOverview(guildId);
 
-	if (welcome.isError) return <ErrorState as="h2" error={welcome.error} onRetry={() => void welcome.refetch()} />;
+	if (welcome.isLoadingError)
+		return <ErrorState as="h2" error={welcome.error} onRetry={() => void welcome.refetch()} />;
 	if (welcome.data === undefined || overview.data === undefined) return <Skeleton className="h-24" />;
 
 	return (
@@ -133,7 +134,8 @@ function GoodbyePost({ guildId }: { guildId: string }): React.JSX.Element {
 	const update = useUpdateGoodbye(guildId);
 	const overview = useGuildOverview(guildId);
 
-	if (goodbye.isError) return <ErrorState as="h2" error={goodbye.error} onRetry={() => void goodbye.refetch()} />;
+	if (goodbye.isLoadingError)
+		return <ErrorState as="h2" error={goodbye.error} onRetry={() => void goodbye.refetch()} />;
 	if (goodbye.data === undefined || overview.data === undefined) return <Skeleton className="h-24" />;
 
 	return (
@@ -159,7 +161,8 @@ function BirthdayPost({ guildId }: { guildId: string }): React.JSX.Element {
 	const update = useUpdateBirthdays(guildId);
 	const overview = useGuildOverview(guildId);
 
-	if (birthdays.isError) return <ErrorState as="h2" error={birthdays.error} onRetry={() => void birthdays.refetch()} />;
+	if (birthdays.isLoadingError)
+		return <ErrorState as="h2" error={birthdays.error} onRetry={() => void birthdays.refetch()} />;
 	if (birthdays.data === undefined || overview.data === undefined) return <Skeleton className="h-24" />;
 
 	return (

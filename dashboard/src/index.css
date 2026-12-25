@@ -430,15 +430,6 @@
 	animation: var(--animate-pop);
 }
 
-/** The boot banner's heavy and thin rules. */
-@utility rule-heavy {
-	border-top: 2px solid var(--color-border);
-}
-
-@utility rule-thin {
-	border-top: 1px solid var(--color-border);
-}
-
 /* The pulse a skeleton uses is a brightness change; this is the highlight sweeping across it. */
 @utility skeleton-sheen {
 	position: relative;

@@ -42,6 +42,8 @@ const config: Config = {
 	moduleNameMapper: {
 		// Vite hands these over as text; `rawText.cjs` does the same for the files they name.
 		"^@repo/(.*)\\?raw$": "<rootDir>/../$1",
+		// `vite.config.ts` splits a language between the pages that show it; a test gets the whole file.
+		"^(\\./locales/.*\\.json)\\?words=\\w+$": "$1",
 		// Vite hands an imported image over as its address, so a test gets one that names no real file.
 		"\\.svg$": "<rootDir>/src/test/fileMock.ts",
 		// The lockfile can still hold a React 18 at the root, so both are pinned to the workspace's React 19.
@@ -54,7 +56,7 @@ const config: Config = {
 		"^@testify/shared/(.*)$": "<rootDir>/../shared/src/$1",
 		"\\.css$": "<rootDir>/src/test/styleMock.ts",
 	},
-	collectCoverageFrom: ["src/**/*.{ts,tsx}", "!src/components/ui/**", "!src/main.tsx", "!src/**/*.d.ts"],
+	collectCoverageFrom: ["src/**/*.{ts,tsx}", "!src/main.tsx", "!src/**/*.d.ts"],
 };
 
 export default config;

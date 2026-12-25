@@ -352,8 +352,6 @@
 		"notAMemberTitle": "No estás en ese servidor",
 		"notAMemberBody": "Vuelve a unirte e inténtalo otra vez.",
 		"rateLimitedTitle": "Demasiadas solicitudes",
-		"setupRequiredTitle": "El panel no está configurado",
-		"setupRequiredBody": "Completa los pasos de configuración en la pantalla de inicio de sesión.",
 		"backToServers": "Volver a los servidores"
 	},
 	"routeError": {
@@ -659,13 +657,7 @@
 		"removeRule": "Quitar {{name}}"
 	},
 	"auth": {
-		"almostThere": "Ya casi está",
 		"signIn": "Iniciar sesión",
-		"finishSetup": "Terminar la configuración",
-		"setup": "Configuración",
-		"envBody": "El panel está activado pero todavía no puede iniciar la sesión de nadie. Añade esto a tu <code>.env</code> y reinicia el bot:",
-		"secretBody": "Ejecuta <code>npm run secret -- --write</code> para generar ese valor.",
-		"redirectBody": "Después añade esto en OAuth2 → Redirects en el Portal de Desarrolladores de Discord:",
 		"configureBody": "Configura {{name}} en los servidores que administras, o apela un baneo y mira qué guarda sobre ti.",
 		"cancelled": "Has cancelado el inicio de sesión de Discord. No se ha compartido nada.",
 		"signInStale": "Ese inicio de sesión había caducado o se empezó en otra pestaña, así que no se ha iniciado la sesión. Inténtalo de nuevo.",

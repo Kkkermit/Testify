@@ -31,11 +31,13 @@ export function BackupPage(): React.JSX.Element {
 	const featuresOff = useFeaturesOff();
 	const apply = useApplyBackup(guildId);
 	const reportProgram = useReportProgram(guildId);
-	const [busy, setBusy] = useState(false);
+	const [reading, setReading] = useState(false);
 	const [problem, setProblem] = useState<string | null>(null);
 	const [incoming, setIncoming] = useState<Incoming | null>(null);
 	const [sourceId, setSourceId] = useState("");
 	const [leftOut, setLeftOut] = useState<RestorableAction[]>([]);
+
+	const busy = reading || apply.isPending;
 
 	usePageTitle(t("backup.title"), overview.data?.name);
 
@@ -43,14 +45,14 @@ export function BackupPage(): React.JSX.Element {
 	const name = overview.data?.name ?? "";
 
 	const run = async (work: () => Promise<void>): Promise<void> => {
-		setBusy(true);
+		setReading(true);
 		setProblem(null);
 		try {
 			await work();
 		} catch {
 			setProblem(t("backup.readFailed"));
 		} finally {
-			setBusy(false);
+			setReading(false);
 		}
 	};
 

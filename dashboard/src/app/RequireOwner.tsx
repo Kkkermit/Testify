@@ -20,7 +20,7 @@ export function RequireOwner(): React.JSX.Element {
 	if (!claimsOwner || isRefusal(access.error)) {
 		return <Navigate to="/guilds" replace state={{ notice: OWNER_ONLY_NOTICE }} />;
 	}
-	if (access.isError) return <ErrorPage error={access.error} onRetry={() => void access.refetch()} />;
+	if (access.isLoadingError) return <ErrorPage error={access.error} onRetry={() => void access.refetch()} />;
 
 	return <Outlet />;
 }
