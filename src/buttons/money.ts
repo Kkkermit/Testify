@@ -5,7 +5,6 @@ import { deposit, requireAccount, withdraw } from "@database/repositories/econom
 import { modalForm } from "@lib/discord";
 import {
 	balancePanel,
-	dailyReady,
 	MONEY_PANEL_ID,
 	type MoneyAction,
 	moneyAction,
@@ -74,20 +73,7 @@ export default defineButton({
 
 		if (origin === "balance") {
 			const account = await requireAccount(guildId, userId);
-			await interaction.update(
-				balancePanel(
-					{
-						wallet: account.wallet,
-						bank: account.bank,
-						username: interaction.user.username,
-						avatarUrl: interaction.user.displayAvatarURL(),
-						own: true,
-						dailyReady: dailyReady(account.lastDaily),
-						note: movedNote(action, amount),
-					},
-					userId,
-				),
-			);
+			await interaction.update(balancePanel(account, interaction.user, userId, movedNote(action, amount)));
 			return;
 		}
 

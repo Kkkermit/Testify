@@ -7,13 +7,7 @@ import { buttonsOf, textOf } from "@tests/helpers/containers";
 
 const OWNER = "100000000000000001";
 
-const VIEW = {
-	wallet: 1_500,
-	bank: 8_500,
-	username: "alice",
-	avatarUrl: "https://cdn.test/avatar.png",
-	own: true,
-};
+const ALICE = { id: OWNER, username: "alice", displayAvatarURL: () => "https://cdn.test/avatar.png" };
 
 function account(overrides: Partial<EconomyAccount> = {}): EconomyAccount {
 	return {
@@ -32,7 +26,7 @@ describe("dailyReady", () => {
 });
 
 describe("the balance panel", () => {
-	const own = balancePanel(VIEW, OWNER);
+	const own = balancePanel(account(), ALICE, OWNER);
 
 	it("is a Components V2 message", () => {
 		expect(own.flags).toBe(MessageFlags.IsComponentsV2);
@@ -40,7 +34,7 @@ describe("the balance panel", () => {
 
 	/** You cannot spend someone else's money, so their card carries no controls. */
 	it("drops every control when looking at someone else", () => {
-		expect(buttonsOf(balancePanel({ ...VIEW, own: false }, OWNER))).toHaveLength(0);
+		expect(buttonsOf(balancePanel(account(), { ...ALICE, id: "2" }, OWNER))).toHaveLength(0);
 	});
 });
 

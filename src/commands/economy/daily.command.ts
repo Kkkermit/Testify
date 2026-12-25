@@ -2,7 +2,7 @@ import { defineCommand, inGuild } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import { requireAccount } from "@database/repositories/economyRepository";
 import { reply } from "@lib/discord";
-import { balancePanel, claimDaily, dailyReady } from "@lib/economy";
+import { balancePanel, claimDaily } from "@lib/economy";
 
 export default defineCommand({
 	name: "daily",
@@ -17,20 +17,6 @@ export default defineCommand({
 		if (!result.claimed) throw new UserFacingError(result.message);
 
 		const account = await requireAccount(guild.id, interaction.user.id);
-		await reply(
-			interaction,
-			balancePanel(
-				{
-					wallet: account.wallet,
-					bank: account.bank,
-					username: interaction.user.username,
-					avatarUrl: interaction.user.displayAvatarURL(),
-					own: true,
-					dailyReady: dailyReady(account.lastDaily),
-					note: result.message,
-				},
-				interaction.user.id,
-			),
-		);
+		await reply(interaction, balancePanel(account, interaction.user, interaction.user.id, result.message));
 	},
 });
