@@ -130,7 +130,6 @@
 		"image-size": "2.1.0",
 		"mongoose": "9.13.3",
 		"pino": "10.4.0",
-		"pino-pretty": "13.2.0",
 		"quickchart-js": "4.0.0",
 		"zod": "4.6.7"
 	},
