@@ -1,7 +1,7 @@
 import { instanceConfig } from "@config/instance";
 import { defineButton } from "@core/button";
 import { getPrefix } from "@database/repositories/prefixRepository";
-import { dashboardUrl } from "@lib/bot";
+import { dashboardLink, dashboardUrl } from "@lib/bot";
 import { SUPPORT_PANEL_ID, supportContext, supportDesk, supportScreen } from "@lib/support";
 
 export default defineButton({
@@ -23,6 +23,7 @@ export default defineButton({
 					bot: help.bot,
 					ownerId: interaction.user.id,
 					dashboard: dashboardUrl(context.client.env),
+					helpPage: dashboardLink(context.client.env, "/help"),
 					supportServer: instanceConfig().supportServer,
 				},
 			),

@@ -4,7 +4,7 @@ import { choiceName, discordMarkdown, supportScreen } from "@lib/support/support
 import { idsOf, textOf } from "@tests/helpers/containers";
 
 const OWNER = "100000000000000001";
-const OPTIONS = { bot: "Testify", ownerId: OWNER, dashboard: null, supportServer: null };
+const OPTIONS = { bot: "Testify", ownerId: OWNER, dashboard: null, helpPage: null, supportServer: null };
 
 describe("discordMarkdown", () => {
 	it("turns a dashboard path into a full link when the dashboard is on", () => {
