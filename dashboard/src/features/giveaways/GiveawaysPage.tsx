@@ -12,6 +12,7 @@ import {
 	FIELD,
 	FieldGroup,
 	fieldProblem,
+	NumberInput,
 	Refusal,
 	RowActions,
 	SavingIndicator,
@@ -129,30 +130,25 @@ export function GiveawaysPage(): React.JSX.Element {
 				</Field>
 
 				<Field htmlFor="giveaway-winners" label={t("giveaways.winners")}>
-					<input
+					<NumberInput
 						id="giveaway-winners"
-						type="number"
-						inputMode="numeric"
 						min={GIVEAWAY_LIMITS.minWinners}
 						max={GIVEAWAY_LIMITS.maxWinners}
 						value={winners}
-						onChange={(event) => setWinners(Number(event.target.value))}
+						onChange={setWinners}
 						{...fieldProblem("giveaway", wrong === "giveaway.winners" || wrong === "giveaway.maxWinners")}
-						className={cn(FIELD, "max-w-32 tabular-nums")}
+						className="max-w-32"
 					/>
 				</Field>
 
 				<Field htmlFor="giveaway-amount" label={t("giveaways.runsFor")}>
 					<div className="flex max-w-80 gap-2">
-						<input
+						<NumberInput
 							id="giveaway-amount"
-							type="number"
-							inputMode="numeric"
 							min={1}
 							value={amount}
-							onChange={(event) => setAmount(Number(event.target.value))}
+							onChange={setAmount}
 							{...fieldProblem("giveaway", wrong === "giveaway.tooShort" || wrong === "giveaway.tooLong")}
-							className={cn(FIELD, "tabular-nums")}
 						/>
 						<select
 							aria-label={t("giveaways.durationUnit")}

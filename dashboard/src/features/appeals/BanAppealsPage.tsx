@@ -3,7 +3,7 @@ import { Scale } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useParams, useSearchParams } from "react-router";
 import { ErrorState } from "@/app/ErrorState";
-import { postableChannels, Refusal, SavingIndicator, savingStateOf, Warning } from "@/components/form";
+import { postableChannels, Refusal, SavingIndicator, savingStateOf } from "@/components/form";
 import {
 	Card,
 	EmptyState,
@@ -80,9 +80,6 @@ export function BanAppealsPage(): React.JSX.Element {
 			/>
 
 			<Summary>{appealSummary(settings.data, channel, t)}</Summary>
-			{postable.some(({ id }) => id === settings.data.channelId) && !settings.data.canSend && (
-				<Warning>{t("common.cannotPostIn", { channel })}</Warning>
-			)}
 
 			<AppealSettingsRows
 				settings={settings.data}

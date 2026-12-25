@@ -72,7 +72,7 @@ const CONFIGURABLE: Record<string, Screen> = {
 	"guild-list": anywhere("/owner?tab=overview", "owner.title"),
 };
 
-export interface CommandPlace {
+interface CommandPlace {
 	path: string;
 	labelKey: TranslationKey;
 }

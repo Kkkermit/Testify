@@ -14,7 +14,6 @@ import {
 	savingStateOf,
 	SELECT,
 	SettingRows,
-	Warning,
 } from "@/components/form";
 import {
 	Badge,
@@ -101,9 +100,6 @@ function LogCard({ guildId }: { guildId: string }): React.JSX.Element {
 						update.mutate({ logChannelId });
 					}}
 				/>
-				{channels.data.some(({ id }) => id === settings.data.logChannelId) && !settings.data.canSend && (
-					<Warning>{t("cases.cannotSend")}</Warning>
-				)}
 				<Refusal error={update.error} />
 			</SettingRows>
 		</>

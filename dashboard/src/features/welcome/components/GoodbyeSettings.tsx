@@ -41,6 +41,7 @@ export function GoodbyeSettings({
 	const goodbye: Goodbye = config.data;
 	// The bot refuses to switch goodbyes on with nowhere to post them.
 	const needsChannel = goodbye.channelId === null;
+	const cannotSend = !goodbye.canSend && channels.some(({ id }) => id === goodbye.channelId);
 	const refusedWhere = update.variables?.channelId !== undefined || update.variables?.enabled !== undefined;
 
 	return (
@@ -53,6 +54,7 @@ export function GoodbyeSettings({
 				channels={channels}
 				value={goodbye.channelId}
 				allowNone={false}
+				problem={cannotSend ? <Warning>{t("goodbye.cannotSend")}</Warning> : null}
 				onChange={(channelId) => {
 					update.mutate({ channelId });
 				}}
@@ -105,9 +107,6 @@ export function GoodbyeSettings({
 				<SendTest test={{ kind: "goodbye", message: draft, style: goodbye.style }} />
 			</MessageEditor>
 
-			{channels.some(({ id }) => id === goodbye.channelId) && !goodbye.canSend && (
-				<Warning>{t("goodbye.cannotSend")}</Warning>
-			)}
 			{!refusedWhere && <Refusal error={update.error} />}
 		</SettingRows>
 	);

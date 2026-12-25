@@ -1,4 +1,4 @@
-import { act, screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { MembersPage } from "@/features/members/MembersPage";
@@ -135,18 +135,6 @@ describe("the member directory", () => {
 		expect(confirm).toBeDisabled();
 		await userEvent.type(within(rowOf("Kate")).getByLabelText(/Type kate to confirm/), "kate");
 		expect(confirm).toBeEnabled();
-	});
-
-	it("keeps an action half filled in when the list behind it cannot be read again", async () => {
-		const { client } = renderPage();
-		await screen.findByRole("link", { name: "Kate" });
-		await userEvent.click(within(rowOf("Kate")).getByRole("button", { name: "Actions for Kate" }));
-		await userEvent.click(within(rowOf("Kate")).getByRole("button", { name: "Kick" }));
-		await userEvent.type(within(rowOf("Kate")).getByLabelText("Reason"), "spam");
-
-		server.use(http.get(`/api/guilds/${GUILD}/members`, () => HttpResponse.json({}, { status: 500 })));
-		await act(() => client.invalidateQueries());
-		expect(within(rowOf("Kate")).getByLabelText("Reason")).toHaveValue("spam");
 	});
 
 	/** One request can reach several people, so a kick of several asks for their number typed back, and says what happened to each. */

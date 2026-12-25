@@ -2,7 +2,7 @@ import { STICKY_LIMITS, type ChannelSummary, type StickyEntry, type StickyPut } 
 import { Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { LeaveGuard } from "@/app/LeaveGuard";
-import { Field, FIELD, fieldProblem, Refusal, Warning } from "@/components/form";
+import { Field, FIELD, fieldProblem, NumberInput, Refusal, Warning } from "@/components/form";
 import { Button, cardClass } from "@/components/primitives";
 import { CAP_RANGE, capAllowed } from "@/features/sticky/sticky.utils";
 import { useDraft } from "@/hooks/useDraft";
@@ -63,17 +63,14 @@ export function StickyRow({
 
 			<div className="flex flex-wrap items-end gap-3">
 				<Field label={t("sticky.repostAfter")} htmlFor={`cap-${entry.channelId}`} className="w-28">
-					<input
+					<NumberInput
 						id={`cap-${entry.channelId}`}
-						type="number"
-						inputMode="numeric"
 						{...CAP_RANGE}
 						value={cap}
-						onChange={(event) => {
-							setDraft({ message, cap: Number(event.target.value) });
+						onChange={(next) => {
+							setDraft({ message, cap: next });
 						}}
 						{...fieldProblem(`cap-${entry.channelId}`, !capAllowed(cap))}
-						className={FIELD}
 					/>
 				</Field>
 

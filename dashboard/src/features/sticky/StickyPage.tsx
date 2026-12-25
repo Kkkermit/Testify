@@ -12,6 +12,7 @@ import {
 	Field,
 	FIELD,
 	fieldProblem,
+	NumberInput,
 	Refusal,
 	RowActions,
 	SavingIndicator,
@@ -158,17 +159,13 @@ export function StickyPage(): React.JSX.Element {
 
 				<Field label={t("sticky.repostAfter")} htmlFor="sticky-cap" hint={t("sticky.repostHint")}>
 					<div className="flex flex-wrap items-center gap-2">
-						<input
+						<NumberInput
 							id="sticky-cap"
-							type="number"
-							inputMode="numeric"
 							{...CAP_RANGE}
 							value={cap}
-							onChange={(event) => {
-								setCap(Number(event.target.value));
-							}}
+							onChange={setCap}
 							{...fieldProblem("sticky-cap", !capAllowed(cap))}
-							className={cn(FIELD, "w-24")}
+							className="w-24"
 						/>
 						<span className="text-muted-foreground text-sm">{t("sticky.messages")}</span>
 					</div>

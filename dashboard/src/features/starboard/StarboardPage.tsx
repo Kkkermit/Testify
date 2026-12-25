@@ -39,6 +39,7 @@ export function StarboardPage(): React.JSX.Element {
 	const settings = starboard.data;
 	const postable = postableChannels(channels.data);
 	const channel = channelLabel(postable, settings.channelId, t);
+	const cannotSend = !settings.canSend && postable.some(({ id }) => id === settings.channelId);
 	const write = (patch: StarboardPatch): void => {
 		save.mutate(patch);
 	};
@@ -53,9 +54,6 @@ export function StarboardPage(): React.JSX.Element {
 			/>
 
 			<Summary>{starboardSummary(settings, channel, t)}</Summary>
-			{postable.some(({ id }) => id === settings.channelId) && !settings.canSend && (
-				<Warning>{t("common.cannotPostIn", { channel })}</Warning>
-			)}
 
 			<SettingRows>
 				<Toggle
@@ -74,6 +72,7 @@ export function StarboardPage(): React.JSX.Element {
 					channels={postable}
 					value={settings.channelId}
 					allowNone={false}
+					problem={cannotSend ? <Warning>{t("common.cannotPostIn", { channel })}</Warning> : null}
 					onChange={(channelId) => {
 						write({ channelId });
 					}}

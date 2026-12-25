@@ -26,9 +26,10 @@ export function DirectMessages(): React.JSX.Element {
 	const trail = kept.key === trailKey ? kept.trail : FIRST_CURSOR_PAGE;
 	const messages = useDirectMessages(from?.id ?? null, cursorAt(trail));
 	const answer = currentData(messages);
+	const box = useFocusAcross(trailKey, { quietly: true });
 
 	return (
-		<div className="flex flex-col gap-4">
+		<div ref={box} className="flex flex-col gap-4">
 			<div className="flex flex-col gap-1">
 				<p className="text-muted-foreground text-sm">
 					{t("owner.audit.messagesHint", { days: DIRECT_MESSAGE_LIMITS.keepDays })}

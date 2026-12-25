@@ -120,7 +120,7 @@ describe("the scheduled messages page", () => {
 		);
 		await act(() => client.invalidateQueries());
 		const entry = await row();
-		expect(within(entry).getByLabelText(/^First post|^Next post/)).toHaveValue(toLocalInput(nextAt));
+		expect(within(entry).getByLabelText(/^Next post/)).toHaveValue(toLocalInput(nextAt));
 		await user.click(within(entry).getByRole("button", { name: /save/i }));
 
 		await waitFor(() => {

@@ -31,8 +31,9 @@ export function ShopRolesSection({ guildId }: { guildId: string }): React.JSX.El
 	const amount = numberIn(price, SHOP_ROLE_LIMITS.minPrice, SHOP_ROLE_LIMITS.maxPrice);
 	const failed = shop.isLoadingError ? shop : roles.isLoadingError ? roles : null;
 	const full = (shop.data?.roles.length ?? 0) >= SHOP_ROLE_LIMITS.max;
-	const refused = sell.error ?? remove.error;
-	const refusedRole = sell.isError ? sell.variables.roleId : remove.variables;
+	const removedLast = remove.submittedAt > sell.submittedAt;
+	const refused = removedLast ? remove.error : sell.error;
+	const refusedRole = removedLast ? remove.variables : sell.variables?.roleId;
 
 	return (
 		<section aria-labelledby="shop-roles" className="flex flex-col gap-3">
