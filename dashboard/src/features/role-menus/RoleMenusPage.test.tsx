@@ -46,6 +46,18 @@ describe("the role menus page", () => {
 		expect(await screen.findByText("Saved, but the post was not updated.")).toBeInTheDocument();
 	});
 
+	it("keeps a half-written new menu while another is edited", async () => {
+		renderPage();
+		await userEvent.type(await screen.findByLabelText("Title"), "Pronouns");
+
+		await userEvent.click(screen.getByRole("button", { name: "Edit" }));
+		expect(screen.getByLabelText("Title")).toHaveValue("Pick your pings");
+		await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+
+		expect(screen.getByLabelText("Title")).toHaveValue("Pronouns");
+		expect(screen.getByRole("combobox", { name: /Posted in/ })).toHaveFocus();
+	});
+
 	/** Without the roles every role on every menu was drawn as deleted, so a failed read looked like a broken server. */
 	it("offers a retry when the server's roles cannot be read", async () => {
 		server.use(
