@@ -237,6 +237,8 @@ describe("the logs tab", () => {
 		expect(screen.queryByText("Logged in")).toBeNull();
 		expect(screen.getByRole("radio", { name: /Running now/ })).toBeInTheDocument();
 		expect(screen.getByText(/Deleted the logs of the run going now/)).toBeInTheDocument();
+		// Left waiting, the delete is sent as the page closes and lands in the next test.
+		await user.click(screen.getByRole("button", { name: "Undo" }));
 	});
 
 	/** A paused feed, or a past run, otherwise shows what it read until the tab is opened again. */
