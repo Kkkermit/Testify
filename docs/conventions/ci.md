@@ -4,8 +4,8 @@
 `branches: ["**"]` for push so a feature branch is verified before a PR exists. Node version comes from `.nvmrc`, not a
 hardcoded string. **`test` and `dashboard-test` run on Windows**, side by side and each against its own coverage
 threshold, because that is what most people clone this onto; Linux and macOS are tested every night. The `build` job
-**loads the built `dist/`** with `dist-check.cjs`, which catches an unrewritten alias and a loader glob that finds nothing. Four things about it are
-load-bearing:
+**loads the built `dist/`** with `dist-check.cjs`, which catches an unrewritten alias and a loader glob that finds
+nothing. Four things about it are load-bearing:
 
 - **A pull request from a branch here runs nothing of its own.** The push already checked that commit, and its checks
   show on the pull request, so every job asks `head.repo.fork` and only a fork's pull request runs. Without it each

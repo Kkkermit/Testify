@@ -69,9 +69,9 @@ Four things follow, and they are what keep this from being the anti-pattern it l
   says nothing is still wrong — `TimerRegistry` reports every failure under `JOB_<NAME>`. The one exception is a
   gateway handshake Discord answers with a 5xx (`gatewayRefusal`): that is Discord's outage, discord.js reconnects
   on its own, so it is one `warn` saying so, throttled like the rest. A 4xx stays an error, because it is ours.
-- **Repeats collapse.** A broken gateway handler can throw hundreds of times a second, and the same line that
-  often buries the cause. `ErrorThrottle` (`src/core/errorThrottle.ts`) logs the first occurrence, then one summary a minute carrying how many
-  were swallowed. It is bounded, so a message embedding a unique id cannot grow it forever.
+- **Repeats collapse.** A broken gateway handler can throw hundreds of times a second, and the same line that often
+  buries the cause. `ErrorThrottle` (`src/core/errorThrottle.ts`) logs the first occurrence, then one summary a minute
+  carrying how many were swallowed. It is bounded, so a message embedding a unique id cannot grow it forever.
 - **Startup is the exception.** `main().catch()` in `src/index.ts` still exits. A bot that never connected has
   nothing to keep alive, and a process that stays up looks healthy to a supervisor while answering nobody.
 - **Optional things retry rather than give up.** A busy port takes the dashboard down for one restart, not for
