@@ -11,7 +11,7 @@ import { personName } from "@/lib/people";
 /** The closed tickets whose transcripts the reader could find in Discord, newest first, each opening its own page. */
 export function ClosedTicketsCard({ guildId }: { guildId: string }): React.JSX.Element {
 	const { t } = useTranslation();
-	const list = useTranscripts(guildId, true);
+	const list = useTranscripts(guildId);
 
 	return (
 		<section aria-labelledby="closed-tickets-heading">

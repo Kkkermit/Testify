@@ -23,6 +23,11 @@ import {
 } from "@/features/members/useMemberDetail";
 import { useAddWarning, useClearWarnings, useEditWarning, useRemoveWarning } from "@/features/warnings/useWarnings";
 
+interface Write {
+	error: Error | null;
+	submittedAt: number;
+}
+
 interface MemberActions {
 	member: UseQueryResult<MemberDetail>;
 	warn: UseMutationResult<WarningAdded, Error, { userId: string; reason: string }>;
@@ -39,8 +44,8 @@ interface MemberActions {
 	rename: UseMutationResult<MemberDetail, Error, NicknameBody>;
 	busy: boolean;
 	saved: boolean;
-	/** The latest write's own, so one that failed earlier is not still shown after another worked. */
-	failure: Error | null;
+	/** The last write's refusal when it was one of these, so an earlier one is not still shown after another worked. */
+	refusalOf: (...writes: Write[]) => Error | null;
 }
 
 export function useMemberActions(guildId: string, userId: string): MemberActions {
@@ -58,7 +63,8 @@ export function useMemberActions(guildId: string, userId: string): MemberActions
 	const liftTimeout = useLiftTimeout(guildId, userId);
 	const rename = useRename(guildId, userId);
 
-	const writes = [warn, edit, remove, clear, money, level, lift, kick, ban, timeout, liftTimeout, rename];
+	const every = [warn, edit, remove, clear, money, level, lift, kick, ban, timeout, liftTimeout, rename];
+	const latest = every.reduce((last, write) => (write.submittedAt > last.submittedAt ? write : last));
 
 	return {
 		member,
@@ -74,8 +80,8 @@ export function useMemberActions(guildId: string, userId: string): MemberActions
 		timeout,
 		liftTimeout,
 		rename,
-		busy: writes.some((write) => write.isPending),
-		saved: writes.some((write) => write.isSuccess),
-		failure: writes.reduce((latest, write) => (write.submittedAt > latest.submittedAt ? write : latest)).error,
+		busy: every.some((write) => write.isPending),
+		saved: every.some((write) => write.isSuccess) && latest.error === null,
+		refusalOf: (...writes) => (writes.some((write) => write.submittedAt === latest.submittedAt) ? latest.error : null),
 	};
 }

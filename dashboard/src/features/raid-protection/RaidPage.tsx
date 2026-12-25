@@ -54,6 +54,8 @@ export function RaidPage(): React.JSX.Element {
 	const write = (patch: RaidPatch): void => {
 		save.mutate(patch);
 	};
+	const refusalOf = (...fields: (keyof RaidPatch)[]): Error | null =>
+		fields.some((field) => save.variables?.[field] !== undefined) ? save.error : null;
 
 	return (
 		<>
@@ -81,6 +83,7 @@ export function RaidPage(): React.JSX.Element {
 								write({ enabled });
 							}}
 						/>
+						<Refusal error={refusalOf("enabled")} />
 					</SettingRows>
 
 					<SettingRows title={t("raid.hold")} description={t("raid.holdBody")}>
@@ -91,6 +94,7 @@ export function RaidPage(): React.JSX.Element {
 								write({ minAccountAgeMinutes });
 							}}
 						/>
+						<Refusal error={refusalOf("minAccountAgeMinutes")} />
 						{settings.minAccountAgeMinutes > 0 && !settings.canHold && <Warning>{t("raid.cannotHold")}</Warning>}
 					</SettingRows>
 
@@ -152,11 +156,11 @@ export function RaidPage(): React.JSX.Element {
 								write({ spikeMinutes });
 							}}
 						/>
+						<Refusal error={refusalOf("alertChannelId", "pingRoleId", "spikeJoins", "spikeMinutes")} />
 					</SettingRows>
 				</>
 			)}
 
-			<Refusal error={save.error} />
 			<p className="text-muted-foreground text-sm">{t("raid.memory", { minutes: RAID_LIMITS.alertEveryMinutes })}</p>
 		</>
 	);

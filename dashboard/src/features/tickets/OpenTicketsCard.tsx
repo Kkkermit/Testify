@@ -12,7 +12,7 @@ import { dateAndTime } from "@/lib/datetime";
 
 export function OpenTicketsCard({ guildId }: { guildId: string }): React.JSX.Element {
 	const { t } = useTranslation();
-	const open = useOpenTickets(guildId, true);
+	const open = useOpenTickets(guildId);
 	const close = useCloseTicket(guildId);
 
 	return (
@@ -42,6 +42,7 @@ export function OpenTicketsCard({ guildId }: { guildId: string }): React.JSX.Ele
 								ticket={ticket}
 								canClose={open.data.canClose}
 								busy={close.isPending}
+								failure={close.variables === ticket.channelId ? close.error : null}
 								onClose={() => {
 									close.mutate(ticket.channelId);
 								}}
@@ -50,7 +51,9 @@ export function OpenTicketsCard({ guildId }: { guildId: string }): React.JSX.Ele
 					</DividedList>
 				)}
 
-				<Refusal error={close.error} />
+				{open.data?.tickets.some((ticket) => ticket.channelId === close.variables) !== true && (
+					<Refusal error={close.error} />
+				)}
 			</Card>
 		</section>
 	);
@@ -61,12 +64,14 @@ function TicketRow({
 	ticket,
 	canClose,
 	busy,
+	failure,
 	onClose,
 }: {
 	guildId: string;
 	ticket: OpenTicket;
 	canClose: boolean;
 	busy: boolean;
+	failure: Error | null;
 	onClose: () => void;
 }): React.JSX.Element {
 	const { t } = useTranslation();
@@ -110,6 +115,8 @@ function TicketRow({
 					</Button>
 				)}
 			</div>
+
+			<Refusal error={failure} />
 
 			{confirming && (
 				<div className="border-destructive/40 flex flex-col gap-3 rounded-field border p-3">

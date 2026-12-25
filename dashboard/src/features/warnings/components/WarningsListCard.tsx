@@ -1,4 +1,4 @@
-import { WARN_LIMITS } from "@testify/shared";
+import { type GuildWarning, WARN_LIMITS } from "@testify/shared";
 import { TriangleAlert } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -28,7 +28,9 @@ export function WarningsListCard({ guildId }: { guildId: string }): React.JSX.El
 	const edit = useEditWarning(guildId);
 	const remove = useRemoveWarning(guildId);
 	const busy = edit.isPending || remove.isPending;
-	const failure = edit.error ?? remove.error;
+	const last = edit.submittedAt > remove.submittedAt ? edit : remove;
+	const refusedHere = (warning: GuildWarning): boolean =>
+		last.variables?.warnId === warning.id && last.variables.userId === warning.userId;
 
 	if (list.isLoadingError) return <ErrorState as="h2" error={list.error} onRetry={() => void list.refetch()} />;
 	if (list.isPending) return <Skeleton className="h-64 w-full" />;
@@ -73,7 +75,7 @@ export function WarningsListCard({ guildId }: { guildId: string }): React.JSX.El
 				/>
 			</Field>
 
-			<Refusal error={failure} />
+			{results?.items.some(refusedHere) !== true && <Refusal error={last.error} />}
 
 			{results === undefined ? (
 				<Skeleton className="h-48 w-full" />
@@ -88,6 +90,7 @@ export function WarningsListCard({ guildId }: { guildId: string }): React.JSX.El
 							member={{ name: warning.username, href: `/guilds/${guildId}/members/${warning.userId}` }}
 							canChange
 							busy={busy}
+							failure={refusedHere(warning) ? last.error : null}
 							onEdit={(reason, done) => {
 								edit.mutate({ userId: warning.userId, warnId: warning.id, reason }, { onSuccess: done });
 							}}
