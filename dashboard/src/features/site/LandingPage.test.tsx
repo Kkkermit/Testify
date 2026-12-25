@@ -245,7 +245,7 @@ describe("what the landing page explains", () => {
 
 		await user.click(await screen.findByText("What does it keep about my server?"));
 
-		expect(screen.getByRole("link", { name: "privacy notice" })).toHaveAttribute("href", "/privacy");
+		expect(await screen.findByRole("link", { name: "privacy notice" })).toHaveAttribute("href", "/privacy");
 		expect(screen.getByRole("link", { name: "More answers in the FAQ" })).toHaveAttribute("href", "/docs/faq");
 	});
 });

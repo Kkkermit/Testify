@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { auditChange } from "@api/audit";
-import { type ApiBindings, guildOf } from "@api/context";
+import { type ApiBindings, guildOf, sessionOf } from "@api/context";
 import { notFound } from "@api/errors";
 import { requireGuild } from "@api/middleware/session";
 import { parseBody, parseParams } from "@api/validate";
@@ -29,7 +29,7 @@ scheduledMessages.post("/", async (context) => {
 	const guild = guildOf(context);
 	const body = await parseBody(context, scheduledMessageInput);
 
-	await addSchedule(guild, fieldsOf(body), context.get("session")?.userId ?? null);
+	await addSchedule(guild, fieldsOf(body), sessionOf(context).userId);
 	await auditChange(context, { action: "schedule.create", summary: `Scheduled a message in <#${body.channelId}>` });
 
 	return context.json(await readSchedules(guild), 201);
@@ -41,7 +41,7 @@ scheduledMessages.put("/:messageId", async (context) => {
 	await existing(guild.id, messageId);
 	const body = await parseBody(context, scheduledMessageInput);
 
-	await changeSchedule(guild, messageId, fieldsOf(body), context.get("session")?.userId ?? null);
+	await changeSchedule(guild, messageId, fieldsOf(body), sessionOf(context).userId);
 	await auditChange(context, {
 		action: "schedule.update",
 		summary: `Edited a scheduled message in <#${body.channelId}>`,

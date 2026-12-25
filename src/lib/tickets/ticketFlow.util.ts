@@ -28,7 +28,7 @@ import {
 	removeTicketMember,
 	setTicketLocked,
 } from "@database/repositories/ticketRepository";
-import { dashboardUrl } from "@lib/bot/dashboard.util";
+import { dashboardLink } from "@lib/bot/dashboard.util";
 import { createChannelIn, requirePostable } from "@lib/discord/channels.util";
 import { button, linkButton, row } from "@lib/discord/components.util";
 import { embed } from "@lib/discord/embeds.util";
@@ -138,24 +138,25 @@ async function openTicketChannel(guild: Guild, setup: TicketSetupRecord, owner: 
 
 	const channel = await createTicketChannel(guild, setup, owner);
 
-	// A channel with no record is one nothing can close, so it goes again if the record cannot be written.
-	await createTicket({ guildId: guild.id, ownerId: owner.id, channelId: channel.id }).catch(async (error: unknown) => {
-		await channel.delete("The ticket could not be recorded").catch(() => undefined);
+	try {
+		await createTicket({ guildId: guild.id, ownerId: owner.id, channelId: channel.id });
+		await channel.send({
+			content: `${owner.toString()} <@&${setup.handlerRoleId}>`,
+			allowedMentions: { users: [owner.id], roles: [setup.handlerRoleId] },
+			embeds: [
+				embed({
+					category: "tickets",
+					title: strings.ticket.welcomeTitle,
+					description: strings.ticket.welcomeDescription,
+				}),
+			],
+			components: [ticketControls()],
+		});
+	} catch (error) {
+		// Without its record or its buttons nothing could ever close it, and it would hold back the next one.
+		await Promise.allSettled([deleteTicket(channel.id), channel.delete("The ticket could not be opened")]);
 		throw error;
-	});
-	await channel.send({
-		content: `${owner.toString()} <@&${setup.handlerRoleId}>`,
-		allowedMentions: { users: [owner.id], roles: [setup.handlerRoleId] },
-		embeds: [
-			embed({
-				category: "tickets",
-				title: strings.ticket.welcomeTitle,
-				description: strings.ticket.welcomeDescription,
-			}),
-		],
-		components: [ticketControls()],
-	});
-
+	}
 	return channel;
 }
 
@@ -234,7 +235,7 @@ async function fileTranscript(
 	const transcript = await captureTranscript(channel, ticket, closedBy, closedAt);
 	const images = await savePictures(transcript);
 	const id = newTranscriptId();
-	const site = dashboardUrl(client.env);
+	const online = dashboardLink(client.env, `/guilds/${channel.guild.id}/tickets/transcripts/${id}`);
 	const nameOf = (userId: string): string => transcript.people[userId]?.name ?? userId;
 
 	const send = (pictures: TranscriptImages) =>
@@ -259,17 +260,7 @@ async function fileTranscript(
 					name: transcriptFileName(ticket.ticketId),
 				}),
 			],
-			components:
-				site === null
-					? []
-					: [
-							row(
-								linkButton(
-									strings.ticket.transcriptOnline,
-									`${site}/guilds/${channel.guild.id}/tickets/transcripts/${id}`,
-								),
-							),
-						],
+			components: online === null ? [] : [row(linkButton(strings.ticket.transcriptOnline, online))],
 			allowedMentions: { parse: [] },
 		});
 	// A server whose upload limit is below the file's size still gets the words, with the pictures left as links.

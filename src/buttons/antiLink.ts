@@ -1,7 +1,6 @@
-import { PermissionFlagsBits } from "discord.js";
 import { defineButton } from "@core/button";
-import { UserFacingError } from "@core/errors";
 import { disableAntiLink, getAntiLink, setAntiLink } from "@database/repositories/antiLinkRepository";
+import { requireManageServer } from "@lib/discord";
 import { humanisePermission } from "@lib/format";
 import {
 	ANTILINK_PANEL_ID,
@@ -33,9 +32,7 @@ export default recordsSettings(
 			if (interaction.guild === null) return;
 			if (!interaction.isMessageComponent()) return;
 
-			if (interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild) !== true) {
-				throw new UserFacingError("You need the Manage Server permission to change link removal.");
-			}
+			requireManageServer(interaction, "change link removal");
 
 			const guildId = interaction.guild.id;
 			const ownerId = interaction.user.id;

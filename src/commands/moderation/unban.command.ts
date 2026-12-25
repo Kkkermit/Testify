@@ -1,9 +1,8 @@
 import { PermissionFlagsBits } from "discord.js";
-import { theme } from "@config/theme";
 import { defineCommand, inGuild } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import { reply } from "@lib/discord";
-import { actionEmbed, DEFAULT_REASON, moderatorOf, unbanUser } from "@lib/moderation";
+import { DEFAULT_REASON, unbanAndSay } from "@lib/moderation";
 
 const SNOWFLAKE = /^\d{17,20}$/;
 
@@ -26,19 +25,8 @@ export default defineCommand({
 
 		if (!SNOWFLAKE.test(userId)) throw new UserFacingError("That is not a valid user ID.");
 
-		const unbanned = await unbanUser(guild, userId, moderatorOf(interaction.user), reason);
-
-		await reply(interaction, {
-			embeds: [
-				actionEmbed({
-					action: "User unbanned",
-					emoji: theme.emoji.success,
-					guild,
-					target: unbanned,
-					moderator: interaction.user,
-					reason,
-				}),
-			],
-		});
+		await interaction.deferReply();
+		const answer = await unbanAndSay(guild, userId, interaction.user, reason);
+		await reply(interaction, { embeds: [answer] });
 	},
 });

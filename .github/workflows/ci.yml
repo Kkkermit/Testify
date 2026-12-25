@@ -152,12 +152,9 @@ jobs:
           test -d dist/commands || { echo "dist/commands missing"; exit 1; }
           test -f dist/healthcheck.js || { echo "dist/healthcheck.js missing, which the image's HEALTHCHECK runs"; exit 1; }
 
-      # tsc-alias rewrites the @-aliases in tsup's onSuccess; if it breaks, dist/ compiles and then fails to start.
-      - name: Verify no unrewritten import aliases
-        run: |
-          if grep -rlE 'require\("@(core|lib|config|commands|events|buttons|menus|database|jobs|root|api)/' dist; then
-            echo "dist/ still contains unrewritten aliases"; exit 1
-          fi
+      # An alias left unrewritten or a loader glob that finds nothing compiles, and then fails only as the bot starts.
+      - name: Load the built bot
+        run: node .claude/skills/testify-verify/scripts/dist-check.cjs
 
       - name: Verify the dashboard was built
         run: |

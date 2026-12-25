@@ -2,6 +2,7 @@ import { ChannelType, GuildExplicitContentFilter, GuildNSFWLevel, GuildVerificat
 import { defineCommand, inGuild } from "@core/command";
 import { embed, reply } from "@lib/discord";
 import { discordTime, escapeMarkdown, formatNumber, titleCase, truncate } from "@lib/format";
+import { listRoles, readMemberCounts } from "@lib/info";
 
 const TEXT_TYPES = [ChannelType.GuildText, ChannelType.GuildAnnouncement, ChannelType.GuildForum];
 const VOICE_TYPES = [ChannelType.GuildVoice, ChannelType.GuildStageVoice];
@@ -19,15 +20,12 @@ export default defineCommand({
 		const guild = inGuild(interaction);
 
 		await interaction.deferReply();
-		await guild.members.fetch().catch(() => null);
-
-		const bots = guild.members.cache.filter((member) => member.user.bot).size;
-		const humans = guild.memberCount - bots;
+		const { total, people, bots } = await readMemberCounts(guild);
 
 		const count = (types: ChannelType[]): number =>
 			guild.channels.cache.filter((channel) => types.includes(channel.type)).size;
 
-		const roles = guild.roles.cache.filter((role) => role.name !== "@everyone").sort((a, b) => b.position - a.position);
+		const roles = listRoles(guild.roles.cache, guild.id);
 
 		const builder = embed({
 			category: "info",
@@ -54,8 +52,8 @@ export default defineCommand({
 					inline: true,
 				},
 				{
-					name: `Members (${formatNumber(guild.memberCount)})`,
-					value: [`👥 **People** ${formatNumber(humans)}`, `🤖 **Bots** ${formatNumber(bots)}`].join("\n"),
+					name: `Members (${formatNumber(total)})`,
+					value: [`👥 **People** ${formatNumber(people)}`, `🤖 **Bots** ${formatNumber(bots)}`].join("\n"),
 					inline: true,
 				},
 				{
@@ -90,8 +88,8 @@ export default defineCommand({
 					inline: true,
 				},
 				{
-					name: `Roles (${roles.size})`,
-					value: truncate(roles.map((role) => role.toString()).join(" ") || "None", 1_000),
+					name: `Roles (${roles.count})`,
+					value: roles.text,
 				},
 			],
 			footer: `${guild.name} • ${guild.id}`,

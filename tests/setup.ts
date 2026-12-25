@@ -15,6 +15,7 @@ const RESETS: readonly (readonly [module: string, name: string])[] = [
 	["@database/repositories/noticeRepository", "clearNoticeCache"],
 	["@database/repositories/prefixRepository", "clearPrefixCache"],
 	["@database/repositories/raidRepository", "clearRaidCache"],
+	["@database/repositories/treasureRepository", "clearTreasureCache"],
 	["@database/repositories/tuningRepository", "clearTuningCache"],
 	["@lib/appeals/appealActions.util", "clearListedBans"],
 	["@lib/bot/performance.util", "resetCommandTimes"],
@@ -42,3 +43,11 @@ beforeEach(() => {
 });
 
 jest.setTimeout(20_000);
+
+/** Walking every route once asked GitHub three questions a run, so a test answers for the internet or is refused it. */
+const nodeFetch = globalThis.fetch;
+globalThis.fetch = async (input, init) => {
+	const { hostname } = new URL(input instanceof Request ? input.url : input);
+	if (["127.0.0.1", "localhost", "[::1]"].includes(hostname)) return nodeFetch(input, init);
+	throw new TypeError(`A test tried to reach ${hostname}. Stub \`fetch\` instead.`);
+};

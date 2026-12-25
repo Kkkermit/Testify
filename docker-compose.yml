@@ -81,6 +81,8 @@ services:
   mongo:
     image: mongo:8
     restart: unless-stopped
+    # Left alone, MongoDB's cache grows to half the host's memory. Thousands of servers want 0.5 or 1.
+    command: ["--wiredTigerCacheSizeGB", "0.25", "--quiet"]
     # No published port: only the bot needs it, and reaching it from the host is not worth the exposure.
     volumes:
       - mongo-data:/data/db

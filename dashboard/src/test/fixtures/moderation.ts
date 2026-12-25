@@ -271,7 +271,7 @@ export const honeypotOverview: HoneypotOverview = {
 	enabled: true,
 	channelId: "400000000000000001",
 	caught: 14,
-	lastCaughtAt: "2026-11-12T21:40:00.000Z",
+	lastCaughtAt: "2026-11-12T10:40:00.000Z",
 	canBan: true,
 	canInvite: true,
 	canPost: true,

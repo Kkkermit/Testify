@@ -4,7 +4,7 @@ import { type ApiBindings } from "@api/context";
 import { requireGuild, requireOwner } from "@api/middleware/session";
 import { type Env } from "@config/env";
 import { TestifyClient } from "@core/client";
-import { answerLikeTheApp } from "@tests/helpers/apiHarness";
+import { answerLikeTheApp, unknownMember } from "@tests/helpers/apiHarness";
 
 jest.mock("@database/repositories/dashboardAccessRepository", () => ({
 	findAccess: jest.fn(() => Promise.resolve(null)),
@@ -31,7 +31,7 @@ function clientFor(fake: Fake): TestifyClient {
 		members: {
 			fetch: (userId: string) => {
 				fake.fetched.push(userId);
-				if (!fake.membersInGuild.has(userId)) return Promise.reject(new Error("Unknown Member"));
+				if (!fake.membersInGuild.has(userId)) return Promise.reject(unknownMember());
 
 				return Promise.resolve({
 					id: userId,

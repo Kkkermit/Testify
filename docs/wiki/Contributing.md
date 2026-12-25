@@ -52,7 +52,7 @@ that server only.
   key a language is missing.
 - **Discord's command menus** read `assets/locales/commands/<language>.json`. Run `npm run i18n:commands` after
   changing a command, and the suite names every string still to translate.
-- **A new language** is listed in [`docs/contributing.md`](https://github.com/Kkkermit/Testify/blob/main/docs/contributing.md#translating-the-dashboard).
+- **A new language** is listed in [`docs/contributing.md`](https://github.com/Kkkermit/Testify/blob/main/docs/contributing.md#translating).
 
 ## Good to know
 

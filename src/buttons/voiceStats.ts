@@ -1,19 +1,25 @@
-import { PermissionFlagsBits } from "discord.js";
+import { type Guild } from "discord.js";
 import { defineButton } from "@core/button";
-import { UserFacingError } from "@core/errors";
-import { getVoiceCounter, setVoiceCounter } from "@database/repositories/voiceCounterRepository";
+import { getVoiceCounter } from "@database/repositories/voiceCounterRepository";
+import { requireManageServer } from "@lib/discord";
 import {
-	syncVoiceCounters,
+	recordsSettings,
+	refreshVoiceCounters,
+	saveVoiceCounters,
 	VOICESTATS_PANEL_ID,
 	voiceStatsPanel,
 	type VoiceStatsPanelState,
-	recordsSettings,
 } from "@lib/settings";
+import { type VoiceStatsPatch } from "@testify/shared";
 
-export async function voiceStatsState(guildId: string): Promise<VoiceStatsPanelState> {
-	const settings = await getVoiceCounter(guildId);
-
-	return { memberChannelId: settings?.memberChannelId ?? null, botChannelId: settings?.botChannelId ?? null };
+export async function voiceStatsState(guild: Guild): Promise<VoiceStatsPanelState> {
+	const settings = await getVoiceCounter(guild.id);
+	const memberChannelId = settings?.memberChannelId ?? null;
+	const botChannelId = settings?.botChannelId ?? null;
+	const stuck = [memberChannelId, botChannelId]
+		.filter((id) => id !== null)
+		.filter((id) => guild.channels.cache.get(id)?.manageable !== true);
+	return { memberChannelId, botChannelId, stuck };
 }
 
 export default recordsSettings(
@@ -23,54 +29,38 @@ export default recordsSettings(
 		ownerOnly: true,
 
 		async run(interaction, context) {
-			if (interaction.guild === null) return;
-			if (!interaction.isMessageComponent()) return;
-
-			if (interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild) !== true) {
-				throw new UserFacingError("You need the Manage Server permission to change the voice counters.");
-			}
-
 			const guild = interaction.guild;
-			const ownerId = interaction.user.id;
-			const state = await voiceStatsState(guild.id);
+			if (guild === null || !interaction.isMessageComponent()) return;
 
-			const save = async (next: VoiceStatsPanelState, note?: string): Promise<void> => {
-				await setVoiceCounter(guild.id, { memberChannelId: next.memberChannelId, botChannelId: next.botChannelId });
-				await interaction.update(voiceStatsPanel({ ...next, ...(note !== undefined ? { note } : {}) }, ownerId));
+			requireManageServer(interaction, "change the voice counters");
 
-				await syncVoiceCounters(context.client, guild);
-			};
+			const picked = interaction.isChannelSelectMenu() ? (interaction.values[0] ?? null) : null;
+			const save = (patch: VoiceStatsPatch): Promise<void> => saveVoiceCounters(context.client, guild, patch);
+			let note: string | undefined;
 
 			switch (context.action) {
-				case "members": {
-					if (!interaction.isChannelSelectMenu()) return;
-					await save({ ...state, memberChannelId: interaction.values[0] ?? null });
-					return;
-				}
-
-				case "bots": {
-					if (!interaction.isChannelSelectMenu()) return;
-					await save({ ...state, botChannelId: interaction.values[0] ?? null });
-					return;
-				}
-
-				case "refresh": {
-					await interaction.update(voiceStatsPanel({ ...state, note: "Counts updated." }, ownerId));
-					await syncVoiceCounters(context.client, guild);
-					return;
-				}
-
-				case "off": {
-					await save(
-						{ memberChannelId: null, botChannelId: null },
-						"Counters removed. The channel names stay as they are.",
-					);
-					return;
-				}
-
+				case "members":
+					await save({ memberChannelId: picked });
+					break;
+				case "bots":
+					await save({ botChannelId: picked });
+					break;
+				case "refresh":
+					refreshVoiceCounters(context.client, guild);
+					note = "Updating now. Discord may hold a rename back for up to ten minutes.";
+					break;
+				case "off":
+					await save({ memberChannelId: null, botChannelId: null });
+					note = "Counters removed. The channel names stay as they are.";
+					break;
 				default:
 					return;
 			}
+
+			const state = await voiceStatsState(guild);
+			await interaction.update(
+				voiceStatsPanel({ ...state, ...(note === undefined ? {} : { note }) }, interaction.user.id),
+			);
 		},
 	}),
 );

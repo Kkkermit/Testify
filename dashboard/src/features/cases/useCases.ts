@@ -1,13 +1,7 @@
-import {
-	keepPreviousData,
-	useMutation,
-	useQuery,
-	useQueryClient,
-	type UseMutationResult,
-	type UseQueryResult,
-} from "@tanstack/react-query";
+import { keepPreviousData, useQuery, type UseMutationResult, type UseQueryResult } from "@tanstack/react-query";
 import { type CaseAction, type CasePage, type CasePatch, type CaseSettings } from "@testify/shared";
 import { caseSearch } from "@/features/cases/cases.utils";
+import { useDocumentMutation } from "@/hooks/useDocumentMutation";
 import { api } from "@/lib/api";
 import { keys } from "@/lib/queries";
 
@@ -30,13 +24,9 @@ export function useCaseSettings(guildId: string): UseQueryResult<CaseSettings> {
 }
 
 export function useUpdateCaseSettings(guildId: string): UseMutationResult<CaseSettings, Error, CasePatch> {
-	const client = useQueryClient();
-
-	return useMutation({
-		mutationFn: (patch: CasePatch) => api.put<CaseSettings>(`/guilds/${guildId}/cases/settings`, patch),
-		onSuccess: (settings) => {
-			client.setQueryData(keys.guild(guildId).caseSettings(), settings);
-			void client.invalidateQueries({ queryKey: keys.guild(guildId).overview() });
-		},
-	});
+	return useDocumentMutation(
+		keys.guild(guildId).caseSettings(),
+		(patch: CasePatch) => api.put<CaseSettings>(`/guilds/${guildId}/cases/settings`, patch),
+		[keys.guild(guildId).overview()],
+	);
 }

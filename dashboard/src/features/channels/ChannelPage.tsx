@@ -24,8 +24,8 @@ export function ChannelPage(): React.JSX.Element {
 
 	const back = { to: `/guilds/${guildId}/channels`, label: t("channel.allChannels") };
 
-	if (channels.isError) return <ErrorState error={channels.error} onRetry={() => void channels.refetch()} />;
-	if (places.isError) return <ErrorState error={places.error} onRetry={() => void places.refetch()} />;
+	if (channels.isLoadingError) return <ErrorState error={channels.error} onRetry={() => void channels.refetch()} />;
+	if (places.isLoadingError) return <ErrorState error={places.error} onRetry={() => void places.refetch()} />;
 	if (channels.isPending || places.isPending) return <Skeleton className="h-64" />;
 
 	if (channel?.name === undefined || channel.name === null || channel.kind === "category") {

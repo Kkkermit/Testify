@@ -1,7 +1,8 @@
-import { type APIEmbed, type MessageCreateOptions } from "discord.js";
+import { type APIEmbed, type AttachmentBuilder, type MessageCreateOptions } from "discord.js";
 import { type Command } from "@core/command";
 import { AttemptThrottle, evalLogMessage, OWNER_AUDIT_LIMITS, reportOwnerAttempt } from "@lib/bot/ownerAudit.util";
 import { createMockClient, createMockInteraction, createMockUser, OWNER_ID, USER_ID } from "@tests/helpers/mocks";
+import { FAKE } from "@tests/helpers/support";
 
 const EVAL_CHANNEL = "700000000000000021";
 
@@ -111,6 +112,18 @@ describe("a refused owner-only attempt", () => {
 describe("an eval run", () => {
 	const input = () =>
 		createMockInteraction({ overrides: { user: createMockUser({ id: OWNER_ID, username: "owner" }) } });
+
+	/** The channel can have more readers than the bot has owners. */
+	it("posts no secret typed into the code, in the embed or in the file", () => {
+		const code = `connect("${FAKE.mongoUri}")`;
+		const run = { output: "", failed: false, elapsedMs: 0 };
+
+		expect(JSON.stringify(embedOf(evalLogMessage(input(), { ...run, code })))).not.toContain(FAKE.databasePassword);
+		const [file] = evalLogMessage(input(), { ...run, code: code + "x".repeat(4_000) }).files as AttachmentBuilder[];
+		const attached = (file?.attachment as Buffer).toString();
+		expect(attached).toContain("[redacted]");
+		expect(attached).not.toContain(FAKE.databasePassword);
+	});
 
 	/** Every character of the code is kept, so a long one goes up as a file rather than being cut. */
 	it("attaches code too long for the embed in full", () => {

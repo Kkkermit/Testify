@@ -5,7 +5,7 @@ import { type TestifyClient } from "@core/client";
 import { logAuthor, type LoggedUser, loggedUserText } from "@lib/bot/logFields.util";
 import { button, row } from "@lib/discord/components.util";
 import { embed } from "@lib/discord/embeds.util";
-import { discordTime, escapeMarkdown, truncate } from "@lib/format/format.util";
+import { discordTime, escapeMarkdown } from "@lib/format/format.util";
 
 /** The post a direct message to the bot becomes in the DM log, and the controls under it. */
 
@@ -20,7 +20,13 @@ interface LoggedDirectMessage {
 /** The file's own name, read from its address, since only the address is kept. */
 export function attachmentName(url: string): string {
 	const path = url.split("?")[0] ?? url;
-	return decodeURIComponent(path.slice(path.lastIndexOf("/") + 1)) || "attachment";
+	const name = path.slice(path.lastIndexOf("/") + 1);
+	try {
+		return decodeURIComponent(name) || "attachment";
+	} catch {
+		// A `%` in the name that is not an escape, which `decodeURIComponent` refuses.
+		return name;
+	}
 }
 
 function isImage(url: string): boolean {
@@ -58,9 +64,9 @@ export function dmLogMessage(author: LoggedUser, dm: LoggedDirectMessage): BaseM
 				category: "info",
 				author: logAuthor(author),
 				title: "📨 Direct message received",
-				description: truncate(dm.content || "*No text content.*", 2_000),
+				description: dm.content || "*No text content.*",
 				fields: [
-					{ name: "From", value: loggedUserText(author), inline: true },
+					{ name: "User", value: loggedUserText(author), inline: true },
 					{
 						name: "Sent",
 						value: `${discordTime(dm.sentAt, "F")}\n-# ${discordTime(dm.sentAt, "R")}`,

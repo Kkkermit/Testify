@@ -2,7 +2,7 @@ import { strings } from "@config/strings";
 import { theme } from "@config/theme";
 import { defineCommand } from "@core/command";
 import { SetupError, UserFacingError } from "@core/errors";
-import { logAuthor, loggedUser, loggedUserText, postToLogChannel, placeFields } from "@lib/bot";
+import { logAuthor, loggedUser, postToLogChannel, whoAndWhere } from "@lib/bot";
 import { embed, reply, successEmbed } from "@lib/discord";
 import { containsProfanity } from "@lib/moderation";
 
@@ -38,13 +38,13 @@ export default defineCommand({
 					author: logAuthor(user),
 					title: "💡 Suggestion",
 					description: suggestion,
-					fields: [{ name: "Suggested by", value: loggedUserText(user), inline: true }, ...placeFields(interaction)],
+					fields: whoAndWhere(interaction),
 					thumbnail: user.avatarUrl,
+					footer: `User ID ${user.id}`,
 				}),
 			],
-			allowedMentions: { parse: [] },
 		});
-		if (!landed) throw new SetupError("Suggestions are set up with a channel the bot cannot post in.");
+		if (landed === null) throw new SetupError("Suggestions are set up with a channel the bot cannot post in.");
 
 		await reply(interaction, {
 			embeds: [successEmbed("Thanks. Your suggestion has been sent.")],

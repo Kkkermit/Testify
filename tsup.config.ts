@@ -11,7 +11,6 @@ export default defineConfig({
 	// `engines` requires 24.11, so down-levelling to 22 only costs output nobody runs.
 	target: "node24",
 	platform: "node",
-	sourcemap: true,
 	clean: true,
 	splitting: false,
 	// The loader globs real files at runtime, so the emitted tree mirrors src/ file for file.

@@ -1,7 +1,7 @@
 import { i18next } from "@/i18n";
 import { ahead, numericDateTime, shortDate, since } from "@/lib/datetime";
 
-const AT = "2026-07-30T18:04:09.000Z";
+const AT = "2026-07-30T10:04:09.000Z";
 
 describe("shortDate", () => {
 	/** `7/30/2026` and `30/07/2026` are unreadable as each other, so the month is never a number. */
@@ -37,7 +37,7 @@ describe("since", () => {
 
 	/** A year-old record reading "53 weeks ago" is arithmetic, not information. */
 	it("falls back to the date once elapsed time stops meaning anything", () => {
-		expect(since("2025-01-05T00:00:00.000Z", now)).toBe("5 Jan 2025");
+		expect(since("2025-01-05T10:00:00.000Z", now)).toBe("5 Jan 2025");
 	});
 
 	/** A clock skewed a few seconds ahead must not produce "-1 minutes ago". */

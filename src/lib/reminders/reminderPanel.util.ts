@@ -4,15 +4,10 @@ import { type StoredReminder } from "@database/repositories/reminderRepository";
 import { button, navRow, row } from "@lib/discord/components.util";
 import { container, containerMessage, sectionWithButton, text, withoutPings } from "@lib/discord/containers.util";
 import { type ContainerMessage, type ContainerPart } from "@lib/discord/discord.types";
-import { blockquote, channelUrl, discordTime } from "@lib/format/format.util";
+import { blockquote, channelUrl, discordTime, truncate } from "@lib/format/format.util";
 import { REMINDER_ID, REMINDER_LIMITS } from "@lib/reminders/reminders.constants";
 
 /** What `/remind` answers with, the list it keeps, and the message it delivers. */
-
-function shortened(value: string, limit: number): string {
-	const line = value.replace(/\s+/g, " ");
-	return line.length <= limit ? line : `${line.slice(0, limit - 1)}…`;
-}
 
 /** Whether it can ping here at all: only a reminder set in a server channel can. */
 export function canPingHere(reminder: Pick<StoredReminder, "guildId" | "channelId">): boolean {
@@ -98,7 +93,7 @@ export function reminderList(
 	for (const reminder of reminders.slice(start, start + REMINDER_LIMITS.perPage)) {
 		parts.push(
 			sectionWithButton(
-				`**${discordTime(reminder.dueAt, "R")}** · ${whereLine(reminder)}\n${shortened(reminder.text, 120)}`,
+				`**${discordTime(reminder.dueAt, "R")}** · ${whereLine(reminder)}\n${truncate(reminder.text.replace(/\s+/g, " "), 120)}`,
 				button({ id: customId(REMINDER_ID, "drop", reminder.id, shown, ownerId), label: "Cancel" }),
 			),
 		);

@@ -139,6 +139,7 @@ describe("humanisePermission", () => {
 			["SendTTSMessages", "send tts messages"],
 			["MANAGE_ROLES", "manage roles"],
 			["Administrator", "administrator"],
+			["ManageEmojisAndStickers", "manage guild expressions"],
 		] as const;
 
 		expect(wrong(rows, humanisePermission)).toEqual([]);

@@ -123,6 +123,7 @@ describe("every answer, as Discord would receive it", () => {
 					bot: "Testify",
 					ownerId: "100000000000000001",
 					dashboard: "https://dash.example.com",
+					helpPage: "https://dash.example.com/help",
 					supportServer: "https://discord.gg/example",
 				},
 			);

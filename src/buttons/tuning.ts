@@ -1,8 +1,7 @@
-import { PermissionFlagsBits } from "discord.js";
 import { defineButton } from "@core/button";
 import { UserFacingError } from "@core/errors";
 import { getTuning, saveTuning } from "@database/repositories/tuningRepository";
-import { modalForm } from "@lib/discord";
+import { modalForm, requireManageServer } from "@lib/discord";
 import { TUNING_PANEL_ID, tuningPanel } from "@lib/economy";
 import { formatNumber } from "@lib/format";
 import { TUNING_LIMITS, TUNING_RATES, XP_COOLDOWN_SECONDS } from "@testify/shared";
@@ -19,9 +18,7 @@ export default defineButton({
 		if (guild === null) return;
 
 		// Checked on the press and again on the form, since a role can change while the form is open.
-		if (interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild) !== true) {
-			throw new UserFacingError("You need the Manage Server permission to change the economy and XP rates.");
-		}
+		requireManageServer(interaction, "change the economy and XP rates");
 
 		const ownerId = interaction.user.id;
 		const update = async (changes: Parameters<typeof saveTuning>[1], note: string): Promise<void> => {

@@ -6,7 +6,7 @@ import { useSearchParams } from "react-router";
 import { useUndo } from "@/app/undo";
 import { FIELD, Field, fieldProblem, Refusal, SavingIndicator, savingStateOf, Warning } from "@/components/form";
 import { Avatar, Button, Card, CARD_HEADING, EmptyState, Skeleton } from "@/components/primitives";
-import { isSnowflake, snowflakeFrom } from "@/features/owner/owner.utils";
+import { isSnowflake, searchWith, snowflakeFrom } from "@/features/owner/owner.utils";
 import { useBlacklist, useBlockUser, useUnblockUser } from "@/features/owner/useBlacklist";
 import { useFocusAcross } from "@/hooks/useFocusAcross";
 import { cn } from "@/lib/cn";
@@ -38,14 +38,7 @@ export function BlacklistTab(): React.JSX.Element {
 					setLastBlocked(userId);
 					setUserId("");
 					setReason("");
-					setParams(
-						(current) => {
-							const next = new URLSearchParams(current);
-							next.delete("block");
-							return next;
-						},
-						{ replace: true },
-					);
+					setParams(searchWith(params, { block: null }), { replace: true });
 				},
 			},
 		);

@@ -1,15 +1,16 @@
 import { PermissionFlagsBits, PermissionsBitField } from "discord.js";
 import birthdaySettings from "@buttons/birthdaySettings";
 import { UserFacingError } from "@core/errors";
-import { applyBirthdaySettings, birthdaySettingsPanel, readBirthdayOverview } from "@lib/birthdays";
-import { type BirthdayOverview } from "@testify/shared";
+import { applyBirthdaySettings, birthdaySettingsPanel, readBirthdaySettings } from "@lib/birthdays";
+import { type BirthdaySettings } from "@testify/shared";
 import { buttonsOf } from "@tests/helpers/containers";
 
 jest.mock("@lib/settings/settingsReaders.util", () => ({ SETTING_READERS: {} }));
+jest.mock("@database/repositories/birthdayRepository", () => ({ countBirthdays: jest.fn(() => Promise.resolve(3)) }));
 jest.mock("@lib/birthdays", () => ({
 	...jest.requireActual<object>("@lib/birthdays"),
 	applyBirthdaySettings: jest.fn(),
-	readBirthdayOverview: jest.fn(),
+	readBirthdaySettings: jest.fn(),
 }));
 jest.mock("@lib/discord", () => ({
 	...jest.requireActual<object>("@lib/discord"),
@@ -18,13 +19,11 @@ jest.mock("@lib/discord", () => ({
 
 const STAFF = new PermissionsBitField([PermissionFlagsBits.ManageGuild]);
 const OWNER = "100000000000000001";
-const CURRENT: BirthdayOverview = {
+const CURRENT: BirthdaySettings = {
 	enabled: false,
 	channelId: "400000000000000009",
 	message: "Happy birthday, {user}!",
 	canSend: true,
-	shared: 3,
-	upcoming: [],
 };
 
 function pressed(
@@ -49,10 +48,10 @@ const context = (action: string) => ({ client: {} as never, action, args: [OWNER
 
 beforeEach(() => {
 	jest.clearAllMocks();
-	jest.mocked(readBirthdayOverview).mockResolvedValue(CURRENT);
+	jest.mocked(readBirthdaySettings).mockResolvedValue(CURRENT);
 	jest
 		.mocked(applyBirthdaySettings)
-		.mockImplementation((_guild, patch) => Promise.resolve({ ...CURRENT, ...patch } as BirthdayOverview));
+		.mockImplementation((_guild, patch) => Promise.resolve({ ...CURRENT, ...patch } as BirthdaySettings));
 });
 
 describe("the birthday settings panel", () => {

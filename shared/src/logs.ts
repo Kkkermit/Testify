@@ -15,7 +15,27 @@ export const LOG_LEVEL_RANK: Record<ReportedLogLevel, number> = {
 	fatal: 60,
 };
 
+/** The `[TAG]` a line opens with, which the terminal and the Logs tab both set apart from its sentence. */
+export const LOG_TAG = /^\[([A-Z\d_]+)\]\s*/;
+
 const MAX_LOG_SEARCH = 100;
+
+const FIELD_SEARCH = /^@?([\w.]+)\s*[=:]\s*(\S.*)$/;
+
+const insideJson = (text: string): string =>
+	JSON.stringify(text)
+		.slice(1, -1)
+		.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** What a search looks for in a line's fields, which are kept as JSON: `guildId=9…` has to find `"guildId":"9…"`. */
+export function logFieldPattern(search: string): RegExp {
+	const field = FIELD_SEARCH.exec(search);
+	const whole = insideJson(search);
+	return new RegExp(
+		field === null ? whole : `${whole}|"${insideJson(field[1] ?? "")}":"?${insideJson(field[2] ?? "")}`,
+		"i",
+	);
+}
 
 export const LOG_LIMITS = {
 	/** Runs kept, this one included, so the seventh start deletes the oldest. */

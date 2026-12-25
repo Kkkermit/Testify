@@ -1,6 +1,7 @@
+import { setImmediate as nextTurn } from "node:timers/promises";
 import { blackjackTable, handLayout, hiloTable, TABLE_WIDTH } from "@lib/canvas/cardTable.util";
 import { coinAt, coinStill, coinToss, diceRoll, diceStill, PIPS } from "@lib/canvas/chanceArt.util";
-import { onlyChanged } from "@lib/canvas/gif.util";
+import { encodeAnimation, frameIndexer, TRANSPARENT } from "@lib/canvas/gif.util";
 import { handSpacing } from "@lib/canvas/playingCards.util";
 import {
 	ballAt,
@@ -57,8 +58,8 @@ describe("the roulette wheel", () => {
 			expect(moves[index]!).toBeLessThanOrEqual(moves[index - 1]! + 1e-9);
 	});
 
-	it("renders a spin that plays once, within budget", () => {
-		const spin = rouletteSpin(17);
+	it("renders a spin that plays once, within budget", async () => {
+		const spin = await rouletteSpin(17);
 
 		expect(spin.gif.subarray(0, 6).toString()).toBe(GIF_HEADER);
 		expect(loops(spin.gif)).toBe(false);
@@ -92,8 +93,8 @@ describe("the slot machine", () => {
 		expect(reelStrip(reels, 1)).toEqual(reelStrip(reels, 1));
 	});
 
-	it("renders a spin that plays once, within budget", () => {
-		const spin = slotsSpin(["diamond", "diamond", "diamond"]);
+	it("renders a spin that plays once, within budget", async () => {
+		const spin = await slotsSpin(["diamond", "diamond", "diamond"]);
 
 		expect(spin.gif.subarray(0, 6).toString()).toBe(GIF_HEADER);
 		expect(loops(spin.gif)).toBe(false);
@@ -117,9 +118,9 @@ describe("the coin and the dice", () => {
 		for (let face = 1; face <= 6; face += 1) expect(PIPS[face]).toHaveLength(face);
 	});
 
-	it("renders both animations and both stills", () => {
-		expect(coinToss("tails").gif.subarray(0, 6).toString()).toBe(GIF_HEADER);
-		expect(diceRoll([3, 4]).gif.subarray(0, 6).toString()).toBe(GIF_HEADER);
+	it("renders both animations and both stills", async () => {
+		expect((await coinToss("tails")).gif.subarray(0, 6).toString()).toBe(GIF_HEADER);
+		expect((await diceRoll([3, 4])).gif.subarray(0, 6).toString()).toBe(GIF_HEADER);
 		expect(coinStill("heads").length).toBeGreaterThan(0);
 		expect(diceStill([6, 6]).length).toBeGreaterThan(0);
 	});
@@ -172,11 +173,36 @@ describe("the card tables", () => {
 	});
 });
 
-describe("frame differencing", () => {
-	it("leaves the first frame whole and marks unchanged pixels transparent after", () => {
-		const first = Uint8Array.from([1, 2, 3]);
+describe("the animation encoder", () => {
+	const RED = 0xff0000ff;
+	const NEARLY_RED = 0xff0000fe;
+	const BLUE = 0xffff0000;
 
-		expect(onlyChanged(first, null)).toBe(first);
-		expect([...onlyChanged(Uint8Array.from([1, 9, 3]), first)]).toEqual([255, 9, 255]);
+	it("draws the first frame whole, then only the pixels that look different", () => {
+		const indexed = frameIndexer([
+			[255, 0, 0],
+			[0, 0, 255],
+		]);
+
+		expect([...indexed(Uint32Array.of(RED, RED, BLUE))]).toEqual([0, 0, 1]);
+		expect([...indexed(Uint32Array.of(RED, BLUE, BLUE))]).toEqual([TRANSPARENT, 1, TRANSPARENT]);
+		expect([...indexed(Uint32Array.of(NEARLY_RED, RED, BLUE))]).toEqual([TRANSPARENT, 0, TRANSPARENT]);
+	});
+
+	/** A whole spin in one go stopped the music in every server, and every other command, until it was done. */
+	it("gives other work a turn between frames", async () => {
+		let turns = 0;
+		const count = async (): Promise<void> => {
+			for (; turns < 1_000; turns += 1) await nextTurn();
+		};
+		void count();
+		await encodeAnimation(
+			8,
+			8,
+			Array.from({ length: 20 }, () => ({ draw: () => undefined, delay: 50 })),
+		);
+
+		expect(turns).toBeGreaterThanOrEqual(19);
+		turns = 1_000;
 	});
 });

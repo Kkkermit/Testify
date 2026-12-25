@@ -3,7 +3,7 @@ import { defineCommand, inGuild } from "@core/command";
 import { requireAccount } from "@database/repositories/economyRepository";
 import { embed, reply } from "@lib/discord";
 import { heldItems, readyAt } from "@lib/economy";
-import { formatDuration } from "@lib/format";
+import { discordTime } from "@lib/format";
 
 const TRACKED: {
 	key: EconomyCooldownKey;
@@ -38,14 +38,11 @@ export default defineCommand({
 		const tracked = TRACKED.filter(({ itemId }) => itemId === undefined || owned.includes(itemId));
 
 		const fields = tracked.map((entry) => {
-			const remaining = readyAt(account, entry.key) - now;
+			const ready = readyAt(account, entry.key);
 
 			return {
 				name: `${entry.emoji} ${entry.label}`,
-				value:
-					remaining > 0
-						? `\u23f3 ${formatDuration(remaining)}\n\`${entry.command}\``
-						: `\u2705 Ready\n\`${entry.command}\``,
+				value: `${now < ready ? `\u23f3 ${discordTime(ready, "R")}` : "\u2705 Ready"}\n\`${entry.command}\``,
 				inline: true,
 			};
 		});

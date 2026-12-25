@@ -11,9 +11,18 @@ function readable(settings: WelcomeSettings): WelcomeSettings {
 	return { ...settings, background: { ...background, data: Buffer.from(data.value()) } };
 }
 
-/** The greeting new members get, so null while it is off; `evenIfOff` reads the words kept for turning it on again. */
-export async function getWelcome(guildId: string, { evenIfOff = false } = {}): Promise<WelcomeSettings | null> {
-	const stored = await Welcome.findOne(evenIfOff ? { guildId } : { guildId, enabled: { $ne: false } })
+/**
+ * The greeting new members get, so null while it is off; `evenIfOff` reads the words kept for turning it on again.
+ * `picture: false` leaves the background's bytes, up to 4 MB, in the database and its name and type in the answer.
+ */
+export async function getWelcome(
+	guildId: string,
+	{ evenIfOff = false, picture = true } = {},
+): Promise<WelcomeSettings | null> {
+	const stored = await Welcome.findOne(
+		evenIfOff ? { guildId } : { guildId, enabled: { $ne: false } },
+		picture ? {} : { "background.data": 0 },
+	)
 		.lean<WelcomeSettings>()
 		.exec();
 	return stored === null ? null : readable(stored);

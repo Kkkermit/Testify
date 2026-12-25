@@ -71,7 +71,7 @@ export default defineMessageHandler({
 		const command = client.commands.get(name);
 		if (!command) return;
 
-		client.logger.debug({ command: command.name, user: message.author.id }, "[PREFIX] Running a prefix command.");
+		client.logger.debug({ command: command.name, userId: message.author.id }, "[PREFIX] Running a prefix command.");
 
 		if (databaseLost()) {
 			const refusal = say(readerLanguage({ guild: message.guild }), "databaseDown");
@@ -107,13 +107,12 @@ export default defineMessageHandler({
 			return true;
 		}
 
-		const started = Date.now();
-		const { outcome, error } = await runCommand(interaction, command, client);
-		const durationMs = Date.now() - started;
+		const { outcome, reference, error, durationMs } = await runCommand(interaction, command, client);
 		recordCommandTime(durationMs, outcome !== "failed");
 		logCommandUse(client, interaction, command, {
 			surface: "prefix",
 			outcome,
+			reference,
 			durationMs,
 			channelId: message.guild === null ? null : message.channelId,
 			prefix,

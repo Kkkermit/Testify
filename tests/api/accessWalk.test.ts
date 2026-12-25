@@ -3,7 +3,7 @@ import mongoose from "mongoose";
 import { createApi } from "@api/server";
 import { type TestifyClient } from "@core/client";
 import { findSession } from "@database/repositories/dashboardSessionRepository";
-import { type Answer, API_ENV, ask, askRaw, sessionOf } from "@tests/helpers/apiHarness";
+import { type Answer, API_ENV, ask, askRaw, sessionOf, unknownMember } from "@tests/helpers/apiHarness";
 import { createMockClient } from "@tests/helpers/mocks";
 
 /** Every route in the real app, asked by somebody it should refuse; a route added without its gate fails here. */
@@ -44,7 +44,6 @@ const BANS_ONLY = "100000000000000008";
 const PUBLIC = new Set([
 	"GET /api/health",
 	"GET /api/bot",
-	"GET /api/auth/setup",
 	"GET /api/auth/login",
 	"GET /api/auth/callback",
 	"GET /api/support",
@@ -146,7 +145,7 @@ function clientFor(): TestifyClient {
 		members: {
 			fetch: (id: string) => {
 				const member = members.get(id);
-				return member === undefined ? Promise.reject(new Error("Unknown Member")) : Promise.resolve(member);
+				return member === undefined ? Promise.reject(unknownMember()) : Promise.resolve(member);
 			},
 		},
 	};
@@ -225,6 +224,15 @@ describe("walking every route in the dashboard's API", () => {
 		expect(ownerOnly.length).toBeGreaterThan(15);
 		// Every public route still exists; a renamed one would otherwise leave a stale exemption behind.
 		for (const exempt of PUBLIC) expect(all.map((route) => `${route.method} ${route.pattern}`)).toContain(exempt);
+	});
+
+	/** The website runs on every install by default, and with the dashboard off nothing of the dashboard may answer. */
+	it("mounts nothing but public routes while the dashboard is off", () => {
+		const off = routesOf(createApi(clientFor(), { ...API_ENV, DASHBOARD_ENABLED: false }));
+		const names = off.map((route) => `${route.method} ${route.pattern}`);
+
+		expect(names.filter((name) => !PUBLIC.has(name) || name.includes("/api/auth/"))).toEqual([]);
+		expect(names.length).toBeGreaterThan(5);
 	});
 
 	it("refuses somebody signed out on every route that is not public", async () => {

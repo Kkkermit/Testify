@@ -1,5 +1,6 @@
 import { type Context } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
+import { DAY_MS, SECOND_MS } from "@config/constants";
 import { type Env } from "@config/env";
 
 /**
@@ -25,25 +26,16 @@ export function cookieName(env: Env, cookie: AuthCookie): string {
 	return secureFor(env) ? `${HOST_ONLY}${cookie}` : cookie;
 }
 
-export function setSessionCookie(context: Context, env: Env, id: string, maxAgeSeconds: number): void {
-	setCookie(context, cookieName(env, SESSION_COOKIE), id, {
-		httpOnly: true,
+/** The session and its CSRF secret, which script may read because the SPA echoes it for the double-submit check. */
+export function setSessionCookies(context: Context, env: Env, id: string, csrfSecret: string, ttlDays: number): void {
+	const shared = {
 		secure: secureFor(env),
 		sameSite: "Lax",
 		path: "/",
-		maxAge: maxAgeSeconds,
-	});
-}
-
-/** Readable by script, because the SPA echoes it in a header for the double-submit check. */
-export function setCsrfCookie(context: Context, env: Env, secret: string, maxAgeSeconds: number): void {
-	setCookie(context, cookieName(env, CSRF_COOKIE), secret, {
-		httpOnly: false,
-		secure: secureFor(env),
-		sameSite: "Lax",
-		path: "/",
-		maxAge: maxAgeSeconds,
-	});
+		maxAge: (ttlDays * DAY_MS) / SECOND_MS,
+	} as const;
+	setCookie(context, cookieName(env, SESSION_COOKIE), id, { ...shared, httpOnly: true });
+	setCookie(context, cookieName(env, CSRF_COOKIE), csrfSecret, { ...shared, httpOnly: false });
 }
 
 /** Holds the in-flight OAuth `state` and PKCE verifier, and is cleared whether the callback succeeds or not. */

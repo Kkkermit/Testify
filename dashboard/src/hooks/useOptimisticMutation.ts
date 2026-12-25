@@ -7,6 +7,11 @@ interface Snapshot<Data> {
 	trusted: boolean;
 }
 
+/** The cached answer with the change laid over it; JSON drops an undefined field, so no caller sends one. */
+export function withPatch<Data extends object>(current: Data, patch: object): Data {
+	return { ...current, ...patch };
+}
+
 export function useOptimisticMutation<Data, Input>(
 	key: QueryKey,
 	send: (input: Input) => Promise<Data>,

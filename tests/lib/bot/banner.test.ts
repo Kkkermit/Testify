@@ -1,4 +1,5 @@
 import { type TestifyClient } from "@core/client";
+import { painter } from "@core/terminal";
 import { bannerLines, bigText, ICONS, printBanner, printReloading } from "@lib/bot/banner.util";
 import { createMockClient } from "@tests/helpers/mocks";
 
@@ -47,7 +48,7 @@ describe("bigText", () => {
 describe("bannerLines", () => {
 	/** What the loader found is on it, so a category failing to load is visible. */
 	it("reports the facts it was given and what the loader found, each with an icon", () => {
-		const text = bannerLines(FACTS, false).join("\n");
+		const text = bannerLines(FACTS, painter(false)).join("\n");
 
 		for (const fact of ["Testify", "48,213", "1,843ms", "t?", "every server", "87 loaded", "16 loaded", "8 loaded"]) {
 			expect(text).toContain(fact);
@@ -57,12 +58,12 @@ describe("bannerLines", () => {
 	});
 
 	it("is coloured only for a terminal", () => {
-		expect(bannerLines(FACTS, false).join("")).not.toContain(ESCAPE);
-		expect(bannerLines(FACTS, true).join("")).toContain(ESCAPE);
+		expect(bannerLines(FACTS, painter(false)).join("")).not.toContain(ESCAPE);
+		expect(bannerLines(FACTS, painter(true)).join("")).toContain(ESCAPE);
 	});
 
 	it("survives a bot named something it cannot draw", () => {
-		expect(() => bannerLines({ ...FACTS, name: "!!!" }, false)).not.toThrow();
+		expect(() => bannerLines({ ...FACTS, name: "!!!" }, painter(false))).not.toThrow();
 	});
 });
 
@@ -75,7 +76,7 @@ describe("row icons", () => {
 	});
 
 	it("line every colon up in the same column", () => {
-		const rows = bannerLines(FACTS, false).filter((line) => line.includes(" : "));
+		const rows = bannerLines(FACTS, painter(false)).filter((line) => line.includes(" : "));
 		expect(rows.length).toBeGreaterThan(4);
 
 		// Two columns per icon, one per remaining character.

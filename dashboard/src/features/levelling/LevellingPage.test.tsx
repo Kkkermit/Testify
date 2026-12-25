@@ -206,13 +206,15 @@ describe("the ignores tab", () => {
 
 	it("drops a deleted channel and role from the next change", async () => {
 		const user = userEvent.setup();
-		const stale = { ...levelConfig, ignoredChannelIds: ["1"], ignoredRoleIds: ["1"] };
-		const sent: unknown[] = [];
+		let stored = { ...levelConfig, ignoredChannelIds: ["1"], ignoredRoleIds: ["1"] };
+		const sent: { channelIds: string[]; roleIds: string[] }[] = [];
 		server.use(
-			http.get("/api/guilds/:guildId/levelling", () => HttpResponse.json(stale)),
+			http.get("/api/guilds/:guildId/levelling", () => HttpResponse.json(stored)),
 			http.put("/api/guilds/:guildId/levelling/ignores", async ({ request }) => {
-				sent.push(await request.json());
-				return HttpResponse.json(stale);
+				const ignores = (await request.json()) as (typeof sent)[number];
+				sent.push(ignores);
+				stored = { ...stored, ignoredChannelIds: ignores.channelIds, ignoredRoleIds: ignores.roleIds };
+				return HttpResponse.json(stored);
 			}),
 		);
 		renderPage("ignores");
@@ -223,7 +225,7 @@ describe("the ignores tab", () => {
 		await waitFor(() => {
 			expect(sent).toEqual([
 				{ channelIds: [], roleIds: ["300000000000000001"] },
-				{ channelIds: ["400000000000000001"], roleIds: [] },
+				{ channelIds: ["400000000000000001"], roleIds: ["300000000000000001"] },
 			]);
 		});
 	});

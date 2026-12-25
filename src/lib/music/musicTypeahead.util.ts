@@ -102,7 +102,7 @@ export class TrackTypeahead {
 
 			const choices = await suggester.suggest(
 				typed,
-				() => searchAll(query, targets, interaction.user.id, musicBinaries(client)),
+				async () => searchAll(query, targets, interaction.user.id, await musicBinaries(client)),
 				searchBudget(age()),
 			);
 

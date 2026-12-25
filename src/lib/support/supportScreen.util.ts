@@ -40,7 +40,7 @@ export function discordMarkdown(body: string, dashboard: string | null): string 
 		if (target === null) return label;
 		if (target.external) return `[${label}](${target.href})`;
 
-		return dashboard === null ? label : `[${label}](${dashboard.replace(/\/$/, "")}${target.href})`;
+		return dashboard === null ? label : `[${label}](${dashboard}${target.href})`;
 	});
 }
 
@@ -48,6 +48,8 @@ interface SupportScreenOptions {
 	bot: string;
 	ownerId: string;
 	dashboard: string | null;
+	/** Apart from `dashboard`, because Discord refuses a button to an address only this machine opens. */
+	helpPage: string | null;
 	supportServer: string | null;
 }
 
@@ -86,9 +88,7 @@ export function supportScreen(reply: SupportReply, options: SupportScreenOptions
 	}
 
 	const links = [
-		...(options.dashboard === null
-			? []
-			: [linkButton("Help page", `${options.dashboard.replace(/\/$/, "")}/help`, "📖")]),
+		...(options.helpPage === null ? [] : [linkButton("Help page", options.helpPage, "📖")]),
 		...(options.supportServer === null ? [] : [linkButton("Support server", options.supportServer, "💬")]),
 	];
 	if (links.length > 0) parts.push(divider(), row(...links));

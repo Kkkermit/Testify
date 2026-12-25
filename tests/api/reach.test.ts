@@ -3,7 +3,7 @@ import mongoose from "mongoose";
 import { createApi } from "@api/server";
 import { type TestifyClient } from "@core/client";
 import { findSession } from "@database/repositories/dashboardSessionRepository";
-import { API_ENV, type Answer, ask, askRaw, sessionOf } from "@tests/helpers/apiHarness";
+import { API_ENV, type Answer, ask, askRaw, sessionOf, unknownMember } from "@tests/helpers/apiHarness";
 import { createMockClient, createMockRole, grantableRoles } from "@tests/helpers/mocks";
 
 /** A manager of this server, reaching through the dashboard for more than Discord would let them do themselves. */
@@ -117,7 +117,7 @@ function clientFor(): TestifyClient {
 		},
 		members: {
 			me: { roles: { highest: { position: 50 } } },
-			fetch: (id: string) => (id in people ? Promise.resolve(people[id]) : Promise.reject(new Error("Unknown Member"))),
+			fetch: (id: string) => (id in people ? Promise.resolve(people[id]) : Promise.reject(unknownMember())),
 		},
 	};
 

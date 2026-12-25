@@ -178,6 +178,22 @@ describe("the member detail page", () => {
 		});
 	});
 
+	/** Every refusal on this page was once at its foot, three phone screens below the money it was about. */
+	it("says why a change was refused beside what was refused", async () => {
+		server.use(
+			http.patch(`/api/guilds/${GUILD}/members/${USER}/money`, () =>
+				HttpResponse.json({ error: { code: "conflict", message: "They spent it meanwhile." } }, { status: 409 }),
+			),
+		);
+		renderPage();
+		await userEvent.type(await screen.findByLabelText("Amount"), "5");
+		const take = screen.getByRole("button", { name: "Take from wallet" });
+		await userEvent.click(take);
+
+		const refusal = await screen.findByText("They spent it meanwhile.");
+		expect(take.closest("section")?.nextElementSibling).toContainElement(refusal);
+	});
+
 	describe("the level controls", () => {
 		/** Setting a level rewrites the XP, so sending both would silently discard one of them. */
 		it("refuses both at once rather than picking one", async () => {

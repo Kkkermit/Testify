@@ -1,4 +1,5 @@
 import { monitorEventLoopDelay } from "node:perf_hooks";
+import { countDone } from "@lib/bot/alive.util";
 import { STATUS_LIMITS } from "@testify/shared";
 
 /** How long the process takes to get round to things: event-loop delay, and how long commands take to answer. */
@@ -52,6 +53,8 @@ const KEPT_TIMINGS = 500;
 const timings: Timing[] = [];
 
 export function recordCommandTime(ms: number, ok: boolean, at = Date.now()): void {
+	countDone("commands");
+	if (!ok) countDone("failed");
 	timings.push({ at, ms, ok });
 	if (timings.length > KEPT_TIMINGS) timings.shift();
 }

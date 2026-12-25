@@ -14,16 +14,18 @@ So the workspace resolves like any other package, and each consumer reads what s
 | Jest              | an explicit source mapper                | No             |
 | Vite              | an alias to source                       | No             |
 | The dev bot       | the `development` export, `src/index.ts` | No             |
+| Every npm script  | the `development` export, `src/index.ts` | No             |
 | The bot's `dist/` | the `require` export, `dist/index.js`    | **Yes**        |
 
 `prepare` builds it after any install, so a fresh clone works. Editing `shared/src` and then running the built
 bot is the one case that needs `npm run build:shared` by hand.
 
 > [!WARNING]
-> **Anything that runs without the `development` condition reads `shared/dist`, and it is gitignored.** That is the
-> built bot and any other `tsx` run — `npm run setup`, the docs generators. Pull a commit that adds an export to
-> `shared/src`, run one of those without reinstalling, and that export is `undefined` at runtime: a schema read from
-> it dies on `Cannot read properties of undefined (reading 'safeParse')`, naming nothing that points at the cause.
-> The dev bot once did exactly that, mid-session, after a branch switch.
+> **Anything that runs without the `development` condition reads `shared/dist`, and it is gitignored.** Pull a commit
+> that adds an export to `shared/src`, and anything reading the old build finds that export `undefined` at runtime: a
+> schema read from it dies on `Cannot read properties of undefined (reading 'safeParse')`, naming nothing that points at
+> the cause. The dev bot did exactly that after a branch switch, and so did the docs generators, so every `tsx` script in
+> `package.json` passes `--conditions=development`, and a test holds them to it. A script of your own run with
+> `npx tsx` needs it too.
 
 `shared/` stays dependency-light: zod and nothing else. No discord.js, no React.

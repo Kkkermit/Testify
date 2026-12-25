@@ -25,11 +25,10 @@ import { WarningPanel } from "@/features/honeypot/components/WarningPanel";
 import { honeypotSummary } from "@/features/honeypot/honeypot.utils";
 import { useHoneypot, usePostHoneypotWarning, useUpdateHoneypot } from "@/features/honeypot/useHoneypot";
 import { useChannels } from "@/features/levelling/useLevelling";
-import { ageText } from "@/features/raid-protection/raid.utils";
 import { usePageTitle } from "@/hooks/usePageTitle";
 import { channelLabel } from "@/lib/channels";
 import { since } from "@/lib/datetime";
-import { formatUnit } from "@/lib/intl";
+import { formatLength, formatUnit } from "@/lib/intl";
 
 const LINK = "text-accent underline underline-offset-2";
 
@@ -195,7 +194,7 @@ export function HoneypotPage(): React.JSX.Element {
 							>
 								{HONEYPOT_CLEANUP_HOURS.map((hours) => (
 									<option key={hours} value={hours}>
-										{ageText(hours * 60)}
+										{formatLength(hours * 3_600_000)}
 									</option>
 								))}
 							</select>

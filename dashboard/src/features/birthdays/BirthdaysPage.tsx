@@ -11,7 +11,6 @@ import {
 	savingStateOf,
 	SettingRows,
 	Toggle,
-	Warning,
 } from "@/components/form";
 import { Card, EmptyState, PageHeader, SectionHeading, Skeleton, Summary } from "@/components/primitives";
 import { birthdaySummary } from "@/features/birthdays/birthdays.utils";
@@ -57,7 +56,6 @@ export function BirthdaysPage(): React.JSX.Element {
 			/>
 
 			<Summary>{birthdaySummary(birthdays, channel, t)}</Summary>
-			{!needsChannel && !birthdays.canSend && <Warning>{t("birthdays.cannotSend")}</Warning>}
 
 			<SettingRows>
 				<ChannelPicker

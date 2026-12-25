@@ -116,7 +116,7 @@ export async function configuredIn(guildId: string): Promise<string[]> {
 	const [levels, audit, welcome, counting] = await Promise.all([
 		getLevelSettings(guildId),
 		getAuditLogConfig(guildId),
-		getWelcome(guildId),
+		getWelcome(guildId, { picture: false }),
 		getCounting(guildId),
 	]);
 

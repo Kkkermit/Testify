@@ -15,7 +15,7 @@ import { watchHoneypot } from "@lib/honeypot/honeypotCatch.util";
 import { expectCatch, expectWayBack } from "@lib/moderation/auditCatches.util";
 import { writeAuditLog } from "@lib/moderation/auditLog.util";
 import { auditPost } from "@lib/moderation/auditPost.util";
-import { banInOrder } from "@lib/moderation/banOrder.util";
+import { banInOrder } from "@lib/moderation/bans.util";
 import { recordCase } from "@lib/moderation/caseActions.util";
 import { placesOf } from "@lib/settings/featureStatus.util";
 import { DEFAULT_HONEYPOT, type FeaturePlaces } from "@testify/shared";
@@ -327,6 +327,9 @@ describe("when something is in the way", () => {
 	it("leaves the record open for the softban job when Discord never says whether it banned them", async () => {
 		const { guild, post, watch } = world();
 		guild.members.ban.mockRejectedValueOnce(new Error("This operation was aborted"));
+		guild.bans.fetch
+			.mockRejectedValueOnce(refusal(RESTJSONErrorCodes.UnknownBan))
+			.mockRejectedValueOnce(new Error("This operation was aborted"));
 
 		await watch(post());
 

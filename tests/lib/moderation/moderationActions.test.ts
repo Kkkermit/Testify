@@ -1,7 +1,7 @@
-import { type GuildMember } from "discord.js";
+import { DiscordAPIError, type GuildMember, RESTJSONErrorCodes } from "discord.js";
 import { type CommandInput } from "@core/command";
 import { UserFacingError } from "@core/errors";
-import { assertModeratable, dmEmbed, notifyTarget } from "@lib/moderation/moderationActions.util";
+import { assertModeratable, dmEmbed, memberIn, notifyTarget } from "@lib/moderation/moderationActions.util";
 import {
 	BOT_ID,
 	createMockGuild,
@@ -86,20 +86,34 @@ describe("assertModeratable", () => {
 	});
 });
 
+describe("memberIn", () => {
+	/** A failed lookup read as "they have left", so a moderator could ban somebody above them while Discord was slow. */
+	it("says somebody is not here only when Discord does, or when no ID is that large", async () => {
+		const guild = { members: { fetch: jest.fn() } };
+		const { UnknownMember, InvalidFormBodyOrContentType } = RESTJSONErrorCodes;
+		for (const code of [UnknownMember, InvalidFormBodyOrContentType]) {
+			guild.members.fetch.mockRejectedValueOnce(new DiscordAPIError({ code, message: "" }, code, 400, "GET", "", {}));
+			await expect(memberIn(guild as never, USER_ID)).resolves.toBeNull();
+		}
+
+		guild.members.fetch.mockRejectedValueOnce(new Error("Service Unavailable"));
+		await expect(memberIn(guild as never, USER_ID)).rejects.toThrow("Service Unavailable");
+	});
+});
+
 describe("notifyTarget", () => {
 	/** Closed DMs are normal, not an error the command should fail on. */
-	it("reports failure rather than throwing when DMs are closed", async () => {
+	it("answers nothing rather than throwing when DMs are closed", async () => {
 		const user = createMockUser({ send: jest.fn(() => Promise.reject(new Error("Cannot send messages"))) });
-		await expect(notifyTarget(user, {} as never)).resolves.toBe(false);
+		await expect(notifyTarget(user, {} as never)).resolves.toBeNull();
 	});
 });
 
 describe("dmEmbed", () => {
 	const base = {
 		action: "banned from Test Server",
-		emoji: "🔨",
 		guild: createMockGuild(),
-		moderator: createMockUser({ username: "mod" }),
+		by: "mod",
 		reason: "spamming",
 	};
 

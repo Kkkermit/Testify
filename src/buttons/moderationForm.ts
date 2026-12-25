@@ -25,6 +25,7 @@ export default defineButton({
 		if (target === null) throw new UserFacingError("Discord no longer knows that account.");
 		const reason = interaction.fields.getTextInputValue("reason").trim();
 
+		await interaction.deferReply({ flags: MessageFlags.Ephemeral });
 		const answer =
 			action === "warn"
 				? await warnFromMenu(interaction.member, target, reason)
@@ -34,6 +35,6 @@ export default defineButton({
 						interaction.fields.getTextInputValue("duration").trim(),
 						reason,
 					);
-		await interaction.reply({ embeds: [answer], flags: MessageFlags.Ephemeral });
+		await interaction.editReply({ embeds: [answer] });
 	},
 });

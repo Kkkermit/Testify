@@ -30,8 +30,12 @@ type Row = ActionRowBuilder<MessageActionRowComponentBuilder>;
 
 const HELP_PAGE_SIZE = 6;
 
+export function isListed(command: Command): boolean {
+	return !HIDDEN_CATEGORIES.includes(command.category);
+}
+
 function visibleCommands(client: TestifyClient): Command[] {
-	return [...client.commands.values()].filter((command) => !HIDDEN_CATEGORIES.includes(command.category));
+	return [...client.commands.values()].filter(isListed);
 }
 
 function commandsInCategory(client: TestifyClient, category: Category): Command[] {

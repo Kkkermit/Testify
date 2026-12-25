@@ -6,14 +6,12 @@ import {
 	clearOauthCookie,
 	OAUTH_COOKIE,
 	readCookie,
-	setCsrfCookie,
 	setOauthCookie,
-	setSessionCookie,
+	setSessionCookies,
 } from "@api/cookies";
 import {
 	authoriseUrl,
 	avatarUrl,
-	callbackUrl,
 	canManage,
 	exchangeCode,
 	fetchGuilds,
@@ -27,7 +25,7 @@ import {
 import { badRequest, unauthorised, UpstreamProblem } from "@api/errors";
 import { guildLists } from "@api/guildCache";
 import { requireAuth } from "@api/middleware/session";
-import { missingSettings, type OauthConfig, requireOauth } from "@api/oauth";
+import { type OauthConfig, requireOauth } from "@api/oauth";
 import { parseBody, parseQuery } from "@api/validate";
 import { type DashboardSession } from "@database/models/dashboardSession.schema";
 import { findBlacklistEntry } from "@database/repositories/blacklistRepository";
@@ -50,12 +48,10 @@ import {
 	type ManageableGuild,
 	type MeResponse,
 	returnTo as returnToSchema,
-	type SetupStatus,
 } from "@testify/shared";
 
 type ApiContext = Context<ApiBindings>;
 
-const DAY_SECONDS = 24 * 60 * 60;
 /** Discord access tokens last a week; refresh once an hour is left rather than waiting for a 401. */
 const REFRESH_WITHIN_MS = 60 * 60 * 1_000;
 
@@ -70,20 +66,6 @@ const callbackQuery = z.object({
 });
 
 export const auth = new Hono<ApiBindings>();
-
-/** Unauthenticated: tells the sign-in page which variables are missing, never their values. */
-auth.get("/setup", (context) => {
-	const env = context.get("env");
-	const missing = missingSettings(env);
-
-	const body: SetupStatus = {
-		configured: missing.length === 0,
-		missing,
-		redirectUri: callbackUrl(env.DASHBOARD_BASE_URL ?? "http://localhost:5174"),
-	};
-
-	return context.json(body);
-});
 
 auth.get("/login", (context) => {
 	const oauth = requireOauth(context);
@@ -138,9 +120,7 @@ auth.get("/callback", async (context) => {
 		oauth.sessionTtlDays,
 	);
 
-	const maxAge = oauth.sessionTtlDays * DAY_SECONDS;
-	setSessionCookie(context, env, issued.id, maxAge);
-	setCsrfCookie(context, env, issued.csrfSecret, maxAge);
+	setSessionCookies(context, env, issued.id, issued.csrfSecret, oauth.sessionTtlDays);
 
 	// `returnTo` was validated as a relative path before it was ever put in the cookie.
 	return context.redirect(pending.returnTo, 302);

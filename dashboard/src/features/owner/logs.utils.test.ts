@@ -1,9 +1,9 @@
-import { errorsIn, runFrom } from "@/features/owner/logs.utils";
+import { readContext, runFrom, splitTag } from "@/features/owner/logs.utils";
 
-describe("errorsIn", () => {
+describe("readContext", () => {
 	/** A stack shown as one JSON string is unreadable, so each error is pulled out to be drawn line by line. */
 	it("takes each error out of the context with its stack, its own fields and what caused it", () => {
-		const { errors, rest } = errorsIn({
+		const { errors, fields, folded } = readContext({
 			err: {
 				name: "DiscordAPIError[50035]",
 				message: "Invalid Form Body",
@@ -15,7 +15,11 @@ describe("errorsIn", () => {
 			reference: "DXQV6Z",
 		});
 
-		expect(rest).toEqual({ command: "clear", reference: "DXQV6Z" });
+		expect(folded).toEqual({});
+		expect(fields).toEqual([
+			{ key: "command", text: "clear" },
+			{ key: "reference", text: "DXQV6Z" },
+		]);
 		expect(errors).toEqual([
 			{
 				key: "err",
@@ -27,7 +31,7 @@ describe("errorsIn", () => {
 	});
 
 	it("reads an error the bot stored without a stack, and leaves a cause that is not one among the fields", () => {
-		const [error] = errorsIn({ err: { name: "TypeError", message: "x is undefined", cause: "timeout" } }).errors;
+		const [error] = readContext({ err: { name: "TypeError", message: "x is undefined", cause: "timeout" } }).errors;
 
 		expect(error).toEqual({
 			key: "err",
@@ -37,11 +41,18 @@ describe("errorsIn", () => {
 		});
 	});
 
-	it("leaves anything that is not an error as context", () => {
-		const context = { guildId: "900000000000000001", ms: 900, message: "a word", list: [{ stack: "not an error" }] };
+	it("shows a short value whole, and keeps one too long for the list to be opened", () => {
+		const { errors, fields, folded } = readContext({ ms: 900, list: [{ stack: "not an error" }], code: "a\nb" });
 
-		expect(errorsIn(context)).toEqual({ errors: [], rest: context });
+		expect(errors).toEqual([]);
+		expect(fields.map(({ text }) => text)).toEqual(["900", '[{"stack":"not an error"}]', "a\nb…"]);
+		expect(folded).toEqual({ code: "a\nb" });
 	});
+});
+
+it("sets the tag a line opens with apart from its sentence, brackets and all", () => {
+	expect(splitTag("[READY] Online")).toEqual({ tag: "[READY]", said: "Online" });
+	expect(splitTag("no tag")).toEqual({ tag: null, said: "no tag" });
 });
 
 describe("runFrom", () => {

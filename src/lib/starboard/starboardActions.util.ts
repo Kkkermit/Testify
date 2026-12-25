@@ -16,18 +16,19 @@ import {
 	countStarPosts,
 	deleteStarPost,
 	findStarPost,
-	findStarPostByBoardMessage,
 	getStarboardSettings,
 	markStarPostRemoved,
 	recordStars,
 	releaseStaleClaim,
 	saveStarboardSettings,
 	setBoardMessage,
+	starPostsOf,
 	type StoredStarPost,
 } from "@database/repositories/starboardRepository";
 import { recordAction } from "@lib/bot/shardlens.util";
 import { ageRestricted, canPostIn } from "@lib/discord/channels.util";
 import { shownIn } from "@lib/discord/forwards.util";
+import { nextPlace } from "@lib/settings/postingPlace.util";
 import { VOTER_PAGE } from "@lib/starboard/starboard.constants";
 import { starboardPost, starLine, starsFrom, type StarredMessage } from "@lib/starboard/starboardPanel.util";
 import { STARBOARD_EMOJI, STARBOARD_LIMITS, type StarboardPatch, type StarboardSettings } from "@testify/shared";
@@ -48,27 +49,18 @@ export async function readStarboardSettings(guild: Guild): Promise<StarboardSett
 	};
 }
 
-/** The board cannot be on with nowhere to post, so clearing its channel turns it off; a channel is checked as it is chosen. */
 export async function applyStarboardSettings(
 	guild: Guild,
 	patch: StarboardPatch,
 	updatedBy: string | null,
 ): Promise<StarboardSettings> {
 	const current = await readStarboardSettings(guild);
-	const channelId = patch.channelId === undefined ? current.channelId : patch.channelId;
-
-	if (patch.enabled === true && channelId === null) {
-		throw new UserFacingError("Pick a channel for the starboard before turning it on.");
-	}
-	if (patch.channelId !== undefined && patch.channelId !== null && !canPostIn(guild, patch.channelId, BOARD_NEEDS)) {
-		throw new UserFacingError("I cannot post in that channel. Pick one I can send messages and embed links in.");
-	}
+	const nowhere = "Pick a channel for the starboard before turning it on.";
 
 	await saveStarboardSettings(
 		guild.id,
 		{
-			enabled: channelId === null ? false : (patch.enabled ?? current.enabled),
-			channelId,
+			...nextPlace(guild, current, patch, nowhere, BOARD_NEEDS),
 			threshold: patch.threshold ?? current.threshold,
 			selfStar: patch.selfStar ?? current.selfStar,
 		},
@@ -269,18 +261,22 @@ export async function handleStarChange(
 }
 
 /** A deleted original takes its repost with it; a repost deleted from the board keeps the message off it. */
-export async function handleStarredDelete(guild: Guild, messageId: string): Promise<void> {
-	const original = await deleteStarPost(guild.id, messageId);
+export async function handleStarredDelete(guild: Guild, messageIds: readonly string[]): Promise<void> {
+	// Every deleted message in every server comes here, and one that never set the board up has nothing on it.
+	if ((await getStarboardSettings(guild.id)) === null) return;
 
-	if (original !== null) {
-		if (original.boardChannelId === null || original.boardMessageId === null) return;
-		const board = await guild.channels.fetch(original.boardChannelId).catch(() => null);
-		if (board?.isTextBased() === true) await board.messages.delete(original.boardMessageId).catch(() => undefined);
-		return;
+	const deleted = new Set(messageIds);
+	for (const { messageId } of await starPostsOf(guild.id, messageIds)) {
+		if (!deleted.has(messageId)) {
+			await markStarPostRemoved(guild.id, messageId);
+			continue;
+		}
+
+		const { boardChannelId = null, boardMessageId = null } = (await deleteStarPost(guild.id, messageId)) ?? {};
+		if (boardChannelId === null || boardMessageId === null) continue;
+		const board = await guild.channels.fetch(boardChannelId).catch(() => null);
+		if (board?.isTextBased() === true) await board.messages.delete(boardMessageId).catch(() => undefined);
 	}
-
-	const repost = await findStarPostByBoardMessage(guild.id, messageId);
-	if (repost !== null) await markStarPostRemoved(guild.id, repost.messageId);
 }
 
 /** Puts a message on the board on a moderator's word, however many stars it has; one already there is refused. */

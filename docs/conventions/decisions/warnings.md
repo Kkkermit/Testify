@@ -3,15 +3,20 @@
 A server can say what each warning does: `WarnStep` in `shared/src/warnings.ts` is a plain warning, a timeout
 from a fixed list of lengths, a kick or a ban, and the list is stored per server in `warnpunishments`.
 `issueWarning` in `src/lib/moderation/warnActions.util.ts` is the **one path** a warning takes — `/warn create`,
-the dashboard and the link filter all call it — so a second warning mutes whichever surface gave it. Five things
+the dashboard and the link filter all call it — so a second warning mutes whichever surface gave it. Six things
 about it are load-bearing:
 
 - **The Nth warning takes the Nth step, and past the end the last step repeats** (`stepFor`). A fifth warning on
   a four-step list is not a free pass. N is counted by `recordWarning` from the very write that adds the warning,
   so two warnings given at once count two and three rather than both counting two.
-- **The DM goes before the step**, because a member who has been kicked or banned can no longer be messaged.
+- **The DM goes before the step**, because a member who has been kicked or banned can no longer be messaged. It names
+  the punishment only when `stepBlock` finds nothing in its way, and is edited if Discord refuses it all the same. The
+  link filter warns `quietly`, saying so in the channel instead, but still messages somebody it punishes, or a ban would
+  come with no word and no way to appeal.
+- **A timeout step never cuts short a longer timeout** somebody is already in, which Discord would let it do. It answers
+  `longer`, so no case is recorded and the member is not told of a timeout they were not given.
 - **A step that cannot be carried out does not fail the warning.** The warning is recorded, and `applyWarnStep`
-  answers with a `WarnProblem` code — `left`, `outranked` or `refused` — that each surface words for itself:
+  answers with a `WarnProblem` code — `left`, `outranked`, `longer` or `refused` — that each surface words for itself:
   `warnProblemText` in English for Discord, a translation key on the dashboard.
 - **The panel puts the warning number in every option's label**, so a step costs two components rather than
   three and ten of them fit Discord's 40 with room to spare. The test counts them.

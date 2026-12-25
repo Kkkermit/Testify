@@ -3,7 +3,7 @@ import { Pencil, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
-import { FIELD, fieldProblem, Warning } from "@/components/form";
+import { FIELD, fieldProblem, Refusal, Warning } from "@/components/form";
 import { Badge, Button } from "@/components/primitives";
 import { actionOf } from "@/features/warnings/warnings.utils";
 import { useFocusAcross } from "@/hooks/useFocusAcross";
@@ -17,6 +17,7 @@ export function WarningRow({
 	member,
 	canChange,
 	busy,
+	failure = null,
 	onEdit,
 	onRemove,
 }: {
@@ -24,6 +25,7 @@ export function WarningRow({
 	member?: { name: string; href: string };
 	canChange: boolean;
 	busy: boolean;
+	failure?: Error | null;
 	onEdit: (reason: string, done: () => void) => void;
 	onRemove: () => void;
 }): React.JSX.Element {
@@ -76,6 +78,7 @@ export function WarningRow({
 					{warning.expired && <Badge>{t("warnings.expired")}</Badge>}
 					{warning.edited && <Badge tone="warning">{t("members.edited")}</Badge>}
 				</p>
+				<Refusal error={failure} />
 			</div>
 
 			{canChange && (

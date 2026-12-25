@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { TempVoicePage } from "@/features/temp-voice/TempVoicePage";
@@ -60,7 +60,9 @@ describe("the join to create page", () => {
 		await user.clear(box);
 		await user.type(box, "5");
 		await user.tab();
-		expect(request.body()).toEqual({ userLimit: 5 });
+		await waitFor(() => {
+			expect(request.body()).toEqual({ userLimit: 5 });
+		});
 	});
 
 	it("warns when the bot cannot make channels", async () => {

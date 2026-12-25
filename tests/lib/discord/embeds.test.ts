@@ -1,6 +1,6 @@
 import { categoryColour, theme } from "@config/theme";
 import { botName } from "@core/brand";
-import { embed, refusalEmbed } from "@lib/discord/embeds.util";
+import { embed, refusalEmbed, withPageFooter } from "@lib/discord/embeds.util";
 
 describe("embed", () => {
 	/** Read from the registry rather than spelled out, so repainting a category is not also a test edit. */
@@ -10,7 +10,7 @@ describe("embed", () => {
 
 	it("always sets a footer, because Discord rejects an empty one", () => {
 		expect(embed({}).data.footer?.text).toBe(botName());
-		expect(embed({ footer: "" }).data.footer?.text).toBe(botName());
+		expect(embed({ footer: " " }).data.footer?.text).toBe(botName());
 		expect(embed({ footer: "Page 1" }).data.footer?.text).toBe("Page 1");
 	});
 
@@ -28,9 +28,29 @@ describe("embed", () => {
 		expect(built.data.author).toBeUndefined();
 	});
 
+	/** Discord refuses the whole message for a field with nothing in it, and discord.js does not notice first. */
+	it("leaves out a field with no value, and gives one with no name an invisible one", () => {
+		const built = embed({
+			fields: [
+				{ name: "Topic", value: " " },
+				{ name: "", value: "Kept" },
+			],
+		});
+
+		expect(built.data.fields).toEqual([{ name: "\u200b", value: "Kept" }]);
+	});
+
 	it("can turn the timestamp off", () => {
 		expect(embed({ timestamp: false }).data.timestamp).toBeUndefined();
 		expect(embed({}).data.timestamp).toBeDefined();
+	});
+});
+
+describe("withPageFooter", () => {
+	it("keeps the footer's words and its picture", () => {
+		const paged = withPageFooter(embed({ footer: "Requested by Sam", footerIcon: "https://a.test/s.png" }), 1, 5);
+
+		expect(paged.data.footer).toEqual({ text: "Page 2 of 5 • Requested by Sam", icon_url: "https://a.test/s.png" });
 	});
 });
 

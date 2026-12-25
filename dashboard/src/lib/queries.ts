@@ -1,7 +1,6 @@
 import { type UseQueryResult } from "@tanstack/react-query";
 
 export const keys = {
-	setup: () => ["setup"] as const,
 	me: () => ["me"] as const,
 	bot: () => ["bot"] as const,
 	site: () => ["site"] as const,

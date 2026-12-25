@@ -28,9 +28,8 @@ const RESOLVE_TIMEOUT_MS = 30_000;
 
 export const PLAYLIST_LIMIT = 100;
 
-/** The subset of yt-dlp's JSON this needs; it emits far more, and none of the rest is depended on. */
+/** The subset of yt-dlp's JSON this needs; it emits far more, and the rest is dropped as soon as it is read. */
 export interface TrackInfo {
-	id?: string | null;
 	title?: string | null;
 	uploader?: string | null;
 	channel?: string | null;
@@ -42,7 +41,42 @@ export interface TrackInfo {
 	is_live?: boolean | null;
 	formats?: RemoteFormat[] | null;
 	entries?: TrackInfo[] | null;
-	extractor_key?: string | null;
+}
+
+const KEPT = [
+	"title",
+	"uploader",
+	"channel",
+	"duration",
+	"thumbnail",
+	"webpage_url",
+	"url",
+	"original_url",
+	"is_live",
+] as const satisfies readonly (keyof TrackInfo)[];
+
+const KEPT_OF_FORMAT = [
+	"format_id",
+	"acodec",
+	"vcodec",
+	"ext",
+	"protocol",
+	"abr",
+	"tbr",
+	"language_preference",
+] as const satisfies readonly (keyof RemoteFormat)[];
+
+function only<Kept extends object>(from: Kept, keys: readonly (keyof Kept)[]): Kept {
+	return Object.fromEntries(keys.filter((key) => key in from).map((key) => [key, from[key]])) as Kept;
+}
+
+/** A record is about a megabyte, nearly all of it subtitle addresses in every language, and a hundred are remembered. */
+function trimmed(info: TrackInfo): TrackInfo {
+	return {
+		...only(info, KEPT),
+		...(Array.isArray(info.formats) ? { formats: info.formats.map((format) => only(format, KEPT_OF_FORMAT)) } : {}),
+		...(Array.isArray(info.entries) ? { entries: info.entries.map(trimmed) } : {}),
+	};
 }
 
 function addressOf(info: TrackInfo): string | null {
@@ -199,7 +233,7 @@ export function parseJsonLines(stdout: string): TrackInfo[] {
 		.filter((line) => line.startsWith("{"))
 		.flatMap((line) => {
 			try {
-				return [JSON.parse(line) as TrackInfo];
+				return [trimmed(JSON.parse(line) as TrackInfo)];
 			} catch {
 				return [];
 			}
@@ -420,7 +454,7 @@ export async function sweepScratchFolders(
  * by hand.
  */
 function buffer(source: Readable): PassThrough {
-	const sink = new PassThrough({ highWaterMark: BUFFER_BYTES });
+	const sink = new PassThrough({ readableHighWaterMark: BUFFER_BYTES });
 
 	source.on("error", (error: Error) => sink.destroy(error));
 	source.pipe(sink);

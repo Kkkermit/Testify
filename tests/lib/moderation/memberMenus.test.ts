@@ -16,12 +16,11 @@ jest.mock("@lib/moderation/warnActions.util", () => ({
 	warnedEmbed: jest.fn(() => ({ title: "warned" })),
 }));
 jest.mock("@lib/moderation/sanctions.util", () => ({
-	moderatorOf: (user: { id: string; username: string }) => ({ id: user.id, name: user.username }),
-	timeoutMember: jest.fn(() => Promise.resolve({ notified: false })),
+	timeoutAndSay: jest.fn(() => Promise.resolve({})),
 }));
 
 const { issueWarning } = jest.requireMock("@lib/moderation/warnActions.util");
-const { timeoutMember } = jest.requireMock("@lib/moderation/sanctions.util");
+const { timeoutAndSay } = jest.requireMock("@lib/moderation/sanctions.util");
 
 const BOT = "700000000000000007";
 const TARGET = createMockUser({ id: "300000000000000003", username: "bob" });
@@ -105,19 +104,6 @@ describe("timeoutFromMenu", () => {
 
 		await timeoutFromMenu(moderator, TARGET, "2h", "");
 
-		expect(timeoutMember).toHaveBeenCalledWith(
-			expect.anything(),
-			member,
-			expect.anything(),
-			7_200_000,
-			"No reason provided",
-		);
-	});
-
-	it("refuses a length it cannot read", async () => {
-		const { moderator } = server(1);
-
-		await expect(timeoutFromMenu(moderator, TARGET, "soon", "")).rejects.toThrow(/not valid/);
-		expect(timeoutMember).not.toHaveBeenCalled();
+		expect(timeoutAndSay).toHaveBeenCalledWith(member, moderator.user, "2h", "No reason provided");
 	});
 });

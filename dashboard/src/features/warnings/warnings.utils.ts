@@ -27,6 +27,7 @@ const TIMEOUT_KEYS: Record<number, TranslationKey> = {
 const PROBLEM_KEYS: Record<WarnProblem, TranslationKey> = {
 	left: "warnings.problemLeft",
 	outranked: "warnings.problemOutranked",
+	longer: "warnings.problemLonger",
 	refused: "warnings.problemRefused",
 };
 

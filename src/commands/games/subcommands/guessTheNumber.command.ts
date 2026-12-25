@@ -2,6 +2,7 @@ import { randomInt } from "node:crypto";
 import { type User } from "discord.js";
 import { defineCommand, inTextChannel } from "@core/command";
 import { embed, reply } from "@lib/discord";
+import { formatNumber } from "@lib/format";
 
 export default defineCommand({
 	name: "guess-the-number",
@@ -21,7 +22,7 @@ export default defineCommand({
 				embed({
 					category: "games",
 					title: "Guess the number",
-					description: `I am thinking of a number between **1** and **${maximum}**. You have 60 seconds and six guesses.`,
+					description: `I am thinking of a number between **1** and **${formatNumber(maximum)}**. You have 60 seconds and six guesses.`,
 				}),
 			],
 		});
@@ -54,8 +55,8 @@ export default defineCommand({
 					category: "games",
 					title: winner ? "Correct" : "Game over",
 					description: winner
-						? `${winner} got it \u2014 the number was **${target}**.`
-						: `Nobody guessed it. The number was **${target}**.`,
+						? `${winner} got it \u2014 the number was **${formatNumber(target)}**.`
+						: `Nobody guessed it. The number was **${formatNumber(target)}**.`,
 				}),
 			],
 		});

@@ -13,7 +13,7 @@ function guildWith(overrides: Record<string, unknown> = {}): Guild {
 	return createMockGuild({
 		name: "Test Server",
 		memberCount: 250,
-		fetchOwner: jest.fn(() => Promise.resolve({ id: OWNER_ID, user: createMockUser({ username: "owner" }) })),
+		joinedAt: new Date("2025-06-01T12:00:00Z"),
 		channels: { cache: mockCollection([["chan", inviteChannel]]) },
 		invites: { create: jest.fn(() => Promise.resolve({ url: "https://discord.gg/abc" })) },
 		iconURL: jest.fn(() => "https://cdn.discord/icon.png"),
@@ -28,6 +28,7 @@ function guildWith(overrides: Record<string, unknown> = {}): Guild {
 function clientWith(servers: number, overrides: Record<string, unknown> = {}): TestifyClient {
 	return createMockClient({
 		guilds: { cache: { size: servers } },
+		users: { fetch: jest.fn(() => Promise.resolve(createMockUser({ id: OWNER_ID, username: "owner" }))) },
 		user: { username: "Testify" },
 		logger: { info: jest.fn(), warn: jest.fn() },
 		env: { DISCORD_OWNER_IDS: [] },
@@ -44,9 +45,17 @@ describe("buildGuildEmbed", () => {
 		expect(guild.invites.create).not.toHaveBeenCalled();
 	});
 
+	/** Asked for as a member, the owner of a server the bot had left was always "Unknown". */
+	it("names the owner of a server the bot has left, and says when it joined", async () => {
+		const data = (await buildGuildEmbed(clientWith(1), guildWith(), "left")).toJSON();
+
+		expect(JSON.stringify(data.fields)).toContain("@owner");
+		expect(data.fields?.find((field) => field.name === "Joined")?.value).toMatch(/<t:\d+:R>/);
+	});
+
 	it("falls back to the owner ID when the owner cannot be fetched", async () => {
-		const guild = guildWith({ fetchOwner: jest.fn(() => Promise.reject(new Error("Unknown member"))) });
-		const data = (await buildGuildEmbed(clientWith(1), guild, "joined")).toJSON();
+		const client = clientWith(1, { users: { fetch: jest.fn(() => Promise.reject(new Error("Unknown user"))) } });
+		const data = (await buildGuildEmbed(client, guildWith(), "joined")).toJSON();
 
 		expect(JSON.stringify(data.fields)).toContain("Unknown");
 	});

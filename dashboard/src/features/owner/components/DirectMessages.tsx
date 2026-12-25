@@ -1,5 +1,4 @@
 import { DIRECT_MESSAGE_LIMITS, type DirectMessageEntry, type DirectMessagePage } from "@testify/shared";
-import { X } from "lucide-react";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
@@ -8,6 +7,7 @@ import { FIELD, LABEL, Refusal, Warning } from "@/components/form";
 import { Avatar, Button, Card, DividedList, Pager, Skeleton } from "@/components/primitives";
 import { INLINE_TARGET } from "@/components/primitives/targetStyles";
 import { isWebLink } from "@/features/owner/audit.utils";
+import { NarrowedBy } from "@/features/owner/components/Narrowing";
 import { useDirectMessages, useReplyToDirectMessage } from "@/features/owner/useAudit";
 import { useFocusAcross } from "@/hooks/useFocusAcross";
 import { cn } from "@/lib/cn";
@@ -26,9 +26,10 @@ export function DirectMessages(): React.JSX.Element {
 	const trail = kept.key === trailKey ? kept.trail : FIRST_CURSOR_PAGE;
 	const messages = useDirectMessages(from?.id ?? null, cursorAt(trail));
 	const answer = currentData(messages);
+	const box = useFocusAcross(trailKey, { quietly: true });
 
 	return (
-		<div className="flex flex-col gap-4">
+		<div ref={box} className="flex flex-col gap-4">
 			<div className="flex flex-col gap-1">
 				<p className="text-muted-foreground text-sm">
 					{t("owner.audit.messagesHint", { days: DIRECT_MESSAGE_LIMITS.keepDays })}
@@ -37,23 +38,20 @@ export function DirectMessages(): React.JSX.Element {
 			</div>
 			{messages.data?.recording === false && <Warning>{t("owner.audit.recordingOff")}</Warning>}
 
-			{from !== null && (
-				<ul className="flex flex-wrap gap-2" aria-label={t("owner.audit.narrowedBy")}>
-					<li className="border-border rounded-chip flex items-center gap-1 border py-0.5 pr-1 pl-2 text-sm">
-						<span className="min-w-0 wrap-anywhere">{t("owner.audit.onlyFrom", { name: from.name })}</span>
-						<Button
-							variant="ghost"
-							className="size-7 p-0"
-							aria-label={t("owner.audit.clear", { what: from.name })}
-							onClick={() => {
-								setFrom(null);
-							}}
-						>
-							<X size={14} aria-hidden="true" />
-						</Button>
-					</li>
-				</ul>
-			)}
+			<NarrowedBy
+				by={
+					from === null
+						? []
+						: [
+								{
+									label: t("owner.audit.onlyFrom", { name: from.name }),
+									onClear: () => {
+										setFrom(null);
+									},
+								},
+							]
+				}
+			/>
 
 			{messages.isError && answer === undefined ? (
 				<ErrorState as="h2" error={messages.error} onRetry={() => void messages.refetch()} />

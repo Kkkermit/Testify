@@ -1,8 +1,9 @@
-import { Collection, type Guild, type GuildMember, PermissionFlagsBits, type User } from "discord.js";
+import { type Guild, type GuildMember, PermissionFlagsBits, type User } from "discord.js";
 import { type Context, Hono } from "hono";
 import { auditChange } from "@api/audit";
-import { actorOf, type ApiBindings, guildOf, opensArea, readerOf } from "@api/context";
+import { actorOf, type ApiBindings, guildOf, opensArea, readerOf, sessionOf } from "@api/context";
 import { badRequest, featureOff, forbidden, notFound } from "@api/errors";
+import { askingMember } from "@api/guildCache";
 import { holdsPermission, requireBotPermission, requirePermission } from "@api/middleware/reach";
 import { requireGuild } from "@api/middleware/session";
 import { directory } from "@api/routes/memberDirectory";
@@ -15,6 +16,7 @@ import {
 	blockText,
 	containsProfanity,
 	kickMember,
+	memberIn,
 	moderationProblem,
 	removeTimeout,
 	timeoutMember,
@@ -52,7 +54,7 @@ members.get("/leaderboard", async (context) => {
 	const guildIds = [...context.get("client").guilds.cache.keys()];
 
 	return context.json(
-		await readBoard(guildOf(context), board, page, context.get("session")?.userId ?? "", { sort, scope, guildIds }),
+		await readBoard(guildOf(context), board, page, sessionOf(context).userId, { sort, scope, guildIds }),
 	);
 });
 
@@ -69,11 +71,13 @@ async function memberAndModerator(
 }> {
 	const guild = guildOf(context);
 	const { userId } = parseParams(context, memberParams);
-	const actorId = context.get("session")?.userId ?? "";
 
 	const [member, moderator] = await Promise.all([
-		guild.members.fetch({ user: userId, force: fresh }).catch(() => null),
-		guild.members.fetch(actorId).catch(() => null),
+		// The change is made by now, so Discord failing here must not answer as though it had not been.
+		fresh
+			? guild.members.fetch({ user: userId, force: true }).catch(() => guild.members.cache.get(userId) ?? null)
+			: memberIn(guild, userId),
+		askingMember(context),
 	]);
 
 	const user =
@@ -127,13 +131,10 @@ members.get("/search", async (context) => {
 	const id = idFromQuery(q);
 	const found =
 		id === null
-			? await guild.members.search({ query: q, limit: 10 }).catch(() => null)
-			: await guild.members.fetch(id).then(
-					(member) => new Collection([[member.id, member]]),
-					() => null,
-				);
+			? [...(await guild.members.search({ query: q, limit: 10 })).values()]
+			: [await memberIn(guild, id)].filter((member) => member !== null);
 
-	const matches: MemberMatch[] = [...(found?.values() ?? [])]
+	const matches: MemberMatch[] = found
 		.filter((member) => !member.user.bot)
 		.map((member) => ({
 			userId: member.id,

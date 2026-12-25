@@ -92,6 +92,17 @@ describeWithMongo("logRepository", () => {
 		expect(errors.held).toBe(3);
 	});
 
+	/** The list shows a field as its name and its value, so a past run has to find one typed that way too. */
+	it.each(["guildId=9000", "@durationMs: 6100", 'said "no"'])("finds a field searched for as %s", async (search) => {
+		const run = await begin(0);
+		const context = JSON.stringify({ guildId: "90001", durationMs: 6_100, note: 'he said "no"' });
+		await appendLogLines(run, [line(1, { context }), line(2)]);
+
+		expect((await readLogLines(run, { limit: 10, minRank: 0, search })).lines.map((entry) => entry.seq)).toEqual([1]);
+		expect((await listLogRuns({ minRank: 0, text: search }))[0]?.matched).toBe(1);
+		expect((await listLogRuns({ minRank: 0, text: `${search}x` }))[0]?.matched).toBe(0);
+	});
+
 	it("counts each run's lines, errors and warnings", async () => {
 		const run = await begin(0);
 		await appendLogLines(run, [

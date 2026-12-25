@@ -4,12 +4,11 @@ import { saveWelcome } from "@database/repositories/welcomeRepository";
 import { createMockClient, createMockInteraction } from "@tests/helpers/mocks";
 
 jest.mock("@database/repositories/welcomeRepository", () => ({
-	getWelcome: jest.fn(() => Promise.resolve(null)),
+	getWelcome: jest.fn(() => Promise.resolve({})),
 	saveWelcome: jest.fn(() => Promise.resolve()),
 }));
 jest.mock("@lib/welcome", () => ({
 	...jest.requireActual<object>("@lib/welcome"),
-	normaliseWelcome: jest.fn(() => ({ enabled: true })),
 	checkBackground: jest.fn(() => ({ ok: true })),
 }));
 

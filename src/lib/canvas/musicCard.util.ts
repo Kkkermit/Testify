@@ -1,5 +1,6 @@
-import { type Image, loadImage } from "@napi-rs/canvas";
-import { createCanvas, fetchPicture, roundedRect, type SKRSContext2D } from "@lib/canvas/canvas.util";
+import { type Image } from "@napi-rs/canvas";
+import { fetchPicture, roundedRect, type SKRSContext2D } from "@lib/canvas/canvas.util";
+import { createCanvas, loadImage } from "@lib/canvas/native.util";
 import { DISPLAY, drawText, measureText, type TextStyle, wrapLines } from "@lib/canvas/text.util";
 import { coverRect } from "@lib/canvas/welcomeCard.util";
 import { formatClock } from "@lib/format/format.util";

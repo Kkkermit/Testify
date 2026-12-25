@@ -1,20 +1,19 @@
 import { type RunRow, type RunsFilters, type RunsPage, TOP_RUNNER_WINDOWS, type TopRunners } from "@testify/shared";
-import { X } from "lucide-react";
-import { useId, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useLocation } from "react-router";
-import { FIELD, LABEL, Warning } from "@/components/form";
+import { LABEL } from "@/components/form";
 import { Avatar, Badge, Button, Card, DividedList, Pager, SegmentedControl, Skeleton } from "@/components/primitives";
 import { INLINE_TARGET } from "@/components/primitives/targetStyles";
 import { useCommands } from "@/features/commands/useCommands";
 import { type ProblemWords, ShardlensLinks } from "@/features/owner/components/AnalyticsNotice";
 import { AnalyticsState } from "@/features/owner/components/AnalyticsState";
+import { NarrowedBy, PersonLookup } from "@/features/owner/components/Narrowing";
 import { UsagePanel as Panel } from "@/features/owner/components/UsagePanel";
 import { formatMs } from "@/features/owner/owner.utils";
 import { CommandSelect } from "@/features/owner/usage/CommandSelect";
 import {
 	choiceOf,
-	idFromLookup,
 	kindLabel,
 	logsFor,
 	narrowed,
@@ -26,6 +25,7 @@ import {
 	runWhat,
 } from "@/features/owner/usage/runs.utils";
 import { useRuns, useTopRunners } from "@/features/owner/useOwner";
+import { useFocusAcross } from "@/hooks/useFocusAcross";
 import { cn } from "@/lib/cn";
 import { dateAndTime } from "@/lib/datetime";
 import { cursorAt, type CursorTrail, FIRST_CURSOR_PAGE, trailPages, turnTo } from "@/lib/paging";
@@ -112,12 +112,10 @@ function RunFilters({
 	const { t } = useTranslation();
 	const commands = useCommands();
 	const names = (commands.data?.commands ?? []).map((command) => command.name).sort();
-	const lookupId = useId();
-	const [lookup, setLookup] = useState("");
-	const [wrong, setWrong] = useState(false);
+	const box = useFocusAcross([filters.userId, filters.guildId].join(), { quietly: true });
 
 	return (
-		<Card padding="compact" className="flex flex-col gap-4">
+		<Card ref={box} padding="compact" className="flex flex-col gap-4">
 			<div className="grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
 				<div className="flex min-w-0 flex-col gap-1">
 					<span className={LABEL}>{t("owner.runs.outcome")}</span>
@@ -139,81 +137,38 @@ function RunFilters({
 						onNarrow({ command });
 					}}
 				/>
-				{/* No name and no action: the id is never submitted anywhere, so it can never land in an address. */}
-				<form
-					className="flex min-w-0 flex-col gap-1"
-					onSubmit={(event) => {
-						event.preventDefault();
-						const userId = idFromLookup(lookup);
-						setWrong(userId === null);
-						if (userId !== null) onNarrow({ userId });
+				<PersonLookup
+					onPick={(userId) => {
+						onNarrow({ userId });
 					}}
-				>
-					<label htmlFor={lookupId} className={LABEL}>
-						{t("owner.runs.person")}
-					</label>
-					<div className="flex gap-2">
-						<input
-							id={lookupId}
-							className={cn(FIELD, "min-w-0 flex-1 font-mono")}
-							inputMode="numeric"
-							autoComplete="off"
-							placeholder={t("owner.runs.personPlaceholder")}
-							value={lookup}
-							onChange={(event) => {
-								setLookup(event.target.value);
-								setWrong(false);
-							}}
-						/>
-						<Button type="submit" variant="secondary">
-							{t("owner.runs.lookUp")}
-						</Button>
-					</div>
-				</form>
+				/>
 			</div>
 
-			{wrong && <Warning urgent>{t("owner.runs.notAnId")}</Warning>}
-
-			{(filters.userId !== undefined || filters.guildId !== undefined) && (
-				<ul className="flex flex-wrap gap-2" aria-label={t("owner.runs.narrowedBy")}>
-					{filters.userId !== undefined && (
-						<Chip
-							label={t("owner.runs.onlyPerson", { id: filters.userId })}
-							onClear={() => {
-								setLookup("");
-								onNarrow({ userId: null });
-							}}
-						/>
-					)}
-					{filters.guildId !== undefined && (
-						<Chip
-							label={t("owner.runs.onlyServer", { name: serverName ?? filters.guildId })}
-							onClear={() => {
-								onNarrow({ guildId: null });
-							}}
-						/>
-					)}
-				</ul>
-			)}
+			<NarrowedBy
+				by={[
+					...(filters.userId === undefined
+						? []
+						: [
+								{
+									label: t("owner.audit.onlyPerson", { id: filters.userId }),
+									onClear: () => {
+										onNarrow({ userId: null });
+									},
+								},
+							]),
+					...(filters.guildId === undefined
+						? []
+						: [
+								{
+									label: t("owner.audit.onlyServer", { name: serverName ?? filters.guildId }),
+									onClear: () => {
+										onNarrow({ guildId: null });
+									},
+								},
+							]),
+				]}
+			/>
 		</Card>
-	);
-}
-
-function Chip({ label, onClear }: { label: string; onClear: () => void }): React.JSX.Element {
-	const { t } = useTranslation();
-
-	return (
-		<li className="border-border rounded-chip flex items-center gap-1 border py-0.5 pr-1 pl-2 text-sm">
-			<span className="min-w-0 font-mono wrap-anywhere">{label}</span>
-			<Button
-				variant="ghost"
-				className="size-7 p-0"
-				aria-label={t("owner.runs.clear", { what: label })}
-				onClick={onClear}
-			>
-				<X size={14} aria-hidden="true" />
-			</Button>
-		</li>
 	);
 }
 

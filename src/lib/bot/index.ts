@@ -1,4 +1,5 @@
 export * from "./addressWatch.util";
+export * from "./alive.util";
 export * from "./analyticsChoice.util";
 export * from "./banner.util";
 export * from "./botControl.util";

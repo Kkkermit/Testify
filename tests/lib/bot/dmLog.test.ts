@@ -61,6 +61,8 @@ describe("the DM log post", () => {
 		expect(json.fields[2]!.value).toContain("[cat photo.png]");
 		expect(json.image?.url).toBe("https://cdn.example/a/cat%20photo.png?ex=2");
 		expect(attachmentName("https://cdn.example/")).toBe("attachment");
+		// `decodeURIComponent` throws on this, which lost the whole post.
+		expect(attachmentName("https://cdn.example/100%.txt")).toBe("100%.txt");
 	});
 
 	/** User info replaced the whole post, and there was no way back to the message or to Reply. */

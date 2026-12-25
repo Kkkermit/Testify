@@ -19,9 +19,10 @@ Everything you change applies to the one server you have open, and its name sits
 - **Status**: whether the bot is online and how quickly it answers.
 - **Notifications**: what the bot's owners want everybody to know, with a thumbs up you can give each one to say you have seen it.
 - **Help**: this assistant and a tour of every screen.
+- **Home page**, **Docs** and **Source code**: the website, open to anybody without signing in.
 
 ### Inside a server
-- **Overview**, **Inbox**, **This week**, **Channels**, **Members**, **Roles**, **Settings** and **Back up and copy** sit at the top. The leaderboards are a tab on **Members**.
+- **Overview**, **Inbox**, **This week**, **Channels**, **Members**, **Roles**, **Settings** and **Back up and copy** sit at the top, with **Dashboard access** for the server's owner and admins. The leaderboards are a tab on **Members**.
 - **Community**: Welcome, Birthdays, Levelling, Role menus, Idea board, Starboard and Join to create.
 - **Messages**: Announcements, Scheduled messages, Sticky and Auto-responders.
 - **Moderation**: AutoMod, Raid protection, Honeypot, Warnings, Cases, Bans, Appeals, Mod mail, Channel tools, Tickets, Audit log and Changes.

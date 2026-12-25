@@ -68,4 +68,13 @@ describeWithMongo("buildIndexes", () => {
 		await saveTreasureConfig("333", { lastModifiedBy: "222" });
 		expect(await TreasureConfig.countDocuments()).toBe(2);
 	});
+
+	it("drops the retired indexes, and keeps the one that holds an account to one record", async () => {
+		await Economy.collection.createIndex({ guildId: 1, wallet: -1 });
+		await Economy.collection.createIndex({ guildId: 1, bank: -1 });
+		await buildIndexes(logger);
+
+		expect(Object.keys(await Economy.collection.indexInformation())).toEqual(["_id_", "guildId_1_userId_1"]);
+		expect(warn).not.toHaveBeenCalled();
+	});
 });

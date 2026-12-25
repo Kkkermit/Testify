@@ -5,7 +5,7 @@ Grouped by **technical role first, then domain**. One feature is spread across l
 ```
 src/
 ├── index.ts              Entry point. One async main() that awaits each step in order.
-├── core/                 The framework. 24 files, no domain logic.
+├── core/                 The framework, no domain logic.
 │   ├── client.ts         TestifyClient — subclasses discord.js Client, declares its own fields
 │   ├── loader.ts         Finds and registers everything from disk. Globs live here.
 │   ├── command.ts        Command + CommandInput contract, defineCommand, asSubcommand
@@ -17,9 +17,17 @@ src/
 │   ├── event.ts          defineEvent
 │   ├── message.ts        Message-handler contract (automod, counting, levelling XP …)
 │   ├── checks.ts         Gates: permissions, cooldowns, guildOnly, ownerOnly, nsfw
+│   ├── answered.ts       When a command first answered, which is where its time stops
 │   ├── rateLimiter.ts    So many a minute for one key, for the API and anything a press sends
 │   ├── errors.ts         UserFacingError, toError, runCommand wrapper
-│   ├── logger.ts         pino transport
+│   ├── errorThrottle.ts  The first of a repeated failure, then one summary a minute
+│   ├── logger.ts         pino: JSON for a host, or a drawn line for a person
+│   ├── logLine.ts        How a person reads a line: tag, commands, ids and times in colour
+│   ├── resilience.ts     Where every unhandled failure lands, logged once and then summarised
+│   ├── databaseDown.ts, storageFull.ts   One warning for an outage or a full database, however much it breaks
+│   ├── logRing.ts        This run's log lines in memory, redacted, for the owner console
+│   ├── terminal.ts       Colour, boxes and step lines for what a person reads in a terminal
+│   ├── brand.ts          The bot's display name, for code with no client to ask
 │   ├── shutdown.ts       Graceful shutdown + signal handlers
 │   ├── paths.ts          Path resolution from __dirname (never the CWD)
 │   └── index.ts          Barrel
@@ -27,16 +35,18 @@ src/
 │   ├── env.ts            EVERYTHING from process.env, zod-validated. Nothing else reads env.
 │   ├── categories.ts     The category union — single source of truth
 │   ├── constants.ts      Fixed operational values (ECONOMY, cooldowns …)
-│   ├── theme.ts          Colours, emoji, repo URL
+│   ├── instance.ts       testify.config.json: links, operator, default prefix, brand colours
+│   ├── settingProblem.ts What a wrong setting says to the person fixing it
+│   ├── theme.ts          Colours and emoji
 │   ├── languages.ts      The bot's eight languages and the Discord locales each answers
 │   ├── replies.ts        The refusals and apology every command shares, in each language
 │   ├── permissionNames.ts What each language calls the permissions a refusal names
 │   └── strings.ts        User-facing copy
-├── commands/<category>/  119 files. Deeper `subcommands/` folders are NOT auto-loaded.
-├── events/               53 handlers in command, community, create, logging, ready and message
-├── buttons/              55 component handlers, keyed by custom-ID prefix
-├── menus/                4 right-click actions, on a member or a message
-├── lib/                  241 helpers in 35 domain folders, each behind its own index.ts barrel
+├── commands/<category>/  One file each. Deeper `subcommands/` folders are NOT auto-loaded.
+├── events/               Handlers in command, community, create, logging, ready and message
+├── buttons/              Component handlers, keyed by custom-ID prefix
+├── menus/                Right-click actions, on a member or a message
+├── lib/                  Helpers in domain folders, each behind its own index.ts barrel
 │   ├── discord/          components, containers, embeds, reply, pagination, channel pickers
 │   ├── format/           numbers, durations, amounts, and the English for a shared refusal
 │   ├── canvas/           the drawing primitives and every image card
@@ -50,14 +60,15 @@ src/
 │       honeypot/ site/ notices/ account/ appeals/ modmail/ invites/
 ├── database/
 │   ├── connection.ts, indexes.util.ts
-│   ├── models/           53 Mongoose schemas, one file per feature
-│   ├── repositories/     55 query layers, one per feature. Commands never touch a model directly.
-│   └── readCache.util.ts, duplicateKey.util.ts, recordFilter.util.ts — what every repository shares
-├── jobs/                 12 scheduled jobs (lottery, income, bot stats, softbans, heartbeat, casino hands, reminders,
+│   ├── models/           Mongoose schemas, one file per feature
+│   ├── repositories/     Query layers, one per feature. Commands never touch a model directly.
+│   └── readCache.util.ts, duplicateKey.util.ts, recordFilter.util.ts, query.util.ts — what every repository shares
+├── jobs/                 Scheduled jobs (lottery, income, bot stats, softbans, heartbeat, casino hands, reminders,
 │                         scheduled messages, join-to-create channels, birthdays, music download folders, thumbs up)
-└── api/                  The website's and the dashboard's HTTP API — see docs/conventions/dashboard/.
+├── api/                  The website's and the dashboard's HTTP API — see docs/conventions/dashboard/.
+└── healthcheck.ts        What the Docker image's HEALTHCHECK runs
 
-tests/                    Mirrors src/. 411 suites; the dashboard's 203 sit beside its code.
+tests/                    Mirrors src/. The dashboard's sit beside its code.
 └── helpers/              mocks.ts, mongo.ts, containers.ts (shared harness — not tests)
 scripts/                  One-off tooling. `no-console` is off here.
 shared/                   npm workspace @testify/shared — types and zod both surfaces import
@@ -122,7 +133,8 @@ Each is a pure state→message function paired with a handler in `src/buttons/`.
 | `balancePanel.util.ts`        | `buttons/balance.ts`           | Hub panel, read-only mode for other users                  |
 | `moneyPanel.util.ts`          | `buttons/money.ts`             | A step that returns to the panel it was opened from        |
 | `inventoryScreen.util.ts`     | `buttons/inventory.ts`         | Per-row action button, paging in the custom ID             |
-| `settingsPanel.util.ts`       | —                              | Generic settings rows + pre-filled modal editors           |
+| `settingsScreen.util.ts`      | —                              | Generic settings rows, each with the control that edits it |
+| `treasurePanel.util.ts`       | `buttons/treasure.ts`          | Rows whose Change opens a form, and a reset that asks      |
 | `musicPanel.util.ts`          | `buttons/music.ts`             | Live state: re-reads the session on every press            |
 | `musicSystemPanel.util.ts`    | `buttons/music.ts`             | A switch and a pre-ticked role select, applied immediately |
 | `casinoPanel.util.ts`         | `buttons/casino.ts`            | A picture per state, re-read from the database every press |
@@ -138,11 +150,9 @@ Image cards are the other half of the UI: `canvas.util.ts` holds the primitives,
 layout maths in pure exported functions (`rankCardText`, `barFill`, `boardHeight`) so the parts that can be
 wrong are tested without a canvas or a network. `drawAvatarOrInitial` falls back to a lettered circle, so a card
 still renders when Discord's CDN is unreachable.
+`native.util.ts` is the only file that loads `@napi-rs/canvas`, at the first card, since the library and its fonts take
+about 35 MB; everything else imports its types.
 
-**A panel writes on every press** (`levelPanel`, `settingsPanel`, `auditPanel`): it re-reads the record, changes only
+**A panel writes on every press** (`levelPanel`, `settingsScreen`, `auditPanel`): it re-reads the record, changes only
 what was pressed and redraws. There is no Save button in Discord, because a draft held in a message writes back what
 somebody else changed since it was opened.
-
-One exception worth knowing: `buttons/treasure.ts` keeps its `treasurePanel` and `settingsOf` in the handler file
-rather than a separate renderer (it composes `settingsPanel.util.ts` instead). It is fine; new panels should prefer
-the split.

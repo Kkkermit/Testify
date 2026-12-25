@@ -7,7 +7,6 @@ import {
 	balancePanel,
 	balancesOf,
 	claimDaily,
-	dailyReady,
 	inventoryScreen,
 	shopScreen,
 } from "@lib/economy";
@@ -24,36 +23,13 @@ export default defineButton({
 		const userId = interaction.user.id;
 		const account = await requireAccount(guildId, userId);
 
-		const view = (note?: string) => ({
-			wallet: account.wallet,
-			bank: account.bank,
-			username: interaction.user.username,
-			avatarUrl: interaction.user.displayAvatarURL(),
-			own: true,
-			dailyReady: dailyReady(account.lastDaily),
-			...(note !== undefined ? { note } : {}),
-		});
-
 		switch (context.action) {
 			case "daily": {
 				const result = await claimDaily(guildId, userId);
 				if (!result.claimed) throw new UserFacingError(result.message);
 				const updated = await requireAccount(guildId, userId);
 
-				await interaction.update(
-					balancePanel(
-						{
-							wallet: updated.wallet,
-							bank: updated.bank,
-							username: interaction.user.username,
-							avatarUrl: interaction.user.displayAvatarURL(),
-							own: true,
-							dailyReady: dailyReady(updated.lastDaily),
-							note: result.message,
-						},
-						userId,
-					),
-				);
+				await interaction.update(balancePanel(updated, interaction.user, userId, result.message));
 				return;
 			}
 
@@ -66,7 +42,7 @@ export default defineButton({
 				return;
 
 			case "refresh":
-				await interaction.update(balancePanel(view(), userId));
+				await interaction.update(balancePanel(account, interaction.user, userId));
 				return;
 
 			case "dep":

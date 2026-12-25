@@ -2,9 +2,9 @@ import { type EmbedBuilder, type Guild, PermissionFlagsBits, SnowflakeUtil } fro
 import { theme } from "@config/theme";
 import { botName } from "@core/brand";
 import { type TestifyClient } from "@core/client";
-import { toError } from "@core/errors";
+import { postToLogChannel } from "@lib/bot/logChannel.util";
 import { embed } from "@lib/discord/embeds.util";
-import { discordTime, escapeMarkdown, formatNumber } from "@lib/format/format.util";
+import { discordMoment, discordTime, escapeMarkdown, formatNumber } from "@lib/format/format.util";
 
 /** The embed `guildCreate` and `guildDelete` both post to the guild log. */
 export async function buildGuildEmbed(
@@ -12,7 +12,8 @@ export async function buildGuildEmbed(
 	guild: Guild,
 	kind: "joined" | "left",
 ): Promise<EmbedBuilder> {
-	const owner = await guild.fetchOwner().catch(() => null);
+	// Asked for as a user, since Discord answers nothing about a server's members once the bot has left it.
+	const owner = await client.users.fetch(guild.ownerId).catch(() => null);
 	const inviteUrl = kind === "joined" ? await createInvite(guild) : null;
 	const total = client.guilds.cache.size;
 	const bot = botName();
@@ -26,12 +27,15 @@ export async function buildGuildEmbed(
 		{
 			name: "Owner",
 			value: owner
-				? `<@${owner.id}>\n**@${escapeMarkdown(owner.user.username)}**\n\`${owner.id}\``
+				? `<@${owner.id}>\n**@${escapeMarkdown(owner.username)}**\n\`${owner.id}\``
 				: `Unknown\n\`${guild.ownerId}\``,
 			inline: true,
 		},
 		{ name: "Members", value: formatNumber(guild.memberCount), inline: true },
-		{ name: "Channels", value: formatNumber(guild.channels.cache.size), inline: true },
+		// discord.js empties a server's channel list as the bot leaves it.
+		kind === "joined"
+			? { name: "Channels", value: formatNumber(guild.channels.cache.size), inline: true }
+			: { name: "Joined", value: discordMoment(guild.joinedAt), inline: true },
 		{ name: "Roles", value: formatNumber(guild.roles.cache.size), inline: true },
 		{
 			name: "Boosts",
@@ -39,7 +43,6 @@ export async function buildGuildEmbed(
 			inline: true,
 		},
 		{ name: "Language", value: guild.preferredLocale, inline: true },
-		{ name: "Server count", value: formatNumber(total), inline: true },
 	];
 
 	if (inviteUrl !== null) fields.push({ name: "Invite", value: inviteUrl, inline: false });
@@ -84,17 +87,10 @@ export async function announceGuildChange(client: TestifyClient, guild: Guild, k
 	const channelId = client.env.CHANNEL_GUILD_LOG;
 
 	client.logger.info(
-		{ guildId: guild.id, guildName: guild.name, members: guild.memberCount, total: client.guilds.cache.size },
+		{ guildId: guild.id, guildName: guild.name, members: guild.memberCount, servers: client.guilds.cache.size },
 		kind === "joined" ? "[GUILD] Added to a server." : "[GUILD] Removed from a server.",
 	);
 
 	if (channelId === undefined) return;
-
-	try {
-		const channel = await client.channels.fetch(channelId);
-		if (!channel?.isTextBased() || !channel.isSendable()) return;
-		await channel.send({ embeds: [await buildGuildEmbed(client, guild, kind)], allowedMentions: { parse: [] } });
-	} catch (error) {
-		client.logger.warn({ err: toError(error) }, "[GUILD] Could not post the server change to the guild log channel.");
-	}
+	await postToLogChannel(client, channelId, { embeds: [await buildGuildEmbed(client, guild, kind)] });
 }

@@ -156,7 +156,9 @@ describe("the usage sections", () => {
 		renderView("journeys");
 
 		expect(await screen.findByText("Choose at least two commands to follow.")).toBeInTheDocument();
-		await user.selectOptions(await screen.findByLabelText("Step 1"), "ban");
+		const first = screen.getByLabelText("Step 1");
+		await within(first).findByRole("option", { name: /ban/ });
+		await user.selectOptions(first, "ban");
 		expect(asked).toEqual([]);
 		await user.selectOptions(screen.getByLabelText("Step 2"), "levelling");
 

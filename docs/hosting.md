@@ -126,7 +126,7 @@ yt-dlp; the last keeps only what runs.
 
 - **The dashboard's React tree is not installed at runtime.** It is a build-time dependency: the API serves the
   compiled assets as static files. The runtime install is
-  `npm ci --omit=dev --workspace @testify/shared --include-workspace-root`.
+  `npm ci --omit=dev --ignore-scripts --workspace @testify/shared --include-workspace-root`.
 - **Three font packages are installed for what the cards' own fonts lack.** The bot brings the fonts its rank,
   leaderboard, welcome and casino cards are set in. `fonts-dejavu-core`, `fonts-noto-color-emoji` and
   `fonts-wqy-zenhei` add symbols, emoji and Chinese, Japanese and Korean, and the bot's own copies of those stay out
@@ -189,6 +189,18 @@ beside them to put it in, so it gets there one of two ways:
 
 Without either, the bot runs with the built-in settings, exactly as a copy with no file does.
 
+### MongoDB on Railway
+
+Left alone, MongoDB keeps up to half the host's memory as cache, far more than the bot needs, and logs every connection.
+In the MongoDB service's **Settings → Deploy → Custom Start Command**, this keeps the cache to a quarter of a gigabyte
+(0.5 or 1 suits a bot in thousands of servers) and leaves those lines out:
+
+```bash
+docker-entrypoint.sh mongod --ipv6 --bind_ip ::,0.0.0.0 --setParameter diagnosticDataCollectionEnabled=false --wiredTigerCacheSizeGB 0.25 --quiet
+```
+
+It changes nothing stored. `docker-compose.yml` already starts its own MongoDB this way.
+
 ### Analytics on Railway
 
 `SHARDLENS_MONGODB=true` runs the Shardlens collector inside the bot service and keeps everything in the bot's own
@@ -250,6 +262,9 @@ Two things about it are worth knowing:
 Docker records the result but does not act on it. `restart: unless-stopped` restarts a bot whose process ends, not
 one marked unhealthy; put something that watches health in front if you want that.
 
+The log says how the bot is too: one `[ALIVE]` line an hour, with how many servers it is in, how many commands it ran,
+how many failed and the memory it is using. More than an hour with no line means it has stopped or hung.
+
 ## Stopping it
 
 `docker compose stop` sends `SIGTERM`, which the bot handles: it closes the API listener, disconnects from
@@ -301,11 +316,9 @@ Discord. Separately, in a Linux sandbox:
   `build:dashboard`, and `verify:bundle` reports one copy of React inside the image.
 - **The stack starts under compose.** The bot waits for MongoDB's health check, connects to it at `mongo:27017`,
   and loads every command, button and event from the runtime install.
-
 - **The health check runs in the image.** Docker reads it from the image, runs it as the `node` user, reports
   `healthy` against a listener that answers like a ready bot, and fails it with nothing listening; with the website
   and the dashboard both off it passes.
-
 - **The release workflow passes `actionlint`**, and the architecture switch picks `yt-dlp_linux` for `amd64` and
   `yt-dlp_linux_aarch64` for `arm64`, both of which yt-dlp publishes.
 

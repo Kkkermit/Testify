@@ -1,7 +1,7 @@
 import { PermissionFlagsBits } from "discord.js";
 import { type Context, Hono } from "hono";
-import { type ApiBindings } from "@api/context";
-import { memberOrNull } from "@api/guildCache";
+import { type ApiBindings, sessionOf } from "@api/context";
+import { callerOrNull } from "@api/guildCache";
 import { requireAuth } from "@api/middleware/session";
 import { parseBody } from "@api/validate";
 import { recordScreenView } from "@lib/bot";
@@ -22,10 +22,9 @@ screens.post("/", async (context) => {
 
 /** Only the server's own managers count towards it, so nobody can make a server look busy, an owner included. */
 async function managesGuild(context: Context<ApiBindings>, guildId: string): Promise<boolean> {
-	const userId = context.get("session")?.userId;
 	const guild = context.get("client").guilds.cache.get(guildId);
-	if (userId === undefined || guild === undefined) return false;
+	if (guild === undefined) return false;
 
-	const member = await memberOrNull(guild, userId);
+	const member = await callerOrNull(guild, sessionOf(context).userId).catch(() => null);
 	return member?.permissions.has(PermissionFlagsBits.ManageGuild) ?? false;
 }

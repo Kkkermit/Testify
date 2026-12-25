@@ -83,7 +83,7 @@ it("still reports anything else as a failure, with its stack", async () => {
 
 	expect(logger.error).toHaveBeenCalledWith(
 		expect.objectContaining({ err: expect.any(TypeError) }),
-		"[AUTOCOMPLETE_ERROR] An autocomplete failed.",
+		"[AUTOCOMPLETE_ERROR] The suggestions for /play failed.",
 	);
 });
 

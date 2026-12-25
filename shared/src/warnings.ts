@@ -142,8 +142,8 @@ export const warningAdd = z.object({
 
 export type WarningAdd = z.infer<typeof warningAdd>;
 
-/** Why a step could not be carried out: they had left, the bot sits too low or lacks the permission, or Discord said no. */
-const WARN_PROBLEMS = ["left", "outranked", "refused"] as const;
+/** Why a step was not carried out: gone, above the bot, already timed out for longer, or refused by Discord. */
+const WARN_PROBLEMS = ["left", "outranked", "longer", "refused"] as const;
 
 export type WarnProblem = (typeof WARN_PROBLEMS)[number];
 

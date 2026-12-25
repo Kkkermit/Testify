@@ -16,6 +16,14 @@ export function colourEnabled(
 	return stream.isTTY === true;
 }
 
+/**
+ * Whether a person reads what is printed, so it is drawn for them, or a host collects it, which takes one JSON object a
+ * line. A development bot is always read, even through `npm run dev:all`'s pipe; `mode` is unknown until the settings load.
+ */
+export function readByAPerson(mode?: string): boolean {
+	return process.stdout.isTTY === true || (mode === undefined ? colourEnabled() : mode === "development");
+}
+
 const CODES = {
 	bold: [1, 22],
 	dim: [2, 22],
@@ -132,9 +140,9 @@ export function stepLine(state: StepState, label: string, detail: string, ms?: n
 	const [glyph, style] = STEP_GLYPH[state];
 	const timing = ms === undefined ? "" : paint.dim(` ${formatMs(ms)}`);
 
-	return `  ${paint[style](glyph)} ${paint.bold(label.padEnd(12))}${detail}${timing}`;
+	return `  ${paint[style](glyph)} ${paint.bold(label.padEnd(12))}${state === "failed" ? paint.red(detail) : detail}${timing}`;
 }
 
-function formatMs(ms: number): string {
+export function formatMs(ms: number): string {
 	return ms < 1_000 ? `${String(Math.round(ms))}ms` : `${(ms / 1_000).toFixed(1)}s`;
 }

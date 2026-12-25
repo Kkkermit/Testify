@@ -23,7 +23,7 @@ describe("describeDatabase", () => {
 describe("BootReport", () => {
 	it("reports a step's result and rethrows its failure after marking it", async () => {
 		const lines: string[] = [];
-		const report = new BootReport((line) => lines.push(line), plain);
+		const report = new BootReport(null, (line) => lines.push(line), plain);
 
 		await expect(
 			report.step(
@@ -44,11 +44,29 @@ describe("BootReport", () => {
 		expect(lines[1]).toMatch(/✖ Database/);
 	});
 
+	/** Without a terminal every drawn line was filed as an entry of its own, forty-five of them a start. */
+	it("hands each step to the logger as one entry with its time where a host collects the output", async () => {
+		const logger = { info: jest.fn(), warn: jest.fn() };
+		const report = new BootReport(logger as never);
+
+		await report.step(
+			"Modules",
+			() => 3,
+			(count) => `${String(count)} loaded`,
+		);
+		report.note("warning", "Website", "the pages are not built");
+
+		expect(logger.info.mock.calls).toEqual([
+			[{ step: "Modules", durationMs: expect.any(Number) }, expect.stringContaining("3 loaded")],
+		]);
+		expect(logger.warn.mock.calls).toEqual([[{ step: "Website" }, expect.stringContaining("the pages are not built")]]);
+	});
+
 	/** A reload mid-start printed "connected", then the failures its own shutdown caused, as if both were true. */
 	it("says nothing once the bot is shutting down, and ends start-up rather than report what that undid", async () => {
 		const lines: string[] = [];
 		let stopping = false;
-		const report = new BootReport((line) => lines.push(line), plain).stopWhen(() => stopping);
+		const report = new BootReport(null, (line) => lines.push(line), plain).stopWhen(() => stopping);
 
 		const connecting = report.step(
 			"Database",

@@ -11,10 +11,14 @@ type Holder = typeof globalThis & { [HANDLE]?: MongoMemoryServer };
 /** Every worker's collections and indexes, built before the first suite, since building them mid-run stalled the shared server. */
 async function buildWorkerDatabases(uri: string, workers: number): Promise<void> {
 	const builder = join(__dirname, "buildTestDatabases.ts");
-	const child = spawn(process.execPath, [require.resolve("tsx/cli"), builder, uri, String(workers)], {
-		stdio: ["ignore", "ignore", "pipe"],
-		windowsHide: true,
-	});
+	const child = spawn(
+		process.execPath,
+		[require.resolve("tsx/cli"), "--conditions=development", builder, uri, String(workers)],
+		{
+			stdio: ["ignore", "ignore", "pipe"],
+			windowsHide: true,
+		},
+	);
 
 	let complaint = "";
 	child.stderr.setEncoding("utf8");

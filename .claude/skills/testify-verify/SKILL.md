@@ -38,8 +38,8 @@ After changing the loader, the build, a file name or a `define*` contract:
 rm -rf dist && npm run build && node .claude/skills/testify-verify/scripts/dist-check.cjs
 ```
 
-It loads `dist/` as the bot does and prints the counts (98 commands, 53 buttons, 4 menus, 107 aliases at 2.6.0; a count
-that moved without a reason is the bug), and fails on any tsconfig alias left unrewritten. After touching dependencies:
+It loads `dist/` as the bot does and prints the counts (a count that moved without a reason is the bug), and fails on any
+tsconfig alias left unrewritten and on a kind that registered nothing. CI's build job runs it too. After touching dependencies:
 `rm -rf node_modules && npm ci` (see `testify-dependencies`).
 
 ## Reading CI

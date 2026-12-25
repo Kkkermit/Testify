@@ -154,6 +154,9 @@ export class MusicSession {
 
 		this.#player.on(AudioPlayerStatus.Idle, () => void this.#onIdle());
 		this.#player.on("error", (error) => {
+			// The player reports a stream closed on purpose, for a new level or the track before, as one that broke.
+			if (this.#reopening) return;
+
 			// Never fatal, and never the whole error, which stringifies kilobytes of stream internals.
 			this.#logger.warn(
 				{ guildId, reason: error.message, track: currentTrack(this.queue)?.url ?? null },

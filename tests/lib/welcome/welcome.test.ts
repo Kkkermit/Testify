@@ -39,10 +39,12 @@ describe("normaliseWelcome", () => {
 		expect(normaliseWelcome(legacy)?.style).toBe("embed");
 	});
 
-	/** An empty buffer is not a background, and must not claim to be one. */
-	it("treats a zero-length background as none", () => {
-		const empty = stored({ background: { data: Buffer.alloc(0), contentType: "image/png", name: "b.png" } });
-		expect(normaliseWelcome(empty)?.hasBackground).toBe(false);
+	it("knows whether there is a background without needing its picture", () => {
+		const file = { contentType: "image/png", name: "b.png" };
+		const has = (background: NonNullable<StoredWelcomeSettings["background"]> | null) =>
+			normaliseWelcome({ ...stored(), background })?.hasBackground;
+
+		expect([null, { ...file, data: Buffer.alloc(0) }, file].map(has)).toEqual([false, false, true]);
 	});
 });
 
@@ -126,8 +128,8 @@ describe("the welcome panel", () => {
 		const fresh = welcomePanel({ config: null }, OWNER);
 
 		/** Every other control needs a channel to act on. */
-		it("disables every button until a channel is picked", () => {
-			for (const control of buttonsOf(fresh)) expect(control.disabled).toBe(true);
+		it("offers nothing but the channel until one is picked", () => {
+			expect(idsOf(fresh).map((id) => parseCustomId(id).action)).toEqual(["channel"]);
 		});
 	});
 

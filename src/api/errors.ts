@@ -124,6 +124,16 @@ const GONE = new Set<number | string>([
 	RESTJSONErrorCodes.UnknownRole,
 ]);
 
+const discordAway = (status: number): UpstreamProblem =>
+	new UpstreamProblem(status, "Discord is not answering right now. Try again in a moment.");
+
+/** The connection failed or timed out before any answer; the database's own such errors are read before this. */
+function unanswered(error: unknown): boolean {
+	if (!(error instanceof Error)) return false;
+	const code = "code" in error ? String(error.code) : "";
+	return error.name === "AbortError" || /^(?:UND_ERR_|ECONN|ETIMEDOUT|ENOTFOUND|EAI_AGAIN|E\w+UNREACH$)/.test(code);
+}
+
 /** A command may mention a channel, which Discord draws as its name only to somebody who can see it. */
 function namingChannels(message: string, guild: Guild | undefined, reader: GuildMember | undefined): string {
 	return message.replace(/<#(\d+)>/g, (mention, id: string) => {
@@ -158,9 +168,8 @@ export function asProblem(error: unknown, guild?: Guild, reader?: GuildMember): 
 	if (error instanceof DiscordAPIError && GONE.has(error.code)) {
 		return notFound("gone_from_discord", "Discord says that is no longer there. Reload the page and try again.");
 	}
-	if (error instanceof HTTPError && error.status >= 500) {
-		return new UpstreamProblem(error.status, "Discord is not answering right now. Try again in a moment.");
-	}
+	if (error instanceof HTTPError && error.status >= 500) return discordAway(error.status);
+	if (unanswered(error)) return discordAway(0);
 
 	return new ApiProblem(500, "internal", "Something went wrong on our side.");
 }

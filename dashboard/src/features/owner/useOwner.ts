@@ -32,7 +32,6 @@ import {
 	type TopRunners,
 	type UsageReport,
 } from "@testify/shared";
-import { useDocumentVisible } from "@/hooks/useDocumentVisible";
 import { api } from "@/lib/api";
 import { keys } from "@/lib/queries";
 
@@ -140,13 +139,12 @@ export const useTopRunners = (window: TopRunners["window"]): UseQueryResult<TopR
 
 const LIVE_EVERY_MS = 3_000;
 
-/** Asking is what keeps the bot's one stream open, so a hidden tab stops asking and the stream closes. */
+/** Asking is what keeps the bot's one stream open; the query stops asking in a hidden tab, and the stream closes. */
 export function useLive(): UseQueryResult<LiveRead> {
-	const visible = useDocumentVisible();
 	return useQuery({
 		queryKey: keys.owner.live(),
 		queryFn: () => api.get<LiveRead>("/analytics/live"),
-		refetchInterval: visible ? LIVE_EVERY_MS : false,
+		refetchInterval: LIVE_EVERY_MS,
 	});
 }
 

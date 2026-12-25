@@ -15,6 +15,7 @@ import {
 import { daysUntil } from "@lib/birthdays/birthdays.util";
 import { canPostIn } from "@lib/discord/channels.util";
 import { truncate } from "@lib/format/format.util";
+import { nextPlace } from "@lib/settings/postingPlace.util";
 import { fillPost } from "@lib/welcome/welcome.util";
 import {
 	BIRTHDAY_LIMITS,
@@ -40,27 +41,18 @@ export async function readBirthdaySettings(guild: Guild): Promise<BirthdaySettin
 	};
 }
 
-/** Posts cannot be on with nowhere to go, so clearing the channel turns them off; a channel is checked as it is chosen. */
 export async function applyBirthdaySettings(
 	guild: Guild,
 	patch: BirthdayPatch,
 	updatedBy: string | null,
 ): Promise<BirthdaySettings> {
 	const current = await readBirthdaySettings(guild);
-	const channelId = patch.channelId === undefined ? current.channelId : patch.channelId;
-
-	if (patch.enabled === true && channelId === null) {
-		throw new UserFacingError("Pick a channel for birthdays before turning them on.");
-	}
-	if (patch.channelId !== undefined && patch.channelId !== null && !canPostIn(guild, patch.channelId)) {
-		throw new UserFacingError("I cannot post in that channel. Pick one I can send messages to.");
-	}
+	const nowhere = "Pick a channel for birthdays before turning them on.";
 
 	await saveBirthdaySettings(
 		guild.id,
 		{
-			enabled: channelId === null ? false : (patch.enabled ?? current.enabled),
-			channelId,
+			...nextPlace(guild, current, patch, nowhere),
 			message: patch.message ?? current.message,
 		},
 		updatedBy,

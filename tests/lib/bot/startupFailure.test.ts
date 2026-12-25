@@ -2,7 +2,12 @@ import { DiscordAPIError, HTTPError } from "discord.js";
 import { EnvError } from "@config/env";
 import { SetupError } from "@core/errors";
 import { painter, visibleWidth } from "@core/terminal";
-import { explainStartupFailure, FATAL_CLOSE_CODES, startupFailureLines } from "@lib/bot/startupFailure.util";
+import {
+	explainStartupFailure,
+	FATAL_CLOSE_CODES,
+	logStartupFailure,
+	startupFailureLines,
+} from "@lib/bot/startupFailure.util";
 import { FAKE } from "@tests/helpers/support";
 
 const plain = painter(false);
@@ -118,6 +123,19 @@ describe("every explanation", () => {
 			expect(printed).not.toContain(FAKE.databasePassword);
 			expect(printed).not.toContain(FAKE.discordToken);
 		}
+	});
+});
+
+describe("logStartupFailure", () => {
+	it("says the whole explanation in one entry, for a host that files each line apart", () => {
+		const fatal = jest.fn();
+
+		logStartupFailure(explainStartupFailure(apiError(0, 401), plain), { fatal });
+
+		expect(fatal).toHaveBeenCalledTimes(1);
+		const message = String(fatal.mock.calls[0]?.[1]);
+		expect(message).toContain("DISCORD_TOKEN");
+		expect(message).not.toContain("\n");
 	});
 });
 

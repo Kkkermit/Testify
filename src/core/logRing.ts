@@ -1,8 +1,9 @@
 import { randomUUID } from "node:crypto";
-import { type LogLevel } from "@core/logger";
-import { LOG_LIMITS } from "@testify/shared";
+import { LOG_LEVEL_RANK, LOG_LIMITS, logFieldPattern, type ReportedLogLevel } from "@testify/shared";
 
 /** This run's log lines in memory for the owner console, and the ones the database has not been handed yet. */
+
+export type LogLevel = ReportedLogLevel;
 
 export interface LogRecord {
 	/** Counts up from 1 within a run, so the database can tell a new line from one it already holds. */
@@ -16,13 +17,11 @@ export interface LogRecord {
 
 type LogInput = Omit<LogRecord, "seq">;
 
-export const LOG_RANK: Record<LogLevel, number> = { trace: 10, debug: 20, info: 30, warn: 40, error: 50, fatal: 60 };
-
-/** Matched against the message and against the stringified context, so a guild id finds every line about it. */
-function lineMentions(record: Pick<LogRecord, "message" | "context">, needle: string): boolean {
-	if (record.message.toLowerCase().includes(needle)) return true;
-
-	return JSON.stringify(record.context).toLowerCase().includes(needle);
+/** Finds the text in a line's message or in its stringified context, so a guild id finds every line about it. */
+function lineFinder(text: string): (record: Pick<LogRecord, "message" | "context">) => boolean {
+	const needle = text.toLowerCase();
+	const inFields = logFieldPattern(text);
+	return ({ message, context }) => message.toLowerCase().includes(needle) || inFields.test(JSON.stringify(context));
 }
 
 /**
@@ -124,7 +123,8 @@ export class LogRing {
 
 	constructor(private readonly capacity: number = LOG_LIMITS.linesPerRun) {}
 
-	push(input: LogInput): void {
+	/** Keeps the line and answers it as kept, with anything secret already taken out. */
+	push(input: LogInput): LogRecord {
 		this.seq += 1;
 		const record = {
 			...input,
@@ -138,6 +138,7 @@ export class LogRing {
 		// Bounded from the front, so neither list can grow however long the process runs or the database is away.
 		if (this.records.length > this.capacity) this.records.splice(0, this.records.length - this.capacity);
 		if (this.unsent.length > this.capacity) this.unsent.splice(0, this.unsent.length - this.capacity);
+		return record;
 	}
 
 	/** Newest first; `matched` is counted before `limit` cuts the list. */
@@ -145,12 +146,11 @@ export class LogRing {
 		lines: LogRecord[];
 		matched: number;
 	} {
-		const floor = LOG_RANK[minLevel];
-		const needle = search?.trim().toLowerCase() ?? "";
+		const floor = LOG_LEVEL_RANK[minLevel];
+		const wanted = search?.trim() ?? "";
+		const finds = wanted === "" ? () => true : lineFinder(wanted);
 
-		const found = this.records.filter(
-			(record) => LOG_RANK[record.level] >= floor && (needle === "" || lineMentions(record, needle)),
-		);
+		const found = this.records.filter((record) => LOG_LEVEL_RANK[record.level] >= floor && finds(record));
 
 		return { lines: found.slice(-limit).reverse(), matched: found.length };
 	}
@@ -168,10 +168,10 @@ export class LogRing {
 
 	/** Drops every line that mentions `needle`, here and among those not yet written. */
 	forget(needle: string): void {
-		const lower = needle.toLowerCase();
-		const kept = this.records.filter((record) => !lineMentions(record, lower));
+		const finds = lineFinder(needle);
+		const kept = this.records.filter((record) => !finds(record));
 		this.records.splice(0, this.records.length, ...kept);
-		this.unsent = this.unsent.filter((record) => !lineMentions(record, lower));
+		this.unsent = this.unsent.filter((record) => !finds(record));
 	}
 
 	/** How many lines it holds went wrong, and when the newest was written. */
@@ -179,7 +179,7 @@ export class LogRing {
 		let errors = 0;
 		let warnings = 0;
 		for (const record of this.records) {
-			if (LOG_RANK[record.level] >= LOG_RANK.error) errors += 1;
+			if (LOG_LEVEL_RANK[record.level] >= LOG_LEVEL_RANK.error) errors += 1;
 			else if (record.level === "warn") warnings += 1;
 		}
 

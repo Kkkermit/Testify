@@ -1,11 +1,11 @@
 import { type PrefixPatch, type PrefixSetting } from "@testify/shared";
-import { useEffect, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { Field, FIELD, fieldProblem, savesOnLeave, savingStateOf, Toggle, Warning } from "@/components/form";
 import { Button } from "@/components/primitives";
 import { Section } from "@/features/settings/components/Section";
 import { prefixProblem } from "@/features/settings/settings.utils";
 import { useSaveSection } from "@/features/settings/useSettings";
+import { useDraft } from "@/hooks/useDraft";
 import { useFocusAcross } from "@/hooks/useFocusAcross";
 import { cn } from "@/lib/cn";
 import { sanitiseInput } from "@/lib/sanitise";
@@ -13,11 +13,7 @@ import { sanitiseInput } from "@/lib/sanitise";
 export function PrefixSection({ guildId, value }: { guildId: string; value: PrefixSetting }): React.JSX.Element {
 	const { t } = useTranslation();
 	const save = useSaveSection<PrefixPatch>(guildId, "prefix");
-	const [draft, setDraft] = useState(value.prefix);
-
-	useEffect(() => {
-		setDraft(value.prefix);
-	}, [value.prefix]);
+	const [draft, setDraft] = useDraft(value.prefix);
 
 	const problem = prefixProblem(draft, t);
 	const dirty = draft.trim() !== value.prefix;

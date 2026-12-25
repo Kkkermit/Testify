@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { auditChange } from "@api/audit";
-import { type ApiBindings } from "@api/context";
+import { type ApiBindings, sessionOf } from "@api/context";
 import { ApiProblem, notFound } from "@api/errors";
 import { requireOwner } from "@api/middleware/session";
 import { parseBody, parseParams, parseQuery } from "@api/validate";
@@ -116,7 +116,7 @@ ownerAudit.get("/settings", async (context) => context.json(await getActivitySet
 ownerAudit.patch("/settings", async (context) => {
 	const patch = await parseBody(context, activitySettingsPatch);
 	const before = await getActivitySettings();
-	await saveActivitySettings(patch, context.get("session")?.userId ?? "");
+	await saveActivitySettings(patch, sessionOf(context).userId);
 	const after = await getActivitySettings();
 
 	const turned = Object.entries(patch)

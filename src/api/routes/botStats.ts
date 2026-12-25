@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { auditChange } from "@api/audit";
-import { type ApiBindings, guildOf } from "@api/context";
+import { type ApiBindings, guildOf, sessionOf } from "@api/context";
 import { notFound } from "@api/errors";
 import { requireGuild } from "@api/middleware/session";
 import { parseBody } from "@api/validate";
@@ -17,12 +17,7 @@ botStats.put("/", async (context) => {
 	const guild = guildOf(context);
 	const body = await parseBody(context, botStatsPost);
 
-	const settings = await postBotStats(
-		context.get("client"),
-		guild,
-		body.channelId,
-		context.get("session")?.userId ?? "",
-	);
+	const settings = await postBotStats(context.get("client"), guild, body.channelId, sessionOf(context).userId);
 	await auditChange(context, {
 		action: "bot-stats.post",
 		summary: `Posted the bot statistics message in <#${body.channelId}>`,

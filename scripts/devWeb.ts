@@ -1,7 +1,7 @@
 import { spawn } from "node:child_process";
 import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
-import { main as waitForApi } from "./waitForApi";
+import { apiAnswers } from "./waitForApi";
 
 /** Waits for the bot's API, then starts Vite in the same process. */
 
@@ -15,7 +15,10 @@ const vite = join(
 );
 
 async function main(): Promise<void> {
-	await waitForApi();
+	if (!(await apiAnswers())) {
+		process.exitCode = 1;
+		return;
+	}
 
 	const child = spawn(process.execPath, [vite], { cwd: dashboard, shell: false, stdio: "inherit" });
 

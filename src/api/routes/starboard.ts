@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { auditSettings } from "@api/audit";
-import { type ApiBindings, guildOf } from "@api/context";
+import { type ApiBindings, guildOf, sessionOf } from "@api/context";
 import { requireGuild } from "@api/middleware/session";
 import { parseBody } from "@api/validate";
 import { applyStarboardSettings, readStarboardSettings } from "@lib/starboard";
@@ -26,7 +26,7 @@ starboard.patch("/", async (context) => {
 	const patch = await parseBody(context, starboardPatch);
 	const before = await readStarboardSettings(guild);
 
-	const settings = await applyStarboardSettings(guild, patch, context.get("session")?.userId ?? null);
+	const settings = await applyStarboardSettings(guild, patch, sessionOf(context).userId);
 	await auditSettings(context, { action: "starboard.update", summary: summarise(patch), before, after: settings });
 
 	return context.json(settings);

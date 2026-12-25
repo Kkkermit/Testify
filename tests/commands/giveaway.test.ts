@@ -45,7 +45,7 @@ it("finds a giveaway by its message, however many newer ones the server has run"
 		.mockResolvedValue(
 			Array.from({ length: 50 }, (_, index) => row(`8000000000000001${String(index).padStart(2, "0")}`, "New", true)),
 		);
-	jest.mocked(findGiveaway).mockResolvedValue(row("800000000000000999", "Old mug", true));
+	jest.mocked(findGiveaway).mockResolvedValueOnce(row("800000000000000999", "Old mug", true));
 	const reroll = giveaway.subcommands?.find((subcommand) => subcommand.name === "reroll");
 	const interaction = createMockInteraction({ subcommand: "reroll", options: { "message-id": "800000000000000999" } });
 

@@ -1,6 +1,6 @@
 import { Collection, type Guild, type GuildMember, PermissionFlagsBits } from "discord.js";
 import { type Context, Hono } from "hono";
-import { auditChange } from "@api/audit";
+import { auditChange, counted } from "@api/audit";
 import { actorOf, type ApiBindings, guildOf } from "@api/context";
 import { ApiProblem, notFound } from "@api/errors";
 import { requirePermission } from "@api/middleware/reach";
@@ -16,6 +16,7 @@ import {
 	type StoredAccess,
 } from "@database/repositories/dashboardAccessRepository";
 import { auditsBy, type ChangeTally, changesBy } from "@database/repositories/dashboardAuditRepository";
+import { memberIn } from "@lib/moderation";
 import {
 	ACCESS_LIMITS,
 	type AccessActivity,
@@ -32,10 +33,6 @@ export const access = new Hono<ApiBindings>();
 access.use("*", requireGuild);
 // Handing out a server's screens is the owner's and its admins' to do, never a manager's or a grantee's.
 access.use("*", requirePermission(PermissionFlagsBits.Administrator));
-
-function screens(count: number): string {
-	return count === 1 ? "1 screen" : `${String(count)} screens`;
-}
 
 /** Read from the cache, and any not in it in one request, so a list of fifty is not fifty calls to Discord. */
 async function membersOf(guild: Guild, ids: readonly string[]): Promise<Map<string, GuildMember>> {
@@ -102,7 +99,7 @@ access.post("/", async (context) => {
 		throw new ApiProblem(409, "too_many", `At most ${String(ACCESS_LIMITS.maxPeople)} people can be given access.`);
 	}
 
-	const member = await guild.members.fetch(userId).catch(() => null);
+	const member = await memberIn(guild, userId);
 	if (member === null) throw new ApiProblem(400, "not_a_member", "That person is not in this server.");
 	if (member.user.bot) throw new ApiProblem(400, "is_bot", "A bot cannot sign in to the dashboard.");
 	if (member.permissions.has(PermissionFlagsBits.ManageGuild) || context.get("client").isOwner(userId)) {
@@ -122,7 +119,7 @@ access.post("/", async (context) => {
 
 	await auditChange(context, {
 		action: "access.grant",
-		summary: `Gave ${member.user.username} access to ${screens(areas.length)}`,
+		summary: `Gave ${member.user.username} access to ${counted(areas.length, "screen")}`,
 		after: { userId, areas },
 	});
 
@@ -157,7 +154,7 @@ access.put("/:userId", async (context) => {
 
 	await auditChange(context, {
 		action: "access.update",
-		summary: `Changed ${row.username}’s access to ${screens(areas.length)}`,
+		summary: `Changed ${row.username}’s access to ${counted(areas.length, "screen")}`,
 		before: { areas: row.areas },
 		after: { areas },
 	});

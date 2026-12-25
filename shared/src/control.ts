@@ -22,20 +22,11 @@ export const SHUTDOWN_PHRASE = "shut down";
 
 export const shutdownRequest = z.object({ confirm: z.literal(SHUTDOWN_PHRASE) });
 
-export const BOT_IDENTITY_LIMITS = { minUsername: 2, maxUsername: 32, maxAvatarBytes: 8 * 1024 * 1024 } as const;
+export const BOT_IDENTITY_LIMITS = { minUsername: 2, maxUsername: 32 } as const;
 
-/** Discord has no per-guild avatar for bots. */
-export const botIdentityPatch = z
-	.object({
-		username: plainLine(BOT_IDENTITY_LIMITS.minUsername, BOT_IDENTITY_LIMITS.maxUsername),
-		/** A data URI, refused here rather than at Discord so the error names the real problem. */
-		avatar: z
-			.string()
-			.regex(/^data:image\/(png|jpe?g|gif|webp);base64,[A-Za-z0-9+/=]+$/, "must be a PNG, JPEG, GIF or WebP image")
-			.max(BOT_IDENTITY_LIMITS.maxAvatarBytes * 2),
-	})
-	.partial()
-	.refine((patch) => Object.keys(patch).length > 0, "must change something");
+export const botIdentityPatch = z.object({
+	username: plainLine(BOT_IDENTITY_LIMITS.minUsername, BOT_IDENTITY_LIMITS.maxUsername),
+});
 
 export type BotIdentityPatch = z.infer<typeof botIdentityPatch>;
 

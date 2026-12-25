@@ -5,7 +5,7 @@ import { testPost, testPostLimiter } from "@api/routes/testPost";
 import { type TestifyClient } from "@core/client";
 import { findAccess } from "@database/repositories/dashboardAccessRepository";
 import { recordAudit } from "@database/repositories/dashboardAuditRepository";
-import { answerLikeTheApp, withSession } from "@tests/helpers/apiHarness";
+import { answerLikeTheApp, withSession, unknownMember } from "@tests/helpers/apiHarness";
 
 jest.mock("@database/repositories/dashboardAuditRepository", () => ({ recordAudit: jest.fn(() => Promise.resolve()) }));
 jest.mock("@database/repositories/dashboardAccessRepository", () => ({
@@ -39,7 +39,7 @@ function app(inServer = true, delivered = true, given?: string[]) {
 	if (given !== undefined) jest.mocked(findAccess).mockResolvedValue({ areas: given } as never);
 	Object.assign(guild, {
 		members: {
-			fetch: jest.fn(() => (inServer ? Promise.resolve(member) : Promise.reject(new Error("Unknown Member")))),
+			fetch: jest.fn(() => (inServer ? Promise.resolve(member) : Promise.reject(unknownMember()))),
 		},
 	});
 	const client = {

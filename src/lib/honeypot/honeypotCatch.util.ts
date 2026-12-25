@@ -1,17 +1,9 @@
-import {
-	DiscordAPIError,
-	type Guild,
-	type GuildBan,
-	type GuildMember,
-	type Message,
-	RESTJSONErrorCodes,
-	SnowflakeUtil,
-} from "discord.js";
+import { type Guild, type GuildMember, type Message, RESTJSONErrorCodes, SnowflakeUtil } from "discord.js";
 import { HOUR_MS, MINUTE_MS, SECOND_MS } from "@config/constants";
 import { type TestifyClient } from "@core/client";
 import { reportDatabaseTrouble } from "@core/databaseDown";
 import { toError } from "@core/errors";
-import { ErrorThrottle } from "@core/resilience";
+import { ErrorThrottle } from "@core/errorThrottle";
 import { countHoneypotCatch, getHoneypot, type StoredHoneypot } from "@database/repositories/honeypotRepository";
 import { createSoftban, finishSoftban } from "@database/repositories/moderationRepository";
 import { recordAction } from "@lib/bot/shardlens.util";
@@ -22,9 +14,9 @@ import { otherFeatureIn } from "@lib/honeypot/honeypotOverview.util";
 import { mayPostInTrap, normaliseHoneypot } from "@lib/honeypot/honeypotSettings.util";
 import { expectCatch, expectWayBack } from "@lib/moderation/auditCatches.util";
 import { writeAuditLog } from "@lib/moderation/auditLog.util";
-import { banInOrder } from "@lib/moderation/banOrder.util";
+import { banInOrder, banOn, giveBan, HONEYPOT_BAN, NoAnswer } from "@lib/moderation/bans.util";
 import { recordCase } from "@lib/moderation/caseActions.util";
-import { auditReason } from "@lib/moderation/moderationActions.util";
+import { memberIn, unlessUnknown } from "@lib/moderation/moderationActions.util";
 import { type HoneypotSettings } from "@testify/shared";
 
 /** The watch on a server's trap channel, and the softban of whoever posts in it. */
@@ -36,9 +28,6 @@ const LIFTED_BY_JOB_AFTER_MS = MINUTE_MS;
 const beingRemoved = new Set<string>();
 
 const throttle = new ErrorThrottle();
-
-/** How the reason for every ban of the honeypot's own starts, which is what tells one from a moderator's. */
-const OUR_BAN = "Caught by the honeypot";
 
 type TrapMessage = Message<true>;
 
@@ -52,29 +41,11 @@ function isFromBeforeWarning({ createdTimestamp }: TrapMessage, trap: StoredHone
 	return warning !== null && createdTimestamp < SnowflakeUtil.timestampFrom(warning);
 }
 
-/** Null for the one answer that means there is nothing there. Any other error is thrown, since guessing removes people. */
-async function unlessUnknown<T>(work: Promise<T>, code: number): Promise<T | null> {
-	return work.catch((error: unknown) => {
-		if (error instanceof DiscordAPIError && error.code === code) return null;
-		throw error;
-	});
-}
-
-/** Asked of Discord rather than the cache, which a message sent before somebody was removed puts them back into. */
-async function memberNow(guild: Guild, userId: string): Promise<GuildMember | null> {
-	return unlessUnknown(guild.members.fetch({ user: userId, force: true }), RESTJSONErrorCodes.UnknownMember);
-}
-
-/** Kept out of the cache, where a `/ban` straight after would find it and say they are already banned. */
-async function banOn(guild: Guild, userId: string): Promise<GuildBan | null> {
-	return unlessUnknown(guild.bans.fetch({ user: userId, force: true, cache: false }), RESTJSONErrorCodes.UnknownBan);
-}
-
 /** Lifts a ban the honeypot gave. One a moderator gave in the meantime is theirs, and stands. */
 export async function liftHoneypotBan(guild: Guild, userId: string): Promise<"lifted" | "theirs"> {
 	const ban = await banOn(guild, userId);
 	if (ban === null) return "lifted";
-	if (ban.reason?.startsWith(OUR_BAN) !== true) return "theirs";
+	if (ban.reason?.startsWith(HONEYPOT_BAN) !== true) return "theirs";
 
 	const lifting = guild.bans.remove(userId, "Honeypot: removed once, and free to come back.");
 	await unlessUnknown(lifting, RESTJSONErrorCodes.UnknownBan);
@@ -101,7 +72,7 @@ export async function watchHoneypot(message: Message, client: TestifyClient): Pr
 	const about = { guildId: guild.id, userId: author.id };
 	const key = `${guild.id}:${author.id}`;
 	try {
-		const member = message.member ?? (await memberNow(guild, author.id));
+		const member = message.member ?? (await memberIn(guild, author.id, true));
 		if (member === null) return true;
 		if (mayPostInTrap(member, trap.exemptPermission)) return false;
 		if ((await otherFeatureIn(guild, trap.channelId)) !== null) return false;
@@ -143,7 +114,7 @@ export async function watchHoneypot(message: Message, client: TestifyClient): Pr
 
 async function softbanPoster(message: TrapMessage, trapId: string, client: TestifyClient): Promise<Caught | null> {
 	const { guild, author } = message;
-	const member = await memberNow(guild, author.id);
+	const member = await memberIn(guild, author.id, true);
 	// What they posted before they were last removed is not held against them once they are back.
 	if (member === null || (member.joinedTimestamp ?? 0) > message.createdTimestamp) return null;
 	if ((await trapStillSet(guild, trapId, member)) === null) return null;
@@ -158,7 +129,7 @@ async function softbanPoster(message: TrapMessage, trapId: string, client: Testi
 	const takeBack = () => Promise.allSettled([note?.delete(), invite?.delete()]);
 
 	const reason = [
-		`${OUR_BAN}: posted in #${trapName}.`,
+		`${HONEYPOT_BAN}: posted in #${trapName}.`,
 		...(note === null ? ["They could not be messaged, so they have no invite back."] : []),
 		...(note !== null && invite === null ? ["No invite could be made, so they were told to ask for one."] : []),
 	].join(" ");
@@ -215,13 +186,10 @@ async function softban(
 	const record = { guildId: guild.id, userId: author.id, expiresAt: new Date(Date.now() + LIFTED_BY_JOB_AFTER_MS) };
 	try {
 		await createSoftban({ ...record, moderatorId: message.client.user.id, reason });
-		await guild.members.ban(author.id, {
-			reason: auditReason(reason),
-			deleteMessageSeconds: (cleanupHours * HOUR_MS) / SECOND_MS,
-		});
+		await giveBan(guild, author.id, reason, (cleanupHours * HOUR_MS) / SECOND_MS);
 	} catch (error) {
 		// Without an answer the ban may stand, and the job lifts it if it does.
-		if (error instanceof DiscordAPIError) await finishSoftban(record).catch(() => undefined);
+		if (!(error instanceof NoAnswer)) await finishSoftban(record).catch(() => undefined);
 		throw error;
 	}
 

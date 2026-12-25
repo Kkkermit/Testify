@@ -1,7 +1,5 @@
-import { PermissionFlagsBits } from "discord.js";
 import { defineButton } from "@core/button";
-import { UserFacingError } from "@core/errors";
-import { pickedChannelId } from "@lib/discord";
+import { pickedChannelId, requireManageServer } from "@lib/discord";
 import { applyInviteSettings, INVITE_SETTINGS_ID, inviteSettingsPanel, readInviteSettings } from "@lib/invites";
 
 export default defineButton({
@@ -12,9 +10,7 @@ export default defineButton({
 		const guild = interaction.guild;
 		if (guild === null || !interaction.isMessageComponent()) return;
 
-		if (interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild) !== true) {
-			throw new UserFacingError("You need the Manage Server permission to change invite tracking.");
-		}
+		requireManageServer(interaction, "change invite tracking");
 
 		const ownerId = interaction.user.id;
 

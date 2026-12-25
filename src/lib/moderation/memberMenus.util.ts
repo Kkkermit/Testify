@@ -2,10 +2,9 @@ import { type EmbedBuilder, type GuildMember, type ModalBuilder, type User } fro
 import { strings } from "@config/strings";
 import { UserFacingError } from "@core/errors";
 import { modalForm } from "@lib/discord/components.util";
-import { parseDuration } from "@lib/format/duration.util";
 import { AUDIT_POST_ID, DEFAULT_REASON, MODERATION_FORM_ID } from "@lib/moderation/moderation.constants";
-import { moderationProblem, timedOutEmbed } from "@lib/moderation/moderationActions.util";
-import { moderatorOf, timeoutMember } from "@lib/moderation/sanctions.util";
+import { memberIn, moderationProblem } from "@lib/moderation/moderationActions.util";
+import { timeoutAndSay } from "@lib/moderation/sanctions.util";
 import { issueWarning, warnedEmbed } from "@lib/moderation/warnActions.util";
 
 /** The right-click Warn and Time out: a form first, then exactly what `/warn create` and `/mute` do. */
@@ -66,7 +65,7 @@ export function assertMenuTarget(
 export async function warnFromMenu(moderator: GuildMember, target: User, reason: string): Promise<EmbedBuilder> {
 	if (reason === "") throw new UserFacingError("A warning needs a reason, which is sent to them.");
 	const guild = moderator.guild;
-	const member = await guild.members.fetch(target.id).catch(() => null);
+	const member = await memberIn(guild, target.id);
 	assertMenuTarget(moderator, target, member, guild.client.user.id, false);
 
 	const issued = await issueWarning({
@@ -85,17 +84,9 @@ export async function timeoutFromMenu(
 	duration: string,
 	reason: string,
 ): Promise<EmbedBuilder> {
-	const durationMs = parseDuration(duration);
-	if (durationMs === null) {
-		throw new UserFacingError("That duration is not valid. Try something like `10m`, `2h` or `3d`.");
-	}
-
-	const guild = moderator.guild;
-	const member = await guild.members.fetch(target.id).catch(() => null);
-	assertMenuTarget(moderator, target, member, guild.client.user.id, true);
+	const member = await memberIn(moderator.guild, target.id);
+	assertMenuTarget(moderator, target, member, moderator.guild.client.user.id, true);
 	if (member === null) throw new UserFacingError(strings.moderation.memberNotFound);
 
-	const given = reason === "" ? DEFAULT_REASON : reason;
-	const { notified } = await timeoutMember(guild, member, moderatorOf(moderator.user), durationMs, given);
-	return timedOutEmbed({ guild, target, moderator: moderator.user, reason: given, durationMs, notified });
+	return timeoutAndSay(member, moderator.user, duration, reason === "" ? DEFAULT_REASON : reason);
 }

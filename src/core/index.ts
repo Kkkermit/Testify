@@ -1,5 +1,6 @@
 /** The framework: the client, the loader, the module contracts and the error boundary. */
 
+export * from "./answered";
 export * from "./brand";
 export * from "./button";
 export * from "./checks";
@@ -9,10 +10,12 @@ export * from "./commandLocales";
 export * from "./contextMenu";
 export * from "./databaseDown";
 export * from "./errors";
+export * from "./errorThrottle";
 export * from "./event";
 export * from "./language";
 export * from "./loader";
 export * from "./logger";
+export * from "./logLine";
 export * from "./logRing";
 export * from "./message";
 export * from "./paths";

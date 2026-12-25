@@ -1,7 +1,15 @@
 import { type Guild, PermissionFlagsBits, PermissionsBitField } from "discord.js";
+import verifySetup from "@buttons/verifySetup";
 import { UserFacingError } from "@core/errors";
+import { getVerifyConfig, saveVerifyConfig } from "@database/repositories/verificationRepository";
 import { type VerifyConfig } from "@lib/settings/settings.types";
 import { publishVerifyPanel, roleTooHigh } from "@lib/settings/verifyActions.util";
+
+jest.mock("@lib/settings/settingsReaders.util", () => ({ SETTING_READERS: {} }));
+jest.mock("@database/repositories/verificationRepository", () => ({
+	getVerifyConfig: jest.fn(),
+	saveVerifyConfig: jest.fn(() => Promise.resolve()),
+}));
 
 const CHANNEL = "400000000000000001";
 
@@ -65,15 +73,29 @@ describe("publishVerifyPanel", () => {
 		};
 	}
 
-	/** Somebody deleted it, and sending a replacement beats leaving the server with no panel. */
-	it("sends a replacement when the stored message is gone", async () => {
-		const send = jest.fn(() => Promise.resolve({ id: "new" }));
+	/** Somebody deleted it, and unless the replacement is remembered each new wording posts one more. */
+	it("sends a replacement when the stored message is gone, and the panel's form remembers it", async () => {
 		const channel = channelGranting(
 			[PermissionFlagsBits.ViewChannel, PermissionFlagsBits.SendMessages, PermissionFlagsBits.EmbedLinks],
-			{ send, messages: { fetch: jest.fn(() => Promise.reject(new Error("unknown message"))) } },
+			{
+				send: jest.fn(() => Promise.resolve({ id: "new" })),
+				messages: { fetch: jest.fn(() => Promise.reject(new Error("unknown message"))) },
+			},
 		);
+		jest.mocked(getVerifyConfig).mockResolvedValue(config({ messageId: "gone" }) as never);
+		const form = {
+			guild: guildWith(channel),
+			user: { id: "100000000000000001" },
+			memberPermissions: new PermissionsBitField([PermissionFlagsBits.ManageGuild]),
+			isModalSubmit: () => true,
+			isFromMessage: () => true,
+			fields: { getTextInputValue: () => "New words" },
+			update: jest.fn(() => Promise.resolve()),
+		};
 
-		await expect(publishVerifyPanel(guildWith(channel), config({ messageId: "gone" }))).resolves.toBe("new");
+		await verifySetup.run(form as never, { client: {} as never, action: "save-message", args: [] });
+
+		expect(saveVerifyConfig).toHaveBeenLastCalledWith("900000000000000001", { messageId: "new" });
 	});
 
 	/** Access taken away after the channel was picked reached Discord, which refused the post as "Missing Access". */

@@ -2,7 +2,7 @@ import { instanceConfig } from "@config/instance";
 import { defineCommand } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import { getPrefix } from "@database/repositories/prefixRepository";
-import { dashboardUrl } from "@lib/bot";
+import { dashboardLink, dashboardUrl } from "@lib/bot";
 import { reply } from "@lib/discord";
 import {
 	choiceName,
@@ -70,6 +70,7 @@ export default defineCommand({
 				bot: help.bot,
 				ownerId: interaction.user.id,
 				dashboard: dashboardUrl(client.env),
+				helpPage: dashboardLink(client.env, "/help"),
 				supportServer: instanceConfig().supportServer,
 			}),
 		);

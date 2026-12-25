@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { auditChange } from "@api/audit";
-import { type ApiBindings, guildIdOf } from "@api/context";
+import { type ApiBindings, guildIdOf, sessionOf } from "@api/context";
 import { badRequest } from "@api/errors";
 import { requireGuild } from "@api/middleware/session";
 import { parseBody } from "@api/validate";
@@ -17,7 +17,7 @@ casino.patch("/", async (context) => {
 	const guildId = guildIdOf(context);
 	const body = (await parseBody(context, casinoPatch)) as CasinoPatch;
 
-	const result = await applyCasinoSettings(guildId, body, context.get("session")?.userId ?? null);
+	const result = await applyCasinoSettings(guildId, body, sessionOf(context).userId);
 	if ("problem" in result) throw badRequest(result.problem);
 
 	await auditChange(context, { action: "casino.update", summary: summaryOf(body) });

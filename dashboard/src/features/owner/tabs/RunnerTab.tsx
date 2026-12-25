@@ -21,11 +21,13 @@ export function RunnerTab(): React.JSX.Element {
 	const [values, setValues] = useState<Record<string, string>>({});
 
 	if (catalogue.isPending) return <Skeleton className="h-64 w-full" />;
-	if (catalogue.isError) return <ErrorState as="h2" error={catalogue.error} onRetry={() => void catalogue.refetch()} />;
+	if (catalogue.isLoadingError)
+		return <ErrorState as="h2" error={catalogue.error} onRetry={() => void catalogue.refetch()} />;
 
 	const commands = catalogue.data.commands;
 	const command = commands.find((candidate) => candidate.name === name);
 	const options = optionsShown(command, subcommand);
+	const server = command?.guildOnly === true ? guildId : null;
 
 	function choose(next: string): void {
 		setName(next);
@@ -85,11 +87,11 @@ export function RunnerTab(): React.JSX.Element {
 
 				{command !== undefined && <p className="text-muted-foreground text-sm">{command.description}</p>}
 
-				{command?.guildOnly === true && (
+				{server !== null && (
 					<Field htmlFor="runner-guild" label={t("owner.serverId")}>
 						<input
 							id="runner-guild"
-							value={guildId}
+							value={server}
 							inputMode="numeric"
 							autoComplete="off"
 							placeholder="900000000000000000"
@@ -118,12 +120,12 @@ export function RunnerTab(): React.JSX.Element {
 
 				<div>
 					<Button
-						disabled={!canRun(command, subcommand, values) || run.isPending}
+						disabled={!canRun(command, subcommand, values) || server === "" || run.isPending}
 						onClick={() => {
 							run.mutate({
 								name,
 								subcommand,
-								guildId: guildId === "" ? null : guildId,
+								guildId: server,
 								args: buildArgs(options, values),
 							});
 						}}

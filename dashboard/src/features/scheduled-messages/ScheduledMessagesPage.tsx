@@ -134,7 +134,13 @@ export function ScheduledMessagesPage(): React.JSX.Element {
 				title={t("scheduled.add")}
 				description={t("scheduled.addBody", { minutes: SCHEDULE_LIMITS.lateByMinutes })}
 			>
-				<ScheduleFields id="new-schedule" value={draft} channels={channels.data} onChange={setDraft} />
+				<ScheduleFields
+					id="new-schedule"
+					when={t("scheduled.first")}
+					value={draft}
+					channels={channels.data}
+					onChange={setDraft}
+				/>
 
 				{full && <Warning>{t("scheduled.full")}</Warning>}
 				{blocked !== null && touched && <Warning>{blocked}</Warning>}

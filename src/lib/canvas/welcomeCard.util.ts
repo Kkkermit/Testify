@@ -1,6 +1,6 @@
-import { loadImage } from "@napi-rs/canvas";
 import { type AttachmentBuilder } from "discord.js";
-import { createCanvas, drawAvatarOrInitial, roundedRect, safeToDecode, toAttachment } from "@lib/canvas/canvas.util";
+import { drawAvatarOrInitial, roundedRect, safeToDecode, toAttachment } from "@lib/canvas/canvas.util";
+import { createCanvas, loadImage } from "@lib/canvas/native.util";
 import { DISPLAY, drawText } from "@lib/canvas/text.util";
 import { formatNumber } from "@lib/format/format.util";
 

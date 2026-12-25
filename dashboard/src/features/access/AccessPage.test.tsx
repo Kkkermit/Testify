@@ -50,6 +50,7 @@ describe("the dashboard access screen", () => {
 		await user.click(screen.getByRole("checkbox", { name: "AutoMod" }));
 		await user.click(screen.getByRole("button", { name: /give access to 11 screens/i }));
 
+		expect(await screen.findByLabelText(/find a member/i)).toHaveValue("");
 		expect(sent).toEqual({
 			userId: memberMatches[0]?.userId,
 			areas: [
@@ -66,7 +67,6 @@ describe("the dashboard access screen", () => {
 				"changes",
 			],
 		});
-		expect(await screen.findByLabelText(/find a member/i)).toHaveValue("");
 	});
 
 	it("will not send with no member or no screen chosen, and words the server's refusal", async () => {

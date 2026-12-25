@@ -4,13 +4,13 @@ import {
 	countStarPosts,
 	deleteStarPost,
 	findStarPost,
-	findStarPostByBoardMessage,
 	getStarboardSettings,
 	markStarPostRemoved,
 	recordStars,
 	releaseStaleClaim,
 	saveStarboardSettings,
 	setBoardMessage,
+	starPostsOf,
 } from "@database/repositories/starboardRepository";
 import { describeWithMongo } from "@tests/helpers/mongo";
 
@@ -79,12 +79,17 @@ describeWithMongo("starboardRepository", () => {
 		await setBoardMessage(GUILD, MESSAGE, { channelId: BOARD, messageId: "600000000000000001" });
 		await recordStars(GUILD, MESSAGE, 7);
 
-		expect(await findStarPostByBoardMessage(GUILD, "600000000000000001")).toMatchObject({
-			messageId: MESSAGE,
-			boardChannelId: BOARD,
-			stars: 7,
-		});
+		expect(await starPostsOf(GUILD, ["600000000000000001"])).toMatchObject([
+			{ messageId: MESSAGE, boardChannelId: BOARD, stars: 7 },
+		]);
 		expect(await countStarPosts(GUILD)).toBe(1);
+
+		await claimStarPost({ ...fields(), messageId: "500000000000000009" });
+		const deleted = ["600000000000000001", "500000000000000009", "500000000000000008"];
+		expect((await starPostsOf(GUILD, deleted)).map((post) => post.messageId).sort()).toEqual(
+			[MESSAGE, "500000000000000009"].sort(),
+		);
+		expect(await starPostsOf(OTHER, deleted)).toEqual([]);
 	});
 
 	/** A repost a moderator deleted must stay off the board, so the record outlives the repost. */
