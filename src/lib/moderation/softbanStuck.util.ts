@@ -11,14 +11,13 @@ import { memberIn, notifyTarget } from "@lib/moderation/moderationActions.util";
 /** By softban, since the job tries one again every ten minutes; a telling that failed is not kept, so it is tried again. */
 const told = new TimedCache<void>(Number.POSITIVE_INFINITY, 1_000);
 
-function whyNot(error: unknown): string {
-	if (!(error instanceof DiscordAPIError)) return "Discord did not answer.";
+function whyNot(error: DiscordAPIError): string {
 	return error.code === RESTJSONErrorCodes.MissingPermissions || error.code === RESTJSONErrorCodes.MissingAccess
 		? "I do not have the **Ban Members** permission."
 		: "Discord refused it.";
 }
 
-function stuckNotice(guild: Guild, softban: SoftbanEntry, error: unknown): EmbedBuilder {
+function stuckNotice(guild: Guild, softban: SoftbanEntry, error: DiscordAPIError): EmbedBuilder {
 	const { userId, moderatorId, reason } = softban;
 	return embed({
 		colour: theme.colours.warning,
@@ -49,8 +48,11 @@ async function tellSomebody(guild: Guild, softban: SoftbanEntry, notice: EmbedBu
 	throw new Error("There is no case log I can post in, and neither the moderator nor the owner takes my messages.");
 }
 
-/** Once for each softban. Never throws, so the softbans after it in the queue are still lifted. */
+/** Once for each softban Discord refused to end. Never throws, so the ones after it in the queue are still lifted. */
 export async function tellSoftbanStuck(guild: Guild, softban: SoftbanEntry, error: unknown): Promise<void> {
+	// Without an answer the ban may well be gone, and the job asks again.
+	if (!(error instanceof DiscordAPIError)) return;
+
 	const key = `${guild.id}:${softban.userId}:${String(softban.createdAt.getTime())}`;
 	await told
 		.get(key, () => tellSomebody(guild, softban, stuckNotice(guild, softban, error)))
