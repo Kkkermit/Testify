@@ -1,8 +1,11 @@
-import { act, screen, waitFor } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { delay, http, HttpResponse } from "msw";
 import { AnnouncementsPage } from "@/features/announcements/AnnouncementsPage";
+import { BanAppealsPage } from "@/features/appeals/BanAppealsPage";
 import { AuditLogPage } from "@/features/audit-log/AuditLogPage";
+import { BansPage } from "@/features/bans/BansPage";
+import { ChannelPage } from "@/features/channels/ChannelPage";
 import { GiveawaysPage } from "@/features/giveaways/GiveawaysPage";
 import { LevellingPage } from "@/features/levelling/LevellingPage";
 import { LotteryPage } from "@/features/lottery/LotteryPage";
@@ -69,18 +72,66 @@ it("waits for the channel list rather than calling a channel deleted", async () 
 	expect(screen.queryByText(/deleted channel/i)).toBeNull();
 });
 
-it("keeps a half-typed form when the screen cannot be read again", async () => {
-	const user = userEvent.setup();
-	const page = renderWithProviders(<StickyPage />, {
-		path: "/guilds/:guildId/sticky",
-		route: `/guilds/${GUILD}/sticky`,
-	});
-	const message = (await screen.findAllByRole("textbox", { name: "Message" })).at(-1)!;
-	await user.type(message, "Read the rules first");
+const HALF_TYPED: {
+	name: string;
+	path: string;
+	at: string;
+	element: React.JSX.Element;
+	open: () => Promise<HTMLElement>;
+}[] = [
+	{
+		name: "a sticky message",
+		path: "sticky",
+		at: "sticky",
+		element: <StickyPage />,
+		open: async () => (await screen.findAllByRole("textbox", { name: "Message" })).at(-1)!,
+	},
+	{
+		name: "a post edited on its channel’s page",
+		path: "channels/:channelId",
+		at: "channels/400000000000000001",
+		element: <ChannelPage />,
+		open: async () => {
+			const welcome = await screen.findByRole("region", { name: "Welcome messages" });
+			await userEvent.click(await within(welcome).findByRole("button", { name: "Change the message" }));
+			return within(welcome).getByRole("textbox");
+		},
+	},
+	{
+		name: "the reason for an unban",
+		path: "bans",
+		at: "bans",
+		element: <BansPage />,
+		open: async () => {
+			await userEvent.click(await screen.findByRole("button", { name: "Unban spammer" }));
+			return screen.getByRole("textbox", { name: /reason/i });
+		},
+	},
+	{
+		name: "the reason for refusing an appeal",
+		path: "appeals",
+		at: "appeals",
+		element: <BanAppealsPage />,
+		open: async () => (await screen.findAllByRole("textbox", { name: /reason/i }))[0]!,
+	},
+];
 
-	server.use(http.get("/api/guilds/:guildId/sticky", () => HttpResponse.error()));
-	await act(() => page.client.refetchQueries());
+it.each(HALF_TYPED)(
+	"keeps $name half typed when the screen cannot be read again",
+	async ({ path, at, element, open }) => {
+		const page = renderWithProviders(element, { path: `/guilds/:guildId/${path}`, route: `/guilds/${GUILD}/${at}` });
+		const box = await open();
+		await userEvent.clear(box);
+		await userEvent.type(box, "Read the rules first");
 
-	expect(message).toHaveValue("Read the rules first");
-	expect(message).toBeInTheDocument();
-});
+		server.use(http.get("/api/guilds/:guildId/*", () => HttpResponse.error()));
+		await act(async () => {
+			await page.client.refetchQueries();
+			// The page hears of a failed read a tick after the read itself settles.
+			await new Promise((resolve) => setTimeout(resolve, 0));
+		});
+
+		expect(box).toHaveValue("Read the rules first");
+		expect(box).toBeInTheDocument();
+	},
+);

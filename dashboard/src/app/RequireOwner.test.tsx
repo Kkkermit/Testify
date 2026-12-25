@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { createMemoryRouter, RouterProvider, useLocation } from "react-router";
@@ -26,7 +26,8 @@ function Landing(): React.JSX.Element {
 	return <p>Landed with {state?.notice ?? "no notice"}</p>;
 }
 
-function visitOwner(): { router: ReturnType<typeof createMemoryRouter> } {
+function visitOwner(): { client: QueryClient; router: ReturnType<typeof createMemoryRouter> } {
+	const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 	const router = createMemoryRouter(
 		[
 			{ element: <RequireOwner />, children: [{ path: "/owner", element: <Console /> }] },
@@ -35,11 +36,11 @@ function visitOwner(): { router: ReturnType<typeof createMemoryRouter> } {
 		{ initialEntries: ["/owner"] },
 	);
 	render(
-		<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+		<QueryClientProvider client={client}>
 			<RouterProvider router={router} />
 		</QueryClientProvider>,
 	);
-	return { router };
+	return { client, router };
 }
 
 function claimsOwner(isOwner: boolean): void {
@@ -93,6 +94,18 @@ describe("reaching /owner", () => {
 
 		expect(await screen.findByRole("button", { name: /try again/i })).toBeInTheDocument();
 		expect(router.state.location.pathname).toBe("/owner");
+	});
+
+	/** The console is a dozen forms, and a laptop waking before its network took them all off the screen. */
+	it("keeps the console open when the check cannot be asked again", async () => {
+		claimsOwner(true);
+		const { client } = visitOwner();
+		await screen.findByRole("heading", { name: "Owner console" });
+
+		accessAnswers(503);
+		await act(() => client.refetchQueries());
+
+		expect(screen.getByRole("heading", { name: "Owner console" })).toBeInTheDocument();
 	});
 
 	it("ejects mid-session once the server stops treating the reader as the owner", async () => {

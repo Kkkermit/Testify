@@ -38,7 +38,7 @@ export function AccessPersonPage(): React.JSX.Element {
 			</>
 		);
 	}
-	if (person.isError) {
+	if (person.isLoadingError) {
 		return (
 			<>
 				<PageHeader server={overview.data} title={t("access.title")} back={back} />
