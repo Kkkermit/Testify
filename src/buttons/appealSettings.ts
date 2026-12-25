@@ -1,8 +1,6 @@
-import { PermissionFlagsBits } from "discord.js";
 import { defineButton } from "@core/button";
-import { UserFacingError } from "@core/errors";
 import { APPEAL_SETTINGS_ID, appealSettingsPanel, applyAppealSettings, readAppealSettings } from "@lib/appeals";
-import { pickedChannelId } from "@lib/discord";
+import { pickedChannelId, requireManageServer } from "@lib/discord";
 import { APPEAL_LIMITS } from "@testify/shared";
 
 export default defineButton({
@@ -13,9 +11,7 @@ export default defineButton({
 		const guild = interaction.guild;
 		if (guild === null || !interaction.isMessageComponent()) return;
 
-		if (interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild) !== true) {
-			throw new UserFacingError("You need the Manage Server permission to change ban appeals.");
-		}
+		requireManageServer(interaction, "change ban appeals");
 
 		const { client } = context;
 		const ownerId = interaction.user.id;

@@ -38,7 +38,7 @@ export const CASE_ACTION_LABELS: Record<CaseAction, string> = {
 	unban: "Unban",
 };
 
-interface CaseInput {
+export interface CaseInput {
 	action: CaseAction;
 	user: { id: string; username: string };
 	moderator: { id: string; name: string };

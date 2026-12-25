@@ -1,4 +1,4 @@
-import { type EmbedBuilder, type Guild, type GuildMember, type User } from "discord.js";
+import { type APIEmbedField, type EmbedBuilder, type Guild, type GuildMember, type User } from "discord.js";
 import { MINUTE_MS } from "@config/constants";
 import { theme } from "@config/theme";
 import { type WarnEntry, type WarnLadderRecord } from "@database/models/moderation.schema";
@@ -220,34 +220,35 @@ export async function issueWarning(options: {
 	}
 	const step = stepFor(ladder.steps, count);
 	const punished = isPunishment(step) && stepBlock(member, step) === null;
+	const note = (consequence: APIEmbedField[]): EmbedBuilder =>
+		dmEmbed({
+			action: `warned in ${escapeMarkdown(guild.name)}`,
+			emoji: theme.emoji.warning,
+			guild,
+			by: moderator.tag,
+			reason,
+			extra: [
+				{ name: "Warning ID", value: `\`${entry.warnId}\``, inline: true },
+				{
+					name:
+						ladder.expireAfterDays === null
+							? "Warnings so far"
+							: `Warnings in the last ${String(ladder.expireAfterDays)} days`,
+					value: String(count),
+					inline: true,
+				},
+				...consequence,
+			],
+		});
+	const consequence = punished
+		? [
+				{ name: "Consequence", value: stepLabel(step), inline: true },
+				...(step.action === "ban" ? await appealFields(guild) : []),
+			]
+		: [];
 
 	// Sent before the step, because a member who has been kicked or banned can no longer be reached.
-	const sent =
-		options.quietly === true && !punished
-			? null
-			: await notifyTarget(
-					user,
-					dmEmbed({
-						action: `warned in ${escapeMarkdown(guild.name)}`,
-						emoji: theme.emoji.warning,
-						guild,
-						by: moderator.tag,
-						reason,
-						extra: [
-							{ name: "Warning ID", value: `\`${entry.warnId}\``, inline: true },
-							{
-								name:
-									ladder.expireAfterDays === null
-										? "Warnings so far"
-										: `Warnings in the last ${String(ladder.expireAfterDays)} days`,
-								value: String(count),
-								inline: true,
-							},
-							...(punished ? [{ name: "Consequence", value: stepLabel(step), inline: true }] : []),
-							...(punished && step.action === "ban" ? await appealFields(guild) : []),
-						],
-					}),
-				);
+	const sent = options.quietly === true && !punished ? null : await notifyTarget(user, note(consequence));
 
 	const problem = await applyWarnStep(
 		guild,
@@ -256,6 +257,7 @@ export async function issueWarning(options: {
 		step,
 		`${moderator.tag}: ${reason} (warning ${String(count)})`,
 	);
+	if (punished && problem !== null) await sent?.edit({ embeds: [note([])] }).catch(() => undefined);
 
 	if (isPunishment(step) && problem === null) {
 		await recordCase(guild, {

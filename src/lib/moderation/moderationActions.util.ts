@@ -81,7 +81,6 @@ export function assertModeratable(ctx: CommandInput, target: GuildMember): void 
 	if (problem !== null) throw new UserFacingError(problem);
 }
 
-/** The member a command is about, refusing one who has left or whom this moderator may not act on. */
 export async function memberToModerate(ctx: CommandInput, userId: string): Promise<GuildMember> {
 	const member = await memberIn(inGuild(ctx), userId);
 	if (member === null) throw new UserFacingError(strings.moderation.memberNotFound);
@@ -114,7 +113,6 @@ export function lengthFields(durationMs: number, endsAt: Date): Field[] {
 	];
 }
 
-/** What a moderator is answered with once something is done. */
 export function actionEmbed(options: {
 	action: string;
 	emoji: string;

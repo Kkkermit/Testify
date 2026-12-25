@@ -41,7 +41,11 @@ function stuck(options: { moderatorId?: string; reachable?: string[] } = {}) {
 		reason: "spam",
 		createdAt: new Date(made),
 	};
-	return { messaged, warn, tell: () => tellSoftbanStuck(guild as never, softban as never, REFUSED) };
+	return {
+		messaged,
+		warn,
+		tell: (error: Error = REFUSED) => tellSoftbanStuck(guild as never, softban as never, error),
+	};
 }
 
 beforeEach(() => {
@@ -60,6 +64,13 @@ describe("tellSoftbanStuck", () => {
 		for (const part of ["<@100000000000000002>", "Ban Members", "Server Settings", "spam"])
 			expect(said).toContain(part);
 		expect(messaged).toEqual([]);
+	});
+
+	/** The unban can have gone through with only its answer lost, and the job asks again in ten minutes. */
+	it("says nothing when nobody refused, since they may be free", async () => {
+		await stuck({ reachable: [MODERATOR] }).tell(new Error("aborted"));
+
+		expect(postToCaseLog).not.toHaveBeenCalled();
 	});
 
 	it("goes to whoever gave the softban, then to the owner, where there is no case log", async () => {
