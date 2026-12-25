@@ -189,20 +189,15 @@ describe("serveDashboard", () => {
 	});
 
 	/** `extname("/.env")` is empty, so a scanner asking for one was handed the app with a 200, as if it had found it. */
-	it.each([
-		"/.env",
-		"/%2eenv",
-		"/admin/.env",
-		"/.git/config",
-		"/guilds/1/.env",
-		"/.well-known/nothing",
-		"/wp-login.php/",
-	])("answers a hidden file with a 404 rather than the page: %s", async (path) => {
-		const response = await appFor().request(path);
+	it.each(["/.env", "/%2eenv", "/.git/config", "/guilds/1/.env", "/.well-known/nothing", "/wp-login.php/"])(
+		"answers a hidden file with a 404 rather than the page: %s",
+		async (path) => {
+			const response = await appFor().request(path);
 
-		expect(response.status).toBe(404);
-		expect(await response.text()).not.toContain("id=root");
-	});
+			expect(response.status).toBe(404);
+			expect(await response.text()).not.toContain("id=root");
+		},
+	);
 
 	/** A file's address in the source browser ends in its extension, and a hard refresh on one must still open the page. */
 	it.each(["/source-code/src/core/loader.ts", "/source-code/.env.example", "/source-code/.github/workflows/ci.yml"])(

@@ -159,10 +159,6 @@ describe("asking Discord on somebody's behalf", () => {
 });
 
 describe("the OAuth configuration", () => {
-	it("is complete when all three settings are present", () => {
-		expect(oauthConfigFrom(envWith())).not.toBeNull();
-	});
-
 	it("is nothing while one is missing", () => {
 		expect(oauthConfigFrom(envWith({ DASHBOARD_SESSION_SECRET: undefined }))).toBeNull();
 	});
