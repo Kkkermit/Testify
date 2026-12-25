@@ -250,7 +250,8 @@ interaction's token in it, and its `requestBody`. Five things about the history 
   them exactly when they are wanted.
 - **Search is literal and spans every run.** The ring and `readLogLines` both match the message and the stringified
   context, so a guild id or an error reference finds every line about it, and a search is escaped before it becomes
-  a pattern, so `(` or `.*` finds those characters. The runs list counts what the search finds in each run at the
+  a pattern, so `(` or `.*` finds those characters. The list shows a field as its name and its value, so
+  `logFieldPattern` in `shared/src/logs.ts` lets `guildId=9…` find the `"guildId":"9…"` it is kept as. The runs list counts what the search finds in each run at the
   level chosen (`matched`), which is how an old failure's reference is found without opening six runs.
 - **Deleting goes through `UndoProvider`, and Delete my data reaches every run.** `DELETE /control/logs/:runId`
   deletes a past run whole and empties the run going now, and is audit-logged as `logs.delete`. `eraseAccount` drops

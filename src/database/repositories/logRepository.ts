@@ -2,7 +2,7 @@ import { type QueryFilter } from "mongoose";
 import { LOG_RANK } from "@core/logRing";
 import { type LogLineRecord, LogLines, type LogRunRecord, LogRuns } from "@database/models/logHistory.schema";
 import { literalPattern } from "@database/query.util";
-import { LOG_LIMITS } from "@testify/shared";
+import { LOG_LIMITS, logFieldPattern } from "@testify/shared";
 
 export type LineInput = Omit<LogLineRecord, "run">;
 
@@ -26,8 +26,7 @@ interface StoredLines {
 }
 
 function mentioning(text: string): QueryFilter<LogLineRecord> {
-	const pattern = literalPattern(text);
-	return { $or: [{ message: pattern }, { context: pattern }] };
+	return { $or: [{ message: literalPattern(text) }, { context: logFieldPattern(text) }] };
 }
 
 /** Records this run and deletes the oldest, so the history holds `runsKept` runs with this one among them. */
@@ -85,17 +84,16 @@ export async function listLogRuns(search?: LineSearch): Promise<RunSummary[]> {
 		.lean<LogRunRecord[]>()
 		.exec();
 
-	const pattern = search === undefined ? null : literalPattern(search.text);
 	const finds =
-		pattern === null || search === undefined
+		search === undefined
 			? 0
 			: {
 					$and: [
 						{ $gte: ["$rank", search.minRank] },
 						{
 							$or: [
-								{ $regexMatch: { input: "$message", regex: pattern } },
-								{ $regexMatch: { input: "$context", regex: pattern } },
+								{ $regexMatch: { input: "$message", regex: literalPattern(search.text) } },
+								{ $regexMatch: { input: "$context", regex: logFieldPattern(search.text) } },
 							],
 						},
 					],
