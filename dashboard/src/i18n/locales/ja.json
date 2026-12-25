@@ -1161,7 +1161,6 @@
 		"channelHint": "{{bot}} が投稿できるハイライト用のチャンネル。",
 		"threshold": "必要なスター数",
 		"thresholdHint": "{{min}} から {{max}} まで。入力欄から離れると保存されます。",
-		"thresholdOutOfRange": "{{min}} から {{max}} までの整数を選んでください。",
 		"selfStar": "投稿者自身のスターも数える",
 		"selfStarHint": "オフにすると、自分のメッセージに自分でスターを付けてボードに載せることはできません。",
 		"posts_other": "ボード上のメッセージ {{count, number}} 件",
@@ -1192,7 +1191,6 @@
 		"nameEmpty": "新しいチャンネルの名前を入力してください。",
 		"limit": "チャンネルごとの人数",
 		"limitHint": "0 で無制限。入力欄から離れると保存されます。",
-		"limitOutOfRange": "0 から {{max}} までの整数を選んでください。",
 		"active_other": "現在 {{count, number}} 個のチャンネルが開いています",
 		"cannotManage": "チャンネルを作るには、{{bot}} に「チャンネルの管理」と「メンバーを移動」の権限が必要です。",
 		"ownerRights": "{{bot}} に「ロールの管理」の権限があれば、各チャンネルのオーナーが名前や人数制限を変更できます。"
@@ -3622,7 +3620,6 @@
 		"payRateHint": "/daily、/work、/beg に掛かります。",
 		"startingWallet": "新しい口座の初期額",
 		"startingWalletHint": "今後開設される口座に適用されます。",
-		"walletRange": "0〜{{max}} の整数を入力してください。",
 		"robbing": "メンバー同士で強盗できる",
 		"robbingHint": "オフにすると、このサーバーでは /rob が使えません。",
 		"xpRate": "メッセージごとの XP",

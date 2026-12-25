@@ -19,12 +19,12 @@ import { NeedsPermission } from "@/features/guild-overview/components/NeedsPermi
 import { useGuildOverview } from "@/features/guild-overview/useGuildOverview";
 import { useLacks } from "@/features/guild-overview/useLacks";
 import { useChannels } from "@/features/levelling/useLevelling";
-import { nameTemplateFrom, tempVoiceSummary, userLimitFrom } from "@/features/temp-voice/tempVoice.utils";
+import { SavedNumberField } from "@/features/raid-protection/components/SavedNumberField";
+import { nameTemplateFrom, tempVoiceSummary } from "@/features/temp-voice/tempVoice.utils";
 import { useMakeLobby, useSaveTempVoice, useTempVoice } from "@/features/temp-voice/useTempVoice";
 import { usePageTitle } from "@/hooks/usePageTitle";
 import { refusalText } from "@/lib/api";
 import { channelLabel } from "@/lib/channels";
-import { cn } from "@/lib/cn";
 
 type GroupName = "lobby" | "channels";
 
@@ -139,9 +139,13 @@ export function TempVoicePage(): React.JSX.Element {
 					}}
 				/>
 
-				<LimitField
-					key={settings.userLimit}
+				<SavedNumberField
+					id="temp-voice-limit"
+					label={t("tempVoice.limit")}
+					hint={t("tempVoice.limitHint")}
 					stored={settings.userLimit}
+					min={0}
+					max={TEMP_VOICE_LIMITS.maxUserLimit}
 					onSave={(userLimit) => {
 						write("channels", { userLimit });
 					}}
@@ -175,35 +179,6 @@ function NameField({ stored, onSave }: { stored: string; onSave: (name: string) 
 				className={FIELD}
 			/>
 			{name === null && <Warning id="temp-voice-name-problem">{t("tempVoice.nameEmpty")}</Warning>}
-		</Field>
-	);
-}
-
-function LimitField({ stored, onSave }: { stored: number; onSave: (limit: number) => void }): React.JSX.Element {
-	const { t } = useTranslation();
-	const [text, setText] = useState(String(stored));
-	const limit = userLimitFrom(text);
-
-	return (
-		<Field label={t("tempVoice.limit")} htmlFor="temp-voice-limit" hint={t("tempVoice.limitHint")}>
-			<input
-				id="temp-voice-limit"
-				inputMode="numeric"
-				value={text}
-				{...fieldProblem("temp-voice-limit", limit === null)}
-				onChange={(event) => {
-					setText(event.target.value);
-				}}
-				onBlur={() => {
-					if (limit !== null && limit !== stored) onSave(limit);
-				}}
-				className={cn(FIELD, "max-w-40 tabular-nums")}
-			/>
-			{limit === null && (
-				<Warning id="temp-voice-limit-problem">
-					{t("tempVoice.limitOutOfRange", { max: TEMP_VOICE_LIMITS.maxUserLimit })}
-				</Warning>
-			)}
 		</Field>
 	);
 }
