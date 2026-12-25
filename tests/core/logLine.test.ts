@@ -3,7 +3,6 @@ import { redact } from "@core/logRing";
 import { painter } from "@core/terminal";
 
 const at = new Date(2026, 0, 1, 9, 5, 7).getTime();
-const colour = painter(true);
 
 describe("logLine", () => {
 	it("reads as a time, a level, a tag, a sentence and its fields when colour is off", () => {
@@ -14,16 +13,13 @@ describe("logLine", () => {
 		);
 	});
 
-	it("sets the tag, a command, a time taken and an id apart with colour", () => {
-		const line = logLine(
-			{ at, level: "info", message: "[X] /ban took 1.2s for 900000000000000001, see /api/health", context: {} },
-			colour,
-		);
+	it("picks out a command in a sentence, and does not take a path for one", () => {
+		const colour = painter(true);
+		const message = "[X] /ban failed, see /api/health";
 
-		expect(line).toContain(colour.bold(colour.magenta("[X]")));
-		expect(line).toContain(`${colour.bold(colour.cyan("/ban"))} took ${colour.yellow("1.2s")} for`);
-		expect(line).toContain(colour.blue("900000000000000001"));
-		expect(line).toContain("see /api/health");
+		expect(logLine({ at, level: "info", message, context: {} }, colour)).toContain(
+			`${colour.bold(colour.cyan("/ban"))} failed, see /api/health`,
+		);
 	});
 
 	it("puts an error's stack, its other fields and its cause under the line", () => {

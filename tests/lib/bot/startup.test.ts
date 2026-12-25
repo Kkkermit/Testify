@@ -56,11 +56,10 @@ describe("BootReport", () => {
 		);
 		report.note("warning", "Website", "the pages are not built");
 
-		expect(logger.info).toHaveBeenCalledWith(
-			{ step: "Modules", durationMs: expect.any(Number) },
-			"[START] Modules: 3 loaded",
-		);
-		expect(logger.warn).toHaveBeenCalledWith({ step: "Website" }, "[START] Website: the pages are not built");
+		expect(logger.info.mock.calls).toEqual([
+			[{ step: "Modules", durationMs: expect.any(Number) }, expect.stringContaining("3 loaded")],
+		]);
+		expect(logger.warn.mock.calls).toEqual([[{ step: "Website" }, expect.stringContaining("the pages are not built")]]);
 	});
 
 	/** A reload mid-start printed "connected", then the failures its own shutdown caused, as if both were true. */

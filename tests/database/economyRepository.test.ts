@@ -29,6 +29,7 @@ import { describeWithMongo } from "@tests/helpers/mongo";
 const GUILD = "111111111111111111";
 const ALICE = "222222222222222222";
 const BOB = "333333333333333333";
+const STRANGER = "555555555555555555";
 
 /** `t?lottery enter -1000` once reached a debit of minus a thousand fees, which the `$inc` paid out as a credit. */
 describe("a negative debit", () => {
@@ -84,8 +85,9 @@ describeWithMongo("economyRepository", () => {
 
 		expect(await transfer(GUILD, ALICE, BOB, 100)).toBe(true);
 		expect(await transfer(GUILD, ALICE, BOB, 10_000)).toBe(false);
-		expect(await transfer(GUILD, ALICE, "555555555555555555", 10_000)).toBe(false);
-		expect(await findAccount(GUILD, "555555555555555555")).toBeNull();
+		expect(await transfer(GUILD, ALICE, STRANGER, 10_000)).toBe(false);
+		expect(await transfer(GUILD, STRANGER, BOB, 100)).toBe(false);
+		expect(await findAccount(GUILD, STRANGER)).toBeNull();
 
 		expect((await findAccount(GUILD, ALICE))?.wallet).toBe(400);
 		expect((await findAccount(GUILD, BOB))?.wallet).toBe(600);
@@ -116,14 +118,6 @@ describeWithMongo("economyRepository", () => {
 
 		expect(totals).toEqual([1_000, 1_000, 1_000, 1_000]);
 		expect((await findAccount(GUILD, BOB))?.wallet).toBe(600);
-	});
-
-	it("neither makes an account to overdraw nor pays out when the sender has none", async () => {
-		await getOrCreateAccount(GUILD, BOB);
-
-		expect(await transfer(GUILD, ALICE, BOB, 100)).toBe(false);
-		expect(await findAccount(GUILD, ALICE)).toBeNull();
-		expect((await findAccount(GUILD, BOB))?.wallet).toBe(500);
 	});
 
 	it("never overdraws when several transfers race", async () => {
