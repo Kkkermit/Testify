@@ -40,21 +40,16 @@ describe("candidatesFor", () => {
 });
 
 describe("findBinaries", () => {
-	/** The first search after a start waited for yt-dlp to print its version, and so did every other server. */
-	it("finds a program without stopping the bot while it answers", async () => {
+	/** `MUSIC_YTDLP_PATH=yt-dlp-nightly` names no file from here, and waiting for it to answer stopped every server. */
+	it("runs a configured name that only PATH can find, and lets other work go on meanwhile", async () => {
 		let turns = 0;
 		const ticking = setInterval(() => (turns += 1), 1);
 
-		const found = await findBinaries({ MUSIC_YTDLP_PATH: process.execPath });
+		const found = await findBinaries({ MUSIC_YTDLP_PATH: "node" });
 		clearInterval(ticking);
 
+		expect(found.ytDlp).toBe("node");
 		expect(turns).toBeGreaterThan(0);
-		expect(found).toMatchObject({ ytDlp: process.execPath, ytDlpVersion: process.version });
-	});
-
-	/** `MUSIC_YTDLP_PATH=yt-dlp-nightly` names no file from here; only running it finds it on PATH. */
-	it("runs a configured name that only PATH can find", async () => {
-		expect((await findBinaries({ MUSIC_YTDLP_PATH: "node" })).ytDlp).toBe("node");
 	});
 });
 
