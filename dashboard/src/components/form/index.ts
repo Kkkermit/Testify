@@ -8,6 +8,7 @@ export { Field } from "@/components/form/Field";
 export { fieldProblem } from "@/components/form/fieldProblem";
 export { FieldGroup } from "@/components/form/FieldGroup";
 export { MatchCount } from "@/components/form/MatchCount";
+export { NumberInput } from "@/components/form/NumberInput";
 export { RadioCard } from "@/components/form/RadioCard";
 export { Refusal } from "@/components/form/Refusal";
 export { RoleChecklist } from "@/components/form/RoleChecklist";
