@@ -14,12 +14,7 @@ function say(line: string): void {
 }
 
 /** Generous, because a first run compiles the whole bot before it even reaches `client.login()`. */
-export function timeoutMs(argv: string[], fallback = 180_000): number {
-	const index = argv.indexOf("--timeout");
-	const given = index === -1 ? Number.NaN : Number(argv[index + 1]);
-
-	return Number.isFinite(given) && given > 0 ? given : fallback;
-}
+const LIMIT_MS = 180_000;
 
 interface DashboardEnv {
 	enabled: boolean;
@@ -52,7 +47,8 @@ async function answering(url: string): Promise<boolean> {
 	}
 }
 
-export async function main(): Promise<void> {
+/** Whether the API answered; when it did not, why has been printed. */
+export async function apiAnswers(limitMs = LIMIT_MS): Promise<boolean> {
 	const { enabled, port } = fromEnvFile();
 
 	if (!enabled) {
@@ -61,19 +57,17 @@ export async function main(): Promise<void> {
 			"Turn either on in .env.development, or run `npm run dev` for the bot alone.",
 		];
 		process.stderr.write(`\n${box("The website is switched off", lines, "warning", paint).join("\n")}\n\n`);
-		process.exitCode = 1;
-		return;
+		return false;
 	}
 
-	const limit = timeoutMs(process.argv.slice(2));
 	const url = `http://127.0.0.1:${String(port)}/api/health`;
-	const deadline = Date.now() + limit;
+	const deadline = Date.now() + limitMs;
 	let announced = false;
 
 	while (Date.now() < deadline) {
 		if (await answering(url)) {
 			say(stepLine("done", "API", `answering on port ${String(port)} — starting the page`, undefined, paint));
-			return;
+			return true;
 		}
 
 		if (!announced) {
@@ -85,11 +79,9 @@ export async function main(): Promise<void> {
 	}
 
 	const lines = [
-		`Nothing answered on port ${String(port)} within ${String(Math.round(limit / 1000))}s.`,
+		`Nothing answered on port ${String(port)} within ${String(Math.round(limitMs / 1000))}s.`,
 		"The [bot] lines above usually say what stopped it.",
 	];
 	process.stderr.write(`\n${box("The bot's API never came up", lines, "error", paint).join("\n")}\n\n`);
-	process.exitCode = 1;
+	return false;
 }
-
-if (require.main === module) void main();

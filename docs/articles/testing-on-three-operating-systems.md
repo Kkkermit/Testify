@@ -1,6 +1,6 @@
 # Testing on three operating systems
 
-Testify has about 4,200 tests. Every pull request runs them on Windows, with coverage and a real MongoDB, and every
+Testify has more than 5,000 tests. Every pull request runs them on Windows, with coverage and a real MongoDB, and every
 night they run on Windows, Linux and macOS. Windows is the one checked on every change because it is what most
 people clone the bot onto, and it is the system most open-source projects test least.
 
@@ -30,7 +30,7 @@ export function describeWithMongo(name: string, suite: () => void): void {
 }
 ```
 
-A run without a database now says "225 skipped", which is true. And CI sets `REQUIRE_DB_TESTS=1`, so a runner that
+A run without a database now reports over 200 tests as skipped, which is true. And CI sets `REQUIRE_DB_TESTS=1`, so a runner that
 cannot start MongoDB fails instead of going quietly green. A convention test refuses the old early-return pattern,
 so it cannot come back.
 
@@ -50,7 +50,7 @@ Each Jest worker gets its own database. At first every suite created the collect
 went, and on the Windows runner that was slow enough to stall: one `deleteMany` outlasted its 20-second hook while
 two other workers were building theirs, and five suites once timed out together.
 
-On CI the whole thing is now built up front: every model's collection and indexes in each worker's database, 186
+On CI the whole thing is now built up front: every model's collection and indexes in each worker's database, over 200
 collections, about three seconds on Linux, before the first suite starts. A local run still builds lazily, so running one
 test file costs one collection rather than all of them.
 

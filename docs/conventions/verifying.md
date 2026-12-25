@@ -30,35 +30,19 @@
 every test, and registers nothing. Several real bugs in this repo's history were invisible to the type checker.
 So after any change to the loader, the build, file names, or a `define*` contract, also:
 
-**1. Build and smoke-test the loader against the real `dist/`:**
+**1. Build it and load the build:**
 
 ```bash
 rm -rf dist && npm run build
-cat > loadcheck.cjs <<'EOF'
-const { loadEverything } = require("./dist/core/loader.js");
-const { Collection } = require("discord.js");
-const stub = { commands:new Collection(), prefixCommands:new Collection(), aliases:new Collection(),
- buttons:new Collection(), modals:new Collection(), selects:new Collection(), contextMenus:new Collection(),
- messageHandlers:[], on:()=>stub, once:()=>stub,
- logger:{debug(){},info(){},warn(){},error(){},trace(){}} };
-console.log(loadEverything(stub));
-console.log("buttons:", [...stub.buttons.keys()].sort().join(", "));
-console.log("aliases:", stub.aliases.size);
-EOF
-node loadcheck.cjs; rm -f loadcheck.cjs
+node .claude/skills/testify-verify/scripts/dist-check.cjs
 ```
 
-Expect counts that match what you expect, and no missing handler. This has caught more real breakage than the
-test suite has.
+It loads `dist/` as the bot does and prints what registered, so compare the counts and the button names with what you
+expect: a command that is missing here is missing from the bot. This has caught more real breakage than the test suite
+has.
 
-**2. Check `dist/` has no unrewritten aliases.** `tsup` runs with `bundle: false`, so esbuild does **not**
+**2. The same script finds an alias left unrewritten.** `tsup` runs with `bundle: false`, so esbuild does **not**
 rewrite `@core/…` specifiers; `tsc-alias` does, in `onSuccess`. If that breaks, `dist/` will not start.
-
-```bash
-grep -rl 'require("@core\|require("@lib\|require("@commands' dist   # must find nothing
-```
-
-`@napi-rs/canvas` and other real scoped packages will still show up in a looser grep — that is fine.
 
 **3. If you touched dependencies, prove a clean install works:**
 

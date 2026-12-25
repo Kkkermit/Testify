@@ -1,4 +1,4 @@
-import { readDashboardEnv, timeoutMs } from "../../scripts/waitForApi";
+import { apiAnswers, readDashboardEnv } from "../../scripts/waitForApi";
 
 describe("readDashboardEnv", () => {
 	/** The website is on by default and starts the API by itself, so only both switched off leaves nothing to wait for. */
@@ -23,19 +23,24 @@ describe("readDashboardEnv", () => {
 	});
 });
 
-describe("timeoutMs", () => {
-	it("uses the default when no flag is given", () => {
-		expect(timeoutMs([])).toBe(180_000);
+describe("apiAnswers", () => {
+	/** Dotenv keeps what is already set, so a developer's own file cannot switch the website off here. */
+	beforeEach(() => {
+		process.env.SITE_ENABLED = "true";
+		jest.spyOn(process.stdout, "write").mockReturnValue(true);
 	});
 
-	it("takes the value after --timeout", () => {
-		expect(timeoutMs(["--timeout", "2500"])).toBe(2_500);
+	/** The page used to start anyway, against nothing, under a box saying the API never came up. */
+	it("says so when nothing answers in time, so the page is not started", async () => {
+		const printed = jest.spyOn(process.stderr, "write").mockReturnValue(true);
+
+		await expect(apiAnswers(0)).resolves.toBe(false);
+		expect(printed.mock.calls.join("")).toContain("The bot's API never came up");
 	});
 
-	/** A malformed flag falling through to zero would make the script give up before it polled once. */
-	it("ignores a flag with nothing usable after it", () => {
-		expect(timeoutMs(["--timeout"])).toBe(180_000);
-		expect(timeoutMs(["--timeout", "soon"])).toBe(180_000);
-		expect(timeoutMs(["--timeout", "-5"])).toBe(180_000);
+	it("carries on once the API answers", async () => {
+		jest.spyOn(globalThis, "fetch").mockResolvedValue(new Response("ok"));
+
+		await expect(apiAnswers()).resolves.toBe(true);
 	});
 });

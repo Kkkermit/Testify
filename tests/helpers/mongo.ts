@@ -20,7 +20,8 @@ export function workerDatabase(workerId: string): string {
  * no client metadata, which the server refuses; handing it `os` here keeps the import out of the sandbox.
  */
 export function connectOptions(workerId: string): ConnectOptions {
-	return { dbName: workerDatabase(workerId), runtimeAdapters: { os } };
+	// The driver gives up after 30 seconds of its own accord, which failed a suite whose setup had half its time left.
+	return { dbName: workerDatabase(workerId), runtimeAdapters: { os }, serverSelectionTimeoutMS: SETUP_MS - 5_000 };
 }
 
 /** `describe` when a database is available and `describe.skip` when not, so a missing one shows as skipped. */
