@@ -71,6 +71,6 @@ Push with `git push -u origin <branch>`; on a network failure retry up to four t
 **Do not open a pull request unless explicitly asked**, and when asked, open it against `develop` — never `main`,
 which only takes the release pull request.
 
-**Before committing:** `npm run check`, plus the loader smoke test from [running, testing and verifying](verifying.md) if you
+**Before committing:** `npm run check`, plus the build check from [running, testing and verifying](verifying.md) if you
 touched loading, naming or the build. Regenerate `docs/commands.md` if the command surface changed. Commit related
 work together — a rename sweep is one mechanical commit, not 100.

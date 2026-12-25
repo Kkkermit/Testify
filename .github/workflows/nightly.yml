@@ -36,6 +36,13 @@ jobs:
 
       - run: npm ci
 
+      - name: Restore the test MongoDB
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/mongodb-binaries
+          key: mongodb-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: mongodb-${{ runner.os }}-
+
       - name: Run tests with coverage
         # The data layer is not optional here either: a skipped database suite is a failed build.
         env:
@@ -48,7 +55,9 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: nightly-coverage-${{ matrix.os }}
-          path: coverage/
+          path: |
+            coverage/
+            dashboard/coverage/
           retention-days: 7
 
   npm-audit:
@@ -63,7 +72,7 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
 
-      - run: npm ci
+      - run: npm ci --ignore-scripts
 
       # The same script CI runs, which reads .nsprc.
       - name: Audit
