@@ -104,7 +104,7 @@ export function withPageFooter(builder: EmbedBuilder, page: number, total: numbe
 	const { text: existing, icon_url: iconURL } = builder.data.footer ?? {};
 	const pageText = `Page ${page + 1} of ${Math.max(1, total)}`;
 	return builder.setFooter({
-		text: truncate(existing ? `${pageText} • ${existing}` : pageText, LIMITS.embedTitle),
+		text: existing ? `${pageText} • ${existing}` : pageText,
 		...(iconURL === undefined ? {} : { iconURL }),
 	});
 }
