@@ -87,7 +87,7 @@ function Row({ line, context, opens = false }: { line: LogLine; context: Context
 					/>
 					{numericDateTime(line.at)}
 				</span>
-				<span className={cn("flex min-w-16 items-center gap-1.5 font-bold uppercase", tone)}>
+				<span className={cn("flex min-w-16 items-center gap-1 font-bold uppercase", tone)}>
 					<Icon size={13} aria-hidden="true" />
 					{line.level}
 				</span>
@@ -103,7 +103,7 @@ function Row({ line, context, opens = false }: { line: LogLine; context: Context
 					</span>
 				))}
 				{context.fields.length > 0 && (
-					<span className="flex flex-wrap gap-x-4 gap-y-0.5">
+					<span className="flex flex-wrap gap-x-4 gap-y-1">
 						{context.fields.map(({ key, text }) => (
 							<span key={key} className="min-w-0 break-all">
 								<span className="text-muted-foreground">{key}</span> {text}
