@@ -102,7 +102,12 @@ function stepBlock(member: GuildMember | null, step: WarnStep | null): WarnProbl
 	if (member === null) return step.action === "ban" ? null : "left";
 
 	const reachable = { ban: member.bannable, kick: member.kickable, timeout: member.moderatable }[step.action];
-	return reachable ? null : "outranked";
+	if (!reachable) return "outranked";
+	if (step.action !== "timeout") return null;
+
+	// Discord would let a shorter timeout cut a longer one short.
+	const until = member.communicationDisabledUntilTimestamp ?? 0;
+	return until >= Date.now() + step.minutes * MINUTE_MS ? "longer" : null;
 }
 
 /** Why the step could not be carried out, or null when it was, or when there was nothing to do. */
@@ -125,10 +130,7 @@ export async function applyWarnStep(
 		} else if (step.action === "kick") {
 			await member?.kick(auditReason(reason));
 		} else {
-			const lengthMs = step.minutes * MINUTE_MS;
-			const until = member?.communicationDisabledUntilTimestamp ?? 0;
-			// A longer timeout already on them would be cut short by this one.
-			if (until < Date.now() + lengthMs) await member?.timeout(lengthMs, auditReason(reason));
+			await member?.timeout(step.minutes * MINUTE_MS, auditReason(reason));
 		}
 		return null;
 	} catch {
@@ -151,6 +153,8 @@ export function warnProblemText(problem: WarnProblem, step: WarnStep): string {
 			return "they are no longer in the server.";
 		case "outranked":
 			return `their highest role is not below mine, or I lack ${PERMISSION[step.action]}.`;
+		case "longer":
+			return "they are already timed out for longer.";
 		case "refused":
 			return `Discord refused it. Check that I have ${PERMISSION[step.action]}.`;
 	}

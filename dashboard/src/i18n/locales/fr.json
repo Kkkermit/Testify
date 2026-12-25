@@ -61,7 +61,8 @@
 		"hiddenChannelWarning": "Tu ne peux pas voir ce salon dans Discord, donc son nom est masqué. Tu peux en choisir un autre, mais tu ne pourras plus revenir à celui-ci.",
 		"sentenceSeparator": " ",
 		"screenNotGiven": "Ceci demande l’écran {{screen}}, que votre accès à ce serveur n’inclut pas.",
-		"actionScreenNotGiven": "{{action}} : ceci demande l’écran {{screen}}, que votre accès à ce serveur n’inclut pas."
+		"actionScreenNotGiven": "{{action}} : ceci demande l’écran {{screen}}, que votre accès à ce serveur n’inclut pas.",
+		"outOfRange": "Choisissez un nombre entier de {{min}} à {{max}}."
 	},
 	"nav": {
 		"home": "Page d’accueil",
@@ -1053,7 +1054,6 @@
 		"joins": "Arrivées",
 		"minutes": "En minutes",
 		"range": "De {{min}} à {{max}}.",
-		"outOfRange": "Choisissez un nombre entier de {{min}} à {{max}}.",
 		"memory": "Un pic qui dure est signalé à nouveau toutes les {{minutes}} minutes. Les arrivées sont comptées en mémoire et jamais enregistrées."
 	},
 	"sticky": {
@@ -3125,6 +3125,7 @@
 		"outcomeFailed": "Avertissement {{count, number}} enregistré, mais « {{step}} » n’a pas pu être appliqué : {{why}}",
 		"problemLeft": "il n’est plus sur le serveur.",
 		"problemOutranked": "son rôle le plus haut n’est pas sous celui du bot, ou le bot n’a pas la permission.",
+		"problemLonger": "il est déjà exclu pour une durée plus longue.",
 		"problemRefused": "Discord l’a refusé.",
 		"givenBy": "Par {{name}}",
 		"edit": "Modifier",

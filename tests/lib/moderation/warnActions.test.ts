@@ -238,7 +238,9 @@ describe("applyWarnStep", () => {
 		const step = { action: "timeout", minutes: 10 } as const;
 		const inHours = (hours: number) => ({ communicationDisabledUntilTimestamp: Date.now() + hours * 3_600_000 });
 
-		await applyWarnStep(guild as never, user as never, Object.assign(member!, inHours(5)) as never, step, "r");
+		await expect(
+			applyWarnStep(guild as never, user as never, Object.assign(member!, inHours(5)) as never, step, "r"),
+		).resolves.toBe("longer");
 		expect(member?.timeout).not.toHaveBeenCalled();
 
 		await applyWarnStep(guild as never, user as never, Object.assign(member!, inHours(-5)) as never, step, "r");

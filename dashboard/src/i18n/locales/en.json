@@ -59,7 +59,8 @@
 		"hiddenChannelWarning": "You can’t see this channel in Discord, so its name is hidden. You can choose another one, but then you can’t choose this one again.",
 		"sentenceSeparator": " ",
 		"screenNotGiven": "This needs the {{screen}} screen, which your access to this server doesn’t include.",
-		"actionScreenNotGiven": "{{action}}: this needs the {{screen}} screen, which your access to this server doesn’t include."
+		"actionScreenNotGiven": "{{action}}: this needs the {{screen}} screen, which your access to this server doesn’t include.",
+		"outOfRange": "Choose a whole number from {{min}} to {{max}}."
 	},
 	"nav": {
 		"home": "Home page",
@@ -1023,7 +1024,6 @@
 		"joins": "Joins",
 		"minutes": "Within minutes",
 		"range": "From {{min}} to {{max}}.",
-		"outOfRange": "Choose a whole number from {{min}} to {{max}}.",
 		"memory": "A spike that goes on is reported again every {{minutes}} minutes. Joins are counted in memory and never stored."
 	},
 	"sticky": {
@@ -3041,6 +3041,7 @@
 		"outcomeFailed": "Warning {{count, number}} recorded, but {{step}} could not be done: {{why}}",
 		"problemLeft": "they are no longer in the server.",
 		"problemOutranked": "their highest role is not below the bot’s, or the bot lacks the permission.",
+		"problemLonger": "they are already timed out for longer.",
 		"problemRefused": "Discord refused it.",
 		"givenBy": "By {{name}}",
 		"edit": "Edit",

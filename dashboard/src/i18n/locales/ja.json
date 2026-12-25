@@ -57,7 +57,8 @@
 		"hiddenChannelWarning": "このチャンネルは Discord であなたには見えないため、名前は表示されません。別のチャンネルは選べますが、このチャンネルを選び直すことはできません。",
 		"sentenceSeparator": "",
 		"screenNotGiven": "これには「{{screen}}」の画面が必要ですが、このサーバーへのあなたのアクセスには含まれていません。",
-		"actionScreenNotGiven": "{{action}}：これには「{{screen}}」の画面が必要ですが、このサーバーへのあなたのアクセスには含まれていません。"
+		"actionScreenNotGiven": "{{action}}：これには「{{screen}}」の画面が必要ですが、このサーバーへのあなたのアクセスには含まれていません。",
+		"outOfRange": "{{min}} から {{max}} までの整数を選んでください。"
 	},
 	"nav": {
 		"home": "ホームページ",
@@ -993,7 +994,6 @@
 		"joins": "参加数",
 		"minutes": "分以内",
 		"range": "{{min}} から {{max}} まで。",
-		"outOfRange": "{{min}} から {{max}} までの整数を選んでください。",
 		"memory": "急増が続く場合は {{minutes}} 分ごとに再度報告されます。参加数はメモリ上で数えるだけで、保存はされません。"
 	},
 	"sticky": {
@@ -2957,6 +2957,7 @@
 		"outcomeFailed": "{{count, number}} 回目の警告を記録しましたが、{{step}} は実行できませんでした: {{why}}",
 		"problemLeft": "すでにサーバーにいません。",
 		"problemOutranked": "最上位のロールがボットより下にないか、ボットに権限がありません。",
+		"problemLonger": "すでにより長いタイムアウト中です。",
 		"problemRefused": "Discord に拒否されました。",
 		"givenBy": "{{name}} による",
 		"edit": "編集",

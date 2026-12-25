@@ -61,7 +61,8 @@
 		"hiddenChannelWarning": "No puedes ver este canal en Discord, así que su nombre está oculto. Puedes elegir otro, pero después no podrás volver a elegir este.",
 		"sentenceSeparator": " ",
 		"screenNotGiven": "Esto necesita la pantalla {{screen}}, que tu acceso a este servidor no incluye.",
-		"actionScreenNotGiven": "{{action}}: esto necesita la pantalla {{screen}}, que tu acceso a este servidor no incluye."
+		"actionScreenNotGiven": "{{action}}: esto necesita la pantalla {{screen}}, que tu acceso a este servidor no incluye.",
+		"outOfRange": "Elige un número entero de {{min}} a {{max}}."
 	},
 	"nav": {
 		"home": "Página de inicio",
@@ -1053,7 +1054,6 @@
 		"joins": "Entradas",
 		"minutes": "En minutos",
 		"range": "De {{min}} a {{max}}.",
-		"outOfRange": "Elige un número entero de {{min}} a {{max}}.",
 		"memory": "Un pico que continúa se vuelve a avisar cada {{minutes}} minutos. Las entradas se cuentan en memoria y nunca se guardan."
 	},
 	"sticky": {
@@ -3125,6 +3125,7 @@
 		"outcomeFailed": "Advertencia {{count, number}} registrada, pero no se pudo aplicar «{{step}}»: {{why}}",
 		"problemLeft": "ya no está en el servidor.",
 		"problemOutranked": "su rol más alto no está por debajo del bot, o al bot le falta el permiso.",
+		"problemLonger": "ya tiene un aislamiento más largo.",
 		"problemRefused": "Discord lo rechazó.",
 		"givenBy": "Por {{name}}",
 		"edit": "Editar",

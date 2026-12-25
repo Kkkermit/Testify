@@ -59,7 +59,8 @@
 		"hiddenChannelWarning": "Du kannst diesen Kanal in Discord nicht sehen, daher bleibt sein Name verborgen. Du kannst einen anderen wählen, diesen danach aber nicht wieder.",
 		"sentenceSeparator": " ",
 		"screenNotGiven": "Dafür braucht es die Seite „{{screen}}“, die dein Zugang zu diesem Server nicht umfasst.",
-		"actionScreenNotGiven": "{{action}}: Dafür braucht es die Seite „{{screen}}“, die dein Zugang zu diesem Server nicht umfasst."
+		"actionScreenNotGiven": "{{action}}: Dafür braucht es die Seite „{{screen}}“, die dein Zugang zu diesem Server nicht umfasst.",
+		"outOfRange": "Wähle eine ganze Zahl von {{min}} bis {{max}}."
 	},
 	"nav": {
 		"home": "Startseite",
@@ -1023,7 +1024,6 @@
 		"joins": "Beitritte",
 		"minutes": "Innerhalb von Minuten",
 		"range": "Von {{min}} bis {{max}}.",
-		"outOfRange": "Wähle eine ganze Zahl von {{min}} bis {{max}}.",
 		"memory": "Eine anhaltende Welle wird alle {{minutes}} Minuten erneut gemeldet. Beitritte werden nur im Speicher gezählt und nie gespeichert."
 	},
 	"sticky": {
@@ -3041,6 +3041,7 @@
 		"outcomeFailed": "Verwarnung {{count, number}} gespeichert, aber „{{step}}“ ging nicht: {{why}}",
 		"problemLeft": "Das Mitglied ist nicht mehr auf dem Server.",
 		"problemOutranked": "Seine höchste Rolle liegt nicht unter der des Bots, oder dem Bot fehlt die Berechtigung.",
+		"problemLonger": "Das Mitglied hat bereits ein längeres Timeout.",
 		"problemRefused": "Discord hat es abgelehnt.",
 		"givenBy": "Von {{name}}",
 		"edit": "Bearbeiten",

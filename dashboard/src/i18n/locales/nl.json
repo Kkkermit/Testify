@@ -59,7 +59,8 @@
 		"hiddenChannelWarning": "Je kunt dit kanaal in Discord niet zien, dus de naam is verborgen. Je kunt een ander kiezen, maar daarna kun je dit niet meer kiezen.",
 		"sentenceSeparator": " ",
 		"screenNotGiven": "Hiervoor is het scherm {{screen}} nodig, dat je toegang tot deze server niet omvat.",
-		"actionScreenNotGiven": "{{action}}: hiervoor is het scherm {{screen}} nodig, dat je toegang tot deze server niet omvat."
+		"actionScreenNotGiven": "{{action}}: hiervoor is het scherm {{screen}} nodig, dat je toegang tot deze server niet omvat.",
+		"outOfRange": "Kies een geheel getal van {{min}} tot {{max}}."
 	},
 	"nav": {
 		"home": "Startpagina",
@@ -1023,7 +1024,6 @@
 		"joins": "Aanmeldingen",
 		"minutes": "Binnen minuten",
 		"range": "Van {{min}} tot {{max}}.",
-		"outOfRange": "Kies een geheel getal van {{min}} tot {{max}}.",
 		"memory": "Een piek die aanhoudt, wordt elke {{minutes}} minuten opnieuw gemeld. Aanmeldingen worden in het geheugen geteld en nooit opgeslagen."
 	},
 	"sticky": {
@@ -3041,6 +3041,7 @@
 		"outcomeFailed": "Waarschuwing {{count, number}} vastgelegd, maar {{step}} kon niet worden uitgevoerd: {{why}}",
 		"problemLeft": "ze zitten niet meer in de server.",
 		"problemOutranked": "hun hoogste rol staat niet onder die van de bot, of de bot mist de machtiging.",
+		"problemLonger": "ze hebben al een langere time-out.",
 		"problemRefused": "Discord weigerde het.",
 		"givenBy": "Door {{name}}",
 		"edit": "Bewerken",

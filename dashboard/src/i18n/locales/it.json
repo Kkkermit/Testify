@@ -61,7 +61,8 @@
 		"hiddenChannelWarning": "Non puoi vedere questo canale su Discord, quindi il suo nome è nascosto. Puoi sceglierne un altro, ma poi non potrai più scegliere questo.",
 		"sentenceSeparator": " ",
 		"screenNotGiven": "Qui serve la schermata {{screen}}, che il tuo accesso a questo server non include.",
-		"actionScreenNotGiven": "{{action}}: qui serve la schermata {{screen}}, che il tuo accesso a questo server non include."
+		"actionScreenNotGiven": "{{action}}: qui serve la schermata {{screen}}, che il tuo accesso a questo server non include.",
+		"outOfRange": "Scegli un numero intero da {{min}} a {{max}}."
 	},
 	"nav": {
 		"home": "Pagina iniziale",
@@ -1053,7 +1054,6 @@
 		"joins": "Ingressi",
 		"minutes": "Entro minuti",
 		"range": "Da {{min}} a {{max}}.",
-		"outOfRange": "Scegli un numero intero da {{min}} a {{max}}.",
 		"memory": "Un picco che continua viene segnalato di nuovo ogni {{minutes}} minuti. Gli ingressi sono contati in memoria e mai salvati."
 	},
 	"sticky": {
@@ -3125,6 +3125,7 @@
 		"outcomeFailed": "Avviso {{count, number}} registrato, ma non è stato possibile applicare «{{step}}»: {{why}}",
 		"problemLeft": "non è più nel server.",
 		"problemOutranked": "il suo ruolo più alto non è sotto quello del bot, oppure al bot manca il permesso.",
+		"problemLonger": "è già in timeout per più tempo.",
 		"problemRefused": "Discord l’ha rifiutato.",
 		"givenBy": "Da {{name}}",
 		"edit": "Modifica",
