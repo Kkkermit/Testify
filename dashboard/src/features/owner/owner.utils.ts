@@ -102,6 +102,7 @@ export function formatMs(ms: number): string {
 		: formatUnit(ms / 1_000, "second", { digits: 1, display: "narrow" });
 }
 
+/** Merged into what is there rather than replacing it, or a change on one tab would drop `?tab=`. */
 export function searchWith(current: URLSearchParams, changes: Record<string, string | null>): string {
 	const merged = new URLSearchParams(current);
 	for (const [key, value] of Object.entries(changes)) {

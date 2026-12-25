@@ -12,6 +12,7 @@ import {
 	guildFilterFrom,
 	GUILD_SORT_LABELS,
 	guildSortFrom,
+	searchWith,
 	serverButtonId,
 	snowflakeFrom,
 } from "@/features/owner/owner.utils";
@@ -43,19 +44,8 @@ export function OverviewTab(): React.JSX.Element {
 		return countsProblem === null ? t("owner.noInactive") : t("owner.inactiveUnknown");
 	}
 
-	// Merged rather than replaced, or paging drops `?tab=`.
 	function put(changes: Record<string, string | null>, replace = false): void {
-		setParams(
-			(current) => {
-				const merged = new URLSearchParams(current);
-				for (const [key, value] of Object.entries(changes)) {
-					if (value === null) merged.delete(key);
-					else merged.set(key, value);
-				}
-				return merged;
-			},
-			{ replace },
-		);
+		setParams(searchWith(params, changes), { replace });
 	}
 
 	return (
