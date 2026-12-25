@@ -57,7 +57,9 @@ export function BirthdaysPage(): React.JSX.Element {
 			/>
 
 			<Summary>{birthdaySummary(birthdays, channel, t)}</Summary>
-			{!needsChannel && !birthdays.canSend && <Warning>{t("birthdays.cannotSend")}</Warning>}
+			{channels.data.some(({ id }) => id === birthdays.channelId) && !birthdays.canSend && (
+				<Warning>{t("birthdays.cannotSend")}</Warning>
+			)}
 
 			<SettingRows>
 				<ChannelPicker

@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { delay, http, HttpResponse } from "msw";
 import { BirthdaysPage } from "@/features/birthdays/BirthdaysPage";
 import { expectNoViolations } from "@/test/axe";
+import { birthdayOverview } from "@/test/fixtures/community";
 import { renderWithProviders } from "@/test/renderWithProviders";
 import { server } from "@/test/setup";
 
@@ -57,6 +58,19 @@ describe("the birthdays page", () => {
 
 		expect(await screen.findByText("That message is too long.")).toBeInTheDocument();
 		expect(editor).toHaveValue("Many happy returns");
+	});
+
+	/** It said to give the bot Send Messages in a channel that no longer exists, above the picker saying it had gone. */
+	it("says a deleted channel is gone, and nothing about permissions there", async () => {
+		server.use(
+			http.get("/api/guilds/:guildId/birthdays", () =>
+				HttpResponse.json({ ...birthdayOverview, channelId: "400000000000009999", canSend: false }),
+			),
+		);
+		renderPage();
+
+		expect(await screen.findByText(/has been deleted. Pick another one/)).toBeInTheDocument();
+		expect(screen.queryByText(/Give it Send Messages/)).toBeNull();
 	});
 
 	it("has no automatically detectable accessibility violations", async () => {

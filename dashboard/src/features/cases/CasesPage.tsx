@@ -101,7 +101,9 @@ function LogCard({ guildId }: { guildId: string }): React.JSX.Element {
 						update.mutate({ logChannelId });
 					}}
 				/>
-				{settings.data.logChannelId !== null && !settings.data.canSend && <Warning>{t("cases.cannotSend")}</Warning>}
+				{channels.data.some(({ id }) => id === settings.data.logChannelId) && !settings.data.canSend && (
+					<Warning>{t("cases.cannotSend")}</Warning>
+				)}
 				<Refusal error={update.error} />
 			</SettingRows>
 		</>
