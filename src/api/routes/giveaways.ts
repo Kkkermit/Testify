@@ -1,7 +1,7 @@
 import { type Guild } from "discord.js";
 import { type Context, Hono } from "hono";
 import { auditChange } from "@api/audit";
-import { type ApiBindings, guildOf } from "@api/context";
+import { type ApiBindings, guildOf, sessionOf } from "@api/context";
 import { badRequest, notFound } from "@api/errors";
 import { requireGuild } from "@api/middleware/session";
 import { parseBody, parseParams } from "@api/validate";
@@ -34,11 +34,9 @@ giveaways.post("/", async (context) => {
 	}
 
 	// `hostedBy` is rendered into the giveaway embed, so it has to be a real user the bot can resolve.
-	const actorId = context.get("session")?.userId;
-	if (actorId === undefined) throw badRequest("Sign in again to start a giveaway.");
 	const host = await context
 		.get("client")
-		.users.fetch(actorId)
+		.users.fetch(sessionOf(context).userId)
 		.catch(() => null);
 	if (host === null) throw notFound("user_not_found", "Discord does not know your account right now. Try again.");
 

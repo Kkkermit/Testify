@@ -1,6 +1,6 @@
 import { Collection, type Guild, type GuildMember, PermissionFlagsBits } from "discord.js";
 import { type Context, Hono } from "hono";
-import { auditChange } from "@api/audit";
+import { auditChange, counted } from "@api/audit";
 import { actorOf, type ApiBindings, guildOf } from "@api/context";
 import { ApiProblem, notFound } from "@api/errors";
 import { memberOrNull } from "@api/guildCache";
@@ -33,10 +33,6 @@ export const access = new Hono<ApiBindings>();
 access.use("*", requireGuild);
 // Handing out a server's screens is the owner's and its admins' to do, never a manager's or a grantee's.
 access.use("*", requirePermission(PermissionFlagsBits.Administrator));
-
-function screens(count: number): string {
-	return count === 1 ? "1 screen" : `${String(count)} screens`;
-}
 
 /** Read from the cache, and any not in it in one request, so a list of fifty is not fifty calls to Discord. */
 async function membersOf(guild: Guild, ids: readonly string[]): Promise<Map<string, GuildMember>> {
@@ -123,7 +119,7 @@ access.post("/", async (context) => {
 
 	await auditChange(context, {
 		action: "access.grant",
-		summary: `Gave ${member.user.username} access to ${screens(areas.length)}`,
+		summary: `Gave ${member.user.username} access to ${counted(areas.length, "screen")}`,
 		after: { userId, areas },
 	});
 
@@ -158,7 +154,7 @@ access.put("/:userId", async (context) => {
 
 	await auditChange(context, {
 		action: "access.update",
-		summary: `Changed ${row.username}’s access to ${screens(areas.length)}`,
+		summary: `Changed ${row.username}’s access to ${counted(areas.length, "screen")}`,
 		before: { areas: row.areas },
 		after: { areas },
 	});

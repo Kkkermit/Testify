@@ -1,6 +1,6 @@
 import { type Context, Hono } from "hono";
-import { auditChange } from "@api/audit";
-import { type ApiBindings, guildIdOf } from "@api/context";
+import { auditChange, counted } from "@api/audit";
+import { type ApiBindings, guildIdOf, sessionOf } from "@api/context";
 import { requireGuild, requireOwner } from "@api/middleware/session";
 import { parseBody } from "@api/validate";
 import {
@@ -40,17 +40,16 @@ guildCommandToggles.get("/", async (context) => {
 guildCommandToggles.put("/", async (context) => {
 	const guildId = guildIdOf(context);
 	const { disabled } = await parseBody(context, commandTogglePut);
-	const session = context.get("session");
 
 	const kept = ordinary(context, disabled);
-	await setDisabled(guildId, kept, session?.userId ?? null);
+	await setDisabled(guildId, kept, sessionOf(context).userId);
 
 	await auditChange(context, {
 		action: "commands.toggle",
 		summary:
 			kept.length === 0
 				? "Turned every command back on"
-				: `Switched off ${String(kept.length)} commands in this server`,
+				: `Switched off ${counted(kept.length, "command")} in this server`,
 		after: { disabled: kept },
 	});
 
@@ -80,16 +79,15 @@ globalCommandToggles.get("/", async (context) => {
 
 globalCommandToggles.put("/", async (context) => {
 	const { disabled } = await parseBody(context, commandTogglePut);
-	const session = context.get("session");
 
-	await setDisabled(GLOBAL_SCOPE, disabled, session?.userId ?? null);
+	await setDisabled(GLOBAL_SCOPE, disabled, sessionOf(context).userId);
 
 	await auditChange(context, {
 		action: "commands.toggle-global",
 		summary:
 			disabled.length === 0
 				? "Turned every command back on everywhere"
-				: `Switched off ${String(disabled.length)} commands everywhere`,
+				: `Switched off ${counted(disabled.length, "command")} everywhere`,
 		after: { disabled },
 	});
 

@@ -72,6 +72,11 @@ async function write(
 	countChange(context, entry.action);
 }
 
+/** "1 role", "2 roles", for an entry's summary. */
+export function counted(value: number, noun: string): string {
+	return `${String(value)} ${noun}${value === 1 ? "" : "s"}`;
+}
+
 /** Routes written to from a screen named otherwise, by the first part of their path after the server. */
 const WRITTEN_FROM: Record<string, string> = {
 	goodbye: "welcome",

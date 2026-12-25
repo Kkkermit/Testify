@@ -1,6 +1,6 @@
 import { type GuildMember, PermissionFlagsBits } from "discord.js";
 import { type Context, Hono } from "hono";
-import { auditChange } from "@api/audit";
+import { auditChange, counted } from "@api/audit";
 import { actorOf, type ApiBindings, guildOf } from "@api/context";
 import { forbidden, notFound } from "@api/errors";
 import { askingMember, memberOrNull } from "@api/guildCache";
@@ -142,7 +142,7 @@ warnings.delete("/:userId", requirePermission(PermissionFlagsBits.ModerateMember
 	if (!(await clearWarnings(guild.id, userId))) throw notFound("warnings_not_found", "They have no warnings to clear.");
 	await auditChange(context, {
 		action: "member.warn.clear",
-		summary: `Cleared ${String(count)} warning${count === 1 ? "" : "s"}`,
+		summary: `Cleared ${counted(count, "warning")}`,
 	});
 
 	return context.body(null, 204);

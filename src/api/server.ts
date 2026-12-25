@@ -132,7 +132,7 @@ export function createApi(client: TestifyClient, env: Env): Hono<ApiBindings> {
 	if (env.DASHBOARD_ENABLED) {
 		app.on("POST", "/api/appeals/*", rateLimit(appealing, { name: "appeal", trustProxy: env.DASHBOARD_TRUST_PROXY }));
 	}
-	app.on("GET", FIXED_ANSWERS, compress({ encoding: "gzip" }));
+	for (const path of FIXED_ANSWERS) app.use(path, compress({ encoding: "gzip" }));
 	// Public, so before the session: somebody signed in can still open them while the database is away.
 	app.route("/api/health", health);
 	app.route("/api/bot", bot);

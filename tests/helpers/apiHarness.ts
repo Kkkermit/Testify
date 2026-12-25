@@ -31,7 +31,13 @@ export const CSRF_NAME = cookieName(API_ENV, CSRF_COOKIE);
 
 /** A live session document for `findSession` to hand back, keyed by the user it belongs to. */
 export function sessionOf(userId: string): never {
-	return { _id: userId, userId, csrfSecret: CSRF, expiresAt: new Date(Date.now() + 7 * DAY_MS) } as never;
+	return {
+		_id: userId,
+		userId,
+		username: "someone",
+		csrfSecret: CSRF,
+		expiresAt: new Date(Date.now() + 7 * DAY_MS),
+	} as never;
 }
 
 /** What Discord answers about somebody who is not in the server, which is the only failure read as that. */

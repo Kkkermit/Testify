@@ -1,7 +1,7 @@
 import { PermissionFlagsBits } from "discord.js";
 import { Hono } from "hono";
 import { auditSettings } from "@api/audit";
-import { type ApiBindings, guildOf } from "@api/context";
+import { type ApiBindings, guildOf, sessionOf } from "@api/context";
 import { holdsPermission, requirePermission } from "@api/middleware/reach";
 import { requireGuild } from "@api/middleware/session";
 import { parseBody } from "@api/validate";
@@ -34,7 +34,7 @@ raid.patch("/", requirePermission(PermissionFlagsBits.ModerateMembers), async (c
 	const saved = await applyRaidSettings(
 		guild,
 		patch,
-		context.get("session")?.userId ?? null,
+		sessionOf(context).userId,
 		holdsPermission(context, PermissionFlagsBits.MentionEveryone),
 	);
 	await auditSettings(context, { action: "raid.update", summary: summarise(patch), before, after: saved });

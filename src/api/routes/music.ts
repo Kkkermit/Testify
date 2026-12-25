@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { auditSettings } from "@api/audit";
-import { type ApiBindings, guildIdOf } from "@api/context";
+import { type ApiBindings, guildIdOf, sessionOf } from "@api/context";
 import { requireGuild } from "@api/middleware/session";
 import { parseBody } from "@api/validate";
 import { applyMusicSettings, readMusicSettings } from "@lib/music";
@@ -17,7 +17,7 @@ music.patch("/", async (context) => {
 	const body = await parseBody(context, musicPatch);
 	const before = await readMusicSettings(guildId);
 
-	const settings = await applyMusicSettings(guildId, body, context.get("session")?.userId ?? null);
+	const settings = await applyMusicSettings(guildId, body, sessionOf(context).userId);
 	await auditSettings(context, { action: "music.update", summary: summaryOf(body), before, after: settings });
 
 	return context.json(settings);

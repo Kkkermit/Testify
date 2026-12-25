@@ -227,6 +227,15 @@ describe("walking every route in the dashboard's API", () => {
 		for (const exempt of PUBLIC) expect(all.map((route) => `${route.method} ${route.pattern}`)).toContain(exempt);
 	});
 
+	/** The website runs on every install by default, and with the dashboard off nothing of the dashboard may answer. */
+	it("mounts nothing but public routes while the dashboard is off", () => {
+		const off = routesOf(createApi(clientFor(), { ...API_ENV, DASHBOARD_ENABLED: false }));
+		const names = off.map((route) => `${route.method} ${route.pattern}`);
+
+		expect(names.filter((name) => !PUBLIC.has(name) || name.includes("/api/auth/"))).toEqual([]);
+		expect(names.length).toBeGreaterThan(5);
+	});
+
 	it("refuses somebody signed out on every route that is not public", async () => {
 		expect(await letThrough(gated, null, { status: 401 })).toEqual([]);
 	});

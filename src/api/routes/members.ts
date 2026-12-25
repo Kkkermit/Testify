@@ -1,7 +1,7 @@
 import { type Guild, type GuildMember, PermissionFlagsBits, type User } from "discord.js";
 import { type Context, Hono } from "hono";
 import { auditChange } from "@api/audit";
-import { actorOf, type ApiBindings, guildOf, opensArea, readerOf } from "@api/context";
+import { actorOf, type ApiBindings, guildOf, opensArea, readerOf, sessionOf } from "@api/context";
 import { badRequest, featureOff, forbidden, notFound } from "@api/errors";
 import { askingMember, memberOrNull } from "@api/guildCache";
 import { holdsPermission, requireBotPermission, requirePermission } from "@api/middleware/reach";
@@ -53,7 +53,7 @@ members.get("/leaderboard", async (context) => {
 	const guildIds = [...context.get("client").guilds.cache.keys()];
 
 	return context.json(
-		await readBoard(guildOf(context), board, page, context.get("session")?.userId ?? "", { sort, scope, guildIds }),
+		await readBoard(guildOf(context), board, page, sessionOf(context).userId, { sort, scope, guildIds }),
 	);
 });
 

@@ -1,6 +1,6 @@
 import { DiscordAPIError, type GuildMember, PermissionFlagsBits } from "discord.js";
 import { type Context, Hono } from "hono";
-import { auditChange, auditSettings } from "@api/audit";
+import { auditChange, auditSettings, counted } from "@api/audit";
 import { type ApiBindings, guildIdOf, guildOf } from "@api/context";
 import { badRequest, notInGuild } from "@api/errors";
 import { requireGrantable, requirePermission } from "@api/middleware/reach";
@@ -127,7 +127,7 @@ settings.put("/auto-roles", requirePermission(PermissionFlagsBits.ManageRoles), 
 		guildId,
 		before,
 		"settings.auto-roles",
-		`Now giving ${count(body.roleIds.length, "role")} on join`,
+		`Now giving ${counted(body.roleIds.length, "role")} on join`,
 	);
 });
 
@@ -197,10 +197,6 @@ async function answer(
 	await auditSettings(context, { action, summary, before, after });
 
 	return context.json(after);
-}
-
-function count(value: number, noun: string): string {
-	return `${String(value)} ${noun}${value === 1 ? "" : "s"}`;
 }
 
 function summarisePrefix(patch: PrefixPatch): string {

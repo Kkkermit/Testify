@@ -1,7 +1,7 @@
 import { PermissionFlagsBits } from "discord.js";
 import { Hono } from "hono";
 import { auditChange, auditSettings } from "@api/audit";
-import { type ApiBindings, guildOf } from "@api/context";
+import { type ApiBindings, guildOf, sessionOf } from "@api/context";
 import { requirePermission } from "@api/middleware/reach";
 import { requireGuild } from "@api/middleware/session";
 import { parseBody } from "@api/validate";
@@ -29,7 +29,7 @@ tempVoice.patch("/", async (context) => {
 	const patch = await parseBody(context, tempVoicePatch);
 	const before = await readTempVoiceSettings(guild);
 
-	const settings = await applyTempVoiceSettings(guild, patch, context.get("session")?.userId ?? null);
+	const settings = await applyTempVoiceSettings(guild, patch, sessionOf(context).userId);
 	await auditSettings(context, { action: "temp-voice.update", summary: summarise(patch), before, after: settings });
 
 	return context.json(settings);
@@ -39,7 +39,7 @@ tempVoice.patch("/", async (context) => {
 tempVoice.post("/lobby", requirePermission(PermissionFlagsBits.ManageChannels), async (context) => {
 	const guild = guildOf(context);
 
-	const settings = await makeLobby(guild, context.get("session")?.userId ?? null);
+	const settings = await makeLobby(guild, sessionOf(context).userId);
 	await auditChange(context, { action: "temp-voice.lobby", summary: "Made a join-to-create lobby" });
 
 	return context.json(settings);

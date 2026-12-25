@@ -1,7 +1,7 @@
 import { type Guild } from "discord.js";
 import { Hono } from "hono";
 import { auditChange } from "@api/audit";
-import { type ApiBindings } from "@api/context";
+import { type ApiBindings, sessionOf } from "@api/context";
 import { badRequest, notFound, notInGuild } from "@api/errors";
 import { requireOwner } from "@api/middleware/session";
 import { parseBody, parseParams } from "@api/validate";
@@ -42,8 +42,7 @@ commandRunner.post("/:name", async (context) => {
 	const guild = resolveGuild(client, command, request.guildId ?? null);
 	await assertEnabled(name, guild?.id ?? null);
 
-	const session = context.get("session");
-	const user = session === undefined ? null : await client.users.fetch(session.userId).catch(() => null);
+	const user = await client.users.fetch(sessionOf(context).userId).catch(() => null);
 	if (user === null) throw badRequest("Discord does not know your account, so the command has nobody to run as.");
 
 	const interaction = new DashboardInteraction(client, command, user, guild, request);

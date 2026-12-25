@@ -1,7 +1,7 @@
 import { PermissionFlagsBits } from "discord.js";
 import { Hono } from "hono";
 import { auditChange } from "@api/audit";
-import { type ApiBindings, guildOf, readerOf } from "@api/context";
+import { type ApiBindings, guildOf, readerOf, sessionOf } from "@api/context";
 import { holdsPermission, requireGrantable, requirePermission } from "@api/middleware/reach";
 import { requireGuild } from "@api/middleware/session";
 import { parseBody, parseParams } from "@api/validate";
@@ -29,7 +29,7 @@ guildShopRoles.put("/:roleId", manageRoles, async (context) => {
 	const { price } = await parseBody(context, shopRoleBody);
 	requireGrantable(context, [roleId], offerProblem);
 
-	const roles = await sellShopRole(guild, readerOf(context), roleId, price, context.get("session")?.userId ?? null);
+	const roles = await sellShopRole(guild, readerOf(context), roleId, price, sessionOf(context).userId);
 	const name = guild.roles.cache.get(roleId)?.name ?? "a role";
 	await auditChange(context, { action: "shopRole.update", summary: `Put ${name} on sale in the shop` });
 

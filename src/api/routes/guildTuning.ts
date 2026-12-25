@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { auditChange } from "@api/audit";
-import { type ApiBindings, guildIdOf, opensArea } from "@api/context";
+import { type ApiBindings, guildIdOf, opensArea, sessionOf } from "@api/context";
 import { forbidden } from "@api/errors";
 import { requireGuild } from "@api/middleware/session";
 import { parseBody } from "@api/validate";
@@ -31,7 +31,7 @@ guildTuning.patch("/", async (context) => {
 	}
 	const before = await getTuning(guildIdOf(context));
 
-	const tuning = await saveTuning(guildIdOf(context), patch, context.get("session")?.userId ?? null);
+	const tuning = await saveTuning(guildIdOf(context), patch, sessionOf(context).userId);
 	await auditChange(context, {
 		action: "tuning.update",
 		summary: "Changed the economy and XP rates",

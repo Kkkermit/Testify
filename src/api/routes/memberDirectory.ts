@@ -1,7 +1,7 @@
 import { type Guild, PermissionFlagsBits } from "discord.js";
 import { type Context, Hono } from "hono";
 import { auditChange } from "@api/audit";
-import { actorOf, type ApiBindings, guildOf, opensArea, readerOf } from "@api/context";
+import { actorOf, type ApiBindings, guildOf, opensArea, readerOf, sessionOf } from "@api/context";
 import { badRequest, forbidden } from "@api/errors";
 import { askingMember, memberOrNull } from "@api/guildCache";
 import { demandPermission, holdsPermission, requireGrantable, requirePermission } from "@api/middleware/reach";
@@ -51,7 +51,7 @@ directory.get("/", async (context) => {
 
 async function actorFor(context: Context<ApiBindings>): Promise<BulkActor> {
 	return {
-		readerId: context.get("session")?.userId ?? "",
+		readerId: sessionOf(context).userId,
 		moderator: await askingMember(context),
 		botId: context.get("client").user?.id,
 	};

@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { auditChange } from "@api/audit";
-import { type ApiBindings, guildOf } from "@api/context";
+import { type ApiBindings, guildOf, sessionOf } from "@api/context";
 import { requireGuild } from "@api/middleware/session";
 import { parseBody } from "@api/validate";
 import { applyInviteSettings, readInviteOverview } from "@lib/invites";
@@ -16,7 +16,7 @@ guildInvites.get("/", async (context) => context.json(await readInviteOverview(g
 guildInvites.patch("/", async (context) => {
 	const patch = await parseBody(context, inviteSettingsPatch);
 
-	const settings = await applyInviteSettings(guildOf(context), patch, context.get("session")?.userId ?? null);
+	const settings = await applyInviteSettings(guildOf(context), patch, sessionOf(context).userId);
 	await auditChange(context, {
 		action: "invites.update",
 		summary:
