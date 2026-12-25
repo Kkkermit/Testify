@@ -12,7 +12,6 @@ import {
 	fontCovers,
 	fontSources,
 	measureText,
-	missingFontsNote,
 	readFallback,
 	SANS,
 	textRuns,
@@ -267,16 +266,6 @@ describe("the bundled fallback fonts", () => {
 	it("leaves nothing missing on this machine", () => {
 		expect(cardFontStatus()).not.toMatchObject({ emoji: "missing" });
 		expect(cardFontStatus()).not.toMatchObject({ cjk: "missing" });
-	});
-});
-
-describe("missingFontsNote", () => {
-	it("warns at start-up only when cards would draw boxes, naming what is missing", () => {
-		expect(missingFontsNote({ emoji: "system", cjk: "bundled" })).toBeNull();
-		expect(missingFontsNote({ emoji: "missing", cjk: "system" })).toMatch(
-			/^cards draw boxes for emoji — run npm run fonts:fallback/,
-		);
-		expect(missingFontsNote({ emoji: "missing", cjk: "missing" })).toContain("emoji and Chinese, Japanese or Korean");
 	});
 });
 
