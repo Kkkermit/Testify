@@ -257,7 +257,7 @@ export async function startShardlens(client: TestifyClient): Promise<Shardlens |
 		spool: { dir: spoolFor(client, target) },
 		release: botVersion(),
 		environment: env.NODE_ENV,
-		// One server every two seconds, so member counts stay current rather than being read only at start-up.
+		// Once an hour, so member counts stay current rather than being read only at start-up.
 		refreshGuildCounts: true,
 		// Who ran each command is sent only once the collector is in audit mode too; until then it is hashed.
 		mode: "audit",
