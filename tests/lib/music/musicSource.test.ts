@@ -269,17 +269,18 @@ describe("openStream", () => {
 
 	it("reports a downloader that will not start, and clears its folder", async () => {
 		const own = `testify-music-${String(process.pid)}-`;
-		const folders = (): number => readdirSync(tmpdir()).filter((name) => name.startsWith(own)).length;
-		// Another test's downloader may still be clearing its own folder away.
-		await waitUntil(() => folders() === 0, 5_000);
+		const folders = (): string[] => readdirSync(tmpdir()).filter((name) => name.startsWith(own));
+		// An earlier test's folder stays for as long as a process its downloader started is alive.
+		const earlier = new Set(folders());
+		const left = (): string[] => folders().filter((name) => !earlier.has(name));
 		const missing = { ytDlp: join(directory, "missing"), ffmpeg: null };
 		const problem = new Promise<string>((resolve) => {
 			openStream("https://youtu.be/abc", plan, missing, { onProblem: resolve });
 		});
 
 		await expect(Promise.race([problem, deadline(5_000)])).resolves.toContain("ENOENT");
-		await waitUntil(() => folders() === 0, 5_000);
-		expect(folders()).toBe(0);
+		await waitUntil(() => left().length === 0, 5_000);
+		expect(left()).toEqual([]);
 	});
 
 	it("refuses a track needing a transcoder when FFmpeg is missing, before starting the download", () => {

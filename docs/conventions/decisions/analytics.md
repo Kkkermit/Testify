@@ -27,7 +27,7 @@ collections beside the bot's. These things about it are load-bearing:
   goes without analytics rather than falling back. It is closed last on shutdown, after the SDK has flushed into it.
   Every send and every gauge it takes is a write to the bot's own database, which filled Atlas's free 512 MB, so
   `startShardlens` gives the SDK Shardlens's own MongoDB pace, a flush every 10 seconds, and gauges every 5 minutes:
-  the console reads memory and the event loop by the day, and shard pings still go every 30 seconds. A collector
+  the console reads memory and the event loop by the day, and shard pings still go once a minute. A collector
   elsewhere keeps the SDK's defaults. `SHARDLENS_RAW_RETENTION_DAYS` reaches `startMongoCollector` as
   `rawRetentionDays` only as a whole number from 7 to 90, since the collector refuses to start on anything else and
   the run would count nothing: a wrong one is a `warn`, and Shardlens's own Settings decide.
@@ -91,8 +91,8 @@ collections beside the bot's. These things about it are load-bearing:
   link preview's `HEAD` is not a click), and the eight `AUTOMATIC_ACTIONS`, each counted only once it has
   happened. One name per thing is what keeps its total in the collector's long rollups; a
   breakdown by property reads raw events. A track counts as played on its first open only: a retry or a volume change
-  re-opens it with `resumed`, and `openSession` listens once, as a session opens. `refreshGuildCounts` keeps member
-  counts current at one server every two seconds of the bot's REST budget.
+  re-opens it with `resumed`, and `openSession` listens once, as a session opens. `refreshGuildCounts` brings
+  each server's member count up to date once an hour, one server every two seconds of the bot's REST budget.
 - **Nothing here is wrapped in a `try`.** The SDK never throws into the bot and counts its own failures; its lines go
   to the logger tagged `[SHARDLENS]`. What it catches reaches only `lens.on("error")`, already stripped of secrets, so
   `reportSdkFailure` logs each with the SDK's name for it as `where`, through an `ErrorThrottle`: once, then a summary
