@@ -98,10 +98,10 @@ afterwards, and close any `npx shardlens dashboard` left open from before.
 
 ### How long it keeps them
 
-Single events (each command, REST call and event the bot counts) are kept 35 days unless you choose otherwise. Counts
-by hour and day are kept regardless, so long-range charts and totals do not change with it. The dashboard's screens
-and servers in the owner console are read from single events, so they reach back only as far as those are kept: 90
-covers the console's longest window.
+Single events (each command, REST call and event the bot counts) are kept 35 days unless you choose otherwise. Samples
+of memory, ping and cache sizes are kept as long, up to 30 days. Counts by hour and day are kept regardless, so
+long-range charts and totals do not change with it. The dashboard's screens and servers in the owner console are read
+from single events, so they reach back only as far as those are kept: 90 covers the console's longest window.
 
 To choose, set `SHARDLENS_RAW_RETENTION_DAYS` to a whole number of days from 7 to 90 and restart the bot. Fewer days
 take less room, and fewer deletes. The bot hands the number to the collector at every start, so it wins over
@@ -120,9 +120,12 @@ database operations 1.3 made. Shardlens's own measurement of a bot running about
 until they reach back 13 months, near 360 MB, and level off. A bot in many more servers stores more. Atlas's free
 512 MB is shared with the bot's own data, so a busy bot there wants fewer days kept, or a database of its own.
 
+Shardlens 1.5 writes only what changed. Its own measurement of a bot in 85 servers that nobody was using fell from 76
+database operations and 47 writes a minute to 11 and 2.
+
 Inside the bot, the SDK sends what it has counted every 10 seconds, and samples memory, the event loop and cache sizes
 every 5 minutes, which Shardlens measured at about 21 MB a month instead of 46. The owner console reads those by the
-day, so nothing it shows needs them sooner. Each shard's ping still goes every 30 seconds, so a quiet shard is never
+day, so nothing it shows needs them sooner. Each shard's ping still goes once a minute, so a quiet shard is never
 taken for a down one. A collector you run elsewhere keeps the SDK's own pace: it sends every 5 seconds and samples
 gauges every 30.
 
