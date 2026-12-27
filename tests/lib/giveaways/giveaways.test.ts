@@ -1,20 +1,24 @@
 import { setInterval as libraryTimer } from "node:timers";
 import { Giveaway as LiveGiveaway, type GiveawaysManager } from "discord-giveaways";
-import { Client, GatewayIntentBits, PermissionFlagsBits, PermissionsBitField } from "discord.js";
+import { Client, GatewayIntentBits } from "discord.js";
 import { HOUR_MS, MINUTE_MS, SECOND_MS } from "@config/constants";
 import { type TestifyClient } from "@core/client";
 import { Giveaway } from "@database/models/giveaway.schema";
 import { giveaways } from "@lib/giveaways/giveaways.util";
+import { GIVEAWAY_POST } from "@testify/shared";
 
 // The package keeps its own reference to this, so its round is taken from here rather than waited for.
-jest.mock("node:timers", () => ({ ...jest.requireActual<object>("node:timers"), setInterval: jest.fn() }));
+jest.mock("node:timers", () => ({
+	...jest.requireActual<object>("node:timers"),
+	setInterval: jest.fn(),
+	setTimeout: jest.fn(),
+}));
 
 const GUILD = "900000000000000001";
-const CHANNEL = "400000000000000001";
 const ROUND_MS = 15 * SECOND_MS;
 
 const askChannel = jest.fn(() => Promise.reject(Object.assign(new Error("Missing Access"), { code: 50_001 })));
-const guilds = new Map<string, unknown>();
+const guilds = new Set<string>();
 const client = Object.assign(Object.create(Client.prototype) as object, {
 	options: { intents: GatewayIntentBits.GuildMessageReactions },
 	readyTimestamp: Date.now(),
@@ -22,14 +26,6 @@ const client = Object.assign(Object.create(Client.prototype) as object, {
 	channels: { fetch: askChannel },
 	on: jest.fn(),
 }) as unknown as TestifyClient;
-
-const server = (channel?: unknown): unknown => ({
-	members: { me: {} },
-	channels: { cache: new Map(channel === undefined ? [] : [[CHANNEL, channel]]) },
-});
-const holding = (permissions: bigint): unknown => ({ permissionsFor: () => new PermissionsBitField(permissions) });
-const readable = holding(PermissionFlagsBits.ViewChannel | PermissionFlagsBits.ReadMessageHistory);
-const hidden = holding(PermissionFlagsBits.SendMessages);
 
 const settled = (): Promise<void> => new Promise((done) => setImmediate(done));
 
@@ -60,49 +56,56 @@ afterAll(() => {
 beforeEach(() => {
 	askChannel.mockClear();
 	guilds.clear();
-	manager.giveaways = [
-		new LiveGiveaway(manager, {
-			messageId: "500000000000000001",
-			channelId: CHANNEL,
-			guildId: GUILD,
-			startAt: Date.now() - HOUR_MS,
-			endAt: Date.now() - MINUTE_MS,
-			ended: false,
-			winnerCount: 1,
-			prize: "Nitro",
-			messages: {},
-		} as never),
-	];
 });
 
-describe("a giveaway Discord refuses", () => {
-	it("is not asked about while the bot is out of its server, and is kept for when it is back", async () => {
-		await rounds(HOUR_MS);
+/** The only giveaway there is, ending this long from now. */
+function runGiveaway(endsInMs: number): LiveGiveaway {
+	const giveaway = new LiveGiveaway(manager, {
+		messageId: "500000000000000001",
+		channelId: "400000000000000001",
+		guildId: GUILD,
+		startAt: Date.now() - HOUR_MS,
+		endAt: Date.now() + endsInMs,
+		ended: false,
+		winnerCount: 1,
+		prize: "Nitro",
+		messages: GIVEAWAY_POST,
+	} as never);
+	manager.giveaways = [giveaway];
+	return giveaway;
+}
 
-		expect(askChannel).not.toHaveBeenCalled();
-		expect(manager.giveaways).toHaveLength(1);
+it("asks nothing about a giveaway while the bot is out of its server, and asks again once it is back", async () => {
+	runGiveaway(-MINUTE_MS);
+	await rounds(HOUR_MS);
 
-		guilds.set(GUILD, server(readable));
-		await rounds(ROUND_MS);
+	expect(askChannel).not.toHaveBeenCalled();
+	expect(manager.giveaways).toHaveLength(1);
 
-		expect(askChannel).toHaveBeenCalledTimes(1);
-	});
+	guilds.add(GUILD);
+	await rounds(ROUND_MS);
 
-	it.each([
-		["not cached", server()],
-		["hidden from the bot", server(hidden)],
-	])("is asked about once an hour when its channel is %s", async (_why, guild) => {
-		guilds.set(GUILD, guild);
-		await rounds(2 * HOUR_MS);
-
-		expect(askChannel).toHaveBeenCalledTimes(2);
-		expect(manager.giveaways).toHaveLength(1);
-	});
+	expect(askChannel).toHaveBeenCalledTimes(1);
 });
 
-it("still checks a giveaway it can read on every round", async () => {
-	guilds.set(GUILD, server(readable));
-	await rounds(MINUTE_MS);
+it("asks every five minutes about a giveaway Discord refuses, and keeps it", async () => {
+	guilds.add(GUILD);
+	runGiveaway(-MINUTE_MS);
+	await rounds(HOUR_MS);
 
-	expect(askChannel).toHaveBeenCalledTimes(4);
+	expect(askChannel).toHaveBeenCalledTimes(12);
+	expect(manager.giveaways).toHaveLength(1);
+});
+
+it("ends a giveaway on time in a thread that has left the cache", async () => {
+	guilds.add(GUILD);
+	const edit = jest.fn(() => Promise.resolve());
+	runGiveaway(7 * MINUTE_MS).message = { content: "", embeds: [{ data: {} }], edit } as never;
+	await rounds(7 * MINUTE_MS);
+
+	expect(askChannel).not.toHaveBeenCalled();
+
+	await rounds(ROUND_MS);
+
+	expect(askChannel).toHaveBeenCalledTimes(1);
 });

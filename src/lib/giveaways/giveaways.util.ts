@@ -1,6 +1,5 @@
 import { type Giveaway as LiveGiveaway, GiveawaysManager } from "discord-giveaways";
-import { PermissionFlagsBits } from "discord.js";
-import { HOUR_MS } from "@config/constants";
+import { MINUTE_MS } from "@config/constants";
 import { type TestifyClient } from "@core/client";
 import { Giveaway, type GiveawayRecord } from "@database/models/giveaway.schema";
 
@@ -11,13 +10,13 @@ declare module "discord-giveaways" {
 	}
 }
 
-const TO_READ = [PermissionFlagsBits.ViewChannel, PermissionFlagsBits.ReadMessageHistory];
+const ASK_AGAIN_MS = 5 * MINUTE_MS;
 
 /** Mongo-backed persistence for `discord-giveaways`. */
 class MongoGiveawaysManager extends GiveawaysManager {
 	readonly #askAgainAt = new WeakMap<LiveGiveaway, number>();
 
-	/** The package asks Discord for an unreachable giveaway on every round, for ever, so those sit the round out. */
+	/** The package asks for a giveaway Discord refuses on every 15 second round, for ever, so those sit most rounds out. */
 	override _checkGiveaway(): void {
 		const skipped = this.giveaways.filter((giveaway) => !giveaway.ended && !this.#mayAsk(giveaway));
 		this.giveaways = this.giveaways.filter((giveaway) => !skipped.includes(giveaway));
@@ -26,16 +25,12 @@ class MongoGiveawaysManager extends GiveawaysManager {
 	}
 
 	#mayAsk(giveaway: LiveGiveaway): boolean {
-		const guild = this.client.guilds.cache.get(giveaway.guildId);
-		if (guild === undefined) return false;
+		if (!this.client.guilds.cache.has(giveaway.guildId)) return false;
+		// The package holds the message until Discord refuses it, so one still held needs no asking.
+		if (giveaway.message) return true;
 
-		const me = guild.members.me;
-		const channel = guild.channels.cache.get(giveaway.channelId);
-		if (me !== null && channel?.permissionsFor(me).has(TO_READ) === true) return true;
-
-		// A deleted channel or an archived thread is not cached either, and only asking tells them apart.
 		if (Date.now() < (this.#askAgainAt.get(giveaway) ?? 0)) return false;
-		this.#askAgainAt.set(giveaway, Date.now() + HOUR_MS);
+		this.#askAgainAt.set(giveaway, Date.now() + ASK_AGAIN_MS);
 		return true;
 	}
 
