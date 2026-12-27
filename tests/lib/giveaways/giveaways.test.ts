@@ -56,12 +56,13 @@ afterAll(() => {
 beforeEach(() => {
 	askChannel.mockClear();
 	guilds.clear();
+	manager.giveaways = [];
 });
 
-/** The only giveaway there is, ending this long from now. */
-function runGiveaway(endsInMs: number): LiveGiveaway {
+/** A giveaway ending this long from now. */
+function runGiveaway(endsInMs: number, messageId = "500000000000000001"): LiveGiveaway {
 	const giveaway = new LiveGiveaway(manager, {
-		messageId: "500000000000000001",
+		messageId,
 		channelId: "400000000000000001",
 		guildId: GUILD,
 		startAt: Date.now() - HOUR_MS,
@@ -71,7 +72,7 @@ function runGiveaway(endsInMs: number): LiveGiveaway {
 		prize: "Nitro",
 		messages: GIVEAWAY_POST,
 	} as never);
-	manager.giveaways = [giveaway];
+	manager.giveaways.push(giveaway);
 	return giveaway;
 }
 
@@ -88,13 +89,14 @@ it("asks nothing about a giveaway while the bot is out of its server, and asks a
 	expect(askChannel).toHaveBeenCalledTimes(1);
 });
 
-it("asks every five minutes about a giveaway Discord refuses, and keeps it", async () => {
+it("asks every five minutes about each giveaway Discord refuses, and keeps them", async () => {
 	guilds.add(GUILD);
 	runGiveaway(-MINUTE_MS);
+	runGiveaway(-MINUTE_MS, "500000000000000002");
 	await rounds(HOUR_MS);
 
-	expect(askChannel).toHaveBeenCalledTimes(12);
-	expect(manager.giveaways).toHaveLength(1);
+	expect(askChannel).toHaveBeenCalledTimes(24);
+	expect(manager.giveaways).toHaveLength(2);
 });
 
 it("ends a giveaway on time in a thread that has left the cache", async () => {
