@@ -38,3 +38,8 @@ when something creates it, and only `/giveaway` and its route did, so a giveaway
 until somebody touched one. The `giveaways` job creates it five seconds after start-up. **It finds a giveaway by
 message id in every server**, so `endGiveaway`, `rerollGiveaway` and `deleteGiveaway` take the guild and refuse a
 giveaway from another one, and `/giveaway` offers this server's giveaways by prize rather than asking for an id.
+
+**A giveaway Discord refuses sits out most of the package's rounds.** The package retries it every 15 seconds for ever, so
+one giveaway in a server the bot had left made four refused calls a minute. `_checkGiveaway` skips it while the bot is out
+of the server, and otherwise asks every five minutes until Discord answers. It goes by the message the package holds, never
+by the channel cache: an archived thread is not cached, and its giveaway has to end on time.
