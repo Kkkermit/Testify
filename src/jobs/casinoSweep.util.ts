@@ -1,7 +1,6 @@
 import { type TestifyClient } from "@core/client";
 import { UserFacingError, toError } from "@core/errors";
 import { expiredHands } from "@database/repositories/casinoRepository";
-import { countDone } from "@lib/bot";
 import { blackjackMessage, hiloMessage, settleAbandoned } from "@lib/casino";
 
 const PER_SWEEP = 25;
@@ -19,7 +18,6 @@ export async function settleIdleHands(client: TestifyClient): Promise<void> {
 		});
 		if (settled === null) continue;
 
-		countDone("hand_settled");
 		client.logger.debug({ guildId: hand.guildId, game: hand.game }, "[CASINO] Settled an idle hand");
 		if (hand.channelId === null || hand.messageId === null) continue;
 

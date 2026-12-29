@@ -262,8 +262,8 @@ Two things about it are worth knowing:
 Docker records the result but does not act on it. `restart: unless-stopped` restarts a bot whose process ends, not
 one marked unhealthy; put something that watches health in front if you want that.
 
-The log says how the bot is too: one `[ALIVE]` line an hour, with how many servers it is in, how many commands it ran,
-how many failed and the memory it is using. More than an hour with no line means it has stopped or hung.
+A quiet log is a healthy one: the bot writes a line when something happens, and warns once an hour with `[GATEWAY]` for as
+long as it is running but not connected to Discord. To see how it is doing, open the website's status page or the owner console.
 
 ## Stopping it
 

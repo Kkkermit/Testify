@@ -9,12 +9,11 @@ level by name and one of debug, info, warn and error, and every other field at t
 error and `@guildId=…` or `@command=…` finds its lines. A line break inside an error stays inside its string. So never
 call a field `message`, `level` or `time`.
 
-**What `info` is for: a few dozen lines a day that show a healthy bot.** A bot that logged nothing between its start and
-its next failure looked the same as a stuck one for twenty-one hours. Info is one `[READY]` line a start, with the
-version, servers, commands and time taken, one `[ALIVE]` line an hour, servers joined and left, what a
-job did when it did something, and `[SHUTDOWN]` with the reason. **What happens too often for a line of its own is
-counted**: `countDone("hand_settled")` in `alive.util.ts` puts it on the next `[ALIVE]` line, whose fields must stay
-cheap to read, so nothing on it asks the database or Discord. A command that succeeds is not logged; one slower than
+**What `info` is for: something that happened, never that nothing did.** Info is one `[READY]` line a start, with the
+version, servers, commands and time taken, servers joined and left, what a job did when it did something, and
+`[SHUTDOWN]` with the reason. An hourly line saying the bot was alive was removed because it was most of the log on a
+quiet day; the status page and the owner console answer that. `warnIfOffline` checks once an hour and writes only while the
+bot is off Discord, which nothing else logs. A command that succeeds is not logged; one slower than
 `STATUS_LIMITS.commandSlowMs` is a `warn`, and a failed one an `error`, both with `command`, `surface`, `userId`,
 `guildId`, `channelId` and `durationMs` as fields. **A command's time is how long its first answer took**, which `reply()`
 notes with `noteAnswered`: `/fun hack` sleeps for twelve seconds on purpose and `/game fast-type` waits a minute for its
