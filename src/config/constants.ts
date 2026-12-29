@@ -71,7 +71,7 @@ export const INTERVALS = {
 	noticeAckSweepMs: 15 * MINUTE_MS,
 	fixedStatsRefreshMs: 5 * MINUTE_MS,
 	passiveIncomeMs: HOUR_MS,
-	aliveLineMs: HOUR_MS,
+	offlineCheckMs: HOUR_MS,
 } as const;
 
 export const CACHE = {
