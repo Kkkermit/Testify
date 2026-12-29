@@ -10,7 +10,6 @@ import { type Command, type GivenOption, subcommandsOf } from "@core/command";
 import { toError, UserFacingError } from "@core/errors";
 import { ErrorThrottle } from "@core/errorThrottle";
 import { readOptOuts } from "@database/repositories/analyticsOptOutRepository";
-import { countDone } from "@lib/bot/alive.util";
 import { startInBotCollector } from "@lib/bot/mongoCollector.util";
 import { botVersion } from "@lib/bot/runtime.util";
 import { collectorOrigin } from "@lib/bot/shardlensReader.util";
@@ -73,7 +72,6 @@ export function recordEvent<N extends keyof LensEventProps>(
 }
 
 export function recordAction(client: TestifyClient, action: AutomaticAction, guildId?: string | null): void {
-	countDone(action);
 	client.shardlens?.track(action, {}, inGuild(guildId));
 }
 
