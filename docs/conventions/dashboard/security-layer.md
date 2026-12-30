@@ -9,6 +9,7 @@ writing it once. Every piece has a test proven able to fail.
 | `middleware/csrf.ts`          | Double-submit on every mutating verb, compared with `timingSafeEqual`                      |
 | `middleware/host.ts`          | A public name other than `DASHBOARD_BASE_URL`'s is refused, so DNS rebinding reads nothing |
 | `middleware/rateLimit.ts`     | Fixed window per session, falling back to address. Bounded, so it cannot leak              |
+| `middleware/scanners.ts`      | A guess at `/.env`, a backup or WordPress is a 404 at once, and over ten close `/api`      |
 | `middleware/reach.ts`         | The command's own permission, and every channel and role kept within reach                 |
 | `middleware/blacklist.ts`     | A blacklisted session reaches only who it is, signing out and Delete my data               |
 | `validate.ts`                 | `parseParams` / `parseQuery` / `parseBody`, all zod, all 400 with field issues             |
@@ -56,6 +57,19 @@ Rules that are easy to break and silent when broken:
   down. Discord or GitHub failing is one warning a minute and a count in the same line, since every open page goes on
   asking. Many `sign_in_state` usually means the site is opened at another address than `DASHBOARD_BASE_URL`. A bug
   (`[API_ERROR]`) is always logged in full.
+- **A scanner is blocked for what it asks for, not how fast** (`refuseScanners`), since one never reaches the general
+  limit. `isProbe` knows what this site never has: dotfiles other than `/.well-known/`, `.sql`, `.bak`, `.php` and the
+  like, and WordPress. Each is a 404 before the session or the database is asked, and an address that asks for more than
+  ten in fifteen minutes gets 429 for `/api` until they end. A new address on the site that looks like one belongs in
+  the test's list of real ones, since it would answer 404.
+- **A block costs nobody who is not scanning anything.** The website and `/api/health` stay open to a blocked address,
+  so posting bad links cannot hide the site from a crawler, a link preview or an uptime monitor. A request with
+  `Sec-Fetch-Site`, which current browsers send over HTTPS and most scanning tools leave out, is neither counted nor
+  refused, so the dashboard works beside a scanner on one office, phone or VPN address; one that forges it still gets
+  its 404s and the general limit. Only the single public address a trusted proxy names is ever blocked, never the
+  socket's, not behind a CDN that sends `CDN-Loop`, and not on a site whose `DASHBOARD_BASE_URL` is plain HTTP.
+- **The hourly line says what scanners looked for** (`lookedFor`), never whose address: the privacy notice says
+  addresses are not stored, and that one is held only as long as its limit, which is why `RateLimiter` sweeps.
 - **The app's pages and scripts are counted apart from the API**, 300 a minute each. They shared one count, so seven
   full loads of a screen within fifteen seconds spent it, and every page address then showed the limit as raw JSON.
 - **A session is stored as a digest of its cookie** (`storedSessionId`, SHA-256 in hex), and `findSession` takes the

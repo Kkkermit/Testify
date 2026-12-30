@@ -92,10 +92,10 @@ export const featureOff = (): ApiProblem => notFound("feature_off", "That part o
 
 export const notInGuild = (): ApiProblem => notFound("guild_not_found", `${botName()} is not in that server.`);
 
-export const tooManyRequests = (retryAfterSeconds: number): ApiProblem =>
+export const tooManyRequests = (retryAfterSeconds: number, code = "rate_limited"): ApiProblem =>
 	new ApiProblem(
 		429,
-		"rate_limited",
+		code,
 		`Too many requests. Try again in ${String(retryAfterSeconds)} second${retryAfterSeconds === 1 ? "" : "s"}.`,
 		[],
 		{ "Retry-After": String(retryAfterSeconds) },
