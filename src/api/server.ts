@@ -11,6 +11,7 @@ import { verifyCsrf } from "@api/middleware/csrf";
 import { refuseSwitchedOff } from "@api/middleware/features";
 import { refuseUnknownHost } from "@api/middleware/host";
 import { rateLimit } from "@api/middleware/rateLimit";
+import { refuseScanners } from "@api/middleware/scanners";
 import { securityHeaders } from "@api/middleware/security";
 import { loadSession } from "@api/middleware/session";
 import { oauthConfigFrom } from "@api/oauth";
@@ -123,6 +124,7 @@ export function createApi(client: TestifyClient, env: Env): Hono<ApiBindings> {
 	// The app's own files are counted apart, so loading pages never spends what the API is asked with.
 	app.use("/api/*", rateLimit(general, { name: "general", trustProxy: env.DASHBOARD_TRUST_PROXY }));
 	app.use("*", except("/api/*", rateLimit(general, { name: "site", trustProxy: env.DASHBOARD_TRUST_PROXY })));
+	app.use("*", refuseScanners(refusals, env.DASHBOARD_TRUST_PROXY));
 	app.use("*", bodyLimit({ maxSize: MAX_BODY_BYTES, onError: () => raise(badRequest("That request is too large.")) }));
 	// The one flow an unauthenticated caller can reach that costs a Discord round trip.
 	app.use("/api/auth/login", rateLimit(signIn, { name: "sign-in", trustProxy: env.DASHBOARD_TRUST_PROXY }));

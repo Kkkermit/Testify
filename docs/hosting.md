@@ -106,10 +106,10 @@ Discord's end rather than yours.
 
 When you do put one in front, set `DASHBOARD_TRUST_PROXY=true` — without it every request looks like it comes
 from the proxy, and the rate limiter buckets them all together. With it and _no_ proxy, anyone can forge their
-own bucket by setting a header. Set it if and only if something is terminating TLS in front. The bot reads
-the **last** address in `X-Forwarded-For`, the one the proxy nearest it added, because a proxy appends to whatever the
-caller sent. With two proxies in a row, have the inner one pass on the outer one's view (nginx's `real_ip` module), or
-every visitor is counted as the outer proxy.
+own bucket by setting a header, or get somebody else's address blocked as a scanner's. Set it if and only if
+something is terminating TLS in front. The bot reads the **last** address in `X-Forwarded-For`, the one the proxy
+nearest it added, because a proxy appends to whatever the caller sent. With two proxies in a row, have the
+inner one pass on the outer one's view (nginx's `real_ip` module), or every visitor is counted as the outer proxy.
 
 **The bot answers only to the public name in `DASHBOARD_BASE_URL`**, beside addresses, one-word names like a Docker
 service's and `.local` or `.internal` ones. Anything else gets `421`, and the log names it once. A proxy that passes
@@ -188,6 +188,13 @@ beside them to put it in, so it gets there one of two ways:
   `/app`, where the bot looks, so a change is a push and Railway's rebuild.
 
 Without either, the bot runs with the built-in settings, exactly as a copy with no file does.
+
+### Scanners on Railway
+
+Every public address is tried for leaked passwords (`/.env`, `/.git/config`, `/backup.sql`). The bot answers those as
+missing and, with `DASHBOARD_TRUST_PROXY=true`, blocks an address that keeps on. To turn them away before they reach the
+bot, add a **block** rule for those paths under [Edge Rules](https://docs.railway.com/networking/edge-rules) in the
+service's settings. Leave out `/source-code/`, where the website shows this repository's own files.
 
 ### MongoDB on Railway
 

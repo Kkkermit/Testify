@@ -1,0 +1,137 @@
+import { isProbe } from "@api/middleware/scanners";
+import { createApi } from "@api/server";
+import { HOUR_MS, MINUTE_MS } from "@config/constants";
+import { type TestifyClient } from "@core/client";
+import { SCREEN_ROUTES } from "@testify/shared";
+import { API_ENV } from "@tests/helpers/apiHarness";
+import { createMockClient } from "@tests/helpers/mocks";
+
+const SCANNER = "8.8.8.8";
+const VISITOR = "1.1.1.1";
+/** The other end of every connection, as it is on a host whose proxy has a public address. */
+const PROXY = { incoming: { socket: { remoteAddress: "9.9.9.9", remotePort: 443, remoteFamily: "IPv4" } } };
+
+const readyClient = (): TestifyClient => createMockClient({ isReady: () => true } as never);
+
+function siteFor(DASHBOARD_TRUST_PROXY = true, client: TestifyClient = readyClient()) {
+	const app = createApi(client, { ...API_ENV, DASHBOARD_TRUST_PROXY });
+	const ask = async (path: string, from: string, headers: Record<string, string> = {}): Promise<Response> =>
+		app.request(path, { headers: { ...(from === "" ? {} : { "x-forwarded-for": from }), ...headers } }, PROXY);
+	const scan = async (from: string, headers?: Record<string, string>): Promise<number[]> => {
+		const statuses: number[] = [];
+		for (let asked = 0; asked < 12; asked++) statuses.push((await ask("/.env", from, headers)).status);
+		return statuses;
+	};
+	return { ask, scan };
+}
+
+beforeEach(() => jest.useFakeTimers({ doNotFake: ["nextTick", "queueMicrotask", "setImmediate"] }));
+afterEach(() => jest.useRealTimers());
+
+describe("isProbe", () => {
+	it("knows what scanners asked the live site for", () => {
+		const asked = [
+			"/.env",
+			"/.ENV.production",
+			"/api/.env",
+			"//.git/config",
+			"/img../.git/config",
+			"/.svn/entries",
+			"/backup.sql",
+			"/wp-content/uploads/dump.bak",
+			"/wp-login.php",
+			"/xmlrpc.php",
+			"/admin/configs/application.ini",
+			"/storage/logs/laravel.log",
+			"/backup.tar.gz",
+			"/docker-compose.yml",
+		];
+
+		expect(asked.filter((path) => !isProbe(path))).toEqual([]);
+	});
+
+	/** Asking for any of these ten times would lock a reader out of the site. */
+	it("takes no address the site has for one", () => {
+		const real = [
+			...SCREEN_ROUTES,
+			"/",
+			"/docs/setup.md",
+			"/docs/guides/music",
+			"/robots.txt",
+			"/sitemap.xml",
+			"/llms.txt",
+			"/manifest.webmanifest",
+			"/favicon.ico",
+			"/favicon.png",
+			"/fonts/rubik-latin.woff2",
+			"/assets/index-DcuaxMRj.js",
+			"/assets/index-DcuaxMRj.js.map",
+			"/.well-known/security.txt",
+			"/source-code/.env.example",
+			"/source-code/.github/workflows/ci.yml",
+			"/api/health",
+			"/api/guilds/100000000000000001/audit-log",
+		];
+
+		expect(real.filter(isProbe)).toEqual([]);
+	});
+});
+
+describe("a scanner", () => {
+	it("is answered as missing, then turned away from everything for a while, and nobody else is", async () => {
+		const { ask, scan } = siteFor();
+
+		expect(await scan(SCANNER)).toEqual([...Array<number>(10).fill(404), 429, 429]);
+		const turnedAway = await ask("/guides", SCANNER);
+		expect(turnedAway.status).toBe(429);
+		expect(Number(turnedAway.headers.get("retry-after"))).toBeGreaterThan(14 * 60);
+		expect((await ask("/guides", VISITOR)).status).not.toBe(429);
+		// Whoever else uses the address, an uptime monitor among them, must not be told the bot is down.
+		expect((await ask("/api/health", SCANNER)).status).toBe(200);
+
+		jest.advanceTimersByTime(15 * MINUTE_MS);
+		expect((await ask("/guides", SCANNER)).status).not.toBe(429);
+	});
+
+	/** A proxy's address is every visitor's, so blocking it would let one scan close the site to everybody. */
+	it.each([
+		["a proxy nobody said to trust", false, SCANNER, {}],
+		["a proxy that names nobody", true, "", {}],
+		["two proxies", true, `${VISITOR}, ${SCANNER}`, {}],
+		["a private address", true, "10.0.0.2", {}],
+		["a CDN", true, SCANNER, { "cdn-loop": "cloudflare" }],
+	])("is never blocked behind %s", async (_, trustProxy, from, headers) => {
+		expect(await siteFor(trustProxy).scan(from, headers)).toEqual(Array(12).fill(404));
+	});
+
+	/** Twelve hidden pictures on somebody else's page would otherwise lock whoever opened it out of the dashboard. */
+	it.each(["cross-site", "same-site"])("is not a visitor whose browser a %s page made ask", async (site) => {
+		expect(await siteFor().scan(VISITOR, { "sec-fetch-site": site })).not.toContain(429);
+	});
+
+	it("is told to the operator once an hour, by what it looked for and never by its address", async () => {
+		const client = readyClient();
+		const told = jest.spyOn(client.logger, "info");
+		const { ask, scan } = siteFor(true, client);
+
+		await ask(`/${"x".repeat(500)}.sql`, SCANNER);
+		await scan(SCANNER);
+		jest.advanceTimersByTime(HOUR_MS);
+
+		expect(told).toHaveBeenCalledTimes(1);
+		expect(told.mock.calls[0]?.[0]).toEqual({
+			refused: { scanner: 11, rate_limited: 3 },
+			scannerBlocks: 1,
+			lookedFor: [`/${"x".repeat(59)}`, "/.env"],
+		});
+		expect(JSON.stringify(told.mock.calls)).not.toContain(SCANNER);
+
+		await ask("/.git/config", SCANNER);
+		jest.advanceTimersByTime(HOUR_MS);
+		expect(told.mock.calls[1]?.[0]).toEqual({
+			refused: { scanner: 1 },
+			scannerBlocks: 0,
+			lookedFor: ["/.git/config"],
+		});
+	});
+});

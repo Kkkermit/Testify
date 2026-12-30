@@ -33,6 +33,15 @@ export class RateLimiter {
 		return { allowed: false, retryAfterMs: existing.resetAt - now };
 	}
 
+	/** What `check` last answered this key, without counting another. */
+	peek(key: string, now = Date.now()): { allowed: boolean; retryAfterMs: number } {
+		const existing = this.windows.get(key);
+		if (existing === undefined || existing.resetAt <= now || existing.count <= this.limit) {
+			return { allowed: true, retryAfterMs: 0 };
+		}
+		return { allowed: false, retryAfterMs: existing.resetAt - now };
+	}
+
 	sweep(now = Date.now()): void {
 		for (const [key, window] of this.windows) {
 			if (window.resetAt <= now) this.windows.delete(key);

@@ -9,6 +9,7 @@ writing it once. Every piece has a test proven able to fail.
 | `middleware/csrf.ts`          | Double-submit on every mutating verb, compared with `timingSafeEqual`                      |
 | `middleware/host.ts`          | A public name other than `DASHBOARD_BASE_URL`'s is refused, so DNS rebinding reads nothing |
 | `middleware/rateLimit.ts`     | Fixed window per session, falling back to address. Bounded, so it cannot leak              |
+| `middleware/scanners.ts`      | A guess at `/.env`, a backup or WordPress is a 404 at once, and over ten block the address |
 | `middleware/reach.ts`         | The command's own permission, and every channel and role kept within reach                 |
 | `middleware/blacklist.ts`     | A blacklisted session reaches only who it is, signing out and Delete my data               |
 | `validate.ts`                 | `parseParams` / `parseQuery` / `parseBody`, all zod, all 400 with field issues             |
@@ -56,6 +57,19 @@ Rules that are easy to break and silent when broken:
   down. Discord or GitHub failing is one warning a minute and a count in the same line, since every open page goes on
   asking. Many `sign_in_state` usually means the site is opened at another address than `DASHBOARD_BASE_URL`. A bug
   (`[API_ERROR]`) is always logged in full.
+- **A scanner is blocked for what it asks for, not how fast** (`refuseScanners`). One made about 100 requests in a
+  minute, far under the general limit. `isProbe` knows what this site never has: dotfiles other than `/.well-known/`,
+  `.sql`, `.bak`, `.php` and the like, and WordPress. Each is a 404 before the session or the database is asked, and an
+  address that asks for more than ten in fifteen minutes gets 429 for everything until they end; 429 and not 403, since
+  a search engine reads 403 as pages to drop. A new address on the site that looks like one belongs in the test's list
+  of real ones, or its readers get blocked.
+- **A proxy's address is never blocked, since one scan would then close the site to everybody** (`soleCaller`). Only
+  the single public address a trusted proxy names is, never the socket's, and not when a CDN's header shows another
+  proxy in front. In doubt a scanner only gets its 404s. `/api/health` always answers, so nobody can make an uptime
+  monitor report the bot as down, and a request another site's page made a browser send is not counted; browsers say so
+  only over HTTPS. People behind one office or mobile address do share a block.
+- **The hourly line says what scanners looked for** (`lookedFor`) and how many blocks there were (`scannerBlocks`),
+  never whose address: the privacy notice says addresses are not stored.
 - **The app's pages and scripts are counted apart from the API**, 300 a minute each. They shared one count, so seven
   full loads of a screen within fifteen seconds spent it, and every page address then showed the limit as raw JSON.
 - **A session is stored as a digest of its cookie** (`storedSessionId`, SHA-256 in hex), and `findSession` takes the
