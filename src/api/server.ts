@@ -191,6 +191,8 @@ export function createApi(client: TestifyClient, env: Env): Hono<ApiBindings> {
 			);
 		}
 
+		// Kept by a cache in front, one visitor's refusal would be everybody's.
+		context.header("Cache-Control", "no-store");
 		for (const [name, value] of Object.entries(problem.headers)) context.header(name, value);
 		// The browser itself is on these, so a refusal goes to the page that offers another try, never to raw JSON.
 		if (SIGN_IN_PAGES.has(context.req.path)) return context.redirect("/sign-in?error=failed", 302);

@@ -62,12 +62,12 @@ Rules that are easy to break and silent when broken:
   `.sql`, `.bak`, `.php` and the like, and WordPress. Each is a 404 before the session or the database is asked, and an
   address that asks for more than ten in fifteen minutes gets 429 for everything until they end; 429 and not 403, since
   a search engine reads 403 as pages to drop. A new address on the site that looks like one belongs in the test's list
-  of real ones, or its readers get blocked.
-- **A proxy's address is never blocked, since one scan would then close the site to everybody** (`soleCaller`). Only
-  the single public address a trusted proxy names is, never the socket's, and not when a CDN's header shows another
-  proxy in front. In doubt a scanner only gets its 404s. `/api/health` always answers, so nobody can make an uptime
-  monitor report the bot as down, and a request another site's page made a browser send is not counted; browsers say so
-  only over HTTPS. People behind one office or mobile address do share a block.
+  of real ones, since it would answer 404.
+- **Nobody reading the site in a browser is blocked** (`suspect`), even beside a scanner on one office, phone or VPN
+  address. A request with `Sec-Fetch-Site`, which current browsers send over HTTPS and most scanning tools leave out, is
+  neither counted nor refused. A tool that forges it still gets its 404s and the general limit. Only the single public
+  address a trusted proxy names is blocked, never the socket's, and not behind a CDN, which says so in `CDN-Loop`. An
+  uptime monitor should ask `/api/health`, which always answers, so nobody can make it report the bot as down.
 - **The hourly line says what scanners looked for** (`lookedFor`) and how many blocks there were (`scannerBlocks`),
   never whose address: the privacy notice says addresses are not stored.
 - **The app's pages and scripts are counted apart from the API**, 300 a minute each. They shared one count, so seven

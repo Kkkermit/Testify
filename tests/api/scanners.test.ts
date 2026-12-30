@@ -50,7 +50,7 @@ describe("isProbe", () => {
 		expect(asked.filter((path) => !isProbe(path))).toEqual([]);
 	});
 
-	/** Asking for any of these ten times would lock a reader out of the site. */
+	/** Whatever matches answers 404, so a page of the site that did would be gone. */
 	it("takes no address the site has for one", () => {
 		const real = [
 			...SCREEN_ROUTES,
@@ -85,6 +85,7 @@ describe("a scanner", () => {
 		const turnedAway = await ask("/guides", SCANNER);
 		expect(turnedAway.status).toBe(429);
 		expect(Number(turnedAway.headers.get("retry-after"))).toBeGreaterThan(14 * 60);
+		expect(turnedAway.headers.get("cache-control")).toBe("no-store");
 		expect((await ask("/guides", VISITOR)).status).not.toBe(429);
 		// Whoever else uses the address, an uptime monitor among them, must not be told the bot is down.
 		expect((await ask("/api/health", SCANNER)).status).toBe(200);
@@ -104,9 +105,14 @@ describe("a scanner", () => {
 		expect(await siteFor(trustProxy).scan(from, headers)).toEqual(Array(12).fill(404));
 	});
 
-	/** Twelve hidden pictures on somebody else's page would otherwise lock whoever opened it out of the dashboard. */
-	it.each(["cross-site", "same-site"])("is not a visitor whose browser a %s page made ask", async (site) => {
-		expect(await siteFor().scan(VISITOR, { "sec-fetch-site": site })).not.toContain(429);
+	/** An office, a phone network or a VPN is one address, and a page elsewhere can make a browser ask for anything. */
+	it("never turns away a person's browser, even at an address that is blocked", async () => {
+		const { ask, scan } = siteFor();
+		await scan(SCANNER);
+
+		expect((await ask("/guides", SCANNER, { "sec-fetch-site": "none" })).status).not.toBe(429);
+		expect(await scan(VISITOR, { "sec-fetch-site": "cross-site" })).toEqual(Array(12).fill(404));
+		expect((await ask("/guides", VISITOR)).status).not.toBe(429);
 	});
 
 	it("is told to the operator once an hour, by what it looked for and never by its address", async () => {

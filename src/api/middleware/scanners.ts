@@ -8,7 +8,7 @@ import { MINUTE_MS, SECOND_MS } from "@config/constants";
 import { RateLimiter } from "@core/rateLimiter";
 import { isPublicAddress } from "@lib/infra";
 
-/** Past what a person or a browser extension asks for, and a fraction of one scan, which lasts about a minute. */
+/** A fraction of one scan, which asks for dozens of files in about a minute. */
 const PROBE_LIMIT = { limit: 10, windowMs: 15 * MINUTE_MS };
 
 /** What only a scanner looking for leaked secrets, backups or other people's software asks this site for. */
@@ -23,18 +23,14 @@ export function isProbe(path: string): boolean {
 	return !path.startsWith("/source-code/") && PROBES.some((probe) => probe.test(path));
 }
 
-/** A CDN in front may be the address the nearer proxy reports, and every visitor shares it. */
-const CDN_HEADERS = ["cdn-loop", "cf-connecting-ip"];
-
-/** Requests another site's page made a visitor's browser send, which must not lock that visitor out. */
-const FROM_ANOTHER_SITE = ["cross-site", "same-site"];
-
 /**
- * The visitor a trusted proxy names, or null when the address could be a proxy's own, since blocking that would lock
- * everybody out.
+ * The address to count a request against, or null when blocking it could turn away somebody who is not scanning: every
+ * current browser sends `Sec-Fetch-Site` over HTTPS, a monitor asks for the health check, and a proxy is everybody.
  */
-function soleCaller(context: Context, trustProxy: boolean): string | null {
-	if (!trustProxy || CDN_HEADERS.some((name) => context.req.header(name) !== undefined)) return null;
+function suspect(context: Context, trustProxy: boolean): string | null {
+	if (context.req.header("sec-fetch-site") !== undefined || context.req.path === "/api/health") return null;
+	// Behind a CDN, the address the nearer proxy names may be the CDN's.
+	if (!trustProxy || context.req.header("cdn-loop") !== undefined) return null;
 
 	const forwarded = context.req.header("x-forwarded-for")?.trim() ?? "";
 	return isPublicAddress(forwarded) ? addressBucket(forwarded) : null;
@@ -51,9 +47,8 @@ export function refuseScanners(
 	};
 
 	return createMiddleware<ApiBindings>(async (context, next) => {
-		// A monitor somebody else pointed at `/.env` would otherwise report the bot as down.
-		const caller = context.req.path === "/api/health" ? null : soleCaller(context, trustProxy);
-		const known = caller === null ? null : probes.peek(caller);
+		const address = suspect(context, trustProxy);
+		const known = address === null ? null : probes.peek(address);
 		if (known?.allowed === false) return blocked(known.retryAfterMs);
 
 		if (!isProbe(context.req.path)) {
@@ -62,8 +57,8 @@ export function refuseScanners(
 		}
 
 		refusals.probe(context.req.path);
-		if (caller !== null && !FROM_ANOTHER_SITE.includes(context.req.header("sec-fetch-site") ?? "")) {
-			const { allowed, retryAfterMs } = probes.check(caller);
+		if (address !== null) {
+			const { allowed, retryAfterMs } = probes.check(address);
 			if (!allowed) {
 				refusals.scannerBlocked();
 				return blocked(retryAfterMs);

@@ -28,12 +28,10 @@ export class RateLimiter {
 		}
 
 		existing.count += 1;
-		if (existing.count <= this.limit) return { allowed: true, retryAfterMs: 0 };
-
-		return { allowed: false, retryAfterMs: existing.resetAt - now };
+		return this.peek(key, now);
 	}
 
-	/** What `check` last answered this key, without counting another. */
+	/** What `check` last answered, without counting another. */
 	peek(key: string, now = Date.now()): { allowed: boolean; retryAfterMs: number } {
 		const existing = this.windows.get(key);
 		if (existing === undefined || existing.resetAt <= now || existing.count <= this.limit) {
