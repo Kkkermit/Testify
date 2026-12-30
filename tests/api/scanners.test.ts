@@ -1,6 +1,7 @@
 import { isProbe } from "@api/middleware/scanners";
 import { createApi } from "@api/server";
 import { HOUR_MS, MINUTE_MS } from "@config/constants";
+import { type Env } from "@config/env";
 import { type TestifyClient } from "@core/client";
 import { SCREEN_ROUTES } from "@testify/shared";
 import { API_ENV } from "@tests/helpers/apiHarness";
@@ -13,8 +14,9 @@ const PROXY = { incoming: { socket: { remoteAddress: "9.9.9.9", remotePort: 443,
 
 const readyClient = (): TestifyClient => createMockClient({ isReady: () => true } as never);
 
-function siteFor(DASHBOARD_TRUST_PROXY = true, client: TestifyClient = readyClient()) {
-	const app = createApi(client, { ...API_ENV, DASHBOARD_TRUST_PROXY });
+function siteFor(env: Partial<Env> = {}, client: TestifyClient = readyClient()) {
+	const hosted = { DASHBOARD_TRUST_PROXY: true, DASHBOARD_BASE_URL: "https://bot.example" };
+	const app = createApi(client, { ...API_ENV, ...hosted, ...env });
 	const ask = async (path: string, from: string, headers: Record<string, string> = {}): Promise<Response> =>
 		app.request(path, { headers: { ...(from === "" ? {} : { "x-forwarded-for": from }), ...headers } }, PROXY);
 	const scan = async (from: string, headers?: Record<string, string>): Promise<number[]> => {
@@ -78,53 +80,54 @@ describe("isProbe", () => {
 });
 
 describe("a scanner", () => {
-	it("is answered as missing, then turned away from everything for a while, and nobody else is", async () => {
+	it("is answered as missing, then loses the dashboard for a while, and nobody else does", async () => {
 		const { ask, scan } = siteFor();
 
 		expect(await scan(SCANNER)).toEqual([...Array<number>(10).fill(404), 429, 429]);
-		const turnedAway = await ask("/guides", SCANNER);
+		const turnedAway = await ask("/api/bot", SCANNER);
 		expect(turnedAway.status).toBe(429);
 		expect(Number(turnedAway.headers.get("retry-after"))).toBeGreaterThan(14 * 60);
 		expect(turnedAway.headers.get("cache-control")).toBe("no-store");
-		expect((await ask("/guides", VISITOR)).status).not.toBe(429);
-		// Whoever else uses the address, an uptime monitor among them, must not be told the bot is down.
-		expect((await ask("/api/health", SCANNER)).status).toBe(200);
+		for (let asked = 0; asked < 12; asked++) expect((await ask("/api/bot", VISITOR)).status).not.toBe(429);
 
 		jest.advanceTimersByTime(15 * MINUTE_MS);
-		expect((await ask("/guides", SCANNER)).status).not.toBe(429);
+		expect((await ask("/api/bot", SCANNER)).status).not.toBe(429);
 	});
 
-	/** A proxy's address is every visitor's, so blocking it would turn away every crawler and monitor for one scan. */
-	it("is not blocked where the address may be a proxy's", async () => {
-		const rows: [string, boolean, string, Record<string, string>][] = [
-			["a proxy nobody said to trust", false, SCANNER, {}],
-			["a proxy that names nobody", true, "", {}],
-			["two proxies", true, `${VISITOR}, ${SCANNER}`, {}],
-			["a private address", true, "10.0.0.2", {}],
-			["a CDN", true, SCANNER, { "cdn-loop": "cloudflare" }],
+	/** A proxy's address is every visitor's, and a browser on plain HTTP cannot be told from a scanner. */
+	it("is not blocked where that could turn away somebody else", async () => {
+		const rows: [string, Partial<Env>, string, Record<string, string>][] = [
+			["a proxy nobody said to trust", { DASHBOARD_TRUST_PROXY: false }, SCANNER, {}],
+			["a site on plain HTTP", { DASHBOARD_BASE_URL: "http://bot.example" }, SCANNER, {}],
+			["a proxy that names nobody", {}, "", {}],
+			["two proxies", {}, `${VISITOR}, ${SCANNER}`, {}],
+			["a private address", {}, "10.0.0.2", {}],
+			["a CDN", {}, SCANNER, { "cdn-loop": "cloudflare" }],
+			["a page elsewhere making a browser ask", {}, VISITOR, { "sec-fetch-site": "cross-site" }],
 		];
 
 		const blocked: string[] = [];
-		for (const [where, trustProxy, from, headers] of rows) {
-			if ((await siteFor(trustProxy).scan(from, headers)).includes(429)) blocked.push(where);
+		for (const [where, env, from, headers] of rows) {
+			if ((await siteFor(env).scan(from, headers)).includes(429)) blocked.push(where);
 		}
 		expect(blocked).toEqual([]);
 	});
 
-	/** An office, a phone network or a VPN is one address, and a page elsewhere can make a browser ask for anything. */
-	it("never turns away a person's browser, even at an address that is blocked", async () => {
+	/** An office, a phone network or a VPN is one address. */
+	it("costs nobody else at its address the dashboard, or a crawler or a monitor the site", async () => {
 		const { ask, scan } = siteFor();
 		await scan(SCANNER);
 
-		expect((await ask("/guides", SCANNER, { "sec-fetch-site": "none" })).status).not.toBe(429);
-		expect(await scan(VISITOR, { "sec-fetch-site": "cross-site" })).toEqual(Array(12).fill(404));
-		expect((await ask("/guides", VISITOR)).status).not.toBe(429);
+		expect((await ask("/api/bot", SCANNER, { "sec-fetch-site": "same-origin" })).status).not.toBe(429);
+		for (const path of ["/", "/docs", "/robots.txt", "/sitemap.xml", "/api/health"]) {
+			expect([path, (await ask(path, SCANNER)).status]).not.toEqual([path, 429]);
+		}
 	});
 
 	it("is told to the operator once an hour, by what it looked for and never by its address", async () => {
 		const client = readyClient();
 		const told = jest.spyOn(client.logger, "info");
-		const { ask, scan } = siteFor(true, client);
+		const { ask, scan } = siteFor({}, client);
 
 		await ask(`/${"x".repeat(500)}.sql`, SCANNER);
 		await scan(SCANNER);
