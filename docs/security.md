@@ -95,6 +95,7 @@ The dashboard is **off by default**. Turned on, it is guarded in layers, each wi
 | **Owner console**           | Answers **404** to anybody not in `DISCORD_OWNER_IDS`, and its code is only ever served to an owner's session                                              |
 | **Blacklist**               | A blocked account reaches only who it is, signing out and Delete my data; every other route answers 403                                                    |
 | **Rate limiting**           | A bounded fixed window per session, falling back to the address                                                                                            |
+| **Scanners**                | Guesses at `/.env`, `/.git`, backups and WordPress get a 404, and too many close the dashboard to that address, though never to a current browser          |
 | **Cookies**                 | Set in one place, `SameSite=Lax`, `HttpOnly` but for the CSRF token, and `Secure` and named `__Host-` outside development, so a subdomain cannot plant one |
 
 The full model, and the rules that are easy to break silently, are in
