@@ -94,6 +94,11 @@ describe("a scanner", () => {
 		expect((await ask("/api/bot", SCANNER)).status).not.toBe(429);
 	});
 
+	it("is blocked on Railway, whose own address can end the forwarded ones", async () => {
+		const { scan } = siteFor({ RAILWAY_PROJECT_ID: "project" });
+		expect(await scan(`${SCANNER}, ${VISITOR}`, { "x-real-ip": SCANNER })).toContain(429);
+	});
+
 	/** A proxy's address is every visitor's, and a browser on plain HTTP cannot be told from a scanner. */
 	it("is not blocked where that could turn away somebody else", async () => {
 		const rows: [string, Partial<Env>, string, Record<string, string>][] = [
@@ -140,10 +145,10 @@ describe("a scanner", () => {
 		});
 		expect(JSON.stringify(told.mock.calls)).not.toContain(SCANNER);
 
-		await ask("/.git/config", SCANNER);
+		await ask("/.git/config", `${VISITOR}, ${SCANNER}`);
 		jest.advanceTimersByTime(HOUR_MS);
 		expect(told.mock.calls[1]?.[0]).toEqual({
-			refused: { scanner: 1 },
+			refused: { scanner: 1, scanner_unplaced: 1 },
 			lookedFor: ["/.git/config"],
 		});
 	});

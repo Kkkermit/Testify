@@ -7,14 +7,24 @@ import { type ApiBindings } from "@api/context";
 import { readAnyCookie, SESSION_COOKIE } from "@api/cookies";
 import { tooManyRequests } from "@api/errors";
 import { SECOND_MS } from "@config/constants";
+import { type Env } from "@config/env";
 import { type RateLimiter } from "@core/rateLimiter";
+
+/**
+ * The header a trusted proxy names the visitor in, or null when none is trusted. Railway documents `X-Real-IP` for it
+ * and promises nothing about how many addresses are in `X-Forwarded-For`.
+ */
+export function visitorHeader(env: Pick<Env, "DASHBOARD_TRUST_PROXY" | "RAILWAY_PROJECT_ID">): string | null {
+	if (!env.DASHBOARD_TRUST_PROXY) return null;
+	return env.RAILWAY_PROJECT_ID === undefined ? "x-forwarded-for" : "x-real-ip";
+}
 
 /**
  * Every key a request is counted against. The address is always one, because the session cookie is attacker-controlled
  * and can only narrow the bucket; it is kept as a digest, since a cookie can be kilobytes long.
  */
-export function callerKeys(context: Context, trustProxy: boolean): string[] {
-	const keys = [`i:${addressBucket(clientAddress(context, trustProxy))}`];
+export function callerKeys(context: Context, header: string | null): string[] {
+	const keys = [`i:${addressBucket(clientAddress(context, header))}`];
 	const session = readAnyCookie(context, SESSION_COOKIE);
 
 	if (session !== null && session !== "") keys.push(`s:${createHash("sha256").update(session).digest("base64url")}`);
@@ -43,11 +53,11 @@ export function addressBucket(address: string): string {
 		.join(":")}::/64`;
 }
 
-export function clientAddress(context: Context, trustProxy: boolean): string {
-	if (trustProxy) {
+export function clientAddress(context: Context, header: string | null): string {
+	if (header !== null) {
 		// The last entry is the one the proxy itself added; a proxy appends to whatever the caller sent, so an earlier
 		// entry is anything somebody typed and would give them a fresh bucket on every request.
-		const nearest = context.req.header("x-forwarded-for")?.split(",").at(-1)?.trim();
+		const nearest = context.req.header(header)?.split(",").at(-1)?.trim();
 		if (nearest !== undefined && nearest !== "") return nearest;
 	}
 
@@ -68,11 +78,12 @@ export function rateLimit(
 	options: {
 		/** Distinguishes buckets, so a spent sign-in allowance does not also block reading a page. */
 		name: string;
-		trustProxy: boolean;
+		/** From `visitorHeader`. */
+		header: string | null;
 	},
 ): ReturnType<typeof createMiddleware<ApiBindings>> {
 	return createMiddleware<ApiBindings>(async (context, next) => {
-		const [address, ...rest] = callerKeys(context, options.trustProxy);
+		const [address, ...rest] = callerKeys(context, options.header);
 
 		const results = [
 			limiters.perAddress.check(`${options.name}:${address ?? "unknown"}`),

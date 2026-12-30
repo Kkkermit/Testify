@@ -144,9 +144,10 @@ describe("the configuration page", () => {
 		const declared = [...schema.matchAll(/^\t([A-Z][A-Z0-9_]+):/gm)].map(([, name]) => name);
 
 		expect(declared.length).toBeGreaterThan(20);
-		// The npm scripts set NODE_ENV, which is why the templates leave it out too.
+		// The npm scripts set one and Railway the other, which is why the templates leave them out too.
+		const setForYou = new Set<string | undefined>(["NODE_ENV", "RAILWAY_PROJECT_ID"]);
 		const missing = declared.filter(
-			(name) => name !== "NODE_ENV" && !variables.some((variable) => variable.name === name),
+			(name) => !setForYou.has(name) && !variables.some((variable) => variable.name === name),
 		);
 		expect(missing).toEqual([]);
 	});
