@@ -6,9 +6,9 @@ import { BOT_FEATURE_KEYS } from "@testify/shared";
 const ROOT = resolve(__dirname, "../..");
 const read = (file: string): string => readFileSync(resolve(ROOT, file), "utf8");
 
-/** Set by the scripts or the image itself, never by somebody filling in a file. */
-const NOT_IN_TEMPLATES = ["NODE_ENV"];
-const NOT_IN_COMPOSE = ["NODE_ENV", "MUSIC_YTDLP_PATH", "MUSIC_FFMPEG_PATH"];
+/** Set by the scripts, the image or the host itself, never by somebody filling in a file. */
+const NOT_IN_TEMPLATES = ["NODE_ENV", "RAILWAY_PROJECT_ID"];
+const NOT_IN_COMPOSE = ["NODE_ENV", "RAILWAY_PROJECT_ID", "MUSIC_YTDLP_PATH", "MUSIC_FFMPEG_PATH"];
 
 describe("the files a new install starts from", () => {
 	it.each([".env.example", ".env.development.example"])("%s lists every variable the bot reads", (file) => {
