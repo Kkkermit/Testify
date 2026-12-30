@@ -118,9 +118,9 @@ describe("writeAuditLog", () => {
 	/** Audit logging is a side effect; it must never take the originating action down. */
 	it("warns rather than throwing when a post fails, unless the bot has left that server", async () => {
 		configured();
-		sent.mockRejectedValue(new Error("Missing Access"));
 		const guild = guildWhere();
 		const warningsIn = async (servers: string[]): Promise<number> => {
+			sent.mockRejectedValueOnce(new Error("Missing Access"));
 			const client = createMockClient({
 				guilds: { cache: new Collection(servers.map((id) => [id, guild])) },
 				logger: { warn: jest.fn() },
@@ -131,7 +131,6 @@ describe("writeAuditLog", () => {
 
 		expect(await warningsIn([guild.id])).toBe(1);
 		expect(await warningsIn([])).toBe(0);
-		sent.mockResolvedValue({});
 	});
 });
 
