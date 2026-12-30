@@ -116,12 +116,22 @@ describe("writeAuditLog", () => {
 	});
 
 	/** Audit logging is a side effect; it must never take the originating action down. */
-	it("warns rather than throwing when the lookup fails", async () => {
-		stored.mockRejectedValue(new Error("mongo down"));
-		const client = createMockClient({ logger: { warn: jest.fn() } } as never);
+	it("warns rather than throwing when a post fails, unless the bot has left that server", async () => {
+		configured();
+		sent.mockRejectedValue(new Error("Missing Access"));
+		const guild = guildWhere();
+		const warningsIn = async (servers: string[]): Promise<number> => {
+			const client = createMockClient({
+				guilds: { cache: new Collection(servers.map((id) => [id, guild])) },
+				logger: { warn: jest.fn() },
+			} as never);
+			await expect(writeAuditLog(client, guild, entry("roleDelete"))).resolves.toBeUndefined();
+			return jest.mocked(client.logger.warn).mock.calls.length;
+		};
 
-		await expect(writeAuditLog(client, guildWhere(), entry("memberJoin"))).resolves.toBeUndefined();
-		expect(client.logger.warn).toHaveBeenCalled();
+		expect(await warningsIn([guild.id])).toBe(1);
+		expect(await warningsIn([])).toBe(0);
+		sent.mockResolvedValue({});
 	});
 });
 

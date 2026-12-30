@@ -58,6 +58,8 @@ export async function writeAuditLog(client: TestifyClient, guild: Guild, entry: 
 		await channel.send(auditPost(entry, { at, act: by, screenUrl: screenUrl(client, guild, entry.screen) }));
 	} catch (error) {
 		if (reportDatabaseTrouble(client.logger, "AUDIT_LOG", error)) return;
+		// Removing the bot deletes its role, so the last events of a server it has left can no longer be posted there.
+		if (!client.guilds.cache.has(guild.id)) return;
 
 		client.logger.warn(
 			{ err: toError(error), guildId: guild.id, event: entry.event },
