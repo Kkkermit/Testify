@@ -10,7 +10,7 @@ import { refuseBlacklisted } from "@api/middleware/blacklist";
 import { verifyCsrf } from "@api/middleware/csrf";
 import { refuseSwitchedOff } from "@api/middleware/features";
 import { refuseUnknownHost } from "@api/middleware/host";
-import { rateLimit } from "@api/middleware/rateLimit";
+import { rateLimit, visitorHeader } from "@api/middleware/rateLimit";
 import { refuseScanners } from "@api/middleware/scanners";
 import { securityHeaders } from "@api/middleware/security";
 import { loadSession } from "@api/middleware/session";
@@ -98,6 +98,7 @@ export function createApi(client: TestifyClient, env: Env): Hono<ApiBindings> {
 	const appealing = limiterPair(APPEAL_LIMIT);
 	const reading = limiterPair(SOURCE_LIMIT);
 	const refusals = new RefusalTally(client.logger);
+	const header = visitorHeader(env);
 	const oauth = oauthConfigFrom(env);
 	const github = new GitHubReader({
 		repository: instanceConfig().repository,
@@ -122,19 +123,19 @@ export function createApi(client: TestifyClient, env: Env): Hono<ApiBindings> {
 	app.use("*", securityHeaders(env));
 	app.use("*", refuseUnknownHost(env));
 	// The app's own files are counted apart, so loading pages never spends what the API is asked with.
-	app.use("/api/*", rateLimit(general, { name: "general", trustProxy: env.DASHBOARD_TRUST_PROXY }));
-	app.use("*", except("/api/*", rateLimit(general, { name: "site", trustProxy: env.DASHBOARD_TRUST_PROXY })));
+	app.use("/api/*", rateLimit(general, { name: "general", header }));
+	app.use("*", except("/api/*", rateLimit(general, { name: "site", header })));
 	app.use("*", refuseScanners(refusals, env));
 	app.use("*", bodyLimit({ maxSize: MAX_BODY_BYTES, onError: () => raise(badRequest("That request is too large.")) }));
 	// The one flow an unauthenticated caller can reach that costs a Discord round trip.
-	app.use("/api/auth/login", rateLimit(signIn, { name: "sign-in", trustProxy: env.DASHBOARD_TRUST_PROXY }));
-	app.use("/api/auth/callback", rateLimit(signIn, { name: "sign-in", trustProxy: env.DASHBOARD_TRUST_PROXY }));
-	app.use("/api/support/ask", rateLimit(asking, { name: "support", trustProxy: env.DASHBOARD_TRUST_PROXY }));
-	app.use("/api/auth/erase", rateLimit(erasing, { name: "erase", trustProxy: env.DASHBOARD_TRUST_PROXY }));
-	app.use("/api/site/file", rateLimit(reading, { name: "source", trustProxy: env.DASHBOARD_TRUST_PROXY }));
+	app.use("/api/auth/login", rateLimit(signIn, { name: "sign-in", header }));
+	app.use("/api/auth/callback", rateLimit(signIn, { name: "sign-in", header }));
+	app.use("/api/support/ask", rateLimit(asking, { name: "support", header }));
+	app.use("/api/auth/erase", rateLimit(erasing, { name: "erase", header }));
+	app.use("/api/site/file", rateLimit(reading, { name: "source", header }));
 	// Sending an appeal posts to a staff channel; reading the list does not, so only the send takes this limit.
 	if (env.DASHBOARD_ENABLED) {
-		app.on("POST", "/api/appeals/*", rateLimit(appealing, { name: "appeal", trustProxy: env.DASHBOARD_TRUST_PROXY }));
+		app.on("POST", "/api/appeals/*", rateLimit(appealing, { name: "appeal", header }));
 	}
 	for (const path of FIXED_ANSWERS) app.use(path, compress({ encoding: "gzip" }));
 	// Public, so before the session: somebody signed in can still open them while the database is away.

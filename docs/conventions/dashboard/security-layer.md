@@ -67,7 +67,11 @@ Rules that are easy to break and silent when broken:
   `Sec-Fetch-Site`, which current browsers send over HTTPS and most scanning tools leave out, is neither counted nor
   refused, so the dashboard works beside a scanner on one office, phone or VPN address; one that forges it still gets
   its 404s and the general limit. Only the single public address a trusted proxy names is ever blocked, never the
-  socket's, not behind a CDN that sends `CDN-Loop`, and not on a site whose `DASHBOARD_BASE_URL` is plain HTTP.
+  socket's, not behind a CDN that sends `CDN-Loop`, and not on a site whose `DASHBOARD_BASE_URL` is plain HTTP. A guess
+  whose address could not be told is counted as `scanner_unplaced`, which is how a host learns that nothing is blocked.
+- **`visitorHeader` is the one place that says which header names a visitor**, for every limiter and the block. On
+  Railway, known by the `RAILWAY_PROJECT_ID` it sets, that is `X-Real-IP`: 2.10.7 read the last forwarded address there
+  and never blocked a scan.
 - **The hourly line says what scanners looked for** (`lookedFor`), never whose address: the privacy notice says
   addresses are not stored, and that one is held only as long as its limit, which is why `RateLimiter` sweeps.
 - **The app's pages and scripts are counted apart from the API**, 300 a minute each. They shared one count, so seven

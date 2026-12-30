@@ -99,6 +99,8 @@ export const envFields = z.object({
 	DASHBOARD_PORT: z.coerce.number().int().min(1).max(65_535).default(3_000),
 	DASHBOARD_BIND: z.string().min(1).default("127.0.0.1"),
 	DASHBOARD_TRUST_PROXY: flag.default(false),
+	// Set by Railway itself in everything it runs, never by hand.
+	RAILWAY_PROJECT_ID: z.string().optional(),
 	DASHBOARD_SESSION_TTL_DAYS: z.coerce.number().int().min(1).max(90).default(7),
 
 	// Music. Both are paths to binaries the bot spawns; blank means "look on PATH".

@@ -1,6 +1,6 @@
 import { type Context, Hono } from "hono";
 import { ApiProblem } from "@api/errors";
-import { addressBucket, callerKeys, clientAddress, rateLimit } from "@api/middleware/rateLimit";
+import { addressBucket, callerKeys, clientAddress, rateLimit, visitorHeader } from "@api/middleware/rateLimit";
 import { RateLimiter } from "@core/rateLimiter";
 
 describe("RateLimiter", () => {
@@ -87,7 +87,7 @@ describe("callerKeys", () => {
 	it("always counts against the address, even when a session cookie is present", async () => {
 		const context = await contextFor({ cookie: "dash_session=abc123" });
 
-		expect(callerKeys(context, false)[0]).toMatch(/^i:/);
+		expect(callerKeys(context, null)[0]).toMatch(/^i:/);
 	});
 
 	/** A session identifies a person where an address identifies a household, so it narrows the bucket. */
@@ -96,22 +96,22 @@ describe("callerKeys", () => {
 		const prefixed = await contextFor({ cookie: "__Host-dash_session=abc123" });
 		const other = await contextFor({ cookie: "dash_session=def456" });
 
-		expect(callerKeys(plain, false)).toHaveLength(2);
-		expect(callerKeys(prefixed, false)).toEqual(callerKeys(plain, false));
-		expect(callerKeys(other, false)[1]).not.toBe(callerKeys(plain, false)[1]);
+		expect(callerKeys(plain, null)).toHaveLength(2);
+		expect(callerKeys(prefixed, null)).toEqual(callerKeys(plain, null));
+		expect(callerKeys(other, null)[1]).not.toBe(callerKeys(plain, null)[1]);
 	});
 
 	/** Every limiter keeps ten thousand keys, so a cookie kept whole let a few addresses hold gigabytes in them. */
 	it("keeps the session's key short however long the cookie is", async () => {
 		const context = await contextFor({ cookie: `dash_session=${"x".repeat(12_000)}` });
 
-		expect(callerKeys(context, false).map((key) => key.length <= 64)).toEqual([true, true]);
+		expect(callerKeys(context, null).map((key) => key.length <= 64)).toEqual([true, true]);
 	});
 
 	it("counts only the address for anyone not signed in, which is who a sign-in flood is", async () => {
 		const context = await contextFor();
 
-		expect(await Promise.resolve(callerKeys(context, false))).toHaveLength(1);
+		expect(await Promise.resolve(callerKeys(context, null))).toHaveLength(1);
 	});
 });
 
@@ -120,20 +120,30 @@ describe("clientAddress", () => {
 	it("ignores a forwarded header when no proxy is trusted", async () => {
 		const context = await contextFor({ "x-forwarded-for": "1.2.3.4" });
 
-		expect(clientAddress(context, false)).not.toBe("1.2.3.4");
+		expect(clientAddress(context, null)).not.toBe("1.2.3.4");
 	});
 
 	/** A proxy appends the caller's address to whatever they sent, so reading the first entry let anybody pick their own. */
 	it("reads the address the trusted proxy added, never one the caller wrote before it", async () => {
 		const context = await contextFor({ "x-forwarded-for": "6.6.6.6, 203.0.113.7" });
 
-		expect(clientAddress(context, true)).toBe("203.0.113.7");
+		expect(clientAddress(context, "x-forwarded-for")).toBe("203.0.113.7");
+	});
+
+	/** The last forwarded address there can be Railway's own, which would count every visitor as one. */
+	it("reads the header Railway documents when it runs there, and only behind a trusted proxy", async () => {
+		const context = await contextFor({ "x-forwarded-for": "203.0.113.7, 198.51.100.1", "x-real-ip": "203.0.113.7" });
+		const onRailway = { DASHBOARD_TRUST_PROXY: true, RAILWAY_PROJECT_ID: "project" };
+
+		expect(clientAddress(context, visitorHeader(onRailway))).toBe("203.0.113.7");
+		expect(visitorHeader({ ...onRailway, DASHBOARD_TRUST_PROXY: false })).toBeNull();
+		expect(visitorHeader({ ...onRailway, RAILWAY_PROJECT_ID: undefined })).toBe("x-forwarded-for");
 	});
 
 	it("copes with a trusted proxy that sent nothing", async () => {
 		const context = await contextFor();
 
-		expect(clientAddress(context, true)).toBe("unknown");
+		expect(clientAddress(context, "x-forwarded-for")).toBe("unknown");
 	});
 });
 
@@ -160,7 +170,7 @@ describe("addressBucket", () => {
 			contextFor({ "x-forwarded-for": "2001:db8:1:2::b" }),
 		]);
 
-		expect(callerKeys(first, true)[0]).toBe(callerKeys(second, true)[0]);
+		expect(callerKeys(first, "x-forwarded-for")[0]).toBe(callerKeys(second, "x-forwarded-for")[0]);
 	});
 });
 
@@ -171,7 +181,7 @@ describe("the middleware, against a caller who forges cookies", () => {
 			perCaller: new RateLimiter({ limit: 3, windowMs: 60_000 }),
 			perAddress: new RateLimiter({ limit: 5, windowMs: 60_000 }),
 		};
-		instance.use("*", rateLimit(limiters, { name: "t", trustProxy: false }));
+		instance.use("*", rateLimit(limiters, { name: "t", header: null }));
 		instance.get("/", (context) => context.text("ok"));
 		instance.onError((error) => Response.json({ e: 1 }, { status: error instanceof ApiProblem ? error.status : 500 }));
 		return instance;
