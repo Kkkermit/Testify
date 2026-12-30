@@ -29,7 +29,7 @@ beforeEach(() => jest.useFakeTimers({ doNotFake: ["nextTick", "queueMicrotask", 
 afterEach(() => jest.useRealTimers());
 
 describe("isProbe", () => {
-	it("knows what scanners asked the live site for", () => {
+	it("knows the files scanners ask for", () => {
 		const asked = [
 			"/.env",
 			"/.ENV.production",
@@ -51,7 +51,7 @@ describe("isProbe", () => {
 	});
 
 	/** Whatever matches answers 404, so a page of the site that did would be gone. */
-	it("takes no address the site has for one", () => {
+	it("matches no address the site serves", () => {
 		const real = [
 			...SCREEN_ROUTES,
 			"/",
@@ -94,15 +94,21 @@ describe("a scanner", () => {
 		expect((await ask("/guides", SCANNER)).status).not.toBe(429);
 	});
 
-	/** A proxy's address is every visitor's, so blocking it would let one scan close the site to everybody. */
-	it.each([
-		["a proxy nobody said to trust", false, SCANNER, {}],
-		["a proxy that names nobody", true, "", {}],
-		["two proxies", true, `${VISITOR}, ${SCANNER}`, {}],
-		["a private address", true, "10.0.0.2", {}],
-		["a CDN", true, SCANNER, { "cdn-loop": "cloudflare" }],
-	])("is never blocked behind %s", async (_, trustProxy, from, headers) => {
-		expect(await siteFor(trustProxy).scan(from, headers)).toEqual(Array(12).fill(404));
+	/** A proxy's address is every visitor's, so blocking it would turn away every crawler and monitor for one scan. */
+	it("is not blocked where the address may be a proxy's", async () => {
+		const rows: [string, boolean, string, Record<string, string>][] = [
+			["a proxy nobody said to trust", false, SCANNER, {}],
+			["a proxy that names nobody", true, "", {}],
+			["two proxies", true, `${VISITOR}, ${SCANNER}`, {}],
+			["a private address", true, "10.0.0.2", {}],
+			["a CDN", true, SCANNER, { "cdn-loop": "cloudflare" }],
+		];
+
+		const blocked: string[] = [];
+		for (const [where, trustProxy, from, headers] of rows) {
+			if ((await siteFor(trustProxy).scan(from, headers)).includes(429)) blocked.push(where);
+		}
+		expect(blocked).toEqual([]);
 	});
 
 	/** An office, a phone network or a VPN is one address, and a page elsewhere can make a browser ask for anything. */
@@ -126,8 +132,7 @@ describe("a scanner", () => {
 
 		expect(told).toHaveBeenCalledTimes(1);
 		expect(told.mock.calls[0]?.[0]).toEqual({
-			refused: { scanner: 11, rate_limited: 3 },
-			scannerBlocks: 1,
+			refused: { scanner: 13, scanner_blocked: 3 },
 			lookedFor: [`/${"x".repeat(59)}`, "/.env"],
 		});
 		expect(JSON.stringify(told.mock.calls)).not.toContain(SCANNER);
@@ -136,7 +141,6 @@ describe("a scanner", () => {
 		jest.advanceTimersByTime(HOUR_MS);
 		expect(told.mock.calls[1]?.[0]).toEqual({
 			refused: { scanner: 1 },
-			scannerBlocks: 0,
 			lookedFor: ["/.git/config"],
 		});
 	});

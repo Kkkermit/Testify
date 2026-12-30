@@ -11,6 +11,7 @@ export class RateLimiter {
 
 	/** Caps the map, so a flood of one-off keys cannot grow it without limit. */
 	private readonly maxKeys: number;
+	private sweepAt = 0;
 
 	constructor(options: { limit: number; windowMs: number; maxKeys?: number }) {
 		this.limit = options.limit;
@@ -22,7 +23,8 @@ export class RateLimiter {
 		const existing = this.windows.get(key);
 
 		if (existing === undefined || existing.resetAt <= now) {
-			if (this.windows.size >= this.maxKeys) this.sweep(now);
+			// A key can be an address, which the privacy notice says is held no longer than its limit.
+			if (now >= this.sweepAt || this.windows.size >= this.maxKeys) this.sweep(now);
 			this.windows.set(key, { count: 1, resetAt: now + this.windowMs });
 			return { allowed: true, retryAfterMs: 0 };
 		}
@@ -31,7 +33,7 @@ export class RateLimiter {
 		return this.peek(key, now);
 	}
 
-	/** What `check` last answered, without counting another. */
+	/** Answers like `check`, without counting. */
 	peek(key: string, now = Date.now()): { allowed: boolean; retryAfterMs: number } {
 		const existing = this.windows.get(key);
 		if (existing === undefined || existing.resetAt <= now || existing.count <= this.limit) {
@@ -41,6 +43,7 @@ export class RateLimiter {
 	}
 
 	sweep(now = Date.now()): void {
+		this.sweepAt = now + this.windowMs;
 		for (const [key, window] of this.windows) {
 			if (window.resetAt <= now) this.windows.delete(key);
 		}

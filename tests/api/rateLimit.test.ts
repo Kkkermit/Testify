@@ -51,6 +51,14 @@ describe("RateLimiter", () => {
 		expect(limiter.size).toBeLessThanOrEqual(20);
 	});
 
+	it("forgets a caller once their window is over, rather than when there are too many", () => {
+		const limiter = new RateLimiter({ limit: 1, windowMs: 100 });
+		limiter.check("8.8.8.8", 0);
+		limiter.check("1.1.1.1", 100);
+
+		expect(limiter.size).toBe(1);
+	});
+
 	it("keeps a caller inside the window while it sweeps", () => {
 		const limiter = new RateLimiter({ limit: 2, windowMs: 60_000 });
 		limiter.check("busy", 0);

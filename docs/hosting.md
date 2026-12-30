@@ -110,6 +110,7 @@ own bucket by setting a header, or get somebody else's address blocked as a scan
 something is terminating TLS in front. The bot reads the **last** address in `X-Forwarded-For`, the one the proxy
 nearest it added, because a proxy appends to whatever the caller sent. With two proxies in a row, have the
 inner one pass on the outer one's view (nginx's `real_ip` module), or every visitor is counted as the outer proxy.
+Behind a trusted proxy, an address that keeps asking for files like `/.env` is blocked for up to fifteen minutes.
 
 **The bot answers only to the public name in `DASHBOARD_BASE_URL`**, beside addresses, one-word names like a Docker
 service's and `.local` or `.internal` ones. Anything else gets `421`, and the log names it once. A proxy that passes
@@ -188,13 +189,6 @@ beside them to put it in, so it gets there one of two ways:
   `/app`, where the bot looks, so a change is a push and Railway's rebuild.
 
 Without either, the bot runs with the built-in settings, exactly as a copy with no file does.
-
-### Scanners on Railway
-
-Every public address is tried for leaked passwords (`/.env`, `/.git/config`, `/backup.sql`). The bot answers those as
-missing and, with `DASHBOARD_TRUST_PROXY=true`, blocks an address that keeps on. To turn them away before they reach the
-bot, add a **block** rule for those paths under [Edge Rules](https://docs.railway.com/networking/edge-rules) in the
-service's settings. Leave out `/source-code/`, where the website shows this repository's own files.
 
 ### MongoDB on Railway
 

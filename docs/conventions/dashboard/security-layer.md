@@ -57,19 +57,18 @@ Rules that are easy to break and silent when broken:
   down. Discord or GitHub failing is one warning a minute and a count in the same line, since every open page goes on
   asking. Many `sign_in_state` usually means the site is opened at another address than `DASHBOARD_BASE_URL`. A bug
   (`[API_ERROR]`) is always logged in full.
-- **A scanner is blocked for what it asks for, not how fast** (`refuseScanners`). One made about 100 requests in a
-  minute, far under the general limit. `isProbe` knows what this site never has: dotfiles other than `/.well-known/`,
-  `.sql`, `.bak`, `.php` and the like, and WordPress. Each is a 404 before the session or the database is asked, and an
-  address that asks for more than ten in fifteen minutes gets 429 for everything until they end; 429 and not 403, since
-  a search engine reads 403 as pages to drop. A new address on the site that looks like one belongs in the test's list
-  of real ones, since it would answer 404.
-- **Nobody reading the site in a browser is blocked** (`suspect`), even beside a scanner on one office, phone or VPN
-  address. A request with `Sec-Fetch-Site`, which current browsers send over HTTPS and most scanning tools leave out, is
-  neither counted nor refused. A tool that forges it still gets its 404s and the general limit. Only the single public
-  address a trusted proxy names is blocked, never the socket's, and not behind a CDN, which says so in `CDN-Loop`. An
-  uptime monitor should ask `/api/health`, which always answers, so nobody can make it report the bot as down.
-- **The hourly line says what scanners looked for** (`lookedFor`) and how many blocks there were (`scannerBlocks`),
-  never whose address: the privacy notice says addresses are not stored.
+- **A scanner is blocked for what it asks for, not how fast** (`refuseScanners`), since one never reaches the general
+  limit. `isProbe` knows what this site never has: dotfiles other than `/.well-known/`, `.sql`, `.bak`, `.php` and the
+  like, and WordPress. Each is a 404 before the session or the database is asked, and an address that asks for more than
+  ten in fifteen minutes gets 429 until they end; not 403, which a search engine reads as pages to drop. A new address
+  on the site that looks like one belongs in the test's list of real ones, since it would answer 404.
+- **Nobody reading the site in a current browser over HTTPS is blocked** (`blockableAddress`), even beside a scanner on
+  one office, phone or VPN address: a request with `Sec-Fetch-Site`, which most scanning tools leave out, is neither
+  counted nor refused. One that forges it still gets its 404s and the general limit. Only the single public address a
+  trusted proxy names is blocked, never the socket's, and not behind a CDN that sends `CDN-Loop`. An uptime monitor
+  should ask `/api/health`, which always answers, so nobody can make it report the bot as down.
+- **The hourly line says what scanners looked for** (`lookedFor`), never whose address: the privacy notice says
+  addresses are not stored, and that one is held only as long as its limit, which is why `RateLimiter` sweeps.
 - **The app's pages and scripts are counted apart from the API**, 300 a minute each. They shared one count, so seven
   full loads of a screen within fifteen seconds spent it, and every page address then showed the limit as raw JSON.
 - **A session is stored as a digest of its cookie** (`storedSessionId`, SHA-256 in hex), and `findSession` takes the
