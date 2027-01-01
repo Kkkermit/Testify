@@ -141,10 +141,11 @@ export async function recordCase(guild: Guild, input: CaseInput): Promise<ModCas
 		);
 		await postToCaseLog(guild, caseEmbed(modCase)).catch((error: unknown) => {
 			if (reportDatabaseTrouble(client.logger, "CASES", error)) return;
-			const repeats = unposted.repeats(guild.id);
+			const err = toError(error);
+			const repeats = unposted.repeats(`${guild.id}:${err.message}`);
 			if (repeats === null) return;
 			client.logger.warn(
-				{ err: toError(error), guildId: guild.id, ...repeats },
+				{ err, guildId: guild.id, ...repeats },
 				"[CASES] A case could not be posted to the log channel. Check the bot can still send messages there.",
 			);
 		});

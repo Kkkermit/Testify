@@ -211,7 +211,7 @@ export function LogsTab({
 							}
 						/>
 					) : "groups" in feed ? (
-						<LogGroups key={feed.run} groups={feed.groups} view={view} />
+						<LogGroups key={feed.run} groups={feed.groups} view={{ ...view, run: feed.run }} />
 					) : (
 						<LogLines key={feed.run} lines={feed.lines} />
 					)}

@@ -2130,8 +2130,6 @@
 		"logsGroupedHint": "Lines that say the same thing are shown once, with how many times they were logged",
 		"logsEvery": "Every line",
 		"logsEveryHint": "Each line by itself, newest first",
-		"logsTimes_one": "{{count, number}} time",
-		"logsTimes_other": "{{count, number}} times",
 		"logsSeen": "First seen {{first}}, last seen {{last}}",
 		"logsLatest": "Latest",
 		"logsEachTime": "Each time it was logged",

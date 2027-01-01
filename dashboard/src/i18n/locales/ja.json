@@ -2063,7 +2063,6 @@
 		"logsGroupedHint": "同じ内容の行は 1 回だけ表示し、記録された回数を添えます",
 		"logsEvery": "すべての行",
 		"logsEveryHint": "1 行ずつ、新しい順に表示します",
-		"logsTimes_other": "{{count, number}} 回",
 		"logsSeen": "最初 {{first}}、最後 {{last}}",
 		"logsLatest": "最新",
 		"logsEachTime": "記録された各回",

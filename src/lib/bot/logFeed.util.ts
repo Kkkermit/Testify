@@ -60,11 +60,14 @@ const asLine = ({ seq, at, level, message, context }: LogRecord): LogLine => ({
 });
 
 export async function readLogFeed(query: LogQuery, loggerLevel: ReportedLogLevel): Promise<LogFeed | null> {
-	const { group, limit } = query;
+	const { group, until = Infinity, limit } = query;
 	const found = await find(query, group === undefined ? limit : LOG_LIMITS.linesPerRun);
 	if (found === null) return null;
 
-	const wanted = group === undefined ? found.records : found.records.filter((record) => groupOf(record) === group);
+	const wanted =
+		group === undefined
+			? found.records
+			: found.records.filter((record) => record.seq <= until && groupOf(record) === group);
 	return {
 		...facts(found, loggerLevel),
 		lines: wanted.slice(0, limit).map(asLine),
@@ -74,7 +77,7 @@ export async function readLogFeed(query: LogQuery, loggerLevel: ReportedLogLevel
 
 /** Grouped over every line that matches rather than the page shown, so each count is the whole run's. */
 export async function readLogGroups(
-	query: Omit<LogQuery, "group">,
+	query: Omit<LogQuery, "group" | "until">,
 	loggerLevel: ReportedLogLevel,
 ): Promise<LogGroups | null> {
 	const found = await find(query, LOG_LIMITS.linesPerRun);

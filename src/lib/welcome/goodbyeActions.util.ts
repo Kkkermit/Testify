@@ -77,7 +77,7 @@ export function farewellFor(
 	};
 }
 
-/** A channel set up wrong fails for everybody who leaves, so a server's is named once a day. */
+/** A channel set up wrong fails for everybody who leaves, so each fault is named once a day. */
 const named = new RateLimiter({ limit: 1, windowMs: DAY_MS });
 
 export async function sendGoodbye(client: TestifyClient, member: GuildMember | PartialGuildMember): Promise<void> {
@@ -88,9 +88,10 @@ export async function sendGoodbye(client: TestifyClient, member: GuildMember | P
 	if (channel?.isTextBased() !== true || !channel.isSendable()) return;
 
 	await channel.send(farewellFor(member, settings)).catch((error: unknown) => {
-		if (!named.check(member.guild.id).allowed) return;
+		const err = toError(error);
+		if (!named.check(`${channel.id}:${err.message}`).allowed) return;
 		client.logger.warn(
-			{ err: toError(error), guildId: member.guild.id, channelId: channel.id },
+			{ err, guildId: member.guild.id, channelId: channel.id },
 			"[GOODBYE] Could not post the goodbye. Check that the bot can still send messages in that channel.",
 		);
 	});

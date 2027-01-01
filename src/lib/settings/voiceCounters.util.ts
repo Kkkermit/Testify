@@ -31,10 +31,11 @@ const throttle = new ErrorThrottle();
 export function refreshVoiceCounters(client: TestifyClient, guild: Guild): void {
 	void syncVoiceCounters(client, guild).catch((error: unknown) => {
 		if (reportDatabaseTrouble(client.logger, "MEMBER_COUNT", error)) return;
-		const repeats = throttle.repeats(guild.id);
+		const err = toError(error);
+		const repeats = throttle.repeats(`${guild.id}:${err.message}`);
 		if (repeats === null) return;
 		client.logger.warn(
-			{ err: toError(error), guildId: guild.id, ...repeats },
+			{ err, guildId: guild.id, ...repeats },
 			"[MEMBER_COUNT] Could not bring the counter channels up to date. They are tried again when somebody joins or leaves.",
 		);
 	});

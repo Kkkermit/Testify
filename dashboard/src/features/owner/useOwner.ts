@@ -204,7 +204,10 @@ export function useLogGroups(view: LogView, enabled = true): UseQueryResult<LogG
 export function useLogGroup(view: LogView, { id, newest }: LogGroup, limit: number): UseQueryResult<LogFeed> {
 	return useQuery({
 		queryKey: keys.owner.logGroup(view.run ?? "now", view.level, view.search.trim(), id, newest.seq, limit),
-		queryFn: () => api.get<LogFeed>(logAddress("/analytics/logs", view, { group: id, limit: String(limit) })),
+		queryFn: () =>
+			api.get<LogFeed>(
+				logAddress("/analytics/logs", view, { group: id, until: String(newest.seq), limit: String(limit) }),
+			),
 		placeholderData: keepPreviousData,
 		staleTime: Infinity,
 	});

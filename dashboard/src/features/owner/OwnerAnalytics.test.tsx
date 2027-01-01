@@ -291,7 +291,7 @@ describe("the logs tab", () => {
 		const { container } = renderTab("logs");
 		const group = await refused();
 
-		expect(group).toHaveTextContent(/3 times.*First seen .*, last seen /);
+		expect(group).toHaveTextContent(/3 lines.*First seen .*, last seen /);
 		expect(screen.getByText(/5 of 5 different lines from 68 matching/)).toBeInTheDocument();
 		expect(screen.queryByRole("list", { name: "Each time it was logged" })).toBeNull();
 
@@ -317,6 +317,26 @@ describe("the logs tab", () => {
 		expect(await screen.findByText("Showing all 60.")).toBeInTheDocument();
 		expect(within(times).getAllByRole("listitem")).toHaveLength(60);
 		expect(screen.getByRole("button", { name: "Show only the newest 50" })).toHaveFocus();
+	});
+
+	/** Ids and line numbers start again with each run, so a restart or a pause could show another moment's lines. */
+	it("opens a group on the run and the moment its row was read from", async () => {
+		const user = userEvent.setup();
+		const asked: string[] = [];
+		server.use(
+			http.get("/api/analytics/logs", ({ request }) => {
+				asked.push(new URL(request.url).search);
+				return HttpResponse.json({ ...logFeed, lines: [], matched: 0 });
+			}),
+		);
+		renderTab("logs");
+		await user.click(await screen.findByText("/leaderboard took 3.0s to answer."));
+
+		const times = await screen.findByRole("list", { name: "Each time it was logged" });
+		expect(within(times).getAllByRole("listitem")).toHaveLength(1);
+		const newest = groupsIn(logFeed).groups.find(({ count }) => count === 60)?.newest;
+		expect(asked.at(-1)).toContain(`until=${String(newest?.seq)}`);
+		expect(asked.at(-1)).toContain(`run=${logFeed.run}`);
 	});
 
 	/** Read every five seconds, so a line that moved down or gained a twin must not close what somebody is reading. */

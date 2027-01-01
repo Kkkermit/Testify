@@ -128,7 +128,7 @@ export function LogRow({
 				{group !== undefined && (
 					<span className="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 font-sans">
 						<b className="bg-muted text-foreground rounded-chip px-1.5 font-medium">
-							{t("owner.logsTimes", { count: group.count })}
+							{t("owner.runLines", { count: group.count })}
 						</b>
 						<span>
 							{t("owner.logsSeen", { first: numericDateTime(group.firstAt), last: numericDateTime(line.at) })}

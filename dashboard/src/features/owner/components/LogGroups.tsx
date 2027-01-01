@@ -68,8 +68,8 @@ function Occurrences({ group, view }: { group: LogGroup; view: LogView }): React
 		);
 	}
 
-	// A line newer than the row above it waits for that row's own next read, so the two always agree.
-	const lines = data.lines.filter((line) => line.seq <= group.newest.seq);
+	// A paused row can outlast its lines, which make room for newer ones, so it keeps the one it already has.
+	const lines = data.lines.length > 0 ? data.lines : [group.newest];
 	const headed = errorsOf(group.newest);
 	const above = {
 		sentence: lines.every((line) => line.message === group.newest.message),
@@ -78,12 +78,12 @@ function Occurrences({ group, view }: { group: LogGroup; view: LogView }): React
 
 	return (
 		<div className="border-border border-t pb-2">
-			{group.count > NEWEST_SHOWN && (
+			{data.matched > NEWEST_SHOWN && (
 				<div className="flex flex-wrap items-center gap-x-3 pt-2 pl-4 font-sans">
 					<p className="text-muted-foreground text-xs">
-						{lines.length < group.count
-							? t("owner.logsNewest", { shown: lines.length, total: group.count })
-							: t("owner.logsAllShown", { total: group.count })}
+						{lines.length < data.matched
+							? t("owner.logsNewest", { shown: lines.length, total: data.matched })
+							: t("owner.logsAllShown", { total: data.matched })}
 					</p>
 					<button
 						type="button"
@@ -93,7 +93,7 @@ function Occurrences({ group, view }: { group: LogGroup; view: LogView }): React
 							setAll(!all);
 						}}
 					>
-						{all ? t("owner.logsShowNewest", { shown: NEWEST_SHOWN }) : t("owner.logsShowAll", { total: group.count })}
+						{all ? t("owner.logsShowNewest", { shown: NEWEST_SHOWN }) : t("owner.logsShowAll", { total: data.matched })}
 					</button>
 				</div>
 			)}

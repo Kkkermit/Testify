@@ -115,8 +115,9 @@ describe("the error boundary", () => {
 		const [info, warnings] = [jest.spyOn(client.logger, "info"), jest.spyOn(client.logger, "warn")];
 		const app = apiFor(client);
 		app.get("/api/upstream", () => {
-			throw new UpstreamProblem(0, "Discord did not answer. Try again shortly.");
+			throw new UpstreamProblem(answer, "Discord did not answer. Try again shortly.");
 		});
+		let answer = 0;
 		const told = (): unknown[] => info.mock.calls.map(([fields]) => fields);
 
 		for (const path of ["/api/notices", "/api/notices", "/api/auth/me", "/api/auth/callback", "/api/nope"]) {
@@ -129,11 +130,14 @@ describe("the error boundary", () => {
 		jest.advanceTimersByTime(MINUTE_MS);
 		await app.request("/api/upstream");
 		expect(warnings).toHaveBeenCalledTimes(2);
+		answer = 401;
+		await app.request("/api/upstream");
+		expect(warnings).toHaveBeenCalledTimes(3);
 		expect(told()).toEqual([]);
 
 		jest.advanceTimersByTime(DAY_MS);
 		expect(told()).toEqual([
-			{ refused: { unauthenticated: 2, sign_in_failed: 1, discord_unreachable: 4 }, spanMs: DAY_MS },
+			{ refused: { unauthenticated: 2, sign_in_failed: 1, discord_unreachable: 5 }, spanMs: DAY_MS },
 		]);
 		jest.advanceTimersByTime(DAY_MS);
 		expect(info).toHaveBeenCalledTimes(1);

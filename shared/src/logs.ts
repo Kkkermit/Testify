@@ -59,11 +59,13 @@ export const logQuery = z.object({
 		.string()
 		.regex(/^[\da-f]{16}$/)
 		.optional(),
+	/** Of a group, only the lines up to this `seq`, so an open one lists what its row was counted from. */
+	until: z.coerce.number().int().min(0).optional(),
 });
 
 export type LogQuery = z.infer<typeof logQuery>;
 
-export const logGroupsQuery = logQuery.omit({ group: true });
+export const logGroupsQuery = logQuery.omit({ group: true, until: true });
 
 export const logRunParams = z.object({ runId });
 

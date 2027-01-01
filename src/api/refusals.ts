@@ -34,10 +34,10 @@ export class RefusalTally {
 		if (this.#lookedFor.size < PATHS_SHOWN) this.#lookedFor.add(path.slice(0, PATH_LENGTH));
 	}
 
-	/** Counts a service that did not answer, and is true when that is worth another warning. */
-	outage(code: string): boolean {
+	/** Counts a service that did not answer, and is true when that answer is worth another warning. */
+	outage(code: string, answer: string): boolean {
 		this.add(code);
-		return this.#outages.consider(code) !== null;
+		return this.#outages.consider(answer) !== null;
 	}
 
 	/** Called at shutdown too, or every deploy would lose the count. */

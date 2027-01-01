@@ -115,7 +115,7 @@ export default defineCommand({
 				if (change.outcome === "refused") {
 					client.logger.warn(
 						{ guildId: guild.id, ruleId, creatorId: rule.creatorId, code: change.code, discordMessage: change.message },
-						"[AUTOMOD] Discord refused to remove an AutoMod rule. Its code says why; the rule can still be removed in Discord.",
+						"[AUTOMOD] Discord refused to remove an AutoMod rule, and the code field is its reason. The rule can still be removed in Discord.",
 					);
 					throw new UserFacingError(
 						`Discord would not let me remove **${escapeMarkdown(rule.name)}**. Remove it under **Server Settings → AutoMod** instead.`,

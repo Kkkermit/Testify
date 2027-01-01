@@ -127,7 +127,7 @@ describe("reportSurvivable on a refused gateway handshake", () => {
 		reportSurvivable(logger as never, throttle, "SHARD_0", refusal(), SUMMARY_INTERVAL_MS);
 		expect(logger.warn).toHaveBeenLastCalledWith(
 			expect.objectContaining({ repeatedSince: 2 }),
-			expect.stringContaining("2 more times"),
+			logger.warn.mock.calls[0]?.[1],
 		);
 	});
 

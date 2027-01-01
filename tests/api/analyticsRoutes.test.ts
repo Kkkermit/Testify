@@ -371,7 +371,9 @@ describe("the log feed", () => {
 		const all = await ask<LogGroups>("/analytics/logs/groups?level=warn");
 		const cut = await ask<LogGroups>("/analytics/logs/groups?level=warn&limit=1");
 		const refused = all.groups[1];
-		const lines = await ask<LogFeed>(`/analytics/logs?level=warn&limit=2&group=${refused?.id ?? ""}`);
+		const open = `/analytics/logs?level=warn&group=${refused?.id ?? ""}`;
+		const lines = await ask<LogFeed>(`${open}&limit=2`);
+		const earlier = await ask<LogFeed>(`${open}&limit=1&until=${String((refused?.newest.seq ?? 0) - 1)}`);
 
 		expect(all).toMatchObject({ grouped: 2, matched: 5 });
 		expect(all.groups.map((group) => [group.newest.message, group.count])).toEqual([
@@ -382,6 +384,7 @@ describe("the log feed", () => {
 		expect(cut).toMatchObject({ groups: [{ count: 1 }], grouped: 2, matched: 5 });
 		expect(lines.lines.map((line) => line.context)).toEqual([{ refused: 4 }, { refused: 3 }]);
 		expect(lines.matched).toBe(4);
+		expect(earlier).toMatchObject({ lines: [{ context: { refused: 3 } }], matched: 3 });
 		expect((await appFor().request("/analytics/logs?group=nonsense")).status).toBe(400);
 	});
 

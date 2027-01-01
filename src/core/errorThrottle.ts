@@ -47,8 +47,8 @@ export class ErrorThrottle {
 		return { suppressed };
 	}
 
-	repeats(signature: string): { repeatedSince?: number } | null {
-		const verdict = this.consider(signature);
+	repeats(signature: string, now?: number): { repeatedSince?: number } | null {
+		const verdict = this.consider(signature, now);
 		if (verdict === null) return null;
 		return verdict.suppressed > 0 ? { repeatedSince: verdict.suppressed } : {};
 	}

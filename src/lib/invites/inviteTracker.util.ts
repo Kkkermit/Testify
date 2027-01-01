@@ -149,12 +149,10 @@ export async function trackJoin(client: TestifyClient, member: GuildMember): Pro
 		return code === null ? null : { code, vanity, inviterId: invite?.inviterId ?? null };
 	}).catch((error: unknown) => {
 		if (reportDatabaseTrouble(client.logger, "INVITES", error)) return null;
-		const repeats = throttle.repeats(guild.id);
+		const err = toError(error);
+		const repeats = throttle.repeats(`${guild.id}:${err.message}`);
 		if (repeats === null) return null;
-		client.logger.warn(
-			{ err: toError(error), guildId: guild.id, ...repeats },
-			"[INVITES] Could not record how a member joined.",
-		);
+		client.logger.warn({ err, guildId: guild.id, ...repeats }, "[INVITES] Could not record how a member joined.");
 		return null;
 	});
 }

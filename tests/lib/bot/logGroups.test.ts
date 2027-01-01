@@ -1,3 +1,4 @@
+import { ServiceError } from "@core/errors";
 import { redact } from "@core/logRing";
 import { logGroupId } from "@lib/bot/logGroups.util";
 
@@ -9,7 +10,9 @@ const line = (message: string, context: Record<string, unknown> = {}, level: Lin
 	context: redact(context) as Record<string, unknown>,
 });
 
-const failed = (message: string, code: number): Error => Object.assign(new Error(message), { code });
+const failed = (message: string, code: number | string): Error => Object.assign(new Error(message), { code });
+
+const fetchFailed = (code: string): Error => new TypeError("fetch failed", { cause: failed("No connection", code) });
 
 describe("which log lines say the same thing", () => {
 	it.each([
@@ -36,6 +39,11 @@ describe("which log lines say the same thing", () => {
 			line("[EVENT_ERROR] Failed.", {
 				err: new Error("No <@900000000000000002> in 1b2c3d4e-5f60-4718-8a9b-0c1d2e3f4a5b"),
 			}),
+		],
+		[
+			"the machine that refused, at one port",
+			line("[EVENT_ERROR] Failed.", { err: new Error("connect ECONNREFUSED 10.0.0.4:27017") }),
+			line("[EVENT_ERROR] Failed.", { err: new Error("connect ECONNREFUSED 10.0.0.9:27017") }),
 		],
 	])("counts two lines that differ only in %s as one", (_what, first, second) => {
 		expect(logGroupId(first)).toBe(logGroupId(second));
@@ -68,6 +76,26 @@ describe("which log lines say the same thing", () => {
 			"HTTP status",
 			line("[EVENT_ERROR] Failed.", { err: new Error("HTTP 404 from example.com") }),
 			line("[EVENT_ERROR] Failed.", { err: new Error("HTTP 500 from example.com") }),
+		],
+		[
+			"port",
+			line("[EVENT_ERROR] Failed.", { err: new Error("connect ECONNREFUSED 127.0.0.1:27017") }),
+			line("[EVENT_ERROR] Failed.", { err: new Error("connect ECONNREFUSED 127.0.0.1:2333") }),
+		],
+		[
+			"error's cause",
+			line("[EVENT_ERROR] Failed.", { err: fetchFailed("ENOTFOUND") }),
+			line("[EVENT_ERROR] Failed.", { err: fetchFailed("CERT_HAS_EXPIRED") }),
+		],
+		[
+			"service's status",
+			line("[SERVICE] No answer.", { err: new ServiceError("Weather", null, 401) }),
+			line("[SERVICE] No answer.", { err: new ServiceError("Weather", null, 404) }),
+		],
+		[
+			"code field, which the sentence says to read",
+			line("[AUTOMOD] Refused, and the code field is its reason.", { code: 50_035 }),
+			line("[AUTOMOD] Refused, and the code field is its reason.", { code: 50_001 }),
 		],
 	])("keeps two lines that differ in their %s apart", (_what, first, second) => {
 		expect(logGroupId(first)).not.toBe(logGroupId(second));

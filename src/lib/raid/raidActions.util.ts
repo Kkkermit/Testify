@@ -206,8 +206,8 @@ export function spikePost(spike: Spike, settings: Pick<RaidSettings, "pingRoleId
 const throttle = new ErrorThrottle();
 
 async function postAlert(client: TestifyClient, guild: Guild, channelId: string, message: MessageCreateOptions) {
-	const unposted = (fields: object): void => {
-		const repeats = throttle.repeats(`alert:${guild.id}`);
+	const unposted = (fields: { err?: Error }): void => {
+		const repeats = throttle.repeats(`alert:${channelId}:${fields.err?.message ?? ""}`);
 		if (repeats === null) return;
 		client.logger.warn(
 			{ ...fields, guildId: guild.id, channelId, ...repeats },
@@ -264,10 +264,11 @@ export async function guardJoin(
 		if (message !== null) await postAlert(client, member.guild, settings.alertChannelId, message);
 	} catch (error) {
 		if (reportDatabaseTrouble(client.logger, "RAID", error)) return;
-		const repeats = throttle.repeats(`join:${member.guild.id}`);
+		const err = toError(error);
+		const repeats = throttle.repeats(`join:${member.guild.id}:${err.message}`);
 		if (repeats === null) return;
 		client.logger.warn(
-			{ err: toError(error), guildId: member.guild.id, ...repeats },
+			{ err, guildId: member.guild.id, ...repeats },
 			"[RAID] Could not finish the raid checks on somebody who joined.",
 		);
 	}

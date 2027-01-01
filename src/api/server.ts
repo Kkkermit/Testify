@@ -158,7 +158,8 @@ export function createApi(
 
 		if (problem instanceof UpstreamProblem) {
 			// Bounded and counted, since every open page goes on asking through an outage.
-			if (refusals.outage(problem.code)) {
+			const line = upstreamLine(problem);
+			if (refusals.outage(problem.code, `${String(problem.upstreamStatus)}:${line}`)) {
 				client.logger.warn(
 					{
 						service: problem.service,
@@ -166,7 +167,7 @@ export function createApi(
 						path: context.req.path,
 						method: context.req.method,
 					},
-					upstreamLine(problem),
+					line,
 				);
 			}
 		} else if (

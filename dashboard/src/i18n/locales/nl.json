@@ -2130,8 +2130,6 @@
 		"logsGroupedHint": "Regels die hetzelfde zeggen staan er één keer, met hoe vaak ze zijn gelogd",
 		"logsEvery": "Elke regel",
 		"logsEveryHint": "Elke regel apart, de nieuwste eerst",
-		"logsTimes_one": "{{count, number}} keer",
-		"logsTimes_other": "{{count, number}} keer",
 		"logsSeen": "Voor het eerst {{first}}, voor het laatst {{last}}",
 		"logsLatest": "Nieuwste",
 		"logsEachTime": "Elke keer dat dit is gelogd",

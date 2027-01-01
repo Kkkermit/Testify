@@ -28,8 +28,8 @@ players, and timed to the end of the run, one of either had the public status pa
   usually says what to do. `[X]` a notice, `[X_ERROR]` a failure, `[X_SUCCESS]` a completion.
 - **A line that says the same thing again is bounded, with what is there already.** A failure that repeats goes through
   `ErrorThrottle`; something set up wrong, which fails for everybody until a person changes it, through a `RateLimiter`
-  of one a day for each server, as the auto role and the welcome do. Keep the sentence the same each time and the
-  numbers in fields, so the owner console can group them.
+  of one a day for each server, as the auto role and the welcome do. Put the error's message in the key, or an old fault
+  hides a new one. Keep the sentence the same each time and the numbers in fields, so the owner console can group them.
 
   ```
   [DATABASE] Lost the connection to MongoDB. The bot is reconnecting on its own.

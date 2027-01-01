@@ -131,7 +131,7 @@ function lacksAccess(error: unknown): boolean {
 /** A claim this old that never posted was left by a run that failed, and would keep its message off the board. */
 const STALE_CLAIM_MS = MINUTE_MS;
 
-/** Every ⭐ meets the same missing permission, so each fault is written once a minute for the channel it is about. */
+/** Every ⭐ meets the same missing permission, so each fault is written less and less often for the channel it is about. */
 const throttle = new ErrorThrottle();
 
 function warnOnce(client: TestifyClient, fields: object, channelId: string, message: string): void {

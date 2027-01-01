@@ -223,7 +223,7 @@ export async function requireTranscriptPostable(
 
 /**
  * Posts the transcript file to the transcript channel and lists it for the dashboard. Returns without filing anything
- * when that channel has gone: the words live only in the post.
+ * when it cannot post there: the words live only in the post.
  */
 async function fileTranscript(
 	client: TestifyClient,
@@ -236,7 +236,7 @@ async function fileTranscript(
 	if (destination?.isTextBased() !== true || !destination.isSendable() || destination.isDMBased()) {
 		client.logger.warn(
 			{ guildId: channel.guild.id, channelId: setup.transcriptChannelId },
-			"[TICKETS] A ticket was closed with no transcript, because the transcript channel is gone. Pick another with /ticket setup.",
+			"[TICKETS] A ticket was closed with no transcript, because the bot could not post in the transcript channel. Check it is still there, or pick another with /ticket setup.",
 		);
 		return;
 	}

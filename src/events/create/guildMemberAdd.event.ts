@@ -15,7 +15,7 @@ import { isPowerful } from "@lib/roles";
 import { syncVoiceCounters } from "@lib/settings";
 import { greetingFor, normaliseWelcome } from "@lib/welcome";
 
-/** A role or a channel set up wrong fails for everybody who joins, so each is named once a day. */
+/** A role or a channel set up wrong fails for everybody who joins, so each fault is named once a day. */
 const named = new RateLimiter({ limit: 1, windowMs: DAY_MS });
 
 export default defineEvent({
@@ -23,7 +23,8 @@ export default defineEvent({
 	async run(client: TestifyClient, member: GuildMember) {
 		const { memberCount, id: guildId } = member.guild;
 		const warnDaily = (fields: { roleId?: string; channelId?: string; err?: Error }, message: string): void => {
-			if (!named.check(`${guildId}:${fields.roleId ?? ""}:${message}`).allowed) return;
+			const fault = [guildId, fields.roleId ?? fields.channelId, fields.err?.message, message].join(":");
+			if (!named.check(fault).allowed) return;
 			client.logger.warn({ ...fields, guildId }, message);
 		};
 		countMove(client, member, "join");

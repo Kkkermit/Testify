@@ -287,7 +287,8 @@ export function groupsIn({ lines, ...feed }: LogFeed): LogGroups {
 
 export function linesAsked(feed: LogFeed, query: URLSearchParams): LogFeed {
 	const group = query.get("group");
-	const lines = group === null ? feed.lines : feed.lines.filter((line) => groupOf(line) === group);
+	const until = Number(query.get("until") ?? Infinity);
+	const lines = group === null ? feed.lines : feed.lines.filter((line) => line.seq <= until && groupOf(line) === group);
 	return { ...feed, lines: lines.slice(0, Number(query.get("limit") ?? 200)), matched: lines.length };
 }
 

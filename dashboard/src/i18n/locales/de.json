@@ -2130,8 +2130,6 @@
 		"logsGroupedHint": "Zeilen, die dasselbe sagen, stehen nur einmal da, mit der Angabe, wie oft sie protokolliert wurden",
 		"logsEvery": "Jede Zeile",
 		"logsEveryHint": "Jede Zeile einzeln, die neueste zuerst",
-		"logsTimes_one": "{{count, number}}-mal",
-		"logsTimes_other": "{{count, number}}-mal",
 		"logsSeen": "Zuerst {{first}}, zuletzt {{last}}",
 		"logsLatest": "Neueste",
 		"logsEachTime": "Jedes Mal, als es protokolliert wurde",
