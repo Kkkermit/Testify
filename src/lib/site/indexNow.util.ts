@@ -1,6 +1,7 @@
 import { type Env } from "@config/env";
 import { toError } from "@core/errors";
 import { type Logger } from "@core/logger";
+import { markAnnounced, recordSitePages } from "@database/repositories/sitePageRepository";
 import { fetchRaw } from "@lib/infra/http.util";
 import { publicAddress } from "@lib/site/linkPreview.util";
 
@@ -34,14 +35,30 @@ function indexNowRequest(
 	};
 }
 
-/** Tells the search engines behind IndexNow which pages the site has, once a start; a failure only costs a warning. */
+/** The website's public pages, as `serveDashboard` publishes them. */
+export interface PublishedPages {
+	/** What each page in the sitemap says now, as a hash. */
+	hashes(): ReadonlyMap<string, string>;
+	/** Gives the sitemap the date each page last changed. */
+	date(changedAt: ReadonlyMap<string, Date>): void;
+}
+
+/**
+ * Dates the sitemap and sends IndexNow the pages that changed since it last took them, once a start; a failure only
+ * costs a warning.
+ */
 export async function announcePages(
 	env: Pick<Env, "DASHBOARD_BASE_URL" | "INDEXNOW_KEY">,
-	paths: () => readonly string[],
+	published: PublishedPages,
 	logger: Pick<Logger, "debug" | "warn">,
 ): Promise<void> {
+	if (env.DASHBOARD_BASE_URL === undefined) return;
 	try {
-		const request = indexNowRequest(env, paths());
+		const pages = await recordSitePages(published.hashes());
+		published.date(new Map(pages.map((page) => [page.path, page.changedAt])));
+
+		const changed = pages.filter((page) => !page.announced).map((page) => page.path);
+		const request = indexNowRequest(env, changed);
 		if (request === null) return;
 
 		await fetchRaw("IndexNow", INDEXNOW_ENDPOINT, {
@@ -51,11 +68,12 @@ export async function announcePages(
 			// Search engines being told late is nothing the status page should judge the bot by.
 			recorded: false,
 		});
-		logger.debug({ pages: request.urlList.length }, "[WEBSITE] Sent the site's pages to IndexNow.");
+		await markAnnounced(changed);
+		logger.debug({ pages: request.urlList.length }, "[WEBSITE] Sent the site's changed pages to IndexNow.");
 	} catch (error) {
 		logger.warn(
 			{ err: toError(error) },
-			"[WEBSITE] IndexNow did not take the site's pages. Search engines still find them through the sitemap.",
+			"[WEBSITE] Could not tell search engines which pages changed. They still find them through the sitemap.",
 		);
 	}
 }

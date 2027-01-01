@@ -1,9 +1,12 @@
+import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { basename, dirname, extname, join, posix, relative, resolve, sep } from "node:path";
 import { promisify } from "node:util";
 import { gzip } from "node:zlib";
 import { type Context, type Hono } from "hono";
+import { accepts } from "hono/accepts";
+import { etag } from "hono/etag";
 import { type ApiBindings } from "@api/context";
 import { NOINDEX } from "@api/middleware/security";
 import { signedInOwner } from "@api/middleware/session";
@@ -18,11 +21,13 @@ import {
 	GUIDES_PATH,
 	guideAt,
 	guidePaths,
+	guidesMarkdown,
 	type GuideSource,
 	type LanguageVersion,
 	type LinkPreview,
 	type PrerenderedPage,
 	publicAddress,
+	type PublishedPages,
 	withAlternates,
 	withBreadcrumbs,
 	withCanonical,
@@ -55,8 +60,26 @@ const SHRINKS = /^(?:text\/|application\/(?!octet-stream)|image\/svg)/;
 
 const gzipped = promisify(gzip);
 
+/** The docs as text, which is read with no page around it to say which site a link like `/docs/setup.md` belongs to. */
+const TEXT_COPY = /^(?:llms(?:-full)?\.txt|docs\/[\w-]+\.md)$/;
+
+/** The text copies that list every docs page's own words, to which the server adds the help articles. */
+const WITH_GUIDES = new Set(["llms-full.txt", "docs/guides.md"]);
+
+const DOCS_PAGE = /^\/docs\/[\w-]+$/;
+
+/** A reader that asks for Markdown first, as some coding assistants do; a browser and a search engine ask for HTML. */
+function prefersMarkdown(context: Context<ApiBindings>): boolean {
+	const type = accepts(context, {
+		header: "Accept",
+		supports: ["text/html", "text/markdown"],
+		default: "text/html",
+	});
+	return type === "text/markdown";
+}
+
 function asGzip(context: Context<ApiBindings>): boolean {
-	context.header("Vary", "Accept-Encoding");
+	context.header("Vary", "Accept-Encoding", { append: true });
 	if (context.req.header("Accept-Encoding")?.includes("gzip") !== true) return false;
 	context.header("Content-Encoding", "gzip");
 	return true;
@@ -227,15 +250,28 @@ function versionsOf(publicUrl: string, page: PrerenderedPage | undefined): Langu
 }
 
 /** Every pre-rendered page and its other languages, so a search engine finds each one without following links. */
-function sitemapOf(publicUrl: string, paths: Iterable<string>, pages: ReadonlyMap<string, PrerenderedPage>): string {
+function sitemapOf(
+	publicUrl: string,
+	paths: Iterable<string>,
+	pages: ReadonlyMap<string, PrerenderedPage>,
+	changedAt: ReadonlyMap<string, Date>,
+): string {
 	const entries = [...paths].map((path) => {
 		const versions = versionsOf(publicUrl, pages.get(path)).map(
 			(version) =>
 				`\n\t\t<xhtml:link rel="alternate" hreflang="${escapeHtml(version.language)}" href="${escapeHtml(version.url)}" />`,
 		);
-		return `\t<url><loc>${publicAddress(publicUrl, path)}</loc>${versions.length === 0 ? "" : `${versions.join("")}\n\t`}</url>`;
+		const changed = changedAt.get(path)?.toISOString();
+		const date = changed === undefined ? "" : `<lastmod>${changed}</lastmod>`;
+		return `\t<url><loc>${publicAddress(publicUrl, path)}</loc>${date}${versions.length === 0 ? "" : `${versions.join("")}\n\t`}</url>`;
 	});
 	return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${entries.join("\n")}\n</urlset>\n`;
+}
+
+/** What a page says, without the navigation every docs page shares, so adding a page does not change all the others. */
+function hashOf(page: PrerenderedPage): string {
+	const text = [page.title, page.description ?? "", page.html.replace(/<nav[\s\S]*?<\/nav>/g, "")].join("\n");
+	return createHash("sha256").update(text).digest("base64url").slice(0, 16);
 }
 
 /** The same for every missing file and every refused one, and never stored, so no cache hands a refusal to the owner. */
@@ -253,15 +289,15 @@ const firstPart = (path: string): string => path.split("/")[1] ?? "";
 /** The first part of every address the app draws and the build writes no page for. */
 const APP_PAGES = new Set([...SCREEN_ROUTES.map(firstPart), "appearance", "docs", "sign-in", "source-code", "status"]);
 
-/** Serves the built app and its pages; what it returns lists the addresses the sitemap and IndexNow announce. */
+/** Serves the built app and its pages; what it returns is how the sitemap and IndexNow learn which pages changed. */
 export function serveDashboard(
 	app: Hono<ApiBindings>,
 	root = dashboardRoot(),
 	preview?: (path: string) => Promise<LinkPreview>,
 	publicUrl: string | null = null,
 	guides?: GuideSource,
-): () => string[] {
-	if (!dashboardBuilt(root)) return () => [];
+): PublishedPages {
+	if (!dashboardBuilt(root)) return { hashes: () => new Map(), date: () => undefined };
 
 	const index = readFileSync(join(root, "index.html"), "utf8");
 	const files = builtFiles(root);
@@ -271,10 +307,39 @@ export function serveDashboard(
 	const guided = guides === undefined || guideShell === undefined ? null : { source: guides, shell: guideShell };
 	// Kept for good, since the build does not change while the bot runs.
 	const squeezed = new TimedCache<Buffer>(Number.POSITIVE_INFINITY);
-	// What the sitemap and IndexNow both announce, read on each call because which guides exist depends on what is on.
+	// Read on each call, because which guides exist depends on what is on.
 	const published = (): string[] => [...pages.keys(), ...(guided === null ? [] : guidePaths(guided.source))];
+	const pageAt = (path: string): PrerenderedPage | "missing" | undefined => {
+		const guide = guided === null ? null : guideAt(path, guided.source, guided.shell);
+		if (guide?.kind === "missing") return "missing";
+		return guide?.page ?? pages.get(path);
+	};
+	let changedAt: ReadonlyMap<string, Date> = new Map();
 
-	app.get("*", async (context) => {
+	const contentOf = async (asset: string): Promise<Buffer> => {
+		const name = relative(root, asset).split(sep).join("/");
+		const content = await readFile(asset);
+		if (!TEXT_COPY.test(name)) return content;
+
+		const text = content.toString("utf8");
+		const whole =
+			guided !== null && WITH_GUIDES.has(name) ? `${text.trimEnd()}\n\n${guidesMarkdown(guided.source)}\n` : text;
+		const site = publicUrl?.replace(/\/+$/, "") ?? "";
+		return Buffer.from(whole.replaceAll("](/", () => `](${site}/`));
+	};
+
+	const sendAsset = async (context: Context<ApiBindings>, asset: string): Promise<Response> => {
+		const type = TYPES[extname(asset)] ?? "application/octet-stream";
+		context.header("Content-Type", type);
+		const body =
+			SHRINKS.test(type) && asGzip(context)
+				? await squeezed.get(asset, async () => gzipped(await contentOf(asset)))
+				: await contentOf(asset);
+		return context.body(new Uint8Array(body));
+	};
+
+	// So a crawler or a browser that holds a page already is told it has not changed, rather than sent it again.
+	app.get("*", etag(), async (context) => {
 		if (context.req.path.startsWith("/api/")) return context.notFound();
 
 		// Absolute addresses only: a sitemap of `localhost` would tell a search engine where nobody can reach.
@@ -282,7 +347,7 @@ export function serveDashboard(
 			if (publicUrl === null || pages.size === 0) return missing(context);
 			context.header("Content-Type", TYPES[".xml"] ?? "application/xml");
 			context.header("Cache-Control", "public, max-age=86400");
-			return context.body(sitemapOf(publicUrl, published(), pages));
+			return context.body(sitemapOf(publicUrl, published(), pages, changedAt));
 		}
 
 		const asset = resolveAsset(root, context.req.path, files);
@@ -319,14 +384,7 @@ export function serveDashboard(
 				"Cache-Control",
 				context.req.path.startsWith("/assets/") ? "public, max-age=31536000, immutable" : "public, max-age=86400",
 			);
-			const type = TYPES[extname(asset)] ?? "application/octet-stream";
-			context.header("Content-Type", type);
-
-			const body =
-				SHRINKS.test(type) && asGzip(context)
-					? await squeezed.get(asset, async () => gzipped(await readFile(asset)))
-					: await readFile(asset);
-			return context.body(new Uint8Array(body));
+			return sendAsset(context, asset);
 		}
 
 		// A missing file is a 404: answering `/favicon.ico` with the page hands a home-screen icon an HTML document. The
@@ -337,15 +395,21 @@ export function serveDashboard(
 
 		context.header("Cache-Control", "no-cache");
 		const path = context.req.path.length > 1 ? context.req.path.replace(/\/+$/, "") : context.req.path;
-		const guide = guided === null ? null : guideAt(path, guided.source, guided.shell);
-		const page = guide?.kind === "page" ? guide.page : pages.get(path);
+		const markdown = DOCS_PAGE.test(path) ? resolveAsset(root, `${path}.md`, files) : null;
+		if (markdown !== null) {
+			context.header("Vary", "Accept", { append: true });
+			if (prefersMarkdown(context)) return sendAsset(context, markdown);
+		}
+
+		const found = pageAt(path);
+		const page = found === "missing" ? undefined : found;
 		const card = await cardOf(path, preview);
 		const html = headed(index, path, card, page, pages, publicUrl);
 
 		// The app draws its own not-found here, and a search engine is told the address is not a page: one the app has no
 		// screen for, a docs address naming no page, or an article this copy hides or never had.
 		const unknown = page === undefined && (UNKNOWN_DOC.test(path) || !APP_PAGES.has(firstPart(path)));
-		if (guide?.kind === "missing" || (unknown && pages.size > 0)) {
+		if (found === "missing" || (unknown && pages.size > 0)) {
 			context.header("X-Robots-Tag", NOINDEX);
 			return sendPage(context, html, 404);
 		}
@@ -365,5 +429,16 @@ export function serveDashboard(
 		return sendPage(context, withContent(written, filledIn(page.html, facts)));
 	});
 
-	return published;
+	return {
+		hashes: () =>
+			new Map(
+				published().flatMap((path) => {
+					const page = pageAt(path);
+					return page === undefined || page === "missing" ? [] : [[path, hashOf(page)] as const];
+				}),
+			),
+		date: (dates) => {
+			changedAt = dates;
+		},
+	};
 }

@@ -2,12 +2,18 @@ Short write-ups of how parts of Testify are built and why, each with the code it
 docs under **How it works**, and in the repository under
 [`docs/articles/`](https://github.com/Kkkermit/Testify/tree/main/docs/articles).
 
-| Article                                                                                               | What it covers                                                                            |
-| ----------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| [One command, two surfaces](https://testify.lol/docs/one-command-two-surfaces)                        | How every command runs as both `/ban` and `t?ban` from one file                           |
-| [The negative number that minted money](https://testify.lol/docs/a-negative-number-that-minted-money) | A prefix command skipped a limit Discord enforces, and what now holds it on every surface |
-| [Switching off a whole feature](https://testify.lol/docs/switching-features-off)                      | `DISABLED_FEATURES`, the declaration behind it, and the tests that keep the two in step   |
-| [Testing on three operating systems](https://testify.lol/docs/testing-on-three-operating-systems)     | Skipping instead of passing, fixture dates, and the path separator that broke Windows     |
+| Article                                                                                                     | What it covers                                                                            |
+| ----------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| [Discord bot code that works](https://testify.lol/docs/discord-bot-code-that-works)                         | A small bot to copy, and why older code stops working                                     |
+| [How to make a Discord bot with a web dashboard](https://testify.lol/docs/discord-bot-with-a-web-dashboard) | A whole dashboard in one file, and the mistakes that let the wrong person in              |
+| [Discord ticket bot source code](https://testify.lol/docs/discord-ticket-bot)                               | Private channels, claiming, and transcripts that keep their pictures                      |
+| [Discord economy and casino bot source code](https://testify.lol/docs/discord-casino-and-economy-bot)       | Coins that cannot be spent twice, and hands that survive a restart                        |
+| [Discord levelling bot source code](https://testify.lol/docs/discord-levelling-bot)                         | XP, role rewards, leaderboards and rank cards                                             |
+| [Discord music bot not working](https://testify.lol/docs/discord-music-bot-not-working)                     | Close code `4017`, downloads that fail, and songs that stop                               |
+| [Slash and prefix commands from the same code](https://testify.lol/docs/one-command-two-surfaces)           | How every command runs as both `/ban` and `t?ban` from one file                           |
+| [The negative number that minted money](https://testify.lol/docs/a-negative-number-that-minted-money)       | A prefix command skipped a limit Discord enforces, and what now holds it on every surface |
+| [Switching off a whole feature](https://testify.lol/docs/switching-features-off)                            | `DISABLED_FEATURES`, the declaration behind it, and the tests that keep the two in step   |
+| [Testing on three operating systems](https://testify.lol/docs/testing-on-three-operating-systems)           | Skipping instead of passing, fixture dates, and the path separator that broke Windows     |
 
 ## The shape of it
 

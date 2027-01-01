@@ -9,6 +9,9 @@ import { serveDashboard } from "@api/static";
 /** The real files over a stub index.html, since CI's test job never builds `dashboard/dist`. */
 const PUBLIC = resolve(__dirname, "../..", "dashboard/public");
 
+/** Linked from public pages and kept out of results by their header, which a crawler has to be let in to read. */
+const LINKED = ["/status", "/appearance", "/sign-in", "/guilds", "/source-code"];
+
 const DRAWN_FROM = ["/assets/", "/fonts/", "/api/bot", "/api/site", "/api/support", "/api/support/articles/"];
 
 let root: string;
@@ -45,15 +48,16 @@ describe("well-known paths", () => {
 
 	/** A favicon a crawler may not fetch is never shown beside a result, and the source browser is an empty shell to one. */
 	it("lets a crawler fetch the icons and the pages the noindex header allows, and never the source browser", () => {
-		const allowed = [...readFileSync(join(PUBLIC, "robots.txt"), "utf8").matchAll(/^Allow: (\S+?)\$?$/gm)].map(
+		const allowed = [...readFileSync(join(PUBLIC, "robots.txt"), "utf8").matchAll(/^Allow: (\S+?)[$?]?$/gm)].map(
 			(match) => match[1] ?? "",
 		);
-		const readOnly = ["/llms.txt", "/llms-full.txt", "/sitemap.xml", ...DRAWN_FROM];
+		const readOnly = ["/llms.txt", "/llms-full.txt", "/sitemap.xml", ...LINKED, ...DRAWN_FROM];
 
 		expect(allowed).toEqual(
 			expect.arrayContaining(["/favicon.png", "/apple-touch-icon.png", "/icon-192.png", "/icon-512.png"]),
 		);
-		expect(allowed.filter((path) => path.startsWith("/source-code"))).toEqual([]);
+		expect(allowed.filter((path) => path.startsWith("/source-code/"))).toEqual([]);
+		expect(LINKED.filter((path) => !allowed.includes(path) || indexable(path))).toEqual([]);
 		expect(allowed.filter((path) => !readOnly.includes(path) && !indexable(path))).toEqual([]);
 	});
 
@@ -76,6 +80,9 @@ describe("well-known paths", () => {
 		const robots = readFileSync(join(PUBLIC, "robots.txt"), "utf8");
 
 		expect(homes).toHaveLength(8);
-		expect(homes.filter((path) => !indexable(path) || !robots.includes(`\nAllow: ${path}$\n`))).toEqual([]);
+		// With a query too: a link from a listing carries one, and the page names its own address without it.
+		const ways = homes.flatMap((path) => [`${path}$`, `${path}?`]);
+		expect(homes.filter((path) => !indexable(path))).toEqual([]);
+		expect(ways.filter((rule) => !robots.includes(`\nAllow: ${rule}\n`))).toEqual([]);
 	});
 });

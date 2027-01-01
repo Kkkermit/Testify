@@ -84,7 +84,7 @@ describe("the docs", () => {
 	it("passes axe", async () => {
 		const { container } = open("/docs/docker");
 
-		await screen.findByRole("heading", { level: 1, name: "Docker" });
+		await screen.findByRole("heading", { level: 1, name: "Self-host with Docker" });
 		await screen.findAllByRole("heading", { level: 2 });
 		await expectNoViolations(container);
 	});

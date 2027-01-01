@@ -127,7 +127,8 @@ export function createApi(
 	app.use("*", refuseUnknownHost(env));
 	// The app's own files are counted apart, so loading pages never spends what the API is asked with.
 	app.use("/api/*", rateLimit(general, { name: "general", header }));
-	app.use("*", except("/api/*", rateLimit(general, { name: "site", header })));
+	// A crawler refused robots.txt stops reading the site altogether, so the two files it starts from are not counted.
+	app.use("*", except(["/api/*", "/robots.txt", "/sitemap.xml"], rateLimit(general, { name: "site", header })));
 	app.use("*", refuseScanners(refusals, env));
 	app.use("*", bodyLimit({ maxSize: MAX_BODY_BYTES, onError: () => raise(badRequest("That request is too large.")) }));
 	// The one flow an unauthenticated caller can reach that costs a Discord round trip.

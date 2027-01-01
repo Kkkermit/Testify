@@ -8,8 +8,8 @@ You need **Manage Server** in a server to add a bot to it. Either:
 - use the [invite link](https://discord.com/oauth2/authorize?client_id=1211784897627168778&permissions=1374821936374&scope=bot+applications.commands); or
 - sign in to the [dashboard](https://testify.lol/guilds) and press **Add** beside the server.
 
-The invite asks for a fixed list of permissions, not Administrator, so the bot can only do what its features need.
-[The permissions it asks for](https://testify.lol/docs/guides/bot-permissions) explains each one.
+The invite asks for a fixed list of permissions, not Administrator.
+[The permissions it asks for](https://testify.lol/docs/guides/bot-permissions) explains the main ones.
 
 **Then move its role up.** In Discord, open **Server Settings → Roles** and drag the bot's role above any role it
 should hand out or moderate. A bot can't manage a role above its own:
@@ -37,7 +37,7 @@ A good order, from [the setup checklist](https://testify.lol/docs/guides/first-s
 5. **Give members a way to reach staff** with tickets or mod mail.
 6. **Tell your members** about `/help` and `/ask`.
 
-Every feature can be set up in Discord or on the [dashboard](The-dashboard), and both change the same settings. On
+Nearly every feature can be set up in Discord or on the [dashboard](The-dashboard), and both change the same settings. On
 the dashboard, the server overview's setup checklist turns on levelling, a welcome message and an audit log in one
 press each, and says first exactly where each will post.
 

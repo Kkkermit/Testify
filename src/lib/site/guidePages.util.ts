@@ -143,6 +143,18 @@ function guideArticleHtml({ article, related }: Guide): string {
 	return `<article><h1>${escapeHtml(article.title)}</h1>${body}${beside}<p><a href="${GUIDES_PATH}">All guides</a></p></article>`;
 }
 
+/** Every help article in one Markdown text, for the docs' text files, which the build writes without them. */
+export function guidesMarkdown(source: GuideSource): string {
+	return articlesByTopic(source.catalogue())
+		.map((group) => {
+			const articles = group.articles.map(({ id, title }) =>
+				[`### [${title}](${GUIDES_PATH}/${id})`, source.read(id)?.article.body.trim() ?? ""].join("\n\n"),
+			);
+			return [`## ${SUPPORT_TOPIC_LABELS[group.topic]}`, ...articles].join("\n\n");
+		})
+		.join("\n\n");
+}
+
 type GuideAnswer = { kind: "page"; page: PrerenderedPage } | { kind: "missing" };
 
 /**

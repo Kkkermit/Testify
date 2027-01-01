@@ -91,6 +91,7 @@ describe("prerenderSite", () => {
 		);
 
 		expect(broken).toEqual([]);
+		expect(site.markdown["discord-ticket-bot"]?.match(/^# /gm)).toHaveLength(1);
 		expect(site.markdown["quick-start"]).toContain("(/docs/setup.md#running-it-in-docker)");
 		expect(site.markdown.docker).toContain(`(${REPOSITORY}/blob/HEAD/Dockerfile)`);
 	});

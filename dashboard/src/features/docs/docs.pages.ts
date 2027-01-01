@@ -31,6 +31,11 @@ export const DOC_FILES = [
 	"docs/security.md",
 	"docs/dashboard/guide.md",
 	"docs/articles/discord-bot-code-that-works.md",
+	"docs/articles/discord-bot-with-a-web-dashboard.md",
+	"docs/articles/discord-ticket-bot.md",
+	"docs/articles/discord-casino-and-economy-bot.md",
+	"docs/articles/discord-levelling-bot.md",
+	"docs/articles/discord-music-bot-not-working.md",
 	"docs/articles/one-command-two-surfaces.md",
 	"docs/articles/a-negative-number-that-minted-money.md",
 	"docs/articles/switching-features-off.md",
@@ -73,6 +78,16 @@ export const LOADERS: Record<DocFile, () => Promise<string>> = {
 	"docs/dashboard/guide.md": async () => (await import("@repo/docs/dashboard/guide.md?raw")).default,
 	"docs/articles/discord-bot-code-that-works.md": async () =>
 		(await import("@repo/docs/articles/discord-bot-code-that-works.md?raw")).default,
+	"docs/articles/discord-bot-with-a-web-dashboard.md": async () =>
+		(await import("@repo/docs/articles/discord-bot-with-a-web-dashboard.md?raw")).default,
+	"docs/articles/discord-ticket-bot.md": async () =>
+		(await import("@repo/docs/articles/discord-ticket-bot.md?raw")).default,
+	"docs/articles/discord-casino-and-economy-bot.md": async () =>
+		(await import("@repo/docs/articles/discord-casino-and-economy-bot.md?raw")).default,
+	"docs/articles/discord-levelling-bot.md": async () =>
+		(await import("@repo/docs/articles/discord-levelling-bot.md?raw")).default,
+	"docs/articles/discord-music-bot-not-working.md": async () =>
+		(await import("@repo/docs/articles/discord-music-bot-not-working.md?raw")).default,
 	"docs/articles/one-command-two-surfaces.md": async () =>
 		(await import("@repo/docs/articles/one-command-two-surfaces.md?raw")).default,
 	"docs/articles/a-negative-number-that-minted-money.md": async () =>
@@ -99,6 +114,11 @@ interface PageBase {
 	group: DocGroup;
 	titleKey: TranslationKey;
 	summaryKey: TranslationKey;
+}
+
+/** An article's title says what it is about by itself, and with "Discord bot docs" after it a search result cuts it. */
+export function titleContext(page: DocPage): TranslationKey | null {
+	return page.group === "learn" || page.slug === "comparison" ? null : "docs.titleContext";
 }
 
 export interface MarkdownPage extends PageBase {
@@ -341,6 +361,46 @@ export const DOC_PAGES: readonly DocPage[] = [
 		titleKey: "docs.pages.workingCode",
 		summaryKey: "docs.pages.workingCodeSummary",
 		sources: [{ file: "docs/articles/discord-bot-code-that-works.md" }],
+	},
+	{
+		slug: "discord-bot-with-a-web-dashboard",
+		group: "learn",
+		kind: "markdown",
+		titleKey: "docs.pages.webDashboard",
+		summaryKey: "docs.pages.webDashboardSummary",
+		sources: [{ file: "docs/articles/discord-bot-with-a-web-dashboard.md" }],
+	},
+	{
+		slug: "discord-ticket-bot",
+		group: "learn",
+		kind: "markdown",
+		titleKey: "docs.pages.ticketBot",
+		summaryKey: "docs.pages.ticketBotSummary",
+		sources: [{ file: "docs/articles/discord-ticket-bot.md" }],
+	},
+	{
+		slug: "discord-casino-and-economy-bot",
+		group: "learn",
+		kind: "markdown",
+		titleKey: "docs.pages.economyBot",
+		summaryKey: "docs.pages.economyBotSummary",
+		sources: [{ file: "docs/articles/discord-casino-and-economy-bot.md" }],
+	},
+	{
+		slug: "discord-levelling-bot",
+		group: "learn",
+		kind: "markdown",
+		titleKey: "docs.pages.levellingBot",
+		summaryKey: "docs.pages.levellingBotSummary",
+		sources: [{ file: "docs/articles/discord-levelling-bot.md" }],
+	},
+	{
+		slug: "discord-music-bot-not-working",
+		group: "learn",
+		kind: "markdown",
+		titleKey: "docs.pages.musicFix",
+		summaryKey: "docs.pages.musicFixSummary",
+		sources: [{ file: "docs/articles/discord-music-bot-not-working.md" }],
 	},
 	{
 		slug: "one-command-two-surfaces",

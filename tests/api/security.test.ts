@@ -65,7 +65,7 @@ describe("security headers", () => {
 
 	/** robots.txt only asks; this tells a crawler that ignored it not to keep what it found. */
 	it("refuses to be indexed", async () => {
-		expect((await apiFor().request("/api/health")).headers.get("x-robots-tag")).toBe("noindex, nofollow, noarchive");
+		expect((await apiFor().request("/api/health")).headers.get("x-robots-tag")).toBe("noindex");
 	});
 
 	/**

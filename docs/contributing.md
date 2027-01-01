@@ -112,7 +112,7 @@ the same checks and run the same code. The dashboard reaches the same logic thro
   </picture>
 </p>
 
-[One command, two surfaces](articles/one-command-two-surfaces.md) explains how, with the code.
+[Slash and prefix commands from the same code](articles/one-command-two-surfaces.md) explains how, with the code.
 
 ## Where things go
 

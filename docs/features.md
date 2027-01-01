@@ -2,8 +2,8 @@
 
 ## Features
 
-Testify is one bot that covers what most servers add several bots for. Every command works as a slash command and with a
-prefix (`/ban` and `t?ban`), and a server can switch off anything it doesn't want.
+Every command works as a slash command and with a prefix (`/ban` and `t?ban`), and a server can switch off almost
+anything it doesn't want.
 
 [`commands.md`](commands.md) lists every command, subcommand and alias, and is generated from the code, so it is always
 current. In Discord, `/help` shows the same list.
@@ -66,9 +66,10 @@ current. In Discord, `/help` shows the same list.
 ### Everything else
 
 - Information about users, servers, roles, avatars and banners, and personal profiles
-- Games: guess the number, guess the Pokémon, fast typing, rock paper scissors and the magic 8-ball
+- Games: guess the number, guess the Pokémon, fast typing, rock paper scissors, would you rather and the magic 8-ball
 - `/ask`, a help desk that answers from written help articles
-- Any command can be switched off for one server, or by the bot's owner for every server
+- Any command except `/help`, `/privacy` and `/delete-my-data` can be switched off for one server, or by the bot's owner
+  for every server
 - The slash command menus and the bot's common replies in eight languages, following each person's Discord language
 - Notices from the bot's owners, for example when music is down; anybody can give one a thumbs up, and only the
   owners see who
@@ -120,22 +121,22 @@ so the prefix version replies in the channel and deletes both messages after 20 
 
 ## Command categories
 
-| Category   | What is in it                                                                                 |
-| ---------- | --------------------------------------------------------------------------------------------- |
-| Economy    | Balance, work, daily, rob, heist, shop, pets, lottery and leaderboards                        |
-| Moderation | Ban, kick, mute, warn, cases, softban, lock, clear, roles and slowmode                        |
-| Info       | User, server and role info, profiles, help, `/ask` and Delete my data                         |
-| Settings   | AutoMod, raid protection, the honeypot, audit logging, auto-responders, schedules and welcome |
-| Community  | Birthdays, polls, reminders, ideas, the starboard, join to create and more                    |
-| Fun        | ASCII art, fake tweets, IQ and other jokes                                                    |
-| Levelling  | Rank cards and the levelling settings                                                         |
-| Feedback   | Suggestions and bug reports, sent to the bot's developers                                     |
-| Music      | Play, queue, loop, shuffle, skip, volume and DJ roles                                         |
-| Casino     | Roulette, blackjack, slots, hi-lo, coinflip, dice, stats and bet limits                       |
-| Games      | Guess the number, guess the Pokémon, fast typing, rock paper scissors, 8-ball                 |
-| Giveaways  | Start, end, reroll and delete                                                                 |
-| Tickets    | Set up, check and switch off support tickets                                                  |
-| Owner      | Commands only the bot's owners can run                                                        |
+| Category   | What is in it                                                                                   |
+| ---------- | ----------------------------------------------------------------------------------------------- |
+| Economy    | Balance, work, daily, rob, heist, shop, pets, lottery and leaderboards                          |
+| Moderation | Ban, kick, mute, warn, cases, softban, lock, clear, roles and slowmode                          |
+| Info       | User, server and role info, profiles, help, `/ask` and Delete my data                           |
+| Settings   | AutoMod, raid protection, the honeypot, audit logging, auto-responders, schedules and welcome   |
+| Community  | Birthdays, polls, reminders, ideas, the starboard, join to create and more                      |
+| Fun        | ASCII art, fake tweets, IQ and other jokes                                                      |
+| Levelling  | Rank cards and the levelling settings                                                           |
+| Feedback   | Suggestions and bug reports, sent to the bot's developers                                       |
+| Music      | Play, queue, loop, shuffle, skip, volume and DJ roles                                           |
+| Casino     | Roulette, blackjack, slots, hi-lo, coinflip, dice, stats and bet limits                         |
+| Games      | Guess the number, guess the Pokémon, fast typing, rock paper scissors, would you rather, 8-ball |
+| Giveaways  | Start, end, reroll and delete                                                                   |
+| Tickets    | Set up, check and switch off support tickets                                                    |
+| Owner      | Commands only the bot's owners can run                                                          |
 
 Discord allows a bot at most 100 slash commands, so some, such as `/casino`, `/game` and `/fun`, hold many subcommands
 under one name.
@@ -191,7 +192,7 @@ Testify v2 is a rewrite of the original JavaScript bot in TypeScript.
 | Start-up         | Registering commands raced the login                                  | Each step waits for the one before, and a broken file names itself |
 | Errors           | Stack traces could reach the chat                                     | Users get a short apology and a reference; the log gets the detail |
 | Money            | Balances could be duplicated under load                               | Every change of balance is one database update                     |
-| Tests            | A few                                                                 | Over 4,000, run on Windows, Linux and macOS                        |
+| Tests            | A few                                                                 | Over 5,000, run on Windows, Linux and macOS                        |
 | Setup            | By hand, including editing a file inside `node_modules`               | `npm run setup`                                                    |
 | Web              | None                                                                  | A website with the docs and the source code, and a dashboard       |
 

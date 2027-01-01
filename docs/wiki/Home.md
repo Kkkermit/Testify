@@ -1,7 +1,7 @@
-Testify is an all-in-one Discord bot written in TypeScript, with a web dashboard. You can add the public bot to
+Testify is a free, open-source, all-in-one Discord bot written in TypeScript, with a web dashboard. You can add the public bot to
 your server or run your own copy. It covers moderation, an economy with a casino, levelling, music, tickets,
 giveaways, welcome messages and more. Every command works as a slash command (`/ban`) and as a prefix command
-(`t?ban`), and nearly everything can also be set up from the dashboard in a browser.
+(`t?ban`), and nearly every feature can also be set up from the dashboard in a browser.
 
 This wiki is a map: where to start and where everything lives. The details stay in the repository and on the
 website, where they're checked against the code, so they don't go out of date.

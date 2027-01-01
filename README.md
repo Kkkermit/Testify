@@ -35,23 +35,21 @@ dashboard.</h3>
 
 ## What is Testify?
 
-Testify is an all-in-one Discord bot: it does the jobs most servers need several bots for. It covers moderation, an
-economy and casino, levels and XP, music, tickets, giveaways, games and community tools, and server admins set it up
-with commands in Discord or on a web dashboard.
+Testify is a free, open-source, all-in-one Discord bot with a web dashboard. It does the jobs most servers need several
+bots for: moderation, tickets, an economy and casino, levels and XP, music, giveaways and community tools. Add the copy
+that's already running, or self-host your own with npm or Docker.
 
-Every command works two ways: as a slash command, such as `/ban`, and as a prefix command, such as `t?ban`.
+Use it as an open-source alternative to [MEE6, Dyno and Carl-bot](docs/comparison.md), or as source code to build your
+own bot from. It's TypeScript on [discord.js](https://discord.js.org) v14, and every command works as a
+slash command, such as `/ban`, and as a prefix command, such as `t?ban`.
 
-Looking for Discord bot code that works? [Copy a small bot](docs/articles/discord-bot-code-that-works.md), or start
-from this one, which is tested every night.
-
-You can add the copy that's already running, or host your own. Every feature is free, there's no premium tier, and the
-code is yours to use, change and share under the [MIT licence](LICENSE). Looking for an open-source alternative to
-MEE6, Dyno or Carl-bot? [See how they compare](docs/comparison.md).
+Every feature is free, there's no premium tier, and the code is yours to use, change and share under the
+[MIT licence](LICENSE).
 
 - **Over 90 commands** and 150 subcommands
 - **A web dashboard** for server admins, in eight languages
-- **Built with TypeScript**, on [discord.js](https://discord.js.org) v14 and Node.js 24, with MongoDB for data
-- **Easy to host yourself** with npm on Windows, macOS and Linux, or with Docker on amd64 and arm64
+- **Over 5,000 tests**, run every night on Windows, macOS and Linux
+- **Runs on** Node.js 24 with MongoDB, or from a Docker image for amd64 and arm64
 
 ## Features
 
@@ -76,7 +74,18 @@ MEE6, Dyno or Carl-bot? [See how they compare](docs/comparison.md).
 </tr>
 </table>
 
-**Who uses it?** See the [servers that asked to be listed](docs/showcase.md), and add yours.
+Running Testify? [Add your server to the showcase](docs/showcase.md).
+
+## Source code by feature
+
+Building your own bot? Each page explains how one part works and links to its files:
+[a small bot to copy](docs/articles/discord-bot-code-that-works.md),
+[a web dashboard](docs/articles/discord-bot-with-a-web-dashboard.md),
+[tickets](docs/articles/discord-ticket-bot.md),
+[economy and casino](docs/articles/discord-casino-and-economy-bot.md),
+[levels and rank cards](docs/articles/discord-levelling-bot.md),
+[fixing a music bot](docs/articles/discord-music-bot-not-working.md) and
+[slash and prefix commands from one file](docs/articles/one-command-two-surfaces.md).
 
 ## Add Testify to your server
 
@@ -105,8 +114,8 @@ npm run dev              # starts the bot, and restarts it whenever you change a
 
 Never share your `.env` files: they hold your bot's token and your database password.
 
-First time? [Setting up Testify](docs/setup.md) walks through every step, from creating the bot in Discord to running
-it. To use Docker instead, see [Running it in Docker](docs/setup.md#running-it-in-docker).
+First time? [Setting up Testify](docs/setup.md) walks through every step. To use Docker instead, see
+[Running it in Docker](docs/setup.md#running-it-in-docker).
 
 ## One-click hosting
 
@@ -115,7 +124,7 @@ bot's token, and it sets up the database and the dashboard's address.
 
 <p>
   <a href="https://bliphost.com/r/ya5n8emp"><img alt="1-Click Deploy on Blip Host" src="docs/images/partners/bliphost-deploy.svg"></a>
-  <br><sub><b>Affiliate link:</b> the author earns a share of your first payment if you buy through it.</sub>
+  <br><sub><b>Affiliate link:</b> the author earns a share of your first payment.</sub>
 </p>
 
 Everything your bot sends to and receives from Discord passes through Blip Host's proxy, which can read it, and music
@@ -132,20 +141,17 @@ what to check first.
 | [The website and the dashboard](docs/website-and-dashboard.md) | Turn on the dashboard and put it online safely              |
 | [Hosting](docs/hosting.md)                                     | Run it with Docker, on Railway or on your own server        |
 | [Make it your own](docs/customising.md)                        | Use your own name, prefix and links                         |
-| [Analytics](docs/analytics.md)                                 | See which commands get used, if you want to                 |
 | [Questions and troubleshooting](docs/faq.md)                   | Fix a problem, or find a quick answer                       |
 | [Security](docs/security.md)                                   | Report a vulnerability, and see how data is handled         |
 | [Contributing](docs/contributing.md)                           | Change the code and open a pull request                     |
-| [How it's built](docs/articles/README.md)                      | Read how parts of the bot work, and why                     |
 
 Every document is listed in [`docs/README.md`](docs/README.md), and most are also on the website, at
 [testify.lol/docs](https://testify.lol/docs).
 
 ## Contributing
 
-All contributions are welcome, from code to typo fixes and translations, and so are first-timers. If you
-haven't contributed to an open-source project before, [New here?](docs/new-here.md#making-your-first-contribution)
-walks you through it, and issues labelled
+Code, typo fixes and translations are all welcome, and so are first-timers.
+[New here?](docs/new-here.md#making-your-first-contribution) walks you through a first contribution, and issues labelled
 [good first issue](https://github.com/Kkkermit/Testify/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22)
 are a good place to start.
 

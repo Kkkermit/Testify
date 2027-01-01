@@ -1,9 +1,21 @@
 import { type Env } from "@config/env";
-import { announcePages, INDEXNOW_ENDPOINT } from "@lib/site/indexNow.util";
+import { markAnnounced, recordSitePages } from "@database/repositories/sitePageRepository";
+import { announcePages, INDEXNOW_ENDPOINT, type PublishedPages } from "@lib/site/indexNow.util";
+
+jest.mock("@database/repositories/sitePageRepository", () => ({
+	recordSitePages: jest.fn(),
+	markAnnounced: jest.fn(() => Promise.resolve()),
+}));
 
 const KEY = "3f1c9b2e-indexnow-key";
 const ENV = { DASHBOARD_BASE_URL: "https://bot.example", INDEXNOW_KEY: KEY } as Env;
-const PATHS = (): string[] => ["/", "/docs", "/docs/setup", "/terms"];
+const CHANGED = new Date("2027-01-01T00:00:00Z");
+
+const published = (...paths: string[]): PublishedPages => ({
+	hashes: () => new Map(paths.map((path) => [path, "hash"])),
+	date: jest.fn(),
+});
+const PAGES = published("/", "/docs", "/docs/setup", "/terms");
 
 function logger(): { debug: jest.Mock; warn: jest.Mock } {
 	return { debug: jest.fn(), warn: jest.fn() };
@@ -13,13 +25,19 @@ let sent: jest.SpyInstance<Promise<Response>, Parameters<typeof fetch>>;
 
 beforeEach(() => {
 	sent = jest.spyOn(global, "fetch").mockResolvedValue(new Response(null, { status: 202 }));
+	jest.mocked(markAnnounced).mockClear();
+	jest
+		.mocked(recordSitePages)
+		.mockImplementation((hashes) =>
+			Promise.resolve([...hashes.keys()].map((path) => ({ path, changedAt: CHANGED, announced: false }))),
+		);
 });
 
 describe("announcePages", () => {
 	/** IndexNow checks the key against the file the site serves, and takes only addresses on the host it was named. */
 	it("posts the site's pages, its host and where its key is, as JSON, to IndexNow", async () => {
 		const log = logger();
-		await announcePages({ ...ENV, DASHBOARD_BASE_URL: "https://bot.example/" }, PATHS, log);
+		await announcePages({ ...ENV, DASHBOARD_BASE_URL: "https://bot.example/" }, PAGES, log);
 
 		expect(sent).toHaveBeenCalledTimes(1);
 		const [url, init] = sent.mock.calls[0] ?? [];
@@ -49,10 +67,35 @@ describe("announcePages", () => {
 			{ ...ENV, DASHBOARD_BASE_URL: undefined },
 		] as Env[];
 
-		for (const env of quiet) await announcePages(env, PATHS, logger());
-		await announcePages(ENV, () => [], logger());
+		for (const env of quiet) await announcePages(env, PAGES, logger());
+		await announcePages(ENV, published(), logger());
 
 		expect(sent).not.toHaveBeenCalled();
+	});
+
+	/** IndexNow asks for changed pages only, and a page it refused is still one it has not been told about. */
+	it("dates every page, sends only the ones that changed, and marks them only once they are taken", async () => {
+		const pages = published("/", "/docs");
+		jest.mocked(recordSitePages).mockResolvedValue([
+			{ path: "/", changedAt: CHANGED, announced: true },
+			{ path: "/docs", changedAt: CHANGED, announced: false },
+		]);
+		sent.mockResolvedValueOnce(new Response("Busy", { status: 429 }));
+
+		await announcePages(ENV, pages, logger());
+		expect(markAnnounced).not.toHaveBeenCalled();
+		await announcePages(ENV, pages, logger());
+
+		expect(pages.date).toHaveBeenCalledWith(
+			new Map([
+				["/", CHANGED],
+				["/docs", CHANGED],
+			]),
+		);
+		expect(JSON.parse(sent.mock.calls[1]?.[1]?.body as string)).toMatchObject({
+			urlList: ["https://bot.example/docs"],
+		});
+		expect(markAnnounced).toHaveBeenCalledWith(["/docs"]);
 	});
 
 	/** Being found later is no reason to stop a start, and the warning must not carry the key into a log collector. */
@@ -61,8 +104,8 @@ describe("announcePages", () => {
 		sent.mockRejectedValueOnce(new TypeError("fetch failed"));
 		const log = logger();
 
-		await expect(announcePages(ENV, PATHS, log)).resolves.toBeUndefined();
-		await expect(announcePages(ENV, PATHS, log)).resolves.toBeUndefined();
+		await expect(announcePages(ENV, PAGES, log)).resolves.toBeUndefined();
+		await expect(announcePages(ENV, PAGES, log)).resolves.toBeUndefined();
 
 		expect(log.warn).toHaveBeenCalledTimes(2);
 		expect(log.warn).toHaveBeenCalledWith(
@@ -77,8 +120,11 @@ describe("announcePages", () => {
 	/** The guides are read from the help desk when the pages are announced, and a desk that fails must not end the bot. */
 	it("warns rather than throws when the pages cannot be read", async () => {
 		const log = logger();
-		const unreadable = (): string[] => {
-			throw new Error("The help desk is not loaded.");
+		const unreadable: PublishedPages = {
+			hashes: () => {
+				throw new Error("The help desk is not loaded.");
+			},
+			date: jest.fn(),
 		};
 
 		await expect(announcePages(ENV, unreadable, log)).resolves.toBeUndefined();

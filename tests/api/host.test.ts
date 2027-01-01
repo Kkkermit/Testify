@@ -53,6 +53,15 @@ describe("the app", () => {
 		expect(warn).toHaveBeenCalledTimes(1);
 	});
 
+	/** Search engines still hold the `www.` address, which only ever gets a visitor an error page. */
+	it("sends www. to the configured name for good, keeping the page asked for, and no other subdomain", async () => {
+		const moved = await app.request("https://www.dash.example.com/docs/setup?ref=list");
+
+		expect(moved.status).toBe(301);
+		expect(moved.headers.get("location")).toBe("https://dash.example.com/docs/setup?ref=list");
+		expect((await app.request("https://old.dash.example.com/docs/setup")).status).toBe(421);
+	});
+
 	/** A host's own health check asks by whatever name reaches the port. */
 	it("still answers its own name, and the health check under any", async () => {
 		expect((await app.request("https://dash.example.com/api/site")).status).not.toBe(421);

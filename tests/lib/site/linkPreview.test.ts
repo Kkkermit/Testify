@@ -90,7 +90,9 @@ describe("withPreview", () => {
 		const description = strings.site.preview("Testify");
 
 		expect(description.length).toBeLessThan(160);
-		expect(description).toMatch(/^Testify is a free, open-source Discord bot: .*web dashboard in eight languages\.$/);
+		expect(description).toMatch(
+			/^Testify is a free, open-source Discord bot to add or host yourself: .*web dashboard\.$/,
+		);
 	});
 
 	it("leaves a shell with no head alone", () => {

@@ -55,7 +55,7 @@ Right-click a member or a message, then open **Apps**:
 - **A whole feature, on your own copy:** `DISABLED_FEATURES`, which takes it out of Discord's menu entirely. See
   [Self-hosting](Self-hosting#switching-features-off).
 
-`/help` and `/delete-my-data` can never be switched off.
+`/help`, `/privacy` and `/delete-my-data` can never be switched off.
 
 ## Adding your own command
 
