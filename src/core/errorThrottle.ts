@@ -1,7 +1,10 @@
+import { HOUR_MS, MINUTE_MS } from "@config/constants";
+
 /** Apart from everything that logs, so `errors.ts` and what it needs can hold one without importing each other. */
 
-/** How long a signature stays collapsed before it is worth another line. */
-export const SUMMARY_INTERVAL_MS = 60_000;
+/** How long a signature stays collapsed before it is worth another line; each line after doubles it, to an hour. */
+export const SUMMARY_INTERVAL_MS = MINUTE_MS;
+const LONGEST_INTERVAL_MS = HOUR_MS;
 
 /** Without a bound, a failure whose message embeds a unique id would grow this map forever. */
 const MAX_SIGNATURES = 500;
@@ -9,6 +12,8 @@ const MAX_SIGNATURES = 500;
 interface Seen {
 	suppressed: number;
 	lastLoggedAt: number;
+	lastSeenAt: number;
+	waitMs: number;
 }
 
 export class ErrorThrottle {
@@ -20,12 +25,14 @@ export class ErrorThrottle {
 
 		if (existing === undefined) {
 			if (this.seen.size >= MAX_SIGNATURES) this.sweep(now);
-			this.seen.set(signature, { suppressed: 0, lastLoggedAt: now });
+			this.seen.set(signature, { suppressed: 0, lastLoggedAt: now, lastSeenAt: now, waitMs: SUMMARY_INTERVAL_MS });
 
 			return { suppressed: 0 };
 		}
 
-		if (now - existing.lastLoggedAt < SUMMARY_INTERVAL_MS) {
+		const quietMs = now - existing.lastSeenAt;
+		existing.lastSeenAt = now;
+		if (now - existing.lastLoggedAt < existing.waitMs) {
 			existing.suppressed += 1;
 			return null;
 		}
@@ -33,6 +40,9 @@ export class ErrorThrottle {
 		const suppressed = existing.suppressed;
 		existing.suppressed = 0;
 		existing.lastLoggedAt = now;
+		// After an hour without it, it is a new fault rather than the same one still going on.
+		existing.waitMs =
+			quietMs >= LONGEST_INTERVAL_MS ? SUMMARY_INTERVAL_MS : Math.min(existing.waitMs * 2, LONGEST_INTERVAL_MS);
 
 		return { suppressed };
 	}
@@ -45,7 +55,7 @@ export class ErrorThrottle {
 
 	private sweep(now: number): void {
 		for (const [signature, entry] of this.seen) {
-			if (now - entry.lastLoggedAt >= SUMMARY_INTERVAL_MS) this.seen.delete(signature);
+			if (now - entry.lastLoggedAt >= entry.waitMs) this.seen.delete(signature);
 		}
 
 		// Everything is still recent, so drop the oldest quarter rather than growing without bound.

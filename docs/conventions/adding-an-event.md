@@ -8,7 +8,7 @@ export default defineEvent({
 	name: "guildCreate",
 	once: false,
 	async run(client, guild) {
-		client.logger.info({ guildId: guild.id }, "[GUILD] Joined a new server");
+		client.logger.info({ guildId: guild.id }, "[GUILD] Added to a server.");
 	},
 });
 ```
@@ -28,7 +28,7 @@ handler's own work: a treasure is still paid and a link still warned for. `reply
 refusal that gets past it, such as a permission taken away in between, is a `warn` naming the server and channel.
 
 **A message handler is not run while the database is away**, unless it sets `withoutDatabase: true` because it reads
-nothing there. One that keeps failing is logged once a minute rather than once a message.
+nothing there. One that keeps failing is logged through `ErrorThrottle` rather than once a message.
 
 `once: true` for start-up work. Never register a handler both in a file and by hand elsewhere — the original
 did, so every signal fired twice. An event that belongs to a feature a host can switch off is declared under it by its
