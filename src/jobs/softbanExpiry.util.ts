@@ -1,7 +1,9 @@
 import { DiscordAPIError, type Guild, RESTJSONErrorCodes } from "discord.js";
-import { MINUTE_MS } from "@config/constants";
+import { DAY_MS, MINUTE_MS } from "@config/constants";
 import { type TestifyClient } from "@core/client";
+import { reportDatabaseTrouble } from "@core/databaseDown";
 import { toError } from "@core/errors";
+import { RateLimiter } from "@core/rateLimiter";
 import { type SoftbanEntry } from "@database/models/moderation.schema";
 import { claimExpiredSoftban, finishSoftban, getActiveSoftban } from "@database/repositories/moderationRepository";
 import { liftHoneypotBan } from "@lib/honeypot";
@@ -11,6 +13,9 @@ const PER_RUN = 25;
 
 /** How long an unban Discord refused waits before the next try, so a missing permission is not retried every minute. */
 const RETRY_AFTER_MS = 10 * MINUTE_MS;
+
+/** One Discord keeps refusing is tried for as long as it stands, so it is named once a day. */
+const named = new RateLimiter({ limit: 1, windowMs: DAY_MS });
 
 /** False when the ban there now is not this softban's to lift. */
 async function lift(client: TestifyClient, guild: Guild, softban: SoftbanEntry): Promise<boolean> {
@@ -46,10 +51,13 @@ export async function processExpiredSoftbans(client: TestifyClient): Promise<voi
 		} catch (error) {
 			const alreadyLifted = error instanceof DiscordAPIError && error.code === RESTJSONErrorCodes.UnknownBan;
 			if (!alreadyLifted) {
-				client.logger.warn(
-					{ err: toError(error), guildId: softban.guildId, userId: softban.userId },
-					"[SOFTBAN_ERROR] Could not lift an expired softban. Check the bot has Ban Members there; it is tried again in ten minutes.",
-				);
+				if (reportDatabaseTrouble(client.logger, "SOFTBAN", error)) continue;
+				if (named.check(`${guild.id}:${softban.userId}`).allowed) {
+					client.logger.warn(
+						{ err: toError(error), guildId: softban.guildId, userId: softban.userId },
+						"[SOFTBAN_ERROR] Could not lift an expired softban. Check that the bot has Ban Members there. It is tried again every ten minutes.",
+					);
+				}
 				await tellSoftbanStuck(guild, softban, error);
 				continue;
 			}

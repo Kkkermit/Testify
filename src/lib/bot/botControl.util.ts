@@ -48,6 +48,6 @@ function setPresence(client: TestifyClient, status: PresenceStatusData, name: st
 	try {
 		client.user?.setPresence({ status, activities: [{ name, type: ActivityType.Custom }] });
 	} catch (error) {
-		client.logger.debug({ err: toError(error) }, "[CONTROL] Could not set the presence");
+		client.logger.debug({ err: toError(error) }, "[CONTROL] Could not change the status Discord shows for the bot.");
 	}
 }

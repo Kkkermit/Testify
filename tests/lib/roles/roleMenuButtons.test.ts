@@ -100,7 +100,7 @@ describe("the posted menu's button", () => {
 
 	/** It carries no owner, so the pause, the blacklist and the command's switch are what stand in the way. */
 	it("refuses somebody the bot would refuse, before anything changes", async () => {
-		gate.mockResolvedValue("You are blocked.");
+		gate.mockResolvedValue({ failure: "You are blocked.", reason: "blacklisted", detail: null });
 		const { guild, presser } = setting();
 
 		await expect(

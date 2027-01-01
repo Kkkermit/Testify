@@ -3,10 +3,12 @@ import { type TestifyClient } from "@core/client";
 import { type Command } from "@core/command";
 import { type ContextMenu } from "@core/contextMenu";
 import interactionCreate from "@events/command/interactionCreate.event";
-import { recordCommandActivity, recordMenuActivity } from "@lib/bot";
+import { recordAbsentCommand, recordCommandActivity, recordComponentActivity, recordMenuActivity } from "@lib/bot";
 
-const checkContextMenu = jest.fn<Promise<string | null>, []>(() => Promise.resolve(null));
-const checkCommand = jest.fn<Promise<{ reason: string; failure: string } | null>, []>(() => Promise.resolve(null));
+type Refusal = { reason: string; failure: string; detail: string | null } | null;
+
+const checkContextMenu = jest.fn<Promise<Refusal>, []>(() => Promise.resolve(null));
+const checkCommand = jest.fn<Promise<Refusal>, []>(() => Promise.resolve(null));
 
 jest.mock("@core/checks", () => ({
 	...jest.requireActual<object>("@core/checks"),
@@ -16,7 +18,9 @@ jest.mock("@core/checks", () => ({
 
 jest.mock("@lib/bot", () => ({
 	...jest.requireActual<object>("@lib/bot"),
+	recordAbsentCommand: jest.fn(),
 	recordCommandActivity: jest.fn(),
+	recordComponentActivity: jest.fn(),
 	recordMenuActivity: jest.fn(),
 }));
 
@@ -145,14 +149,17 @@ describe("a right-click action", () => {
 	});
 
 	/** The refusal goes to the person who clicked, and the action never starts. */
-	it("refuses privately when a gate says no", async () => {
-		checkContextMenu.mockResolvedValueOnce("You need these permissions: `Moderate Members`");
+	it("refuses privately when a gate says no, and records it once with why", async () => {
+		checkContextMenu.mockResolvedValueOnce({ failure: "Not you.", reason: "you_lack", detail: "Needs Ban Members." });
 		const interaction = rightClick();
 
 		await interactionCreate.run(client(), interaction as unknown as Interaction);
 
 		expect(run).not.toHaveBeenCalled();
 		expect(interaction.reply).toHaveBeenCalledWith(expect.objectContaining({ flags: 64 }));
+		expect(jest.mocked(recordMenuActivity).mock.calls).toEqual([
+			[interaction, { outcome: "refused", why: { reason: "you_lack", detail: "Needs Ban Members.", reference: null } }],
+		]);
 	});
 
 	it("is recorded for the audit trail with whether it worked", async () => {
@@ -169,7 +176,7 @@ describe("a refused slash command", () => {
 	const evalCommand = { name: "eval", description: "Runs code.", category: "owner", ownerOnly: true } as Command;
 
 	it("is recorded for the audit trail with why it was refused, and the refusal is sent", async () => {
-		checkCommand.mockResolvedValueOnce({ reason: "owner_only", failure: "Only the bot's owners can use this." });
+		checkCommand.mockResolvedValueOnce({ reason: "owner_only", failure: "Only the bot's owners.", detail: null });
 		const interaction = {
 			isAutocomplete: () => false,
 			isChatInputCommand: () => true,
@@ -191,7 +198,7 @@ describe("a refused slash command", () => {
 		expect(recordCommandActivity).toHaveBeenCalledWith(interaction, evalCommand, {
 			surface: "slash",
 			outcome: "refused",
-			reason: "owner_only",
+			why: { reason: "owner_only", detail: null, reference: null },
 			channelId: "300000000000000003",
 		});
 	});
@@ -200,7 +207,7 @@ describe("a refused slash command", () => {
 /** An interaction that expired while the checks ran refuses the answer, and the attempt must not go with it. */
 it("records a refused developer command even when the refusal cannot be sent", async () => {
 	const evalCommand = { name: "eval", description: "Runs code.", category: "owner", ownerOnly: true } as Command;
-	checkCommand.mockResolvedValueOnce({ reason: "owner_only", failure: "Only the bot's owners can use this." });
+	checkCommand.mockResolvedValueOnce({ reason: "owner_only", failure: "Only the bot's owners.", detail: null });
 	const expired = new DiscordAPIError({ message: "Unknown interaction", code: 10062 }, 10062, 404, "POST", "u", {});
 	const interaction = {
 		isAutocomplete: () => false,
@@ -222,7 +229,7 @@ it("records a refused developer command even when the refusal cannot be sent", a
 	expect(recordCommandActivity).toHaveBeenCalledWith(
 		interaction,
 		evalCommand,
-		expect.objectContaining({ outcome: "refused", reason: "owner_only" }),
+		expect.objectContaining({ outcome: "refused", why: expect.objectContaining({ reason: "owner_only" }) as object }),
 	);
 });
 
@@ -272,6 +279,13 @@ describe("a switched-off feature", () => {
 		expect(arrivals.filter((interaction) => !said(interaction)?.includes("switched this part of the bot off"))).toEqual(
 			[],
 		);
+
+		const stopped = { outcome: "refused", why: { reason: "feature_off", detail: null, reference: null } };
+		expect(jest.mocked(recordComponentActivity).mock.calls).toEqual([[arrivals[0], stopped]]);
+		expect(jest.mocked(recordAbsentCommand).mock.calls).toEqual([
+			[arrivals[1], { ...stopped, surface: "slash", name: "play", channelId: undefined }],
+			[arrivals[2], { ...stopped, surface: "slash", name: "leaderboard", channelId: undefined }],
+		]);
 	});
 
 	/** Discord counts the refused command as answered, so the refusal is counted apart with why. */
@@ -330,6 +344,9 @@ it("refuses a press on somebody else's panel, privately and in the presser's lan
 
 	const [answer] = reply.mock.calls[0] as unknown as [{ embeds: { data: { description?: string } }[]; flags: number }];
 	expect(run).not.toHaveBeenCalled();
+	expect(jest.mocked(recordComponentActivity).mock.calls).toEqual([
+		[expect.anything(), { outcome: "refused", why: { reason: "not_yours", detail: null, reference: null } }],
+	]);
 	expect(answer.flags).toBe(64);
 	expect(answer.embeds[0]?.data.description).toContain("Nur wer den Befehl ausgeführt hat");
 });

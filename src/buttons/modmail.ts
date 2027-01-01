@@ -34,7 +34,7 @@ export default defineButton({
 
 		// Every other control was made for one member, whose id rides last.
 		if (context.args.at(-1) !== presser.id) {
-			throw new UserFacingError("That is not yours to press.");
+			throw new UserFacingError("Only the member this was sent to can use it.");
 		}
 
 		if (context.action === "close-own" && interaction.isButton()) {

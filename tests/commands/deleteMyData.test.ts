@@ -46,13 +46,13 @@ describe("/delete-my-data", () => {
 			const reply = jest.fn();
 			const input = { user: { id: USER, send }, reply, replyBriefly } as unknown as CommandInput;
 
-			await deleteMyData.run?.(input, client);
+			const run = Promise.resolve(deleteMyData.run?.(input, client));
+			if (open) await run;
+			else await expect(run).rejects.toThrow("/delete-my-data");
 
 			expect(send).toHaveBeenCalledWith(expect.objectContaining({ flags: MessageFlags.IsComponentsV2 }));
 			expect(reply).not.toHaveBeenCalled();
-			expect(replyBriefly.mock.calls[0]?.[0].toJSON().description).toContain(
-				open ? "direct message" : "/delete-my-data",
-			);
+			expect(replyBriefly).toHaveBeenCalledTimes(open ? 1 : 0);
 		}
 	});
 });
@@ -127,8 +127,10 @@ describe("the delete-my-data buttons", () => {
 	});
 
 	it("deletes nothing when the confirmation does not match, and offers the panel again", async () => {
-		const interaction = await press("erase", "somebody-else");
+		const interaction = pressed("erase", "somebody-else");
+		const context = { client, action: "erase", args: [USER] };
 
+		await expect(deleteMyDataButton.run(interaction as never, context)).rejects.toMatchObject({ answer: null });
 		expect(eraseAccount).not.toHaveBeenCalled();
 		expect(textOf(interaction.update.mock.calls[0]?.[0] as never)).toContain("nothing was deleted");
 		expect(buttonsOf(interaction.update.mock.calls[0]?.[0] as never)).toHaveLength(2);

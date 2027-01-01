@@ -1,10 +1,4 @@
-import {
-	DiscordAPIError,
-	MessageFlags,
-	PermissionFlagsBits,
-	PermissionsBitField,
-	RESTJSONErrorCodes,
-} from "discord.js";
+import { DiscordAPIError, PermissionFlagsBits, PermissionsBitField, RESTJSONErrorCodes } from "discord.js";
 import auditPost from "@buttons/auditPost";
 import { disabledInGuild } from "@database/repositories/commandToggleRepository";
 import { createMockClient, createMockGuild, createMockMember, createMockUser } from "@tests/helpers/mocks";
@@ -52,7 +46,6 @@ function pressing({ held = [], banned = false, here = false }: Setup) {
 		appPermissions: new PermissionsBitField(PermissionsBitField.All),
 		inCachedGuild: () => true,
 		isModalSubmit: () => false,
-		reply: jest.fn((_answer: { flags?: number }) => Promise.resolve()),
 		showModal: jest.fn(() => Promise.resolve()),
 	};
 }
@@ -64,10 +57,8 @@ async function press(action: string, setup: Setup) {
 	return interaction;
 }
 
-const answerOf = ({ reply }: ReturnType<typeof pressing>): string => JSON.stringify(reply.mock.calls);
-
 describe("the buttons under a log post", () => {
-	it("ask of whoever presses what the command would, and answer only to them", async () => {
+	it("ask of whoever presses what the command would", async () => {
 		const asks = {
 			cases: "moderate members",
 			warn: "moderate members",
@@ -76,11 +67,10 @@ describe("the buttons under a log post", () => {
 		};
 
 		for (const [action, permission] of Object.entries(asks)) {
-			const interaction = await press(action, { here: true, banned: true });
-
-			expect(interaction.showModal).not.toHaveBeenCalled();
-			expect(answerOf(interaction)).toContain(permission);
-			expect(interaction.reply.mock.calls[0]?.[0].flags).toBe(MessageFlags.Ephemeral);
+			await expect(press(action, { here: true, banned: true })).rejects.toMatchObject({
+				message: expect.stringContaining(permission) as string,
+				why: { reason: "you_lack" },
+			});
 		}
 	});
 
@@ -88,10 +78,7 @@ describe("the buttons under a log post", () => {
 		const held = [PermissionFlagsBits.ModerateMembers];
 		jest.mocked(disabledInGuild).mockResolvedValueOnce(["warn"]);
 
-		const interaction = await press("warn", { held, here: true });
-
-		expect(interaction.showModal).not.toHaveBeenCalled();
-		expect(interaction.reply).toHaveBeenCalledTimes(1);
+		await expect(press("warn", { held, here: true })).rejects.toMatchObject({ why: { reason: "off_here" } });
 	});
 
 	it("open the command's own form for a moderator, and only about somebody still there", async () => {

@@ -108,13 +108,14 @@ export default defineCommand({
 				const ruleId = interaction.options.getString("rule-id", true).trim();
 
 				const rule = await guild.autoModerationRules.fetch(ruleId).catch(() => null);
-				if (!rule) throw new UserFacingError("No AutoMod rule with that id exists here.");
+				if (!rule)
+					throw new UserFacingError("No AutoMod rule here has that ID. Pick one from the list that opens as you type.");
 
 				const change = await changeRule(() => rule.delete(`Removed by ${interaction.user.username}`));
 				if (change.outcome === "refused") {
 					client.logger.warn(
 						{ guildId: guild.id, ruleId, creatorId: rule.creatorId, code: change.code, discordMessage: change.message },
-						"[AUTOMOD] Discord refused to remove an AutoMod rule. Its code says why; the rule can still be removed in Discord.",
+						"[AUTOMOD] Discord refused to remove an AutoMod rule, and the code field is its reason. The rule can still be removed in Discord.",
 					);
 					throw new UserFacingError(
 						`Discord would not let me remove **${escapeMarkdown(rule.name)}**. Remove it under **Server Settings → AutoMod** instead.`,

@@ -1,7 +1,7 @@
 import { ChannelType, MessageFlags } from "discord.js";
 import { strings } from "@config/strings";
 import { customId, defineButton } from "@core/button";
-import { checkOpenControl, refusalText } from "@core/checks";
+import { checkOpenControl, refusalError } from "@core/checks";
 import { UserFacingError } from "@core/errors";
 import { readerLanguage } from "@core/language";
 import { getTicketByChannel, getTicketSetup } from "@database/repositories/ticketRepository";
@@ -27,7 +27,7 @@ export default defineButton({
 		if (!guild) throw new UserFacingError(strings.generic.guildOnly);
 
 		const setup = await getTicketSetup(guild.id, { evenIfOff: context.action !== "open" });
-		if (!setup) throw new UserFacingError("The ticket system is not configured in this server.");
+		if (!setup) throw new UserFacingError(strings.ticket.notSetUp);
 
 		// The panel button is pressed outside any ticket, so it runs before the checks every other action needs.
 		if (context.action === "open") {
@@ -39,7 +39,7 @@ export default defineButton({
 				{ userId: interaction.user.id, guildId: guild.id, locale: interaction.locale },
 				TICKET_COMMAND,
 			);
-			if (refused !== null) throw new UserFacingError(refusalText(refused));
+			if (refused !== null) throw refusalError(refused);
 
 			await interaction.deferReply({ flags: MessageFlags.Ephemeral });
 			const channel = await openTicket(guild, setup, interaction.user);
@@ -51,18 +51,18 @@ export default defineButton({
 		if (!ticket) throw new UserFacingError("This is not a ticket channel.");
 
 		const channel = interaction.channel;
-		if (channel?.type !== ChannelType.GuildText) throw new UserFacingError(strings.ticket.error);
+		if (channel?.type !== ChannelType.GuildText) throw new UserFacingError(strings.ticket.notText);
 
 		const member = await guild.members.fetch(interaction.user.id).catch(() => null);
 		const isHandler = member?.roles.cache.has(setup.handlerRoleId) === true;
 
 		if (!isHandler && ticket.ownerId !== interaction.user.id) {
-			throw new UserFacingError(strings.ticket.noPermissions);
+			throw new UserFacingError(strings.ticket.notYours);
 		}
 
 		// Only the handler role may act on somebody else's ticket; the owner gets close and nothing more.
 		const requireHandler = (): void => {
-			if (!isHandler) throw new UserFacingError(strings.ticket.noPermissions);
+			if (!isHandler) throw new UserFacingError(strings.ticket.staffOnly);
 		};
 
 		switch (context.action) {

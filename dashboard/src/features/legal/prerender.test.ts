@@ -45,7 +45,7 @@ describe("prerenderLegal", () => {
 			name: english("legal.termsTitle"),
 		});
 		expect(pages["/privacy"]?.title).toBe(`${english("legal.privacyTitle")} · {bot}`);
-		expect(pages["/privacy"]?.html).toContain('Last updated <time datetime="2026-12-24">24 Dec 2026</time>');
+		expect(pages["/privacy"]?.html).toContain('Last updated <time datetime="2027-01-01">1 Jan 2027</time>');
 		expect(missing).toEqual([]);
 	});
 

@@ -8,7 +8,7 @@ function shortBy(needed: number, purse: "wallet" | "bank"): string {
 export const strings = {
 	generic: {
 		guildOnly: "This command can only be used inside a server.",
-		profanity: "Your message includes profanity, which is not allowed here.",
+		profanity: "That text includes profanity, which is not allowed here.",
 	},
 
 	economy: {
@@ -25,10 +25,14 @@ export const strings = {
 		created: "Your ticket has been created.",
 		alreadyExists: "You already have a ticket open. Close the current one before opening another.",
 		alreadyClosing: "This ticket is already closing.",
+		notSetUp: "Tickets are not switched on in this server. An admin can set them up with `/ticket setup`.",
 		cannotCreate: "I need the Manage Channels permission to open a ticket. Ask an admin to give it to me.",
+		noRoom: "This server has as many channels as Discord allows, so no ticket can open. Ask an admin to delete one.",
 		staffRoleGone: "The role that handles tickets has been deleted. Ask an admin to pick another with `/ticket setup`.",
-		noPermissions: "You do not have permission to do this.",
-		error: "Something went wrong, try again later.",
+		staffOnly: "Only the staff who handle tickets can do that.",
+		notYours: "Only the staff who handle tickets, and the member who opened this one, can do that.",
+		notText:
+			"This ticket's channel is no longer a text channel. Ask an admin to turn it back into one, or to delete it.",
 		welcomeTitle: "Welcome, and thanks for opening a ticket. Please describe your problem in detail.",
 		welcomeDescription:
 			"A member of the moderation team will take care of your request shortly.\nThank you for waiting patiently.",
@@ -86,7 +90,8 @@ export const strings = {
 
 	verification: {
 		alreadyVerified: "You are already verified in this server.",
-		wrongCode: "That code is not correct. Try again.",
+		wrongCode: "That code is not correct, or has run out. Press Verify again for a new one.",
+		cannotGiveRole: "I need the Manage Roles permission to verify you. Ask an admin to give it to me.",
 		success: "You have been verified.",
 	},
 

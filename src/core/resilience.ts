@@ -31,26 +31,22 @@ export function reportSurvivable(
 	if (reportDatabaseTrouble(logger, scope, reason)) return;
 
 	const error = toError(reason);
-	const verdict = throttle.consider(signatureOf(error, scope), now);
-	if (verdict === null) return;
+	const repeats = throttle.repeats(signatureOf(error, scope), now);
+	if (repeats === null) return;
 
-	const repeated = verdict.suppressed > 0 ? { repeatedSince: verdict.suppressed } : {};
 	const refusal = gatewayRefusal(error, scope);
 
 	if (refusal !== null) {
 		logger.warn(
-			{ scope, status: refusal, ...repeated },
-			`[${scope}] Discord's gateway refused the connection (${String(refusal)})` +
-				(verdict.suppressed > 0 ? `, ${String(verdict.suppressed)} more times since the last line` : "") +
-				". The bot is retrying on its own; check https://discordstatus.com if this keeps repeating.",
+			{ scope, status: refusal, ...repeats },
+			`[${scope}] Discord's gateway refused the connection (${String(refusal)}). ` +
+				"The bot is retrying on its own. Check https://discordstatus.com if this keeps repeating.",
 		);
 		return;
 	}
 
 	logger.error(
-		{ err: error, scope, ...repeated },
-		verdict.suppressed > 0
-			? `[${scope}] Still failing — ${String(verdict.suppressed)} more since the last line. The bot is still running.`
-			: `[${scope}] Something failed and was contained. The bot is still running.`,
+		{ err: error, scope, ...repeats },
+		`[${scope}] Something failed, and the error says what. The bot is still running.`,
 	);
 }

@@ -4,6 +4,7 @@ import { customId } from "@core/button";
 import { type TestifyClient } from "@core/client";
 import { logAuthor, type LoggedUser, loggedUserText } from "@lib/bot/logFields.util";
 import { button, row } from "@lib/discord/components.util";
+import { refusesDirectMessages } from "@lib/discord/directMessages.util";
 import { embed } from "@lib/discord/embeds.util";
 import { discordTime, escapeMarkdown } from "@lib/format/format.util";
 
@@ -96,8 +97,7 @@ export async function replyToDirectMessage(client: TestifyClient, userId: string
 		await user.send({ content: text, allowedMentions: { parse: [] } });
 		return true;
 	} catch (error) {
-		if (error instanceof DiscordAPIError && error.code === RESTJSONErrorCodes.CannotSendMessagesToThisUser)
-			return false;
+		if (refusesDirectMessages(error)) return false;
 		throw error;
 	}
 }

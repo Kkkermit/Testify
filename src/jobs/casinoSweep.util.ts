@@ -18,7 +18,7 @@ export async function settleIdleHands(client: TestifyClient): Promise<void> {
 		});
 		if (settled === null) continue;
 
-		client.logger.debug({ guildId: hand.guildId, game: hand.game }, "[CASINO] Settled an idle hand");
+		client.logger.debug({ guildId: hand.guildId, game: hand.game }, "[CASINO] Settled an idle hand.");
 		if (hand.channelId === null || hand.messageId === null) continue;
 
 		const message =
@@ -30,7 +30,10 @@ export async function settleIdleHands(client: TestifyClient): Promise<void> {
 			const channel = await client.channels.fetch(hand.channelId);
 			if (channel?.isTextBased() === true) await channel.messages.edit(hand.messageId, message);
 		} catch (error) {
-			client.logger.debug({ err: toError(error) }, "[CASINO] Could not update an idle hand's message");
+			client.logger.debug(
+				{ err: toError(error), guildId: hand.guildId, channelId: hand.channelId },
+				"[CASINO] Settled an idle hand, but could not update its message.",
+			);
 		}
 	}
 }

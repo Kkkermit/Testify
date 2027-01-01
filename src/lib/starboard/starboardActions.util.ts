@@ -11,6 +11,7 @@ import {
 import { MINUTE_MS } from "@config/constants";
 import { type TestifyClient } from "@core/client";
 import { toError, UserFacingError } from "@core/errors";
+import { ErrorThrottle } from "@core/errorThrottle";
 import {
 	claimStarPost,
 	countStarPosts,
@@ -130,6 +131,14 @@ function lacksAccess(error: unknown): boolean {
 /** A claim this old that never posted was left by a run that failed, and would keep its message off the board. */
 const STALE_CLAIM_MS = MINUTE_MS;
 
+/** Every ⭐ meets the same missing permission, so each fault is written less and less often for the channel it is about. */
+const throttle = new ErrorThrottle();
+
+function warnOnce(client: TestifyClient, fields: object, channelId: string, message: string): void {
+	const repeats = throttle.repeats(`${channelId}:${message}`);
+	if (repeats !== null) client.logger.warn({ ...fields, ...repeats }, `[STARBOARD] ${message}`);
+}
+
 /** Moves the count on a repost; one a moderator has deleted is remembered, so it is never posted again. */
 async function updateRepost(client: TestifyClient, guild: Guild, post: StoredStarPost, stars: number): Promise<void> {
 	const updated = await recordStars(guild.id, post.messageId, stars);
@@ -148,9 +157,11 @@ async function updateRepost(client: TestifyClient, guild: Guild, post: StoredSta
 				return;
 			}
 			if (!lacksAccess(error)) throw error;
-			client.logger.warn(
+			warnOnce(
+				client,
 				{ guildId: guild.id, boardId: board.id, messageId: post.messageId },
-				"[STARBOARD] I cannot update a repost's stars. Give me View Channel and Send Messages in the board's channel.",
+				board.id,
+				"I cannot update a repost's stars. Give me View Channel and Send Messages in the board's channel.",
 			);
 		});
 }
@@ -176,9 +187,11 @@ export async function handleStarChange(
 
 	const unreadable = (error: unknown): null => {
 		if (lacksAccess(error)) {
-			client.logger.warn(
+			warnOnce(
+				client,
 				where,
-				"[STARBOARD] I cannot read a starred message. Give me View Channel and Read Message History in its channel.",
+				where.channelId,
+				"I cannot read a starred message. Give me View Channel and Read Message History in its channel.",
 			);
 		} else {
 			client.logger.debug({ ...where, err: toError(error) }, "[STARBOARD] A starred message was gone.");
@@ -237,15 +250,17 @@ export async function handleStarChange(
 	// Every way out short of a repost lets go of the claim, so the message can still make it once the board is fixed.
 	if (board?.isSendable() !== true) {
 		await deleteStarPost(guild.id, message.id);
-		client.logger.warn(where, "[STARBOARD] The board's channel is gone. Pick another with /starboard.");
+		warnOnce(client, where, settings.channelId, "The board's channel is gone. Pick another with /starboard.");
 		return;
 	}
 	const sent = await board.send(starboardPost(starred(message), stars)).catch(async (error: unknown) => {
 		await deleteStarPost(guild.id, message.id);
 		if (!lacksAccess(error)) throw error;
-		client.logger.warn(
+		warnOnce(
+			client,
 			{ ...where, boardId: board.id },
-			"[STARBOARD] I cannot post on the board. Give me View Channel, Send Messages and Embed Links in its channel.",
+			board.id,
+			"I cannot post on the board. Give me View Channel, Send Messages and Embed Links in its channel.",
 		);
 		return null;
 	});

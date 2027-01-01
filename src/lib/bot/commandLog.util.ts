@@ -1,7 +1,15 @@
 import { type EmbedBuilder, embedLength } from "discord.js";
 import { theme } from "@config/theme";
 import { type TestifyClient } from "@core/client";
-import { type Command, type CommandInput, commandWithSubcommand, type GivenOption, givenOptions } from "@core/command";
+import {
+	type Command,
+	type CommandInput,
+	commandWithSubcommand,
+	type GivenOption,
+	givenOptions,
+	unloggedValues,
+} from "@core/command";
+import { type Ending } from "@core/errors";
 import { formatMs } from "@core/terminal";
 import { postToLogChannel } from "@lib/bot/logChannel.util";
 import {
@@ -15,8 +23,9 @@ import {
 	loggedOptionsText,
 	personFields,
 } from "@lib/bot/logFields.util";
+import { keptWhy, whyInWords } from "@lib/bot/whyText.util";
 import { embed } from "@lib/discord/embeds.util";
-import { inlineCode } from "@lib/format/format.util";
+import { escapeMarkdown, inlineCode } from "@lib/format/format.util";
 import { type ActivityOutcome } from "@testify/shared";
 
 /** Every command run, gathered in memory and posted a batch at a time: slash and prefix each to their own channel. */
@@ -36,16 +45,16 @@ export interface CommandLogEntry {
 	guild: LoggedGuild | null;
 	channel: LoggedPlace | null;
 	outcome: ActivityOutcome;
+	/** Why it was refused or failed, null when it worked. */
+	why: string | null;
 	reference: string | null;
 	durationMs: number;
 	at: number;
 }
 
 /** What the dispatcher knows about a run that the input does not. */
-export interface CommandRun {
+export interface CommandRun extends Ending {
 	surface: CommandSurface;
-	outcome: ActivityOutcome;
-	reference?: string | null;
 	durationMs: number;
 	/** A slash interaction can arrive from a channel the cache does not hold. */
 	channelId: string | null;
@@ -71,6 +80,7 @@ export function commandLogEntry(
 ): CommandLogEntry {
 	const name = commandWithSubcommand(input, command);
 	const prefix = run.surface === "slash" ? "/" : (run.prefix ?? "");
+	const why = keptWhy(run.why, input, unloggedValues(input, command));
 
 	return {
 		surface: run.surface,
@@ -82,7 +92,8 @@ export function commandLogEntry(
 		guild: loggedGuild(input.guild),
 		channel: input.guild === null ? null : loggedChannel(input.channel, run.channelId),
 		outcome: run.outcome,
-		reference: run.reference ?? null,
+		why: whyInWords(why.reason, why.detail),
+		reference: why.reference ?? null,
 		durationMs: run.durationMs,
 		at,
 	};
@@ -90,8 +101,8 @@ export function commandLogEntry(
 
 const RESULTS = {
 	ok: { text: "Worked", emoji: theme.emoji.success, colour: theme.colours.success },
-	refused: { text: "Refused · they were told why", emoji: theme.emoji.warning, colour: theme.colours.warning },
-	failed: { text: "Failed · see the error log", emoji: theme.emoji.error, colour: theme.colours.error },
+	refused: { text: "Refused", emoji: theme.emoji.warning, colour: theme.colours.warning },
+	failed: { text: "Failed", emoji: theme.emoji.error, colour: theme.colours.error },
 } as const satisfies Record<ActivityOutcome, object>;
 
 export function commandLogEmbed(entry: CommandLogEntry): EmbedBuilder {
@@ -107,6 +118,9 @@ export function commandLogEmbed(entry: CommandLogEntry): EmbedBuilder {
 		},
 		{ name: "Took", value: formatMs(entry.durationMs), inline: true },
 	);
+	// An unexpected failure has its whole story in the log, under its reference.
+	if (entry.why !== null && entry.reference === null)
+		fields.push({ name: "Why", value: escapeMarkdown(entry.why), inline: false });
 	if (entry.typed !== null) fields.push({ name: "Typed as", value: inlineCode(entry.typed), inline: true });
 
 	return embed({

@@ -68,6 +68,29 @@ describe("the audit trail tab", () => {
 		);
 	});
 
+	it("says why each entry was refused or failed, and links a bug to its lines in the logs", async () => {
+		renderTab();
+
+		const list = await screen.findByRole("list", { name: "Everything done" });
+		const why = within(list)
+			.getAllByRole("listitem")
+			.map((entry) => within(entry).queryByText("Why:")?.parentElement?.textContent);
+
+		expect(why).toEqual([
+			undefined,
+			"Why: Only the bot’s owners may run it.",
+			undefined,
+			"Why: The person lacked a permission. Needs Manage Server.",
+			expect.stringMatching(/^Why: They were told: You can have 25 reminders .* until its reminder is gone\.$/),
+			"Why: Something went wrong in the bot. Find DXQV6Z in the logs",
+			"Why: No reason was kept for this one.",
+		]);
+		expect(within(list).getByRole("link", { name: "Find DXQV6Z in the logs" })).toHaveAttribute(
+			"href",
+			"/owner?tab=logs&q=DXQV6Z",
+		);
+	});
+
 	it("words a dashboard change as its summary, not its action name", async () => {
 		renderTab();
 

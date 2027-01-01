@@ -64,6 +64,8 @@ const stored = {
 	options: [{ name: "code", value: "process.exit()" }],
 	summary: null,
 	durationMs: null,
+	detail: null,
+	reference: null,
 };
 
 const json = { "Content-Type": "application/json" };

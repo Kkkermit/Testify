@@ -1,5 +1,5 @@
 import { defineButton } from "@core/button";
-import { UserFacingError } from "@core/errors";
+import { toldInPanel, UserFacingError } from "@core/errors";
 import { readerLanguage } from "@core/language";
 import { deleteVerifyConfig, getVerifyConfig, saveVerifyConfig } from "@database/repositories/verificationRepository";
 import { modalForm, pickedChannelId, redrawPanel, requireManageServer } from "@lib/discord";
@@ -68,7 +68,7 @@ export default recordsSettings(
 					const problem = chooserProblem(member, roleId, guild, offerProblem);
 					if (problem !== null) {
 						await show(config, escapeMarkdown(problem));
-						return;
+						throw toldInPanel(problem);
 					}
 
 					await saveVerifyConfig(guild.id, { roleId, message: config.message });

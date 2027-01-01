@@ -2,7 +2,7 @@ import { type GiveawaysManager } from "discord-giveaways";
 import { type Guild, PermissionFlagsBits, type User } from "discord.js";
 import { SECOND_MS } from "@config/constants";
 import { type TestifyClient } from "@core/client";
-import { UserFacingError } from "@core/errors";
+import { toError, UserFacingError } from "@core/errors";
 import { Giveaway, type GiveawayRecord } from "@database/models/giveaway.schema";
 import { requireSendable } from "@lib/discord/channelPick.util";
 import { requirePostable } from "@lib/discord/channels.util";
@@ -23,7 +23,7 @@ async function answered<T>(work: Promise<T>): Promise<T> {
 	let timer: NodeJS.Timeout | undefined;
 	const late = new Promise<never>((_, reject) => {
 		timer = setTimeout(() => {
-			reject(new UserFacingError("Discord did not finish that. Look at the giveaway’s channel, then try again."));
+			reject(new UserFacingError("Discord did not finish that. Look at the giveaway's channel, then try again."));
 		}, ANSWER_WITHIN_MS);
 	});
 
@@ -63,46 +63,42 @@ export async function startGiveaway(client: TestifyClient, guild: Guild, draft: 
 	);
 }
 
+const MISSING = "I could not find a giveaway with that message ID.";
+
 /** `discord-giveaways` finds a giveaway by message id in every server, so each action first checks it is this one's. */
-function managerFor(client: TestifyClient, guildId: string, messageId: string, missing: string): GiveawaysManager {
+function managerFor(client: TestifyClient, guildId: string, messageId: string): GiveawaysManager {
 	const manager = loadedManager(client);
 	if (!manager.giveaways.some((giveaway) => giveaway.messageId === messageId && giveaway.guildId === guildId)) {
-		throw new UserFacingError(missing);
+		throw new UserFacingError(MISSING);
 	}
 	return manager;
 }
 
+/** The library says why it will not do something in a bare string; anything else it rejects with is a real failure. */
+function refusedAs(message: string): (reason: unknown) => never {
+	return (reason) => {
+		throw typeof reason === "string" ? new UserFacingError(message) : toError(reason);
+	};
+}
+
 export async function endGiveaway(client: TestifyClient, guildId: string, messageId: string): Promise<void> {
-	const missing = "I could not find a running giveaway with that message id.";
 	await answered(
-		managerFor(client, guildId, messageId, missing)
+		managerFor(client, guildId, messageId)
 			.end(messageId)
-			.catch(() => {
-				throw new UserFacingError(missing);
-			}),
+			.catch(refusedAs("That giveaway has already ended, or I cannot see its message any more.")),
 	);
 }
 
 export async function rerollGiveaway(client: TestifyClient, guildId: string, messageId: string): Promise<void> {
-	const missing = "I could not reroll that giveaway. Check the message id.";
 	await answered(
-		managerFor(client, guildId, messageId, missing)
+		managerFor(client, guildId, messageId)
 			.reroll(messageId)
-			.catch(() => {
-				throw new UserFacingError(missing);
-			}),
+			.catch(refusedAs("That giveaway has not ended yet, or I cannot see its message any more.")),
 	);
 }
 
 export async function deleteGiveaway(client: TestifyClient, guildId: string, messageId: string): Promise<void> {
-	const missing = "I could not find a giveaway with that message id.";
-	await answered(
-		managerFor(client, guildId, messageId, missing)
-			.delete(messageId)
-			.catch(() => {
-				throw new UserFacingError(missing);
-			}),
-	);
+	await answered(managerFor(client, guildId, messageId).delete(messageId).catch(refusedAs(MISSING)));
 }
 
 /** Newest first: a manager opening the screen wants whatever is running now, not the oldest thing they ever ran. */

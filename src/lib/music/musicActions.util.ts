@@ -3,7 +3,9 @@ import { type BotLanguage } from "@config/languages";
 import { type TestifyClient } from "@core/client";
 import { type CommandInput } from "@core/command";
 import { toError, UserFacingError } from "@core/errors";
+import { ErrorThrottle } from "@core/errorThrottle";
 import { permissionList, say } from "@core/language";
+import { because, needsPermissions } from "@core/why";
 import { saveMusicSettings } from "@database/repositories/musicSettingsRepository";
 import { LENS_EVENTS, recordEvent, recordMusicProblem } from "@lib/bot/shardlens.util";
 import { reply } from "@lib/discord/reply.util";
@@ -69,6 +71,7 @@ function requireJoinable(channel: VoiceBasedChannel, language: BotLanguage): voi
 	if (missing.length > 0) {
 		throw new UserFacingError(
 			say(language, "iNeedIn", { channel: channel.toString(), permissions: permissionList(language, missing) }),
+			because("bot_lacks", needsPermissions(missing, channel)),
 		);
 	}
 	if (channel.full && me.voice.channelId !== channel.id && !held.has(PermissionFlagsBits.MoveMembers)) {
@@ -111,9 +114,15 @@ export function hostAdvice(kind: ProblemKind): string | null {
 	return HOST_ADVICE[kind] ?? null;
 }
 
+/** YouTube refuses the host, not the request, so every `/play` meets it until the host changes something. */
+const throttle = new ErrorThrottle();
+
 function warnHost(request: TrackRequest, kind: ProblemKind): void {
 	const advice = hostAdvice(kind);
-	if (advice !== null) request.client.logger.warn(advice);
+	if (advice === null) return;
+
+	const repeats = throttle.repeats(kind);
+	if (repeats !== null) request.client.logger.warn({ guildId: request.guild.id, ...repeats }, advice);
 }
 
 /** Resolves the query, moving a plain search to SoundCloud when YouTube refuses the host and the owner allows both. */
@@ -170,7 +179,7 @@ export async function queueRequest(request: TrackRequest): Promise<{ session: Mu
 	requireJoinable(request.channel, request.language);
 	const { found, fellBack } = await findTracks(request, query, sources);
 
-	if (found.length === 0) throw new UserFacingError("Nothing turned up for that.");
+	if (found.length === 0) throw new UserFacingError("Nothing turned up for that. Try other words, or a link.");
 
 	const tracks = query.kind === "search" ? found.slice(0, 1) : found;
 

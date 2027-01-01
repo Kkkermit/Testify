@@ -45,7 +45,10 @@ async function editRoundMessage(client: TestifyClient, round: RoundRecord, messa
 		if (channel?.isTextBased() === true) await channel.messages.edit(round.messageId, message);
 	} catch (error) {
 		// A message deleted mid-round is not a failure; the money was settled before it was shown.
-		client.logger.debug({ err: toError(error) }, "[CASINO] Could not update a roulette round's message");
+		client.logger.debug(
+			{ err: toError(error), guildId: round.guildId, channelId: round.channelId },
+			"[CASINO] Could not update a roulette round's message. Its bets are not affected.",
+		);
 	}
 }
 
@@ -281,6 +284,7 @@ export async function spinOverdueRounds(client: TestifyClient, now = Date.now())
 	// One at a time, so a burst of overdue rounds is a trickle of payouts rather than a spike of writes.
 	for (const round of rounds) {
 		const settled = await spinRound(client, String(round._id));
-		if (settled !== null) client.logger.debug({ guildId: round.guildId }, "[CASINO] Spun an overdue roulette round");
+		if (settled !== null)
+			client.logger.debug({ guildId: round.guildId }, "[CASINO] Spun a roulette round left open by a restart.");
 	}
 }

@@ -10,7 +10,10 @@ export default defineEvent({
 	once: true,
 	async run(client) {
 		const ids = await inviteGuildIds().catch((error: unknown) => {
-			client.logger.warn({ err: toError(error) }, "[INVITES] Could not read which servers track invites.");
+			client.logger.warn(
+				{ err: toError(error) },
+				"[INVITES] Could not read which servers track invites, so the first person to join each one is not matched to an invite.",
+			);
 			return [];
 		});
 

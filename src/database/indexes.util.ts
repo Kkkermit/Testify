@@ -65,7 +65,7 @@ async function buildOne(model: AnyModel, keys: IndexDefinition, options: IndexOp
 	} catch (error) {
 		logger.warn(
 			{ err: toError(error), collection: name, index: Object.keys(keys) },
-			`[DATABASE] Could not build an index on ${name}, so its records may be saved twice or read slowly.`,
+			"[DATABASE] Could not build an index, so records in that collection may be saved twice or read slowly. It is tried again at the next start.",
 		);
 	}
 }
@@ -75,6 +75,9 @@ async function dropIndex(collection: string, index: string, logger: Logger): Pro
 		await mongoose.connection.collection(collection).dropIndex(index);
 	} catch (error) {
 		if (error instanceof mongo.MongoServerError && NOTHING_TO_DROP.has(error.codeName ?? "")) return;
-		logger.warn({ err: toError(error), collection }, `[DATABASE] Could not drop an old index on ${collection}.`);
+		logger.warn(
+			{ err: toError(error), collection, index },
+			"[DATABASE] Could not remove an index the bot no longer uses. It is tried again at the next start.",
+		);
 	}
 }

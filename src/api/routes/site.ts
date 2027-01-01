@@ -31,6 +31,12 @@ export function gitHubAdvice(status: number, signedIn: boolean): string | null {
 	return null;
 }
 
+function whatGitHubDid(status: number): string {
+	if (status === 403 || status === 429) return LIMITED;
+	if (status >= 400 && status < 500) return "GitHub refused to answer. Try again later.";
+	return "GitHub did not answer. Try again in a moment.";
+}
+
 /** GitHub's answer becomes a refusal or a retry, never a 500 that reads like a bug in the bot. */
 async function fromGitHub<T>(github: GitHubReader, task: () => Promise<T>): Promise<T> {
 	try {
@@ -39,13 +45,7 @@ async function fromGitHub<T>(github: GitHubReader, task: () => Promise<T>): Prom
 		if (error instanceof SiteProblem) throw REFUSALS[error.reason]();
 		if (error instanceof ServiceError) {
 			const status = error.status ?? 0;
-			const limited = status === 403 || status === 429;
-			throw new UpstreamProblem(
-				status,
-				limited ? LIMITED : "GitHub did not answer. Try again in a moment.",
-				"GitHub",
-				gitHubAdvice(status, github.signedIn),
-			);
+			throw new UpstreamProblem(status, whatGitHubDid(status), "GitHub", gitHubAdvice(status, github.signedIn));
 		}
 		throw error;
 	}

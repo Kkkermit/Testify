@@ -37,7 +37,7 @@ export default defineCommand({
 
 		const stake = interaction.options.getInteger("stake") ?? DEFAULT_STAKE;
 		if (account.wallet < stake) {
-			throw new UserFacingError(`You need **${formatNumber(stake)}** in your wallet to start this.`);
+			throw new UserFacingError(`You need **${formatNumber(stake)}** in your wallet to start a heist.`);
 		}
 
 		const state: HeistState = {

@@ -2,6 +2,7 @@ import { type Guild, type GuildTextBasedChannel } from "discord.js";
 import { type TestifyClient } from "@core/client";
 import { reportDatabaseTrouble } from "@core/databaseDown";
 import { toError } from "@core/errors";
+import { ErrorThrottle } from "@core/errorThrottle";
 import { getAuditLogConfig } from "@database/repositories/auditLogRepository";
 import { dashboardLink } from "@lib/bot/dashboard.util";
 import { canPostNow } from "@lib/discord/channels.util";
@@ -30,6 +31,9 @@ async function withName(client: TestifyClient, act: AuditAct | null): Promise<Au
 	const user = await client.users.fetch(act.by.id).catch(() => null);
 	return { ...act, by: { id: act.by.id, name: user?.username ?? null } };
 }
+
+/** One fault in a busy server would otherwise be a line for everything that happens there. */
+const throttle = new ErrorThrottle();
 
 /** Never rejects, so nothing fails because it could not be logged. */
 export async function writeAuditLog(client: TestifyClient, guild: Guild, entry: AuditEntry | null): Promise<void> {
@@ -61,8 +65,11 @@ export async function writeAuditLog(client: TestifyClient, guild: Guild, entry: 
 		// Discord still reports the role deleted with the bot after it has left.
 		if (!client.guilds.cache.has(guild.id)) return;
 
+		const err = toError(error);
+		const repeats = throttle.repeats(`${guild.id}:${err.message}`);
+		if (repeats === null) return;
 		client.logger.warn(
-			{ err: toError(error), guildId: guild.id, event: entry.event },
+			{ err, guildId: guild.id, entry: entry.event, ...repeats },
 			"[AUDIT_LOG] Could not write the audit log entry. Check the bot can post in the log channel.",
 		);
 	}

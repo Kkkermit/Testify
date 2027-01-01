@@ -15,7 +15,7 @@ import { type BotLanguage } from "@config/languages";
 import { strings } from "@config/strings";
 import { customId } from "@core/button";
 import { type TestifyClient } from "@core/client";
-import { UserFacingError } from "@core/errors";
+import { toError, UserFacingError } from "@core/errors";
 import { type TicketRecord, type TicketSetupRecord } from "@database/models/tickets.schema";
 import {
 	addTicketMember,
@@ -124,6 +124,9 @@ async function createTicketChannel(guild: Guild, setup: TicketSetupRecord, owner
 		if (error instanceof DiscordAPIError && error.code === RESTJSONErrorCodes.MissingPermissions) {
 			throw new UserFacingError(strings.ticket.cannotCreate);
 		}
+		if (error instanceof DiscordAPIError && error.code === RESTJSONErrorCodes.MaximumNumberOfGuildChannelsReached) {
+			throw new UserFacingError(strings.ticket.noRoom);
+		}
 		throw error;
 	}
 }
@@ -220,7 +223,7 @@ export async function requireTranscriptPostable(
 
 /**
  * Posts the transcript file to the transcript channel and lists it for the dashboard. Returns without filing anything
- * when that channel has gone: the words live only in the post.
+ * when it cannot post there: the words live only in the post.
  */
 async function fileTranscript(
 	client: TestifyClient,
@@ -230,7 +233,13 @@ async function fileTranscript(
 	closedBy: User,
 ): Promise<void> {
 	const destination = await client.channels.fetch(setup.transcriptChannelId).catch(() => null);
-	if (destination?.isTextBased() !== true || !destination.isSendable() || destination.isDMBased()) return;
+	if (destination?.isTextBased() !== true || !destination.isSendable() || destination.isDMBased()) {
+		client.logger.warn(
+			{ guildId: channel.guild.id, channelId: setup.transcriptChannelId },
+			"[TICKETS] A ticket was closed with no transcript, because the bot could not post in the transcript channel. Check it is still there, or pick another with /ticket setup.",
+		);
+		return;
+	}
 
 	const closedAt = new Date();
 	const transcript = await captureTranscript(channel, ticket, closedBy, closedAt);
@@ -312,6 +321,12 @@ export async function closeTicket(
 	}
 
 	client.timers.after(`ticket:${channel.id}`, TICKET.closeDelayMs, async () => {
-		await channel.delete(`Ticket closed by ${closedBy.username}`).catch(() => null);
+		await channel.delete(`Ticket closed by ${closedBy.username}`).catch((error: unknown) => {
+			if (error instanceof DiscordAPIError && error.code === RESTJSONErrorCodes.UnknownChannel) return;
+			client.logger.warn(
+				{ err: toError(error), guildId: channel.guild.id, channelId: channel.id },
+				"[TICKETS] A closed ticket's channel could not be deleted. Give the bot Manage Channels, and delete the channel by hand.",
+			);
+		});
 	});
 }

@@ -1,22 +1,17 @@
-import { type ContextMenuCommandInteraction } from "discord.js";
+import { type ContextMenuCommandInteraction, type User } from "discord.js";
 import { MINUTE_MS, SECOND_MS } from "@config/constants";
-import { type ComponentInteraction } from "@core/button";
+import { type ComponentInteraction, parseCustomId } from "@core/button";
 import { type TestifyClient } from "@core/client";
-import { type Command, type CommandInput, commandWithSubcommand, givenOptions } from "@core/command";
-import { toError } from "@core/errors";
+import { type Command, type CommandInput, commandWithSubcommand, givenOptions, unloggedValues } from "@core/command";
+import { type Ending, toError } from "@core/errors";
 import { type Logger } from "@core/logger";
 import { reportStorageFull } from "@core/storageFull";
 import { type ActivityRecord } from "@database/models/activityLog.schema";
 import { appendActivity } from "@database/repositories/activityRepository";
 import { getActivitySettings } from "@database/repositories/botSettingsRepository";
+import { keptWhy } from "@lib/bot/whyText.util";
 import { truncate } from "@lib/format/format.util";
-import {
-	ACTIVITY_DEFAULTS,
-	ACTIVITY_LIMITS,
-	type ActivityOutcome,
-	type ActivitySettings,
-	type ActivitySurface,
-} from "@testify/shared";
+import { ACTIVITY_DEFAULTS, ACTIVITY_LIMITS, type ActivitySettings, type ActivitySurface } from "@testify/shared";
 
 /** The audit trail: everything done with the bot and the dashboard, for the owner console's Audit tab. */
 
@@ -27,6 +22,8 @@ export const ACTIVITY_RECORDER = {
 	/** How long after somebody deletes their data nothing of theirs but an owner-only command is recorded. */
 	quietAfterErasureMs: MINUTE_MS,
 } as const;
+
+type CommandSurface = Extract<ActivitySurface, "slash" | "prefix">;
 
 /** Which switch an entry answers to; null is recorded whatever the switches say. */
 type Switch = keyof ActivitySettings | null;
@@ -154,7 +151,10 @@ export class ActivityRecorder {
 		try {
 			return await this.readSettings();
 		} catch (error) {
-			logger.debug({ err: toError(error) }, "[ACTIVITY] The recording switches could not be read; using the defaults.");
+			logger.debug(
+				{ err: toError(error) },
+				"[ACTIVITY] The recording switches could not be read, so the defaults are used.",
+			);
 			return ACTIVITY_DEFAULTS;
 		}
 	}
@@ -194,13 +194,7 @@ function optionsOf(input: CommandInput, command: Command): ActivityRecord["optio
 export function recordCommandActivity(
 	input: CommandInput,
 	command: Command,
-	run: {
-		surface: Extract<ActivitySurface, "slash" | "prefix">;
-		outcome: ActivityOutcome;
-		reason?: string;
-		durationMs?: number;
-		channelId: string | null;
-	},
+	run: Ending & { surface: CommandSurface; durationMs?: number; channelId: string | null },
 ): void {
 	const developer = command.ownerOnly === true;
 	activityRecorder.record(
@@ -209,7 +203,7 @@ export function recordCommandActivity(
 			kind: "command",
 			developer,
 			outcome: run.outcome,
-			reason: run.reason ?? null,
+			...keptWhy(run.why, input, unloggedValues(input, command)),
 			actorId: input.user.id,
 			actorTag: input.user.username,
 			guildId: input.guildId,
@@ -224,9 +218,10 @@ export function recordCommandActivity(
 	);
 }
 
-export function recordMenuActivity(
-	interaction: ContextMenuCommandInteraction,
-	run: { outcome: ActivityOutcome; durationMs: number },
+/** A command whose feature is switched off: nothing says what its options were, so only its name is kept. */
+export function recordAbsentCommand(
+	input: { user: User; guildId: string | null },
+	run: Ending & { surface: CommandSurface; name: string; channelId: string | null },
 ): void {
 	activityRecorder.record(
 		{
@@ -234,7 +229,32 @@ export function recordMenuActivity(
 			kind: "command",
 			developer: false,
 			outcome: run.outcome,
-			reason: null,
+			reason: run.why?.reason ?? null,
+			actorId: input.user.id,
+			actorTag: input.user.username,
+			guildId: input.guildId,
+			channelId: run.channelId,
+			surface: run.surface,
+			name: run.name,
+			options: [],
+			summary: null,
+			durationMs: null,
+		},
+		"commands",
+	);
+}
+
+export function recordMenuActivity(
+	interaction: ContextMenuCommandInteraction,
+	run: Ending & { durationMs?: number },
+): void {
+	activityRecorder.record(
+		{
+			at: new Date(),
+			kind: "command",
+			developer: false,
+			outcome: run.outcome,
+			...keptWhy(run.why, interaction, [interaction.targetId]),
 			actorId: interaction.user.id,
 			actorTag: interaction.user.username,
 			guildId: interaction.guildId,
@@ -243,7 +263,7 @@ export function recordMenuActivity(
 			name: interaction.commandName,
 			options: [],
 			summary: null,
-			durationMs: run.durationMs,
+			durationMs: run.durationMs ?? null,
 		},
 		"commands",
 	);
@@ -254,27 +274,43 @@ function surfaceOf(interaction: ComponentInteraction): ActivitySurface {
 	return interaction.isButton() ? "button" : "select";
 }
 
+/** What was typed into a form or picked from a menu, and what the rest of the custom ID carries. */
+function carriedBy(interaction: ComponentInteraction): string[] {
+	// A page, a slot or an amount the bot worked out says nothing about anybody.
+	const packed = parseCustomId(interaction.customId).args.filter((arg) => !/^\d{1,16}$/.test(arg));
+	if (!interaction.isModalSubmit()) {
+		return interaction.isAnySelectMenu() ? [...packed, ...interaction.values] : packed;
+	}
+
+	const typed = [...interaction.fields.fields.values()].flatMap((field) => {
+		if ("values" in field) return [...field.values];
+		return typeof field.value === "string" ? [field.value] : [];
+	});
+	return [...packed, ...typed];
+}
+
 /** A button, form or menu, named by its handler and action: never what the handler packed into the rest of its ID. */
 export function recordComponentActivity(
 	interaction: ComponentInteraction,
-	run: { id: string; action: string | null; outcome: ActivityOutcome; durationMs: number },
+	run: Ending & { durationMs?: number },
 ): void {
+	const { id, action } = parseCustomId(interaction.customId);
 	activityRecorder.record(
 		{
 			at: new Date(),
 			kind: "component",
 			developer: false,
 			outcome: run.outcome,
-			reason: null,
+			...keptWhy(run.why, interaction, run.why === null ? [] : carriedBy(interaction)),
 			actorId: interaction.user.id,
 			actorTag: interaction.user.username,
 			guildId: interaction.guildId,
 			channelId: interaction.channelId,
 			surface: surfaceOf(interaction),
-			name: run.action === null || run.action === "" ? run.id : `${run.id} · ${run.action}`,
+			name: action === "" ? id : `${id} · ${action}`,
 			options: [],
 			summary: null,
-			durationMs: run.durationMs,
+			durationMs: run.durationMs ?? null,
 		},
 		"components",
 	);

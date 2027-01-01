@@ -114,7 +114,11 @@ export const keys = {
 		topRunners: (window: string) => ["owner", "top-runners", window] as const,
 		live: () => ["owner", "live"] as const,
 		logsAll: () => ["owner", "logs"] as const,
-		logs: (run: string, level: string, search: string) => ["owner", "logs", run, level, search] as const,
+		logs: (shape: "lines" | "groups", run: string, level: string, search: string) =>
+			["owner", "logs", shape, run, level, search] as const,
+		/** `newest` is the group's newest line, so an open group is read again only once it has another. */
+		logGroup: (run: string, level: string, search: string, id: string, newest: number, limit: number) =>
+			["owner", "logs", "group", run, level, search, id, newest, limit] as const,
 		logRunsAll: () => ["owner", "log-runs"] as const,
 		logRuns: (level: string, search: string) => ["owner", "log-runs", level, search] as const,
 		runtime: () => ["owner", "runtime"] as const,

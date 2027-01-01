@@ -14,12 +14,12 @@ export default defineButton({
 	async run(interaction, context) {
 		const { client } = context;
 		// Reply speaks as the bot, so only the people who own it may use any of these.
-		if (!client.isOwner(interaction.user.id)) throw new UserFacingError("Only the bot's owners can use these.");
+		if (!client.isOwner(interaction.user.id)) throw new UserFacingError("Only the bot's owners can use these buttons.");
 
 		const [authorId] = context.args;
 		if (authorId === undefined) throw new UserFacingError("That button is no longer valid.");
 		const author = await client.users.fetch(authorId).catch(() => null);
-		if (author === null) throw new UserFacingError("I could not find that user any more.");
+		if (author === null) throw new UserFacingError("Discord no longer knows that account.");
 
 		switch (context.action) {
 			case "info":
@@ -65,7 +65,10 @@ export default defineButton({
 					);
 				}
 
-				client.logger.info({ userId: author.id, by: interaction.user.id }, "[DM_LOG] Replied to a direct message");
+				client.logger.info(
+					{ userId: author.id, by: interaction.user.id },
+					"[DM_LOG] An owner replied to a direct message sent to the bot.",
+				);
 				await interaction.reply({
 					content: truncate(`Sent to **@${escapeMarkdown(author.username)}**:\n>>> ${text}`, LIMITS.messageContent),
 					flags: MessageFlags.Ephemeral,

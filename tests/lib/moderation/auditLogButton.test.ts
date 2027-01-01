@@ -109,7 +109,7 @@ describe("the audit logging panel", () => {
 		stored.mockResolvedValue(null);
 
 		for (const action of ["route", "main"]) {
-			expect(await press(action, ["Members"], { values: [JOINS] })).toContain("turned off since");
+			expect(await press(action, ["Members"], { values: [JOINS] })).toContain("Audit logging is off");
 		}
 		expect(changeAuditLog).not.toHaveBeenCalled();
 		expect(setAuditLogConfig).not.toHaveBeenCalled();

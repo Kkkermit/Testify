@@ -1,7 +1,9 @@
 import { type Guild, type GuildMember, type MessageCreateOptions, PermissionFlagsBits } from "discord.js";
 import { MINUTE_MS } from "@config/constants";
 import { type TestifyClient } from "@core/client";
+import { reportDatabaseTrouble } from "@core/databaseDown";
 import { toError, UserFacingError } from "@core/errors";
+import { ErrorThrottle } from "@core/errorThrottle";
 import { getRaidSettings, type RaidSettingsOnDisk, saveRaidSettings } from "@database/repositories/raidRepository";
 import { recordAction } from "@lib/bot/shardlens.util";
 import { canPostIn } from "@lib/discord/channels.util";
@@ -200,12 +202,27 @@ export function spikePost(spike: Spike, settings: Pick<RaidSettings, "pingRoleId
 	};
 }
 
+/** A raid is many joins at once, and a failure would otherwise be written for every one of them. */
+const throttle = new ErrorThrottle();
+
 async function postAlert(client: TestifyClient, guild: Guild, channelId: string, message: MessageCreateOptions) {
+	const unposted = (fields: { err?: Error }): void => {
+		const repeats = throttle.repeats(`alert:${channelId}:${fields.err?.message ?? ""}`);
+		if (repeats === null) return;
+		client.logger.warn(
+			{ ...fields, guildId: guild.id, channelId, ...repeats },
+			"[RAID] Could not post a raid alert. Check the alert channel still exists and the bot can post in it.",
+		);
+	};
+
 	const channel = await guild.channels.fetch(channelId).catch(() => null);
-	if (channel?.isSendable() !== true) return;
+	if (channel?.isSendable() !== true) {
+		unposted({});
+		return;
+	}
 
 	await channel.send(message).catch((error: unknown) => {
-		client.logger.warn({ err: toError(error), guildId: guild.id }, "[RAID] Could not post a raid alert");
+		unposted({ err: toError(error) });
 	});
 }
 
@@ -246,6 +263,13 @@ export async function guardJoin(
 
 		if (message !== null) await postAlert(client, member.guild, settings.alertChannelId, message);
 	} catch (error) {
-		client.logger.warn({ err: toError(error), guildId: member.guild.id }, "[RAID] Could not check a join");
+		if (reportDatabaseTrouble(client.logger, "RAID", error)) return;
+		const err = toError(error);
+		const repeats = throttle.repeats(`join:${member.guild.id}:${err.message}`);
+		if (repeats === null) return;
+		client.logger.warn(
+			{ err, guildId: member.guild.id, ...repeats },
+			"[RAID] Could not finish the raid checks on somebody who joined.",
+		);
 	}
 }

@@ -6,14 +6,16 @@ import { type TestifyClient } from "@core/client";
 import { type Command, type CommandInput, type Subcommand, subcommandsOf, typedText } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import { durationIn, eitherOf, permissionList, readerLanguage, say } from "@core/language";
+import { because, needsPermissions, timeLeft } from "@core/why";
 import { findBlacklistEntry } from "@database/repositories/blacklistRepository";
 import { disabledGlobally, disabledInGuild } from "@database/repositories/commandToggleRepository";
 import { getMusicSettings } from "@database/repositories/musicSettingsRepository";
 import { reportOwnerAttempt } from "@lib/bot/ownerAudit.util";
 import { ownerContacts } from "@lib/bot/owners.util";
 import { CASINO_COMMAND, CASINO_SETTINGS_SUBCOMMAND, CASINO_STATS_SUBCOMMAND } from "@lib/casino/casino.constants";
-import { casinoRefusal, readCasinoSettings } from "@lib/casino/casinoSettings.util";
+import { CASINO_GAME_LABELS, casinoRefusal, readCasinoSettings } from "@lib/casino/casinoSettings.util";
 import { ageRestricted } from "@lib/discord/channels.util";
+import { refusalEmbed } from "@lib/discord/embeds.util";
 import { containsLink, linksBarred } from "@lib/moderation/contentFilter.util";
 import { MUSIC_SYSTEM_SUBCOMMAND } from "@lib/music/music.constants";
 import { musicRefusal, normaliseMusicSettings } from "@lib/music/musicSettings.util";
@@ -27,13 +29,28 @@ interface TitledRefusal {
 	tone?: "notice" | "error";
 }
 
-type CheckFailure = string | TitledRefusal | null;
+interface Refusal {
+	/** What the reader is told, in their language. */
+	failure: string | TitledRefusal;
+	reason: RefusalReason;
+	/** What the reason leaves out, in English, for the audit trail. */
+	detail: string | null;
+}
 
-export function refusalText(refusal: string | TitledRefusal): string {
-	if (typeof refusal === "string") return refusal;
+export function refusalText({ failure }: Refusal): string {
+	if (typeof failure === "string") return failure;
 
-	const fields = (refusal.fields ?? []).map((field) => `**${field.name}:** ${field.value}`);
-	return [`**${refusal.title}**`, refusal.message, ...fields].join("\n");
+	const fields = (failure.fields ?? []).map((field) => `**${field.name}:** ${field.value}`);
+	return [`**${failure.title}**`, failure.message, ...fields].join("\n");
+}
+
+/** A gate's refusal to throw from a button or a form, which keeps the gate's own reason and its look. */
+export function refusalError(refusal: Refusal): UserFacingError {
+	return new UserFacingError(
+		refusalText(refusal),
+		because(refusal.reason, refusal.detail),
+		refusalEmbed(refusal.failure),
+	);
 }
 
 export const OWNER_ONLY_REFUSAL = say("en", "ownerOnly");
@@ -51,13 +68,11 @@ const HELD_PER_CHANNEL = [
 /** Deleting your own data is not something the blacklist takes away; the blacklist entry itself is never deleted. */
 const OPEN_TO_THE_BLACKLISTED: ReadonlySet<string> = new Set(["delete-my-data"]);
 
-interface Refusal {
-	failure: string | TitledRefusal;
-	reason: RefusalReason;
-}
-
-const refused = (reason: RefusalReason, failure: CheckFailure): Refusal | null =>
-	failure === null ? null : { failure, reason };
+const refused = (reason: RefusalReason, failure: string | TitledRefusal, detail: string | null = null): Refusal => ({
+	failure,
+	reason,
+	detail,
+});
 
 export async function checkCommand(
 	interaction: CommandInput,
@@ -72,11 +87,11 @@ export async function checkCommand(
 		return refused("owner_only", say(language, "ownerOnly"));
 	}
 
-	if (client.paused) return refused("paused", pausedRefusal(language));
+	if (client.paused) return pausedRefusal(language);
 
 	const blacklisted = await findBlacklistEntry(interaction.user.id);
 	if (blacklisted && !OPEN_TO_THE_BLACKLISTED.has(command.name)) {
-		return refused("blacklisted", blacklistRefusal(blacklisted, await ownerNames(client), language));
+		return blacklistRefusal(blacklisted, await ownerNames(client), language);
 	}
 
 	const switchedOff = await checkSwitchedOff(command.name, interaction.guildId, language);
@@ -89,10 +104,10 @@ export async function checkCommand(
 	}
 
 	const musicOff = await checkMusicSystem(interaction, command, subcommand);
-	if (musicOff !== null) return refused("music", musicOff);
+	if (musicOff !== null) return musicOff;
 
 	const casinoClosed = await checkCasino(interaction, command, subcommand);
-	if (casinoClosed !== null) return refused("casino", casinoClosed);
+	if (casinoClosed !== null) return casinoClosed;
 
 	if (command.guildOnly && !interaction.guild) {
 		return refused("guild_only", say(language, "guildOnly"));
@@ -103,18 +118,18 @@ export async function checkCommand(
 	}
 
 	const missingHere = missingPermissions(interaction, command, subcommand);
-	if (missingHere.length > 0) return refused("you_lack", lacking(language, "youNeed", missingHere));
+	if (missingHere.length > 0) return lacking(language, "you_lack", missingHere);
 
 	if (command.botPermissions?.length && interaction.guild?.members.me) {
 		const missing = interaction.guild.members.me.permissions.missing(new PermissionsBitField(command.botPermissions));
-		if (missing.length > 0) {
-			return refused("bot_lacks", lacking(language, "iNeed", missing));
-		}
+		if (missing.length > 0) return lacking(language, "bot_lacks", missing);
 	}
 
-	if (await barredLink(interaction, command, subcommand)) return refused("you_lack", say(language, "noLinks"));
+	if (await barredLink(interaction, command, subcommand)) {
+		return refused("you_lack", say(language, "noLinks"), "They may not post links in this server.");
+	}
 
-	return refused("cooldown", checkCooldown(interaction, command, client, language));
+	return checkCooldown(interaction, command, client, language);
 }
 
 /** A member who may not post links cannot have the bot post one for them. */
@@ -145,8 +160,11 @@ export function missingPermissions(
 	return [...new Set([...here.missing(needed), ...everywhere.missing(serverWide)])];
 }
 
-function lacking(language: BotLanguage, who: "youNeed" | "iNeed", missing: string[]): string {
-	return say(language, who, { permissions: permissionList(language, missing) });
+function lacking(language: BotLanguage, reason: "you_lack" | "bot_lacks", missing: string[]): Refusal {
+	const told = say(language, reason === "you_lack" ? "youNeed" : "iNeed", {
+		permissions: permissionList(language, missing),
+	});
+	return refused(reason, told, needsPermissions(missing));
 }
 
 async function ownerNames(client: TestifyClient): Promise<string[]> {
@@ -157,7 +175,7 @@ function blacklistRefusal(
 	entry: { reason: string; createdAt: Date },
 	owners: readonly string[],
 	language: BotLanguage,
-): TitledRefusal {
+): Refusal {
 	const since = Math.floor(new Date(entry.createdAt).getTime() / 1_000);
 	const names = eitherOf(
 		language,
@@ -168,14 +186,15 @@ function blacklistRefusal(
 			? say(language, "askOwner")
 			: say(language, owners.length === 1 ? "askOne" : "askMany", { names });
 	const bot = botName();
+	const given = entry.reason.trim();
 
-	return {
+	const failure: TitledRefusal = {
 		title: `🚫 ${say(language, "blockedTitle", { bot })}`,
 		message: say(language, "blocked", { bot }),
 		fields: [
 			{
 				name: say(language, "blockedReason"),
-				value: entry.reason.trim() === "" ? say(language, "blockedNoReason") : entry.reason,
+				value: given === "" ? say(language, "blockedNoReason") : entry.reason,
 			},
 			{
 				name: say(language, "blockedSince"),
@@ -190,10 +209,11 @@ function blacklistRefusal(
 		],
 		tone: "error",
 	};
+	return refused("blacklisted", failure, given === "" ? null : `Blocked for: ${given}`);
 }
 
-function pausedRefusal(language: BotLanguage): string {
-	return say(language, "paused", { bot: botName() });
+function pausedRefusal(language: BotLanguage): Refusal {
+	return refused("paused", say(language, "paused", { bot: botName() }));
 }
 
 /** The gates a control anybody may press passes, since whoever posted it having passed them says nothing about them. */
@@ -201,14 +221,15 @@ export async function checkOpenControl(
 	client: TestifyClient,
 	who: { userId: string; guildId: string | null; locale?: string | null },
 	command: string,
-): Promise<CheckFailure> {
+): Promise<Refusal | null> {
 	const language = readerLanguage(who);
 	if (client.paused) return pausedRefusal(language);
 
 	const blacklisted = await findBlacklistEntry(who.userId);
 	if (blacklisted) return blacklistRefusal(blacklisted, await ownerNames(client), language);
 
-	return (await checkSwitchedOff(command, who.guildId, language))?.failure ?? null;
+	const switchedOff = await checkSwitchedOff(command, who.guildId, language);
+	return switchedOff === null ? null : { ...switchedOff, detail: `The command behind it is /${command}.` };
 }
 
 /** The gates a right-click action and its form pass: those of its command, then its own permissions and the bot's. */
@@ -222,24 +243,24 @@ export async function checkContextMenu(
 		appPermissions: Readonly<PermissionsBitField>;
 	},
 	menu: { switchedBy: string; permissions?: PermissionResolvable[]; botPermissions?: PermissionResolvable[] },
-): Promise<CheckFailure> {
+): Promise<Refusal | null> {
 	const who = { userId: interaction.user.id, guildId: interaction.guildId, locale: interaction.locale ?? null };
 	const refused = await checkOpenControl(client, who, menu.switchedBy);
 	if (refused !== null) return refused;
 
 	const language = readerLanguage(who);
 	const missing = interaction.memberPermissions.missing(new PermissionsBitField(menu.permissions ?? []));
-	if (missing.length > 0) return lacking(language, "youNeed", missing);
+	if (missing.length > 0) return lacking(language, "you_lack", missing);
 
 	const botMissing = interaction.appPermissions.missing(new PermissionsBitField(menu.botPermissions ?? []));
-	return botMissing.length > 0 ? lacking(language, "iNeed", botMissing) : null;
+	return botMissing.length > 0 ? lacking(language, "bot_lacks", botMissing) : null;
 }
 
 /** The gates `/play` passes, for a control anybody may press to queue music. */
 export async function checkMusicControl(
 	client: TestifyClient,
 	who: { userId: string; guildId: string; member: CommandInput["member"] },
-): Promise<CheckFailure> {
+): Promise<Refusal | null> {
 	const refused = await checkOpenControl(client, who, "play");
 	if (refused !== null) return refused;
 
@@ -250,11 +271,20 @@ export async function checkCasinoPlay(
 	client: TestifyClient,
 	who: { userId: string; guildId: string },
 	game: CasinoGame,
-): Promise<CheckFailure> {
+): Promise<Refusal | null> {
 	const refused = await checkOpenControl(client, who, CASINO_COMMAND);
 	if (refused !== null) return refused;
 
-	return casinoRefusal(await readCasinoSettings(who.guildId), game);
+	return casinoGate(who.guildId, game);
+}
+
+async function casinoGate(guildId: string, game: CasinoGame | null): Promise<Refusal | null> {
+	const settings = await readCasinoSettings(guildId);
+	const told = casinoRefusal(settings, game);
+	if (told === null) return null;
+
+	const closed = settings.enabled && game !== null ? CASINO_GAME_LABELS[game] : "the whole casino";
+	return refused("casino", told, `It was ${closed}.`);
 }
 
 /** Nobody bypasses a switch, the bot owner included. */
@@ -307,13 +337,15 @@ function roleIdsOf(member: CommandInput["member"]): string[] {
 }
 
 /** The music system's switch and DJ roles, which Manage Server always passes. */
-export async function musicGate(guildId: string, member: CommandInput["member"]): Promise<CheckFailure> {
+export async function musicGate(guildId: string, member: CommandInput["member"]): Promise<Refusal | null> {
 	const settings = normaliseMusicSettings(await getMusicSettings(guildId));
 
-	return musicRefusal(settings, {
+	const told = musicRefusal(settings, {
 		roleIds: roleIdsOf(member),
 		manager: member !== null && permissionsOf(member).has(PermissionFlagsBits.ManageGuild),
 	});
+	if (told === null) return null;
+	return refused("music", told, settings.enabled ? "They have no DJ role." : "It is switched off in this server.");
 }
 
 /** Gated here so no music command can forget it; `/music system` is the way back in. */
@@ -321,7 +353,7 @@ async function checkMusicSystem(
 	interaction: CommandInput,
 	command: Command,
 	subcommand: Subcommand | null,
-): Promise<CheckFailure> {
+): Promise<Refusal | null> {
 	if (command.category !== "music" || interaction.guildId === null) return null;
 	if (subcommand?.name === MUSIC_SYSTEM_SUBCOMMAND) return null;
 
@@ -333,16 +365,13 @@ async function checkCasino(
 	interaction: CommandInput,
 	command: Command,
 	subcommand: Subcommand | null,
-): Promise<CheckFailure> {
+): Promise<Refusal | null> {
 	if (command.name !== CASINO_COMMAND || interaction.guildId === null) return null;
 
 	const chosen = subcommand?.name ?? null;
 	if (chosen === CASINO_SETTINGS_SUBCOMMAND || chosen === CASINO_STATS_SUBCOMMAND) return null;
 
-	return casinoRefusal(
-		await readCasinoSettings(interaction.guildId),
-		chosen !== null && isCasinoGame(chosen) ? chosen : null,
-	);
+	return casinoGate(interaction.guildId, chosen !== null && isCasinoGame(chosen) ? chosen : null);
 }
 
 function checkCooldown(
@@ -350,7 +379,7 @@ function checkCooldown(
 	command: Command,
 	client: TestifyClient,
 	language: BotLanguage,
-): CheckFailure {
+): Refusal | null {
 	if (!command.cooldown || client.isOwner(interaction.user.id)) return null;
 
 	// Per guild, because the features a cooldown protects are per guild.
@@ -358,7 +387,10 @@ function checkCooldown(
 	const now = Date.now();
 	const readyAt = cooldowns.get(key) ?? 0;
 
-	if (readyAt > now) return say(language, "cooldown", { time: durationIn(language, readyAt - now) });
+	if (readyAt > now) {
+		const left = readyAt - now;
+		return refused("cooldown", say(language, "cooldown", { time: durationIn(language, left) }), timeLeft(left));
+	}
 
 	cooldowns.set(key, now + command.cooldown);
 	if (cooldowns.size > 5_000) {

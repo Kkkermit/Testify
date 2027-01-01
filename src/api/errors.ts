@@ -6,6 +6,7 @@ import { UserFacingError } from "@core/errors";
 import { say } from "@core/language";
 import { storageFull } from "@core/storageFull";
 import { readerSees } from "@lib/discord";
+import { spelledOut, withoutMarks } from "@lib/format";
 import { type ApiErrorBody } from "@testify/shared";
 
 export interface ApiIssue {
@@ -80,11 +81,11 @@ export const badRequest = (message: string, issues: ApiIssue[] = []): ApiProblem
 	new ApiProblem(400, "invalid", message, issues);
 
 export const unauthorised = (): ApiProblem =>
-	new ApiProblem(401, "unauthenticated", "You are not signed in, or your session has expired.");
+	new ApiProblem(401, "unauthenticated", "You are not signed in, or your session has expired. Sign in again.");
 
 export const forbidden = (code: string, message: string): ApiProblem => new ApiProblem(403, code, message);
 
-export const notFound = (code = "not_found", message = "No such endpoint."): ApiProblem =>
+export const notFound = (code = "not_found", message = "There is nothing at that address."): ApiProblem =>
 	new ApiProblem(404, code, message);
 
 /** A switched-off feature's routes answer as missing rather than as refused, whoever asks. */
@@ -136,16 +137,11 @@ function unanswered(error: unknown): boolean {
 
 /** A command may mention a channel, which Discord draws as its name only to somebody who can see it. */
 function namingChannels(message: string, guild: Guild | undefined, reader: GuildMember | undefined): string {
-	return message.replace(/<#(\d+)>/g, (mention, id: string) => {
-		const channel = guild?.channels.cache.get(id);
-		if (channel === undefined) return mention;
+	return spelledOut(message, (kind, id) => {
+		const channel = kind === "channel" ? guild?.channels.cache.get(id) : undefined;
+		if (channel === undefined) return null;
 		return readerSees(channel, reader) ? `#${channel.name}` : "a channel you cannot see";
 	});
-}
-
-/** Discord draws a refusal's bold and code marks; the page shows words as they come, so it is sent them without. */
-export function withoutMarks(message: string): string {
-	return message.replace(/\*\*(.+?)\*\*/g, "$1").replace(/`([^`]+)`/g, "$1");
 }
 
 /**
@@ -171,5 +167,9 @@ export function asProblem(error: unknown, guild?: Guild, reader?: GuildMember): 
 	if (error instanceof HTTPError && error.status >= 500) return discordAway(error.status);
 	if (unanswered(error)) return discordAway(0);
 
-	return new ApiProblem(500, "internal", "Something went wrong on our side.");
+	return new ApiProblem(
+		500,
+		"internal",
+		"Something went wrong in the bot. Try again, and report it if it keeps happening.",
+	);
 }

@@ -195,6 +195,14 @@ describe("openTicket", () => {
 		expect(create).not.toHaveBeenCalled();
 	});
 
+	it("says the server is full when Discord allows it no more channels", async () => {
+		const { guild, create } = guildMaking(ticketChannel());
+		const code = RESTJSONErrorCodes.MaximumNumberOfGuildChannelsReached;
+		create.mockRejectedValueOnce(new DiscordAPIError({ message: "Max", code }, code, 400, "POST", "u", {}));
+
+		await expect(openTicket(guild, setup, owner)).rejects.toThrow(strings.ticket.noRoom);
+	});
+
 	/** Pings are off unless a message names them, so the staff role has to be named or a new ticket reaches nobody. */
 	it("pings the person who opened it and the staff role, and nobody else", async () => {
 		const channel = ticketChannel();

@@ -2,7 +2,7 @@ import { defineMessageHandler } from "@core/message";
 import { getActivitySettings } from "@database/repositories/botSettingsRepository";
 import { openConversationOf } from "@database/repositories/modmailRepository";
 import { attachDirectMessagePost, recordDirectMessage } from "@database/repositories/profileRepository";
-import { dmLogMessage, loggedUser } from "@lib/bot";
+import { dmLogMessage, loggedUser, postToLogChannel } from "@lib/bot";
 
 export default defineMessageHandler({
 	name: "directMessageLog",
@@ -28,16 +28,15 @@ export default defineMessageHandler({
 		});
 		if (channelId === undefined) return;
 
-		const channel = await client.channels.fetch(channelId).catch(() => null);
-		if (!channel?.isTextBased() || !channel.isSendable()) return;
-
-		const posted = await channel.send(
+		const posted = await postToLogChannel(
+			client,
+			channelId,
 			dmLogMessage(loggedUser(message.author), {
 				content: message.content,
 				sentAt: message.createdAt,
 				attachmentUrls,
 			}),
 		);
-		await attachDirectMessagePost(message.id, posted.id);
+		if (posted !== null) await attachDirectMessagePost(message.id, posted.id);
 	},
 });

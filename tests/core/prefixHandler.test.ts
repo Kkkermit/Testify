@@ -156,7 +156,7 @@ describe("the prefix handler", () => {
 			env: {},
 			timers: { after: jest.fn() },
 		});
-		jest.mocked(checkCommand).mockResolvedValueOnce({ failure: "Slow down.", reason: "cooldown" });
+		jest.mocked(checkCommand).mockResolvedValueOnce({ failure: "Slow down.", reason: "cooldown", detail: null });
 
 		await runMessageHandlers(fakeMessage("t?ping"), client);
 
@@ -176,7 +176,7 @@ describe("the prefix handler", () => {
 			"eval",
 			defineCommand({ name: "eval", description: "Runs.", category: "owner", ownerOnly: true, run: jest.fn() }),
 		);
-		jest.mocked(checkCommand).mockResolvedValueOnce({ failure: "Owners only.", reason: "owner_only" });
+		jest.mocked(checkCommand).mockResolvedValueOnce({ failure: "Owners only.", reason: "owner_only", detail: null });
 		const message = fakeMessage("t?eval");
 		jest.mocked(message.reply).mockRejectedValue(new Error("Missing Permissions"));
 
@@ -213,6 +213,11 @@ describe("the prefix handler", () => {
 		expect(ping).not.toHaveBeenCalled();
 		expect(send).toHaveBeenCalledTimes(1);
 		expect(JSON.stringify(send.mock.calls)).toContain("<#555>");
+		expect(activityRecorder.pending().at(-1)).toMatchObject({
+			outcome: "refused",
+			reason: "bot_lacks",
+			detail: "Needs Send Messages, Embed Links and Read Message History in #general.",
+		});
 
 		await runMessageHandlers(Object.assign(message, { content: "t?unlock" }), client);
 		expect(unlock).toHaveBeenCalled();
