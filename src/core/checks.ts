@@ -278,9 +278,8 @@ async function casinoGate(guildId: string, game: CasinoGame | null): Promise<Ref
 	const told = casinoRefusal(settings, game);
 	if (told === null) return null;
 
-	const closed =
-		settings.enabled && game !== null ? `${CASINO_GAME_LABELS[game]} is switched off` : "The casino is closed";
-	return refused("casino", told, `${closed} in this server.`);
+	const closed = settings.enabled && game !== null ? CASINO_GAME_LABELS[game] : "the whole casino";
+	return refused("casino", told, `It was ${closed}.`);
 }
 
 /** Nobody bypasses a switch, the bot owner included. */
@@ -341,7 +340,7 @@ export async function musicGate(guildId: string, member: CommandInput["member"])
 		manager: member !== null && permissionsOf(member).has(PermissionFlagsBits.ManageGuild),
 	});
 	if (told === null) return null;
-	return refused("music", told, settings.enabled ? "They have no DJ role." : "Music is switched off in this server.");
+	return refused("music", told, settings.enabled ? "They have no DJ role." : "It is switched off in this server.");
 }
 
 /** Gated here so no music command can forget it; `/music system` is the way back in. */

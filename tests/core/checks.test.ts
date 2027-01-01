@@ -389,7 +389,7 @@ describe("checkCommand", () => {
 		// The rest are said in full by their reason.
 		expect(details).toEqual({
 			blacklisted: "Blocked for: Spamming",
-			music: "Music is switched off in this server.",
+			music: "It is switched off in this server.",
 			you_lack: "Needs Ban Members.",
 			bot_lacks: "Needs Manage Roles.",
 			cooldown: "Time left: 5 seconds.",
@@ -613,7 +613,7 @@ describe("checkMusicControl", () => {
 
 		await expect(ask(manager)).resolves.toMatchObject({
 			failure: expect.stringMatching(/music system is switched off/) as string,
-			detail: "Music is switched off in this server.",
+			detail: "It is switched off in this server.",
 		});
 	});
 
@@ -711,12 +711,12 @@ describe("the casino's switches", () => {
 			casinoSettings.mockResolvedValue(closed);
 			await expect(checkCasinoPlay(createMockClient(), who, "slots")).resolves.toMatchObject({
 				reason: "casino",
-				detail: "The casino is closed in this server.",
+				detail: "It was the whole casino.",
 			});
 
 			casinoSettings.mockResolvedValue({ ...closed, enabled: true, disabledGames: ["slots"] });
 			await expect(checkCasinoPlay(createMockClient(), who, "slots")).resolves.toMatchObject({
-				detail: "Slots is switched off in this server.",
+				detail: "It was Slots.",
 			});
 		});
 	});
