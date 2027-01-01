@@ -82,6 +82,9 @@ async function ask(path: string, init: RequestInit): Promise<Response> {
 	}
 }
 
+const WRONG_SECRET =
+	"DISCORD_CLIENT_SECRET is not this application's. Copy it again from the OAuth2 page of the Developer Portal.";
+
 async function token(body: URLSearchParams): Promise<OauthTokens> {
 	const response = await ask("/oauth2/token", {
 		method: "POST",
@@ -89,7 +92,14 @@ async function token(body: URLSearchParams): Promise<OauthTokens> {
 		body,
 	});
 
-	if (!response.ok) throw new UpstreamProblem(response.status, "Discord would not complete the sign-in. Try again.");
+	if (!response.ok) {
+		throw new UpstreamProblem(
+			response.status,
+			"Discord would not complete the sign-in. Try again.",
+			"Discord",
+			response.status === 401 ? WRONG_SECRET : null,
+		);
+	}
 
 	const data = (await response.json()) as TokenResponse;
 
@@ -150,7 +160,8 @@ async function authed<T>(path: string, accessToken: string): Promise<T> {
 		response = await request();
 	}
 
-	if (response.status === 401) throw new ApiProblem(401, "unauthenticated", "Discord no longer accepts that sign-in.");
+	if (response.status === 401)
+		throw new ApiProblem(401, "unauthenticated", "Discord no longer accepts your sign-in. Sign in again.");
 	if (!response.ok) throw new UpstreamProblem(response.status, "Discord did not answer. Try again shortly.");
 
 	return (await response.json()) as T;

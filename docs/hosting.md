@@ -112,7 +112,7 @@ nearest it added, because a proxy appends to whatever the caller sent. With two 
 inner one pass on the outer one's view (nginx's `real_ip` module), or every visitor is counted as the outer proxy.
 On Railway it reads `X-Real-IP` instead, which Railway sets itself.
 Behind a trusted proxy and over HTTPS, an address that keeps asking for files like `/.env` is kept out of the dashboard
-for up to fifteen minutes. If the log's hourly `[API_REFUSED]` line counts `scanner_unplaced`, the bot cannot tell that
+for up to fifteen minutes. If the log's `[API_REFUSED]` line counts `scanner_unplaced`, the bot cannot tell that
 visitor from others behind the same proxy, so it only answers 404.
 
 **The bot answers only to the public name in `DASHBOARD_BASE_URL`**, beside addresses, one-word names like a Docker

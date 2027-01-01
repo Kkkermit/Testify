@@ -1,7 +1,7 @@
 import { Status } from "discord.js";
 import { ApiProblem, UpstreamProblem } from "@api/errors";
 import { createApi, listenAdvice, startApi, worthRetrying } from "@api/server";
-import { HOUR_MS, MINUTE_MS } from "@config/constants";
+import { DAY_MS, MINUTE_MS } from "@config/constants";
 import { type Env } from "@config/env";
 import { type TestifyClient } from "@core/client";
 import { databaseConnected } from "@database/connection";
@@ -109,7 +109,7 @@ describe("the error boundary", () => {
 	});
 
 	/** Refusals were at debug alone, and a sign-in that failed left nothing; an outage left a line for every request. */
-	it("tells the operator once an hour what was turned away, and names an outage once a minute", async () => {
+	it("tells the operator once a day what was turned away, and does not name an outage at every request", async () => {
 		jest.useFakeTimers({ doNotFake: ["nextTick", "queueMicrotask", "setImmediate"] });
 		const client = readyClient();
 		const [info, warnings] = [jest.spyOn(client.logger, "info"), jest.spyOn(client.logger, "warn")];
@@ -131,9 +131,11 @@ describe("the error boundary", () => {
 		expect(warnings).toHaveBeenCalledTimes(2);
 		expect(told()).toEqual([]);
 
-		jest.advanceTimersByTime(HOUR_MS);
-		expect(told()).toEqual([{ refused: { unauthenticated: 2, sign_in_failed: 1, discord_unreachable: 4 } }]);
-		jest.advanceTimersByTime(HOUR_MS);
+		jest.advanceTimersByTime(DAY_MS);
+		expect(told()).toEqual([
+			{ refused: { unauthenticated: 2, sign_in_failed: 1, discord_unreachable: 4 }, spanMs: DAY_MS },
+		]);
+		jest.advanceTimersByTime(DAY_MS);
 		expect(info).toHaveBeenCalledTimes(1);
 	});
 
@@ -393,6 +395,21 @@ describe("startApi", () => {
 		}
 	});
 
+	/** The count is held for a day, so a deploy lost it. */
+	it("tells what was turned away as it closes", async () => {
+		const client = readyClient();
+		const logged = jest.spyOn(client.logger, "info");
+		const running = listen(client);
+		await fetch(`http://127.0.0.1:${String(await running.ready)}/.env`);
+
+		await running.close();
+
+		expect(logged).toHaveBeenLastCalledWith(
+			expect.objectContaining({ refused: { scanner: 1 }, lookedFor: ["/.env"] }),
+			expect.stringContaining("[API_REFUSED]"),
+		);
+	});
+
 	it("refuses a request once it has been closed", async () => {
 		const running = listen(readyClient());
 		const port = await running.ready;
@@ -448,7 +465,7 @@ describe("a port that cannot be listened on", () => {
 		try {
 			// The clash has to have happened before the port is given up, or there was nothing to retry.
 			await waitFor(() => waiting.mock.calls.length > 0);
-			expect(waiting).toHaveBeenCalledWith(expect.objectContaining({ port }), expect.stringContaining("still busy"));
+			expect(waiting).toHaveBeenCalledWith(expect.objectContaining({ port }), expect.stringContaining("still in use"));
 
 			await held.close();
 			await expect(outcome).resolves.toBe("listening");
