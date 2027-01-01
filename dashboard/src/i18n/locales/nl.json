@@ -3344,6 +3344,8 @@
 		"pages": {
 			"workingCode": "Discordbotcode die werkt in 2027",
 			"workingCodeSummary": "Een kleine discord.js v14-bot om te kopiëren, waarom oudere botcode niet meer werkt en welke fout elk deel geeft, en een complete bot om mee te beginnen.",
+			"buildOn": "Broncode van een Discordbot in TypeScript om op voort te bouwen",
+			"buildOnSummary": "Een complete discord.js v14-bot in TypeScript om te forken: functies uitzetten die niet nodig zijn, een eerste commando in één bestand toevoegen en de bot aanpassen.",
 			"webDashboard": "Een Discordbot met webdashboard maken",
 			"webDashboardSummary": "Eén Node.js-bestand dat mensen via Discord aanmeldt, hun servers toont en een instelling opslaat, en de fouten die de verkeerde persoon binnenlaten.",
 			"ticketBot": "Broncode van een Discord-ticketbot",

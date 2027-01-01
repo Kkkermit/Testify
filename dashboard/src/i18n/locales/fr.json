@@ -3433,6 +3433,8 @@
 		"pages": {
 			"workingCode": "Du code de bot Discord qui fonctionne en 2027",
 			"workingCodeSummary": "Un petit bot discord.js v14 à copier, pourquoi le code plus ancien ne fonctionne plus et l’erreur que donne chaque partie, et un bot complet pour démarrer.",
+			"buildOn": "Code source d’un bot Discord en TypeScript à personnaliser",
+			"buildOnSummary": "Un bot discord.js v14 complet en TypeScript à forker : désactiver les fonctions superflues, ajouter une première commande dans un seul fichier et personnaliser le bot.",
 			"webDashboard": "Créer un bot Discord avec un tableau de bord web",
 			"webDashboardSummary": "Un seul fichier Node.js qui connecte les gens avec Discord, liste leurs serveurs et enregistre un réglage, et les erreurs qui laissent entrer la mauvaise personne.",
 			"ticketBot": "Code source d’un bot de tickets Discord",

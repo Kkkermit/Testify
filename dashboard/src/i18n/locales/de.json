@@ -3344,6 +3344,8 @@
 		"pages": {
 			"workingCode": "Discord-Bot-Code, der 2027 funktioniert",
 			"workingCodeSummary": "Ein kleiner discord.js-v14-Bot zum Kopieren, warum älterer Bot-Code nicht mehr läuft und welcher Fehler dazugehört, und ein vollständiger Bot als Ausgangspunkt.",
+			"buildOn": "Discord-Bot-Quellcode in TypeScript zum Weiterbauen",
+			"buildOnSummary": "Ein vollständiger discord.js-v14-Bot in TypeScript zum Forken: unerwünschte Funktionen abschalten, den ersten Befehl in einer einzigen Datei schreiben und den Bot anpassen.",
 			"webDashboard": "Einen Discord-Bot mit Web-Dashboard bauen",
 			"webDashboardSummary": "Eine Node.js-Datei, die Leute über Discord anmeldet, ihre Server auflistet und eine Einstellung speichert, und die Fehler, die Unbefugte hereinlassen.",
 			"ticketBot": "Quellcode eines Discord-Ticket-Bots",
