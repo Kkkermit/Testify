@@ -1,15 +1,23 @@
-import { LOG_LEVELS, LOG_LEVEL_RANK, type LogFeed, type LogRun, type ReportedLogLevel } from "@testify/shared";
+import {
+	LOG_LEVELS,
+	LOG_LEVEL_RANK,
+	type LogFeed,
+	type LogGroups as GroupedFeed,
+	type LogRun,
+	type ReportedLogLevel,
+} from "@testify/shared";
 import { type TFunction } from "i18next";
-import { Pause, Play, Trash2 } from "lucide-react";
+import { Pause, Play, ScrollText, Trash2 } from "lucide-react";
 import { Trans, useTranslation } from "react-i18next";
 import { ErrorState } from "@/app/ErrorState";
 import { useUndo } from "@/app/undo";
 import { SearchField, Warning } from "@/components/form";
-import { Button, Card, type Segment, SegmentedControl, Skeleton } from "@/components/primitives";
+import { Button, Card, EmptyState, type Segment, SegmentedControl, Skeleton } from "@/components/primitives";
+import { LogGroups } from "@/features/owner/components/LogGroups";
 import { LogLines } from "@/features/owner/components/LogLines";
 import { LogRunList } from "@/features/owner/components/LogRunList";
 import { RefreshLogs } from "@/features/owner/components/RefreshLogs";
-import { useDeleteLogs, useLogRuns, useLogs } from "@/features/owner/useOwner";
+import { type LogView, useDeleteLogs, useLogGroups, useLogRuns, useLogs } from "@/features/owner/useOwner";
 import { useDebounced } from "@/hooks/useDebounced";
 import { type TranslationKey } from "@/i18n";
 import { dateAndTime } from "@/lib/datetime";
@@ -30,20 +38,25 @@ export function LogsTab({
 	run,
 	level,
 	search,
+	grouped,
 	paused,
 	onRun,
 	onLevel,
 	onSearch,
+	onGrouped,
 	onPause,
 }: {
 	/** A past run's id, or null for the run going now. */
 	run: string | null;
 	level: ReportedLogLevel;
 	search: string;
+	/** Lines that say the same thing are shown once, with how often it was said. */
+	grouped: boolean;
 	paused: boolean;
 	onRun: (run: string | null) => void;
 	onLevel: (level: ReportedLogLevel) => void;
 	onSearch: (search: string) => void;
+	onGrouped: (grouped: boolean) => void;
 	onPause: (paused: boolean) => void;
 }): React.JSX.Element {
 	const { t } = useTranslation();
@@ -64,7 +77,10 @@ export function LogsTab({
 				: listed.some((e) => e.id === run)
 					? run
 					: null;
-	const logs = useLogs(chosen ?? null, level, searched, paused, chosen !== undefined);
+	const view: LogView = { run: chosen ?? null, level, search: searched, paused };
+	const lines = useLogs(view, chosen !== undefined && !grouped);
+	const groups = useLogGroups(view, chosen !== undefined && grouped);
+	const logs = grouped ? groups : lines;
 	const past = chosen !== null && chosen !== undefined;
 	const shownRun = listed?.find((entry) => (past ? entry.id === chosen : entry.current));
 
@@ -73,6 +89,11 @@ export function LogsTab({
 		label: t(LEVELS[value].label),
 		hint: t(LEVELS[value].hint),
 	}));
+
+	const viewSegments: Segment<"grouped" | "all">[] = [
+		{ value: "grouped", label: t("owner.logsGrouped"), hint: t("owner.logsGroupedHint") },
+		{ value: "all", label: t("owner.logsEvery"), hint: t("owner.logsEveryHint") },
+	];
 
 	function deleteShown(target: LogRun): void {
 		if (!target.current) onRun(null);
@@ -84,6 +105,7 @@ export function LogsTab({
 	}
 
 	const cleared = current !== undefined && !past && undo.isHidden(keyOf(current.id));
+	const feed = logs.data !== undefined && cleared ? emptied(logs.data) : logs.data;
 	const failure = logs.isError ? logs.error : runs.isError ? runs.error : null;
 	const refetch = () => Promise.all(chosen === undefined ? [runs.refetch()] : [runs.refetch(), logs.refetch()]);
 
@@ -119,6 +141,15 @@ export function LogsTab({
 
 				<SegmentedControl label={t("owner.minimumLevel")} segments={levelSegments} value={level} onChange={onLevel} />
 
+				<SegmentedControl
+					label={t("owner.logsRepeats")}
+					segments={viewSegments}
+					value={grouped ? "grouped" : "all"}
+					onChange={(next) => {
+						onGrouped(next === "grouped");
+					}}
+				/>
+
 				<RefreshLogs refetch={refetch} failure={failure} readAt={logs.dataUpdatedAt}>
 					{!past && (
 						<Button
@@ -147,28 +178,42 @@ export function LogsTab({
 			</Card>
 
 			<p className="text-muted-foreground text-sm" aria-live="polite">
-				{summarise(logs.data, past, paused, t)}
+				{summarise(feed, past, paused, t)}
 			</p>
 
-			{!past && logs.data !== undefined && LOG_LEVEL_RANK[logs.data.loggerLevel] > LOG_LEVEL_RANK[level] && (
+			{!past && feed !== undefined && LOG_LEVEL_RANK[feed.loggerLevel] > LOG_LEVEL_RANK[level] && (
 				<Warning>
 					<Trans
 						i18nKey="owner.levelFloor"
-						values={{ level: `LOG_LEVEL=${logs.data.loggerLevel}` }}
+						values={{ level: `LOG_LEVEL=${feed.loggerLevel}` }}
 						components={{ level: <span className="font-mono" /> }}
 					/>
 				</Warning>
 			)}
 
 			{/* An unreadable feed must not render as an empty one; lines already read stay, and the failure is said above. */}
-			{logs.isError && logs.data === undefined ? (
+			{logs.isError && feed === undefined ? (
 				<ErrorState as="h2" error={logs.error} onRetry={() => void logs.refetch()} />
 			) : (
 				<Card padding="compact" aria-busy={logs.isPending}>
-					{logs.data === undefined ? (
+					{feed === undefined ? (
 						<Skeleton className="h-64 w-full" />
+					) : feed.matched === 0 ? (
+						<EmptyState
+							icon={<ScrollText size={20} />}
+							title={t("owner.nothingLogged")}
+							body={
+								searched.trim() !== "" && !cleared
+									? t("owner.nothingLoggedSearch")
+									: past
+										? t("owner.nothingLoggedPast")
+										: t("owner.nothingLoggedBody")
+							}
+						/>
+					) : "groups" in feed ? (
+						<LogGroups key={feed.run} groups={feed.groups} view={view} />
 					) : (
-						<LogLines lines={cleared ? [] : logs.data.lines} past={past} />
+						<LogLines key={feed.run} lines={feed.lines} />
 					)}
 				</Card>
 			)}
@@ -178,11 +223,22 @@ export function LogsTab({
 	);
 }
 
-function summarise(feed: LogFeed | undefined, past: boolean, paused: boolean, t: TFunction): string {
+type Feed = LogFeed | GroupedFeed;
+
+/** What a cleared run reads as while its delete can still be undone. */
+function emptied(feed: Feed): Feed {
+	const nothing = { matched: 0, buffered: 0 };
+	return "groups" in feed ? { ...feed, ...nothing, groups: [], grouped: 0 } : { ...feed, ...nothing, lines: [] };
+}
+
+function summarise(feed: Feed | undefined, past: boolean, paused: boolean, t: TFunction): string {
 	if (feed === undefined) return t("owner.readingBuffer");
 
 	const counts = t("owner.logsSummary", {
-		shown: t("owner.showing", { shown: feed.lines.length, matched: feed.matched }),
+		shown:
+			"groups" in feed
+				? t("owner.showingGroups", { shown: feed.groups.length, grouped: feed.grouped, matched: feed.matched })
+				: t("owner.showing", { shown: feed.lines.length, matched: feed.matched }),
 		held: t("owner.held", { buffered: feed.buffered, capacity: feed.capacity }),
 	});
 	if (past) return counts;

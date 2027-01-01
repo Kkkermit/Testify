@@ -19,7 +19,14 @@ import {
 	retentionReport,
 	usageReport,
 } from "@lib/bot";
-import { type GuildUsageReport, type LogFeed, type LogRuns, type RuntimeInfo, type UsageReport } from "@testify/shared";
+import {
+	type GuildUsageReport,
+	type LogFeed,
+	type LogGroups,
+	type LogRuns,
+	type RuntimeInfo,
+	type UsageReport,
+} from "@testify/shared";
 import { answerLikeTheApp } from "@tests/helpers/apiHarness";
 
 jest.mock("@lib/bot", () => ({
@@ -107,6 +114,7 @@ const OWNER_ONLY = [
 	"/analytics/funnel?steps=economy,work",
 	`/analytics/guilds/${GUILD}`,
 	"/analytics/logs",
+	"/analytics/logs/groups",
 	"/analytics/runtime",
 	"/analytics/live",
 	"/analytics/runs/top",
@@ -352,8 +360,57 @@ describe("the log feed", () => {
 		expect(feed.lines[0]?.context).toEqual({ err: { stack: "DiscordAPIError[50035]" } });
 	});
 
+	/** A count of the page shown would be wrong exactly when a line repeats most. */
+	it("counts repeats over every line that matches, and reads one group's lines back", async () => {
+		for (const at of [1, 2, 3, 4])
+			logRing.push({ at, level: "warn", message: "[API_REFUSED] Turned away.", context: { refused: at } });
+		logRing.push({ at: 5, level: "warn", message: "[BAN] Failed.", context: {} });
+		logRing.push({ at: 6, level: "debug", message: "[API_REFUSED] Turned away.", context: {} });
+		const ask = async <T>(path: string) => (await (await appFor().request(path)).json()) as T;
+
+		const all = await ask<LogGroups>("/analytics/logs/groups?level=warn");
+		const cut = await ask<LogGroups>("/analytics/logs/groups?level=warn&limit=1");
+		const refused = all.groups[1];
+		const lines = await ask<LogFeed>(`/analytics/logs?level=warn&limit=2&group=${refused?.id ?? ""}`);
+
+		expect(all).toMatchObject({ grouped: 2, matched: 5 });
+		expect(all.groups.map((group) => [group.newest.message, group.count])).toEqual([
+			["[BAN] Failed.", 1],
+			["[API_REFUSED] Turned away.", 4],
+		]);
+		expect(refused).toMatchObject({ firstAt: new Date(1).toISOString(), newest: { at: new Date(4).toISOString() } });
+		expect(cut).toMatchObject({ groups: [{ count: 1 }], grouped: 2, matched: 5 });
+		expect(lines.lines.map((line) => line.context)).toEqual([{ refused: 4 }, { refused: 3 }]);
+		expect(lines.matched).toBe(4);
+		expect((await appFor().request("/analytics/logs?group=nonsense")).status).toBe(400);
+	});
+
+	/** An open group is found again by its id, so a line has to keep it once it is read back from the database. */
+	it("gives a stored line the group it had in memory", async () => {
+		const kept = logRing.push({ at: 1, level: "error", message: "[X] Failed.", context: { err: new Error("boom 1") } });
+		const now = (await (await appFor().request("/analytics/logs/groups")).json()) as LogGroups;
+		jest.mocked(findLogRun).mockResolvedValueOnce({
+			run: PAST,
+			startedAt: new Date(0),
+			endedAt: null,
+			lastAt: null,
+			version: "2.4.0",
+		});
+		jest.mocked(readLogLines).mockResolvedValueOnce({
+			lines: [{ ...kept, at: new Date(1), rank: 50, context: JSON.stringify(kept.context) }],
+			matched: 1,
+			held: 1,
+		});
+
+		const past = (await (await appFor().request(`/analytics/logs/groups?run=${PAST}`)).json()) as LogGroups;
+
+		expect(past).toMatchObject({ run: PAST, current: false });
+		expect(past.groups).toEqual(now.groups);
+	});
+
 	it("answers 404 for a run it does not hold, and 400 for an id that is not one", async () => {
 		expect((await appFor().request(`/analytics/logs?run=${PAST}`)).status).toBe(404);
+		expect((await appFor().request(`/analytics/logs/groups?run=${PAST}`)).status).toBe(404);
 		expect((await appFor().request("/analytics/logs?run=..%2Fusers")).status).toBe(400);
 	});
 

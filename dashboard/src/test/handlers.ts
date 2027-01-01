@@ -69,8 +69,10 @@ import {
 	blacklistRows,
 	botControl,
 	directMessagePage,
+	groupsIn,
 	guildDetail,
 	guildUsage,
+	linesAsked,
 	logFeed,
 	logRuns,
 	PAST_RUN,
@@ -317,8 +319,12 @@ export const handlers = [
 	http.post("/api/analytics/runs", () => HttpResponse.json(runsPage)),
 	http.get("/api/analytics/runs/top", () => HttpResponse.json(topRunners)),
 	http.get("/api/analytics/guilds/:guildId", () => HttpResponse.json(guildUsage)),
-	http.get("/api/analytics/logs", ({ request }) =>
-		HttpResponse.json(new URL(request.url).searchParams.get("run") === PAST_RUN ? pastLogFeed : logFeed),
+	http.get("/api/analytics/logs", ({ request }) => {
+		const query = new URL(request.url).searchParams;
+		return HttpResponse.json(linesAsked(query.get("run") === PAST_RUN ? pastLogFeed : logFeed, query));
+	}),
+	http.get("/api/analytics/logs/groups", ({ request }) =>
+		HttpResponse.json(groupsIn(new URL(request.url).searchParams.get("run") === PAST_RUN ? pastLogFeed : logFeed)),
 	),
 	http.get("/api/analytics/logs/runs", () => HttpResponse.json(logRuns)),
 	http.delete("/api/control/logs/:runId", () => new HttpResponse(null, { status: 204 })),

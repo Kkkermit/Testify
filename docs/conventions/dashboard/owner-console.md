@@ -231,7 +231,7 @@ secret `main()` hands to `hideInLogs` (`secretValues` in `env.ts`) and anything 
 message, whole stack, every field it carries and its `cause`, except `requestBody`: what a failed request was sending
 can be words somebody wrote. The same redacted context is what the terminal and pino print, so the terminal and a host's log
 collector never see more than the console — pino's own error serializer printed a failed reply's `url`, with the
-interaction's token in it, and its `requestBody`. Five things about the history are load-bearing:
+interaction's token in it, and its `requestBody`. Six things about the history are load-bearing:
 
 - **Each start is a run, named by a UUID the ring makes.** `LogArchive` in `src/lib/bot/logArchive.util.ts` records
   the run with `beginLogRun`, which deletes every run past `LOG_LIMITS.runsKept` (6) with its lines, so a seventh
@@ -254,6 +254,15 @@ interaction's token in it, and its `requestBody`. Five things about the history 
   a pattern, so `(` or `.*` finds those characters. The list shows a field as its name and its value, so
   `logFieldPattern` in `shared/src/logs.ts` lets `guildId=9…` find the `"guildId":"9…"` it is kept as. The runs list counts what the search finds in each run at the
   level chosen (`matched`), which is how an old failure's reference is found without opening six runs.
+- **Lines that say the same thing are shown once, with a count, until Every line is chosen** (`?lines=all`). The same is
+  one rule, `logGroupId` in `src/lib/bot/logGroups.util.ts`, for lines in memory and stored ones: the level, the tag and
+  sentence, and the first error's name, code and message, once ids, references, dates, numbers and durations are taken
+  out. Fields never split a group, or the hourly `[API_REFUSED]` line would be a group an hour; `command` is the one
+  exception, so one service failing two commands is two things. A number that names a failure stays: an HTTP status, an
+  error's code. `/analytics/logs/groups` groups every matching line of the run, never the page shown, so a count is
+  true, and `/analytics/logs?group=` reads one group's lines, which the tab asks for when it is opened and again when it
+  has a newer one. The id is a hash, so an open group survives the refresh. It is worked out once a line: 2,000 lines
+  take about 15 ms the first time and under 1 ms after.
 - **Deleting goes through `UndoProvider`, and Delete my data reaches every run.** `DELETE /control/logs/:runId`
   deletes a past run whole and empties the run going now, and is audit-logged as `logs.delete`. `eraseAccount` drops
   every line that mentions the person's id from the ring, from what it has not sent, and from every stored run
