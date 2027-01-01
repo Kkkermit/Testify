@@ -82,6 +82,6 @@ giveaways.delete("/:messageId", async (context) => {
 /** `discord-giveaways` looks a message up globally, so this keeps a manager inside their own server. */
 async function requireInGuild(context: Context<ApiBindings>, guild: Guild, messageId: string): Promise<void> {
 	if ((await findGiveaway(context.get("client"), guild.id, messageId)) === null) {
-		throw notFound("giveaway_not_found", "There is no giveaway with that id in this server.");
+		throw notFound("giveaway_not_found", "There is no giveaway with that ID in this server.");
 	}
 }
