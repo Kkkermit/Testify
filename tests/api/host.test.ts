@@ -53,13 +53,22 @@ describe("the app", () => {
 		expect(warn).toHaveBeenCalledTimes(1);
 	});
 
-	/** Search engines still hold the `www.` address, which only ever gets a visitor an error page. */
+	/** A search engine that holds the `www.` address would otherwise send people to an error page. */
 	it("sends www. to the configured name for good, keeping the page asked for, and no other subdomain", async () => {
 		const moved = await app.request("https://www.dash.example.com/docs/setup?ref=list");
 
 		expect(moved.status).toBe(301);
+		expect((await app.request("https://www.dash.example.com/docs", { method: "HEAD" })).status).toBe(301);
 		expect(moved.headers.get("location")).toBe("https://dash.example.com/docs/setup?ref=list");
 		expect((await app.request("https://old.dash.example.com/docs/setup")).status).toBe(421);
+	});
+
+	it("answers a name that is no address at all without an error in the log", async () => {
+		const logged = jest.spyOn(client.logger, "error");
+		const asked = { url: "http://www.127.0.0.1/", method: "GET", headers: new Headers() } as Request;
+
+		expect((await app.fetch(asked)).status).toBe(400);
+		expect(logged).not.toHaveBeenCalled();
 	});
 
 	/** A host's own health check asks by whatever name reaches the port. */

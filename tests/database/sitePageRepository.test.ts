@@ -25,16 +25,24 @@ describeWithMongo("sitePageRepository", () => {
 			later,
 		);
 
-		expect(pages.map(({ path, changedAt, announced }) => ({ path, changedAt, announced }))).toEqual([
-			{ path: "/", changedAt: first, announced: true },
-			{ path: "/docs", changedAt: later, announced: false },
+		expect(pages.map(({ url, changedAt, announced }) => ({ url, changedAt, announced }))).toEqual([
+			{ url: "/", changedAt: first, announced: true },
+			{ url: "/docs", changedAt: later, announced: false },
 		]);
+	});
+
+	/** As when the bot is started before the website is built. */
+	it("forgets nothing when a start has no pages at all", async () => {
+		await recordSitePages(new Map([["/", "a"]]), first);
+		await recordSitePages(new Map(), later);
+
+		expect(await recordSitePages(new Map([["/", "a"]]), later)).toMatchObject([{ url: "/", changedAt: first }]);
 	});
 
 	it("dates a page afresh when it comes back after being gone", async () => {
 		await recordSitePages(new Map([["/old", "c"]]), first);
 		await recordSitePages(new Map([["/", "a"]]), first);
 
-		expect(await recordSitePages(new Map([["/old", "c"]]), later)).toMatchObject([{ path: "/old", changedAt: later }]);
+		expect(await recordSitePages(new Map([["/old", "c"]]), later)).toMatchObject([{ url: "/old", changedAt: later }]);
 	});
 });

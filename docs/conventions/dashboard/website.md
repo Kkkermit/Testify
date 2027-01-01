@@ -121,12 +121,13 @@ never run the app, so they used to see an empty `<div id="root">`. Four things a
   website is listening, posts the pages that changed to IndexNow; a failure is one `[WEBSITE]` warning and nothing
   else, and the call is not recorded on the status page.
 - **A page is dated by its words, never by the start.** `sitepages` keeps a hash of each page, without the navigation
-  every docs page shares, and the day it last changed. `announcePages` compares them once per start, gives the sitemap
+  every docs page shares, and the day it last changed, under its full address, so a site that moves announces itself again. `announcePages` compares them once per start, gives the sitemap
   its `<lastmod>` dates, and marks a page announced only once IndexNow has taken it. A date that moved on every deploy
   would teach a search engine to ignore it.
 
 **The bot gzips what it serves of the website itself**, because the first load is over a megabyte unpacked and a proxy in
-front compresses nothing unless told to. A script, stylesheet or text file is packed once and held; a page is packed as
+front compresses nothing unless told to. A script, stylesheet or text file is packed once and held, and the two text files with every help article are filled in
+once in ten minutes, gzipped or not: each filling reads every article, and nobody may make the bot do that on demand; a page is packed as
 it is sent. API answers are left as they are, since one can mix a secret with something the caller wrote; the help
 articles, the command list and the source browser's files hold neither, so those few are packed (`FIXED_ANSWERS`: the
 help index is 67 kB, and 17 kB packed). Add to that list only an answer with neither in it. `/index.html`

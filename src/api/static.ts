@@ -10,6 +10,7 @@ import { etag } from "hono/etag";
 import { type ApiBindings } from "@api/context";
 import { NOINDEX } from "@api/middleware/security";
 import { signedInOwner } from "@api/middleware/session";
+import { MINUTE_MS } from "@config/constants";
 import { instanceConfig } from "@config/instance";
 import { botName } from "@core/brand";
 import { botVersion } from "@lib/bot";
@@ -66,13 +67,19 @@ const TEXT_COPY = /^(?:llms(?:-full)?\.txt|docs\/[\w-]+\.md)$/;
 /** The text copies that list every docs page's own words, to which the server adds the help articles. */
 const WITH_GUIDES = new Set(["llms-full.txt", "docs/guides.md"]);
 
+/** Filling in every article takes a tenth of a second, and a new name or a feature switched off should show soon. */
+const GUIDES_KEPT_MS = 10 * MINUTE_MS;
+
+/** A link to this site's own pages, in the text or in the list of addresses under it. */
+const OWN_LINK = /(\]\(|^\[[^\]\n]+\]:[ \t]*)(?=\/)/gm;
+
 const DOCS_PAGE = /^\/docs\/[\w-]+$/;
 
 /** A reader that asks for Markdown first, as some coding assistants do; a browser and a search engine ask for HTML. */
 function prefersMarkdown(context: Context<ApiBindings>): boolean {
 	const type = accepts(context, {
 		header: "Accept",
-		supports: ["text/html", "text/markdown"],
+		supports: ["text/html", "application/xhtml+xml", "*/*", "text/markdown"],
 		default: "text/html",
 	});
 	return type === "text/markdown";
@@ -261,16 +268,21 @@ function sitemapOf(
 			(version) =>
 				`\n\t\t<xhtml:link rel="alternate" hreflang="${escapeHtml(version.language)}" href="${escapeHtml(version.url)}" />`,
 		);
-		const changed = changedAt.get(path)?.toISOString();
+		const url = publicAddress(publicUrl, path);
+		const changed = changedAt.get(url)?.toISOString();
 		const date = changed === undefined ? "" : `<lastmod>${changed}</lastmod>`;
-		return `\t<url><loc>${publicAddress(publicUrl, path)}</loc>${date}${versions.length === 0 ? "" : `${versions.join("")}\n\t`}</url>`;
+		return `\t<url><loc>${url}</loc>${date}${versions.length === 0 ? "" : `${versions.join("")}\n\t`}</url>`;
 	});
 	return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${entries.join("\n")}\n</urlset>\n`;
 }
 
-/** What a page says, without the navigation every docs page shares, so adding a page does not change all the others. */
-function hashOf(page: PrerenderedPage): string {
-	const text = [page.title, page.description ?? "", page.html.replace(/<nav[\s\S]*?<\/nav>/g, "")].join("\n");
+/**
+ * What a page says, without the navigation every docs page shares, so adding a page does not change all the others; on
+ * the docs index that list is the page.
+ */
+function hashOf(path: string, page: PrerenderedPage): string {
+	const html = path === "/docs" ? page.html : page.html.replace(/<nav[\s\S]*?<\/nav>/g, "");
+	const text = [page.title, page.description ?? "", html].join("\n");
 	return createHash("sha256").update(text).digest("base64url").slice(0, 16);
 }
 
@@ -307,6 +319,7 @@ export function serveDashboard(
 	const guided = guides === undefined || guideShell === undefined ? null : { source: guides, shell: guideShell };
 	// Kept for good, since the build does not change while the bot runs.
 	const squeezed = new TimedCache<Buffer>(Number.POSITIVE_INFINITY);
+	const withGuides = new TimedCache<Buffer>(GUIDES_KEPT_MS);
 	// Read on each call, because which guides exist depends on what is on.
 	const published = (): string[] => [...pages.keys(), ...(guided === null ? [] : guidePaths(guided.source))];
 	const pageAt = (path: string): PrerenderedPage | "missing" | undefined => {
@@ -316,8 +329,10 @@ export function serveDashboard(
 	};
 	let changedAt: ReadonlyMap<string, Date> = new Map();
 
+	const nameOf = (asset: string): string => relative(root, asset).split(sep).join("/");
+
 	const contentOf = async (asset: string): Promise<Buffer> => {
-		const name = relative(root, asset).split(sep).join("/");
+		const name = nameOf(asset);
 		const content = await readFile(asset);
 		if (!TEXT_COPY.test(name)) return content;
 
@@ -325,16 +340,18 @@ export function serveDashboard(
 		const whole =
 			guided !== null && WITH_GUIDES.has(name) ? `${text.trimEnd()}\n\n${guidesMarkdown(guided.source)}\n` : text;
 		const site = publicUrl?.replace(/\/+$/, "") ?? "";
-		return Buffer.from(whole.replaceAll("](/", () => `](${site}/`));
+		return Buffer.from(whole.replace(OWN_LINK, (before) => `${before}${site}`));
 	};
 
 	const sendAsset = async (context: Context<ApiBindings>, asset: string): Promise<Response> => {
 		const type = TYPES[extname(asset)] ?? "application/octet-stream";
 		context.header("Content-Type", type);
+		const filled = guided !== null && WITH_GUIDES.has(nameOf(asset));
+		const plain = (): Promise<Buffer> => (filled ? withGuides.get(asset, () => contentOf(asset)) : contentOf(asset));
 		const body =
 			SHRINKS.test(type) && asGzip(context)
-				? await squeezed.get(asset, async () => gzipped(await contentOf(asset)))
-				: await contentOf(asset);
+				? await (filled ? withGuides : squeezed).get(`${asset}.gz`, async () => gzipped(await plain()))
+				: await plain();
 		return context.body(new Uint8Array(body));
 	};
 
@@ -434,7 +451,7 @@ export function serveDashboard(
 			new Map(
 				published().flatMap((path) => {
 					const page = pageAt(path);
-					return page === undefined || page === "missing" ? [] : [[path, hashOf(page)] as const];
+					return page === undefined || page === "missing" ? [] : [[path, hashOf(path, page)] as const];
 				}),
 			),
 		date: (dates) => {

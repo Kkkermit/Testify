@@ -29,7 +29,7 @@ beforeEach(() => {
 	jest
 		.mocked(recordSitePages)
 		.mockImplementation((hashes) =>
-			Promise.resolve([...hashes.keys()].map((path) => ({ path, changedAt: CHANGED, announced: false }))),
+			Promise.resolve([...hashes.keys()].map((url) => ({ url, changedAt: CHANGED, announced: false }))),
 		);
 });
 
@@ -77,8 +77,8 @@ describe("announcePages", () => {
 	it("dates every page, sends only the ones that changed, and marks them only once they are taken", async () => {
 		const pages = published("/", "/docs");
 		jest.mocked(recordSitePages).mockResolvedValue([
-			{ path: "/", changedAt: CHANGED, announced: true },
-			{ path: "/docs", changedAt: CHANGED, announced: false },
+			{ url: "https://bot.example/", changedAt: CHANGED, announced: true },
+			{ url: "https://bot.example/docs", changedAt: CHANGED, announced: false },
 		]);
 		sent.mockResolvedValueOnce(new Response("Busy", { status: 429 }));
 
@@ -88,14 +88,14 @@ describe("announcePages", () => {
 
 		expect(pages.date).toHaveBeenCalledWith(
 			new Map([
-				["/", CHANGED],
-				["/docs", CHANGED],
+				["https://bot.example/", CHANGED],
+				["https://bot.example/docs", CHANGED],
 			]),
 		);
 		expect(JSON.parse(sent.mock.calls[1]?.[1]?.body as string)).toMatchObject({
 			urlList: ["https://bot.example/docs"],
 		});
-		expect(markAnnounced).toHaveBeenCalledWith(["/docs"]);
+		expect(markAnnounced).toHaveBeenCalledWith(["https://bot.example/docs"]);
 	});
 
 	/** Being found later is no reason to stop a start, and the warning must not carry the key into a log collector. */

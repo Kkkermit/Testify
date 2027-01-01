@@ -5,6 +5,7 @@ import { gunzipSync } from "node:zlib";
 import { Hono } from "hono";
 import { type ApiBindings } from "@api/context";
 import { dashboardBuilt, dashboardRoot, resolveAsset, serveDashboard } from "@api/static";
+import { HOUR_MS } from "@config/constants";
 import { INSTANCE_DEFAULTS, resetInstance, useInstance } from "@config/instance";
 import { BOT_LANGUAGES } from "@config/languages";
 import { type Guide, type GuideSource, guidesOf } from "@lib/site/guidePages.util";
@@ -463,8 +464,9 @@ describe("the pre-rendered pages", () => {
 
 	/** An assistant handed the file's text has no address to put in front of `/docs/setup.md`. */
 	it("gives every link in a file read on its own the site's address, and leaves it alone without one", async () => {
-		const text = "- [Setup](/docs/setup.md)\n- [Code](https://github.com/a/b)\n";
-		const full = "- [Setup](https://bot.example/docs/setup.md)\n- [Code](https://github.com/a/b)\n";
+		const text = "- [Setup](/docs/setup.md)\n- [Code](https://github.com/a/b)\n\n[more]: /docs/faq.md\n";
+		const full =
+			"- [Setup](https://bot.example/docs/setup.md)\n- [Code](https://github.com/a/b)\n\n[more]: https://bot.example/docs/faq.md\n";
 		const readWith = async (publicUrl: string | null, headers: Record<string, string> = {}): Promise<string> => {
 			writeFileSync(join(root, "llms.txt"), text);
 			const answer = await appWith(publicUrl).request("/llms.txt", { headers });
@@ -491,7 +493,7 @@ describe("a docs page asked for again, or as Markdown", () => {
 		return { app, published: serveDashboard(app, root, undefined, "https://bot.example") };
 	}
 
-	/** Every recrawl used to fetch the whole site again. */
+	/** Otherwise every recrawl fetches the whole site again. */
 	it("answers a copy already held with 304 and no body, gzipped or not", async () => {
 		const { app } = docsApp();
 		for (const path of ["/docs/setup", "/docs/setup.md"]) {
@@ -518,6 +520,7 @@ describe("a docs page asked for again, or as Markdown", () => {
 			"*/*",
 			"text/html,application/xhtml+xml,*/*;q=0.8",
 			"text/markdown;q=0.5, text/html",
+			"*/*, text/markdown;q=0.1",
 		]) {
 			expect({ accept, type: await typeFor(accept) }).toEqual({ accept, type: "text/html; charset=UTF-8" });
 		}
@@ -529,7 +532,7 @@ describe("a docs page asked for again, or as Markdown", () => {
 		const { app, published } = docsApp();
 		expect(await (await app.request("/sitemap.xml")).text()).not.toContain("lastmod");
 
-		published.date(new Map([["/docs/setup", new Date("2027-01-01T10:00:00Z")]]));
+		published.date(new Map([["https://bot.example/docs/setup", new Date("2027-01-01T10:00:00Z")]]));
 
 		expect(await (await app.request("/sitemap.xml")).text()).toContain(
 			"<loc>https://bot.example/docs/setup</loc><lastmod>2027-01-01T10:00:00.000Z</lastmod>",
@@ -757,7 +760,7 @@ describe("the help articles as pages", () => {
 		expect(page).toContain(`</article>${NAV}</main></div></div>`);
 	});
 
-	/** The build writes the docs' text files without the articles, which left an AI reader none of them. */
+	/** The build writes the docs' text files without the articles, since only the server knows them. */
 	it("adds every article to the text copies of the docs, and dates each by its own words", async () => {
 		appWith(fakeSource());
 		mkdirSync(join(root, "docs"), { recursive: true });
@@ -772,6 +775,38 @@ describe("the help articles as pages", () => {
 		expect(await (await full.request("/docs/guides.md")).text()).toContain(article);
 		expect(await (await full.request("/docs/setup.md")).text()).toBe("# Docs\n");
 		expect(published.hashes().get("/docs/guides/add-the-bot")).toBeDefined();
+	});
+
+	/** Reading every article holds up the bot's one thread, and a stranger may ask as often as the limit allows. */
+	it("fills the articles in once for everybody asking, and again when a new name should show", async () => {
+		const source = fakeSource();
+		const read = jest.spyOn(source, "read");
+		writeFileSync(join(root, "llms-full.txt"), "# Docs\n");
+		const clock = jest.spyOn(Date, "now").mockReturnValue(0);
+		const app = appWith(source);
+
+		await app.request("/llms-full.txt");
+		const once = read.mock.calls.length;
+		for (const headers of [{}, { "Accept-Encoding": "gzip" }]) await app.request("/llms-full.txt", { headers });
+		expect(read).toHaveBeenCalledTimes(once);
+
+		clock.mockReturnValue(HOUR_MS);
+		await app.request("/llms-full.txt");
+		expect(read).toHaveBeenCalledTimes(once * 2);
+	});
+
+	/** The list of pages is left out of every other page's date, and on the index it is the page. */
+	it("counts a new page as a change to the docs index, and to no other page", () => {
+		const hashesWith = (nav: string): ReadonlyMap<string, string> => {
+			const page = { title: "Docs", description: "Docs", html: `<main>Docs<nav>${nav}</nav></main>` };
+			appWith(fakeSource(), { "/docs": page, "/docs/setup": page });
+			return serveDashboard(new Hono<ApiBindings>(), root).hashes();
+		};
+		const before = hashesWith("Setup");
+		const after = hashesWith("Setup, FAQ");
+
+		expect(after.get("/docs")).not.toBe(before.get("/docs"));
+		expect(after.get("/docs/setup")).toBe(before.get("/docs/setup"));
 	});
 
 	it("lists every written article on the guides page, by topic, each a link, and leaves the command pages to the command list", async () => {

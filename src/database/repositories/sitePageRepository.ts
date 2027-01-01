@@ -4,27 +4,29 @@ import { SitePage, type SitePageRecord } from "@database/models/sitePage.schema"
 export async function recordSitePages(
 	hashes: ReadonlyMap<string, string>,
 	now = new Date(),
-): Promise<Pick<SitePageRecord, "path" | "changedAt" | "announced">[]> {
+): Promise<Pick<SitePageRecord, "url" | "changedAt" | "announced">[]> {
+	// A start without the built website has no pages, which is no reason to forget when each one changed.
+	if (hashes.size === 0) return [];
 	const kept = new Map(
-		(await SitePage.find().lean<SitePageRecord[]>().exec()).map((page) => [page.path, page] as const),
+		(await SitePage.find().lean<SitePageRecord[]>().exec()).map((page) => [page.url, page] as const),
 	);
-	const pages = [...hashes].map(([path, hash]) => {
-		const before = kept.get(path);
-		return before?.hash === hash ? before : { path, hash, changedAt: now, announced: false };
+	const pages = [...hashes].map(([url, hash]) => {
+		const before = kept.get(url);
+		return before?.hash === hash ? before : { url, hash, changedAt: now, announced: false };
 	});
 
-	const changed = pages.filter((page) => page !== kept.get(page.path));
+	const changed = pages.filter((page) => page !== kept.get(page.url));
 	if (changed.length > 0) {
 		await SitePage.bulkWrite(
-			changed.map(({ path, ...page }) => ({ updateOne: { filter: { path }, update: { $set: page }, upsert: true } })),
+			changed.map(({ url, ...page }) => ({ updateOne: { filter: { url }, update: { $set: page }, upsert: true } })),
 		);
 	}
-	if ([...kept.keys()].some((path) => !hashes.has(path))) {
-		await SitePage.deleteMany({ path: { $nin: [...hashes.keys()] } }).exec();
+	if ([...kept.keys()].some((url) => !hashes.has(url))) {
+		await SitePage.deleteMany({ url: { $nin: [...hashes.keys()] } }).exec();
 	}
 	return pages;
 }
 
-export async function markAnnounced(paths: readonly string[]): Promise<void> {
-	await SitePage.updateMany({ path: { $in: [...paths] } }, { $set: { announced: true } }).exec();
+export async function markAnnounced(urls: readonly string[]): Promise<void> {
+	await SitePage.updateMany({ url: { $in: [...urls] } }, { $set: { announced: true } }).exec();
 }

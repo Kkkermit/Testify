@@ -161,9 +161,7 @@ export function LandingPage({ locale }: { locale?: Locale }): React.JSX.Element 
 
 				<Card className="flex flex-col gap-4">
 					<h2 className={SECTION_TITLE}>{t("landing.source.title")}</h2>
-					<p className="text-muted-foreground text-sm">
-						{t("landing.source.body", { version: site.data?.version ?? "" })}
-					</p>
+					<p className="text-muted-foreground text-sm">{t("landing.source.body")}</p>
 					<Link to="/source-code" className={cn(SECONDARY, "mt-auto self-start")}>
 						{t("landing.source.browse")}
 					</Link>

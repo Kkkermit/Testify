@@ -61,11 +61,13 @@ export function refuseUnknownHost(env: Env): ReturnType<typeof createMiddleware<
 			return undefined;
 		}
 
+		// A Host header such as `www.127.0.0.1` is no address at all, and reading it would throw.
+		if (!URL.canParse(context.req.url)) return context.body(null, 400);
 		const hostname = new URL(context.req.url).hostname;
 
 		if (
 			env.DASHBOARD_BASE_URL !== undefined &&
-			context.req.method === "GET" &&
+			["GET", "HEAD"].includes(context.req.method) &&
 			isWww(hostname, env.DASHBOARD_BASE_URL)
 		) {
 			const { pathname, search } = new URL(context.req.url);

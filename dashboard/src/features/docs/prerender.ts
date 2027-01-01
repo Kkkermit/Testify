@@ -181,12 +181,12 @@ function pageMarkdown(
 	repository: string,
 	headings: Readonly<Record<string, string>>,
 ): string {
-	const head = `# ${english(page.titleKey)}\n\n${english(page.summaryKey)}\n`;
+	const head = `# ${english(page.titleKey)}\n\n${english(page.summaryKey)}`;
 	if (page.kind === "configuration") {
 		const rows = variablesIn(template).map(
 			(variable) => `| \`${variable.name}\` | ${variable.description.replaceAll("|", "\\|")} |`,
 		);
-		return `${head}\n| Variable | What it does |\n| --- | --- |\n${rows.join("\n")}\n`;
+		return `${head}\n\n| Variable | What it does |\n| --- | --- |\n${rows.join("\n")}\n`;
 	}
 	const anchors = new Set(prepareDoc(sources).headings.map((heading) => heading.id));
 	const bodies = sources.map((source) => {
@@ -196,13 +196,13 @@ function pageMarkdown(
 			linkContext(source.file, anchors, repository, headings),
 		);
 	});
-	return `${[head, ...bodies].join("\n")}\n`;
+	return `${[head, ...bodies].join("\n\n")}\n`;
 }
 
-export async function prerenderSite(repository: string, version: string): Promise<PrerenderedSite> {
+export async function prerenderSite(repository: string): Promise<PrerenderedSite> {
 	// The home pages and the index first, so a sitemap read top-down starts where a visitor would.
 	const pages: Record<string, PrerenderedPage> = {
-		...prerenderHomes({ repository, version }),
+		...prerenderHomes(repository),
 		"/docs": { title: "", description: null, html: "" },
 	};
 	const markdown: Record<string, string> = {};

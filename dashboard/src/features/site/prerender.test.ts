@@ -33,7 +33,7 @@ const LANDING: Record<Locale, Pick<typeof en.landing, "pageTitle" | "description
 	ru: ru.landing,
 };
 
-const homes = prerenderHomes({ repository: REPOSITORY, version: "2.8.0" });
+const homes = prerenderHomes(REPOSITORY);
 const home = (locale: Locale): string => homes[HOMES[locale]]?.html ?? "";
 const lookup = (dictionary: object, key: string): string =>
 	String(key.split(".").reduce<unknown>((node, part) => (node as Record<string, unknown>)[part], dictionary));

@@ -48,16 +48,16 @@ describe("well-known paths", () => {
 
 	/** A favicon a crawler may not fetch is never shown beside a result, and the source browser is an empty shell to one. */
 	it("lets a crawler fetch the icons and the pages the noindex header allows, and never the source browser", () => {
-		const allowed = [...readFileSync(join(PUBLIC, "robots.txt"), "utf8").matchAll(/^Allow: (\S+?)[$?]?$/gm)].map(
-			(match) => match[1] ?? "",
-		);
+		const robots = readFileSync(join(PUBLIC, "robots.txt"), "utf8");
+		const allowed = [...robots.matchAll(/^Allow: (\S+?)[$?]?$/gm)].map((match) => match[1] ?? "");
 		const readOnly = ["/llms.txt", "/llms-full.txt", "/sitemap.xml", ...LINKED, ...DRAWN_FROM];
 
 		expect(allowed).toEqual(
 			expect.arrayContaining(["/favicon.png", "/apple-touch-icon.png", "/icon-192.png", "/icon-512.png"]),
 		);
 		expect(allowed.filter((path) => path.startsWith("/source-code/"))).toEqual([]);
-		expect(LINKED.filter((path) => !allowed.includes(path) || indexable(path))).toEqual([]);
+		// Each ends in `$`, or `/guilds` would let a crawler into every server's pages too.
+		expect(LINKED.filter((path) => !robots.includes(`\nAllow: ${path}$\n`) || indexable(path))).toEqual([]);
 		expect(allowed.filter((path) => !readOnly.includes(path) && !indexable(path))).toEqual([]);
 	});
 

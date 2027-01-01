@@ -26,6 +26,17 @@ function readyClient(isReady = true): TestifyClient {
 }
 
 describe("the health endpoint", () => {
+	/** A search engine refused robots.txt stops reading the site altogether. */
+	it("still gives robots.txt and the sitemap to a crawler that has spent its allowance", async () => {
+		const app = apiFor(readyClient());
+		const statusOf = async (path: string): Promise<number> => (await app.request(path)).status;
+		for (let asked = 0; asked < 2_000 && (await statusOf("/docs")) !== 429; asked++);
+
+		expect(await statusOf("/docs")).toBe(429);
+		expect(await statusOf("/robots.txt")).not.toBe(429);
+		expect(await statusOf("/sitemap.xml")).not.toBe(429);
+	});
+
 	it("reports ready when Discord and the database are both up", async () => {
 		connected.mockReturnValue(true);
 

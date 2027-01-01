@@ -21,25 +21,25 @@ interface IndexNowRequest {
 /** What to send, or null without an https address, a key to prove the site is the owner's, or a page to name. */
 function indexNowRequest(
 	env: Pick<Env, "DASHBOARD_BASE_URL" | "INDEXNOW_KEY">,
-	paths: readonly string[],
+	urls: readonly string[],
 ): IndexNowRequest | null {
 	const base = env.DASHBOARD_BASE_URL;
 	const key = env.INDEXNOW_KEY;
-	if (base === undefined || key === undefined || !base.startsWith("https://") || paths.length === 0) return null;
+	if (base === undefined || key === undefined || !base.startsWith("https://") || urls.length === 0) return null;
 
 	return {
 		host: new URL(base).host,
 		key,
 		keyLocation: publicAddress(base, `/${key}.txt`),
-		urlList: paths.slice(0, MOST_URLS).map((path) => publicAddress(base, path)),
+		urlList: [...urls],
 	};
 }
 
 /** The website's public pages, as `serveDashboard` publishes them. */
 export interface PublishedPages {
-	/** What each page in the sitemap says now, as a hash. */
+	/** What each page in the sitemap says now, as a hash, by its path. */
 	hashes(): ReadonlyMap<string, string>;
-	/** Gives the sitemap the date each page last changed. */
+	/** Gives the sitemap the date each page last changed, by its full address. */
 	date(changedAt: ReadonlyMap<string, Date>): void;
 }
 
@@ -52,12 +52,15 @@ export async function announcePages(
 	published: PublishedPages,
 	logger: Pick<Logger, "debug" | "warn">,
 ): Promise<void> {
-	if (env.DASHBOARD_BASE_URL === undefined) return;
+	const base = env.DASHBOARD_BASE_URL;
+	if (base === undefined) return;
 	try {
-		const pages = await recordSitePages(published.hashes());
-		published.date(new Map(pages.map((page) => [page.path, page.changedAt])));
+		const hashes = new Map([...published.hashes()].map(([path, hash]) => [publicAddress(base, path), hash]));
+		const pages = await recordSitePages(hashes);
+		published.date(new Map(pages.map((page) => [page.url, page.changedAt])));
 
-		const changed = pages.filter((page) => !page.announced).map((page) => page.path);
+		const waiting = pages.filter((page) => !page.announced).map((page) => page.url);
+		const changed = waiting.slice(0, MOST_URLS);
 		const request = indexNowRequest(env, changed);
 		if (request === null) return;
 

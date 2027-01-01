@@ -118,7 +118,7 @@ interface PageBase {
 
 /** An article's title says what it is about by itself, and with "Discord bot docs" after it a search result cuts it. */
 export function titleContext(page: DocPage): TranslationKey | null {
-	return page.group === "learn" || page.slug === "comparison" ? null : "docs.titleContext";
+	return page.group === "learn" || page.slug === "compared-with-mee6-dyno-and-carl-bot" ? null : "docs.titleContext";
 }
 
 export interface MarkdownPage extends PageBase {
