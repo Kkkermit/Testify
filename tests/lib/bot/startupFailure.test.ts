@@ -136,6 +136,9 @@ describe("logStartupFailure", () => {
 		const message = String(fatal.mock.calls[0]?.[1]);
 		expect(message).toContain("DISCORD_TOKEN");
 		expect(message).not.toContain("\n");
+
+		logStartupFailure(explainStartupFailure(new Error("It broke"), plain), { fatal });
+		expect(fatal.mock.calls[1]?.[1]).toContain("starting. It broke. This looks like a bug");
 	});
 });
 

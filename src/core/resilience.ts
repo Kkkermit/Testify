@@ -42,7 +42,7 @@ export function reportSurvivable(
 			{ scope, status: refusal, ...repeated },
 			`[${scope}] Discord's gateway refused the connection (${String(refusal)})` +
 				(verdict.suppressed > 0 ? `, ${String(verdict.suppressed)} more times since the last line` : "") +
-				". The bot is retrying on its own; check https://discordstatus.com if this keeps repeating.",
+				". The bot is retrying on its own. Check https://discordstatus.com if this keeps repeating.",
 		);
 		return;
 	}
@@ -50,7 +50,7 @@ export function reportSurvivable(
 	logger.error(
 		{ err: error, scope, ...repeated },
 		verdict.suppressed > 0
-			? `[${scope}] Still failing — ${String(verdict.suppressed)} more since the last line. The bot is still running.`
-			: `[${scope}] Something failed and was contained. The bot is still running.`,
+			? `[${scope}] Still failing, ${String(verdict.suppressed)} more times since the last line. The bot is still running.`
+			: `[${scope}] Something failed, and the error says what. The bot is still running.`,
 	);
 }

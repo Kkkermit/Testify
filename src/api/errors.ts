@@ -80,11 +80,11 @@ export const badRequest = (message: string, issues: ApiIssue[] = []): ApiProblem
 	new ApiProblem(400, "invalid", message, issues);
 
 export const unauthorised = (): ApiProblem =>
-	new ApiProblem(401, "unauthenticated", "You are not signed in, or your session has expired.");
+	new ApiProblem(401, "unauthenticated", "You are not signed in, or your session has expired. Sign in again.");
 
 export const forbidden = (code: string, message: string): ApiProblem => new ApiProblem(403, code, message);
 
-export const notFound = (code = "not_found", message = "No such endpoint."): ApiProblem =>
+export const notFound = (code = "not_found", message = "There is nothing at that address."): ApiProblem =>
 	new ApiProblem(404, code, message);
 
 /** A switched-off feature's routes answer as missing rather than as refused, whoever asks. */
@@ -171,5 +171,9 @@ export function asProblem(error: unknown, guild?: Guild, reader?: GuildMember): 
 	if (error instanceof HTTPError && error.status >= 500) return discordAway(error.status);
 	if (unanswered(error)) return discordAway(0);
 
-	return new ApiProblem(500, "internal", "Something went wrong on our side.");
+	return new ApiProblem(
+		500,
+		"internal",
+		"Something went wrong in the bot. Try again, and report it if it keeps happening.",
+	);
 }

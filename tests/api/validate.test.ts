@@ -74,7 +74,7 @@ describe("parseBody", () => {
 		const response = await app.request("/thing", post("{ not json"));
 
 		expect(response.status).toBe(400);
-		expect((await bodyOf(response)).message).toMatch(/not valid JSON/i);
+		expect((await bodyOf(response)).message).toMatch(/could not be read/);
 	});
 
 	it("puts every issue on the field it belongs to, so a form can show them", async () => {

@@ -21,12 +21,12 @@ export async function postToLogChannel(
 		problem = { err: toError(error) };
 	}
 
-	// The command log tries every five seconds, so a channel that refuses it is named once a minute at most.
+	// The command log tries every five seconds, so a channel that refuses it is named less and less often.
 	const repeated = throttle.repeats(channelId);
 	if (repeated !== null) {
 		client.logger.warn(
 			{ ...problem, channelId, ...repeated },
-			"[LOG_CHANNEL] Could not post to a log channel. Check the ID is a text channel the bot can send messages and embeds in.",
+			"[LOG_CHANNEL] Could not post to a log channel. Check that its ID is a text channel where the bot can send messages and embeds.",
 		);
 	}
 	return null;

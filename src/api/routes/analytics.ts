@@ -54,9 +54,11 @@ analytics.use("*", requireOwner);
 
 const UNAVAILABLE: Record<AnalyticsProblem, string> = {
 	off: "Analytics are read from Shardlens, which the bot cannot reach: the collector inside the bot did not start (the log says why), or a collector run elsewhere needs its address and a read key.",
-	refused: "Shardlens refused the key.",
-	unreachable: "Shardlens did not answer.",
-	audit_off: "The collector is not in audit mode, so it keeps no record of who ran what.",
+	refused:
+		"Shardlens refused the bot's read key. Make a new read key on the collector and put it in SHARDLENS_READ_KEY.",
+	unreachable: "Shardlens is not answering, so usage cannot be shown right now.",
+	audit_off:
+		"The collector is not in audit mode, so it keeps no record of who ran what. Switch audit mode on in the collector's settings.",
 };
 
 /** A 503 with its own code, since the bot is fine and only the collector is missing. */

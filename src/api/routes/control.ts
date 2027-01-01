@@ -66,7 +66,6 @@ control.post("/shutdown", async (context) => {
 		after: { gateway: "stopped" },
 	});
 
-	client.logger.warn("[CONTROL] Shutting down at the request of the dashboard. Only the host can start it again.");
 	setTimeout(() => void shutdown(client, "dashboard"), 100).unref();
 
 	return context.json({ stopping: true });
@@ -202,7 +201,10 @@ control.post("/guilds/:guildId/leave", async (context) => {
 	try {
 		await guild.leave();
 	} catch (error) {
-		client.logger.error({ err: toError(error), guildId }, "[CONTROL_ERROR] Could not leave the server");
+		client.logger.error(
+			{ err: toError(error), guildId },
+			"[CONTROL_ERROR] Discord refused to take the bot out of a server. Try again in a moment.",
+		);
 		throw badRequest("Discord refused to remove the bot from that server. Try again in a moment.");
 	}
 

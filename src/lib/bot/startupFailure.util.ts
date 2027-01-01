@@ -279,12 +279,21 @@ function drawFailure(failure: StartupFailure, paint = painter(colourEnabled(proc
 	process.stderr.write(`${startupFailureLines(failure, paint).join("\n")}\n`);
 }
 
+/** Each paragraph ends in a stop, so that it does not run into the next once they are one line. */
+const asOneLine = (lines: readonly string[]): string =>
+	lines
+		.join("\n")
+		.split(/\n\s*\n/)
+		.map((paragraph) => paragraph.trim().replace(/\s+/g, " "))
+		.filter((paragraph) => paragraph !== "")
+		.map((paragraph) => (/[.:!?]$/.test(paragraph) ? paragraph : `${paragraph}.`))
+		.join(" ");
+
 /** The whole explanation in one entry, since a host files each line of a box as an entry of its own. */
 export function logStartupFailure(failure: StartupFailure, logger: Pick<Logger, "fatal">): void {
-	const lines = failure.lines.map((line) => line.trim().replace(/\s+/g, " ")).filter((line) => line !== "");
 	logger.fatal(
 		failure.stack === undefined ? {} : { stack: failure.stack },
-		`[STARTUP_ERROR] ${failure.title}. ${lines.join(" ")}`,
+		`[STARTUP_ERROR] ${failure.title}. ${asOneLine(failure.lines)}`,
 	);
 }
 

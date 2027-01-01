@@ -32,6 +32,7 @@ function clientWith(logChannel: boolean) {
 
 describe("direct messages to the bot", () => {
 	beforeEach(() => {
+		jest.clearAllMocks();
 		jest.mocked(getActivitySettings).mockResolvedValue({ ...ACTIVITY_DEFAULTS });
 		jest.mocked(openConversationOf).mockResolvedValue(null);
 	});
@@ -75,5 +76,20 @@ describe("direct messages to the bot", () => {
 
 		expect(send).toHaveBeenCalled();
 		expect(attachDirectMessagePost).toHaveBeenCalledWith("500000000000000001", "500000000000000002");
+	});
+
+	/** A channel the bot could not post in dropped every message without a word. */
+	it("says so when the DM log channel cannot be posted in, and ties nothing to the message", async () => {
+		const { client } = clientWith(true);
+		Object.assign(client.channels, { fetch: jest.fn(() => Promise.resolve(null)) });
+		const warned = jest.spyOn(client.logger, "warn");
+
+		await directMessageLog.run(directMessage(), client);
+
+		expect(warned).toHaveBeenCalledWith(
+			expect.objectContaining({ channelId: LOG_CHANNEL }),
+			expect.stringContaining("[LOG_CHANNEL]"),
+		);
+		expect(attachDirectMessagePost).not.toHaveBeenCalled();
 	});
 });

@@ -36,12 +36,10 @@ import {
 
 /** The one path a notification is posted, changed or read, whether from Discord or from the dashboard. */
 
-function parsed<T>(
-	result: { success: true; data: T } | { success: false; error: { issues: { message: string }[] } },
-): T {
+function parsed<T>(result: { success: true; data: T } | { success: false }): T {
 	if (result.success) return result.data;
 	throw new UserFacingError(
-		`That notification cannot be saved: ${result.error.issues[0]?.message ?? "it is not valid"}.`,
+		"That notification cannot be saved. Check that it has a title and a message, and that neither is too long.",
 	);
 }
 

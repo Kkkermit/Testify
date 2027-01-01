@@ -42,7 +42,7 @@ supportArticles.get("/articles/:articleId", (context) => {
 	const desk = supportDesk(client);
 
 	const answer = desk.article(articleId, help);
-	if (answer === null) throw notFound("unknown_article", "There is no help article with that id.");
+	if (answer === null) throw notFound("unknown_article", "There is no help article with that ID.");
 
 	const body: SupportReply = { answer, related: desk.relatedTo(articleId, help) };
 	return context.json(body);

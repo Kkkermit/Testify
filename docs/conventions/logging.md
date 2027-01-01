@@ -24,12 +24,16 @@ players, and timed to the end of the run, one of either had the public status pa
 - **Pass the error as structured context, never as a second string:**
   `logger.error({ err: toError(error) }, "[BAN] Failed to ban member")`. The original's logger took one argument
   and silently discarded the error object at five call sites, losing every stack trace.
-- **Message convention:** `[SCREAMING_SNAKE_TAG]` then a sentence-case sentence that usually ends with
-  remediation advice. `[X]` a notice, `[X_ERROR]` a failure, `[X_SUCCESS]` a completion.
+- **Message convention:** `[SCREAMING_SNAKE_TAG]`, one space, then a sentence-case sentence that ends in a full stop and
+  usually says what to do. `[X]` a notice, `[X_ERROR]` a failure, `[X_SUCCESS]` a completion.
+- **A line that says the same thing again is bounded, with what is there already.** A failure that repeats goes through
+  `ErrorThrottle`; something set up wrong, which fails for everybody until a person changes it, through a `RateLimiter`
+  of one a day for each server, as the auto role and the welcome do. Keep the sentence the same each time and the
+  numbers in fields, so the owner console can group them.
 
   ```
-  [DATABASE] No MongoDB URL has been provided. Skipping database connection.
-  [BAN] Failed to DM user. This can happen when their DM's are off, or the user is a bot.
+  [DATABASE] Lost the connection to MongoDB. The bot is reconnecting on its own.
+  [LOTTERY] A draw could not be announced in its channel. The prizes were paid.
   ```
 
 - **Never log a token, a connection string, or a full env dump.** Redaction in `src/core/logRing.ts` is the net, not
@@ -71,7 +75,7 @@ script draws with the same `painter`, `box`, `badge` and `stepLine`. Three thing
 blank. `CHANNEL_ERROR_LOG` gets command failures with their reference, `CHANNEL_GUILD_LOG` servers the bot joins and
 leaves, `CHANNEL_DM_LOG` direct messages to the bot (never one in an open mod mail conversation), and
 `CHANNEL_BUG_REPORT_LOG` and `CHANNEL_SUGGESTION_LOG` what `/bug-report` and `/suggest` send. Each is a channel ID,
-posted to through `postToLogChannel`, which pings nobody and says at `warn`, once a minute at most, when a channel
+posted to through `postToLogChannel`, which pings nobody and says at `warn`, through `ErrorThrottle`, when a channel
 cannot be posted in; both feedback commands once handed that ID to `WebhookClient` as a URL, which refused it, so
 neither had ever delivered, and `feedback.test.ts` now pins the channel each one uses.
 **The DM log's buttons belong to the bot's owners.** `dmLogMessage` in `dmLog.util.ts` draws the post, and

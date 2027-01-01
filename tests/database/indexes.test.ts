@@ -48,7 +48,7 @@ describeWithMongo("buildIndexes", () => {
 
 		expect(warn).toHaveBeenCalledWith(
 			expect.objectContaining({ collection: "economies" }),
-			expect.stringContaining("economies"),
+			expect.stringContaining("saved twice"),
 		);
 	});
 
