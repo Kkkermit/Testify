@@ -13,5 +13,5 @@ website's docs, under **How it works**.
 | [Discord music bot not working](discord-music-bot-not-working.md)                     | Close code `4017`, downloads that fail, and songs that stop                               |
 | [Slash and prefix commands from the same code](one-command-two-surfaces.md)           | How every command runs as both `/ban` and `t?ban` from one file                           |
 | [The negative number that minted money](a-negative-number-that-minted-money.md)       | A prefix command skipped a bound Discord enforces, and what now holds it on every surface |
-| [Switching off a whole feature](switching-features-off.md)                            | `DISABLED_FEATURES`, the declaration behind it, and the tests that keep the two in step   |
+| [How the feature switches are built](switching-features-off.md)                       | `DISABLED_FEATURES`, the declaration behind it, and the tests that keep the two in step   |
 | [Testing on three operating systems](testing-on-three-operating-systems.md)           | Skipping instead of passing, fixture dates, and the path separator that broke Windows     |

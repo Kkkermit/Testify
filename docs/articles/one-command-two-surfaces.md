@@ -55,8 +55,8 @@ object with the same shape out of a message.
 
 ## One file turns a message into a command
 
-That object is built in [`src/core/prefix.ts`](../../src/core/prefix.ts), and no command can tell
-which of the two ran it. It does three things:
+That object is built in [`src/core/prefix.ts`](../../src/core/prefix.ts), and a command rarely needs
+to know which of the two ran it. It does three things:
 
 1. **Finds the command.** The prefix is matched in any case, so `T?help`, which is what a phone's
    auto-capitalisation types, still runs `t?help`. A command's name or any of its aliases resolve to it.

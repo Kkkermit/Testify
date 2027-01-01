@@ -1,8 +1,8 @@
 # Discord levelling bot source code with rank cards
 
 Testify gives members XP for talking, tells the channel when somebody levels up, hands out roles at the levels you
-choose, and draws a rank card for `/rank`. It is TypeScript for discord.js 14 with MongoDB, MIT-licensed, and small
-enough to read in one sitting.
+choose, and draws a rank card for `/rank`. It is TypeScript for discord.js 14 with MongoDB, and
+MIT-licensed.
 
 Turn it on with `/levelling setup`, or on the dashboard's **Levelling** screen.
 

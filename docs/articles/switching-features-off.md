@@ -1,4 +1,4 @@
-# Switching off a whole feature
+# How Testify's feature switches are built
 
 People who run their own copy of Testify do not all want everything. Some have no use for music; some do not want
 a casino in a server for teenagers. Until 2.3.4 there was no clean way to take a feature out. Music was spread over

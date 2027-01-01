@@ -5,8 +5,7 @@ hi-lo, coinflip and dice. The coins are not real money and cannot be bought. It 
 discord.js 14 with MongoDB, and is MIT-licensed, so you can read it, copy a piece of it or
 [run the whole bot](../setup.md).
 
-Most of the work in a bot like this is not the games. It is making sure two messages sent in the same second cannot
-spend the same coins twice.
+The hard part is making sure two messages sent in the same second cannot spend the same coins twice.
 
 ## Where the code is
 
@@ -73,8 +72,8 @@ const chance = (SLOT_WEIGHTS[first] * SLOT_WEIGHTS[second] * SLOT_WEIGHTS[third]
 total += chance * slotsReturn([first, second, third]);
 ```
 
-A test keeps that between 94% and 97%, so changing a payout by accident fails the build. The random numbers come from
-Node's `crypto.randomInt` rather than `Math.random`.
+A test keeps that between 94% and 97%, so changing a payout by accident fails the build. The casino's random numbers come
+from Node's `crypto.randomInt` rather than `Math.random`.
 
 ## Use it
 

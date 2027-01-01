@@ -1,4 +1,4 @@
-# Discord music bot not working in discord.js
+# Discord.js music bot not working
 
 Music is the part of a Discord bot that breaks most often, because it depends on Discord's voice servers and on a website
 that changes without notice. Work out which of the two has failed first. They look alike, and the fixes are different.
@@ -21,9 +21,9 @@ console.log(generateDependencyReport());
 | Every **Encryption Library** is no | Use a current Node.js, which has `aes-256-gcm` built in                                                   |
 | **Opus** and **FFmpeg** not found  | Only needed when the audio has to be converted. Add FFmpeg, and an Opus library if you play anything else |
 
-**Close code `4017` is the first row.** Discord has required end-to-end encrypted voice calls since 1 March 2026, except
+**Close code `4017` is the first row.** Discord has required end-to-end encrypted voice calls since March 2026, except
 in Stage channels. The protocol is called DAVE, and a bot without it is turned away. `@discordjs/voice` has
-carried it since 0.19.1, so a bot that installs an older version cannot join. [Discord's
+installed what it needs since 0.19.1. Version 0.19.0 needs `@snazzah/davey` added by hand, and anything older cannot join. [Discord's
 documentation](https://docs.discord.com/developers/topics/voice-connections#end-to-end-encryption-dave-protocol)
 describes the change.
 
@@ -32,7 +32,8 @@ in the code. Without the intent it never hears that it has joined.
 
 ## Does it join and then play nothing?
 
-**Then the problem is the audio.** Play a file from your own disk to be sure:
+**Then the problem is the audio.** Play a file from your own disk to be sure. It has to be Opus, not any `.ogg`:
+`ffmpeg -i song.mp3 -c:a libopus test.ogg` makes one. `connection` is what `joinVoiceChannel` gave you.
 
 ```js
 import { createReadStream } from "node:fs";
@@ -60,9 +61,10 @@ normal song is downloaded once and then played from memory.
 ## How Testify does it
 
 - `yt-dlp` makes every request, and FFmpeg only converts what it is handed.
-- YouTube and SoundCloud both offer Opus, which is what Discord wants. When they do, nothing is converted, and the bot
-  needs no Opus library.
-- When a site refuses, the player says why in the channel. It is not retried, because asking again makes it worse.
+- YouTube and SoundCloud both offer Opus, which is what Discord wants. At full volume it is passed on as it is; at any
+  other level FFmpeg changes it. Either way the bot needs no Opus library.
+- When a site refuses, the player says why in the channel. An `HTTP Error 403` gets one more try. Other refusals get none,
+  because asking again makes it worse.
 - It never signs in to YouTube, and does nothing to get around a refusal.
 
 The code is in [`src/lib/music`](../../src/lib/music), and

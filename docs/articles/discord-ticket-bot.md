@@ -1,8 +1,8 @@
 # Discord ticket bot source code
 
 Testify's tickets are a button in a channel. Press it and the bot opens a private channel that only you and the staff
-role can see, with buttons to claim, lock, add people and close. Closing files a transcript: one HTML file with the
-whole conversation, pictures included, that opens in any browser. It is written in TypeScript for discord.js 14, and is
+role can see, with buttons to claim, lock, add people and close. Closing files a transcript: one HTML file with
+the conversation and its pictures, up to the last 1,000 messages, that opens in any browser. It is written in TypeScript for discord.js 14, and is
 MIT-licensed.
 
 Set it up with `/ticket setup`, or on the dashboard's **Tickets** screen.
@@ -55,13 +55,13 @@ The usual way to save a ticket is to copy the messages and link the pictures. Th
 deleted, Discord stops serving its files, and a transcript from last month is a page of broken images.
 
 Testify downloads the pictures while the ticket is closing and writes them into the HTML file. It only fetches from
-Discord's own addresses, checks that each file really is a picture, and stops at a size limit, so one ticket cannot fill
-the disk. If the finished file is too big for the server to upload, it is sent again with the pictures as links.
+Discord's own addresses, checks that each file really is a picture, and stops at a size limit, so the file stays small
+enough for Discord to take. If the finished file is too big for the server to upload, it is sent again with the pictures as links.
 
 Everything people typed is escaped, and the file allows no scripts, so a message containing HTML shows as text.
 
 The conversation itself is not kept in the database. The file lives in your server's transcript channel, and the
-dashboard reads it from there, only for somebody who can see that channel.
+dashboard reads it from there, only for somebody who can see that channel, or the bot's owner.
 [The full design](../conventions/decisions/tickets.md) explains the rest.
 
 ## Use it

@@ -35,7 +35,7 @@ dashboard.</h3>
 
 ## What is Testify?
 
-Testify is a free, open-source, all-in-one Discord bot with a web dashboard. It does the jobs most servers need several
+Testify is a free, open-source, all-in-one Discord bot with a web dashboard. It does the jobs many servers use several
 bots for: moderation, tickets, an economy and casino, levels and XP, music, giveaways and community tools. Add the copy
 that's already running, or self-host your own with npm or Docker.
 

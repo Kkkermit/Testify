@@ -12,7 +12,7 @@ docs under **How it works**, and in the repository under
 | [Discord music bot not working](https://testify.lol/docs/discord-music-bot-not-working)                     | Close code `4017`, downloads that fail, and songs that stop                               |
 | [Slash and prefix commands from the same code](https://testify.lol/docs/one-command-two-surfaces)           | How every command runs as both `/ban` and `t?ban` from one file                           |
 | [The negative number that minted money](https://testify.lol/docs/a-negative-number-that-minted-money)       | A prefix command skipped a limit Discord enforces, and what now holds it on every surface |
-| [Switching off a whole feature](https://testify.lol/docs/switching-features-off)                            | `DISABLED_FEATURES`, the declaration behind it, and the tests that keep the two in step   |
+| [How the feature switches are built](https://testify.lol/docs/switching-features-off)                       | `DISABLED_FEATURES`, the declaration behind it, and the tests that keep the two in step   |
 | [Testing on three operating systems](https://testify.lol/docs/testing-on-three-operating-systems)           | Skipping instead of passing, fixture dates, and the path separator that broke Windows     |
 
 ## The shape of it

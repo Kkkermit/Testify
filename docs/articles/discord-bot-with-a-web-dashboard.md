@@ -23,6 +23,9 @@ You need Node.js 22.12 or newer, and a Discord application with a bot in it. In 
 npm install discord.js@14 hono @hono/node-server
 ```
 
+Use a new application to try it: the code replaces every slash command the bot has. Invite it to a server you manage,
+with the **bot** and **applications.commands** scopes.
+
 Save this as `dashboard.mjs`:
 
 ```js
@@ -149,12 +152,16 @@ Open `http://localhost:3000`, sign in, save a greeting, and type `/hello` in tha
 - **Going further than Discord would.** Somebody with Manage Server who cannot ban people in Discord should not be
   able to on your website. Ask for the permission the command asks for.
 - **Opening it to the internet by accident.** The example listens on `127.0.0.1`, which only your own computer can
-  reach. Put a web server with HTTPS in front before you share it, and set `BASE_URL` to its address.
+  reach. Put a web server with HTTPS in front before you share it, set `BASE_URL` to its address, and add that address
+  plus `/callback` under **Redirects**.
+- **Asking about every server.** The example checks each server the bot is in, which is fine for a handful. With more,
+  add the `guilds` scope and check only the servers on both lists.
 
 ## Growing it
 
 The example forgets everything when it restarts. Keep the sessions and settings in a database, and store only a hash
-of each session ID, so a leaked backup signs nobody in.
+of each session ID, so a leaked backup signs nobody in. Give each session an end date there too: the example only
+expires the cookie.
 
 Testify's dashboard has a screen for nearly every feature, built with React and served by the same process. It is
 MIT-licensed, so you can read it or start from it: the [API](../../src/api), the [screens](../../dashboard/src/features),

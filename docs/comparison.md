@@ -10,7 +10,7 @@ so you can decide before you add anything.
 
 ## The difference in one paragraph
 
-MEE6, Dyno and Carl-bot are hosted bots: a company runs each one, you add it to your server, and each has paid plans.
+MEE6, Dyno and Carl-bot are hosted bots: their makers run them, you add them to your server, and each has paid plans.
 They suit you if you want a bot with nothing to look after. Testify can be added the same way. The differences are that
 every feature is free, the code is open, and you can run your own copy, with your own name and picture, keeping your
 server's data in a database you control.
