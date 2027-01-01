@@ -12,6 +12,7 @@ import {
 } from "@discordjs/voice";
 import { AttachmentBuilder, type Guild, type VoiceBasedChannel } from "discord.js";
 import { toError, UserFacingError } from "@core/errors";
+import { ErrorThrottle } from "@core/errorThrottle";
 import { type Logger } from "@core/logger";
 import { fetchArtwork, MUSIC_CARD_NAME, renderMusicCard } from "@lib/canvas/musicCard.util";
 import { type ContainerMessageWithFiles } from "@lib/discord/discord.types";
@@ -56,6 +57,9 @@ export const PANEL_REFRESH_MS = 5_000;
 
 /** How long a "skipped because…" line stays on the panel, which is long enough to be read after the next refresh. */
 const NOTICE_MS = 60_000;
+
+/** A host YouTube has turned away fails every track of a queue in the same way, which is one fault and not fifty. */
+const throttle = new ErrorThrottle();
 
 const STREAM_TYPES: Record<StreamShape, StreamType> = {
 	"webm-opus": StreamType.WebmOpus,
@@ -158,9 +162,11 @@ export class MusicSession {
 			if (this.#reopening) return;
 
 			// Never fatal, and never the whole error, which stringifies kilobytes of stream internals.
+			const repeats = throttle.repeats(`${guildId}:stream`);
+			if (repeats === null) return;
 			this.#logger.warn(
-				{ guildId, reason: error.message, track: currentTrack(this.queue)?.url ?? null },
-				"[MUSIC] The stream came apart. Treating it as a break.",
+				{ guildId, reason: error.message, track: currentTrack(this.queue)?.url ?? null, ...repeats },
+				"[MUSIC] A track's audio broke off. It is opened again where it stopped, or skipped if that keeps failing.",
 			);
 		});
 	}
@@ -239,7 +245,10 @@ export class MusicSession {
 		try {
 			await entersState(connection, VoiceConnectionStatus.Ready, READY_TIMEOUT_MS);
 		} catch (error) {
-			this.#logger.warn({ err: toError(error), guildId: this.guildId }, "[MUSIC] Could not join a voice channel.");
+			this.#logger.warn(
+				{ err: toError(error), guildId: this.guildId, channelId: channel.id },
+				"[MUSIC] Could not join a voice channel. If this keeps happening, check the host lets UDP traffic out.",
+			);
 			if (this.#connection === connection) this.destroy();
 			throw new UserFacingError("I could not connect to that voice channel. Try again, or try another channel.");
 		} finally {
@@ -458,6 +467,8 @@ export class MusicSession {
 	/** Only a track given up on is worth a warning; a 403 the fresh try gets past cost the listener nothing. */
 	#warnGaveUp(track: Track, problem: DownloadProblem | null): void {
 		if (this.#problemReason === null) return;
+		const repeats = throttle.repeats(`${this.guildId}:gave-up:${problem?.kind ?? "unknown"}`);
+		if (repeats === null) return;
 
 		this.#logger.warn(
 			{
@@ -465,8 +476,9 @@ export class MusicSession {
 				reason: this.#problemReason,
 				track: track.url,
 				ytDlp: this.#binaries.ytDlpVersion ?? null,
+				...repeats,
 			},
-			problem === null ? "[MUSIC] The downloader gave up." : `[MUSIC] ${problem.advice.replaceAll("`", "")}`,
+			`[MUSIC] Skipped a track. ${problem?.advice.replaceAll("`", "") ?? "Its download kept failing, and the reason field has what the downloader said."}`,
 		);
 	}
 
@@ -475,14 +487,20 @@ export class MusicSession {
 		const known = classifyProblem(toError(error).message);
 
 		if (known !== null && aboutTheTrack(known)) {
-			this.#logger.debug({ guildId: this.guildId, track: track.url }, `[MUSIC] Skipped a track: ${known.kind}.`);
+			this.#logger.debug(
+				{ guildId: this.guildId, track: track.url, problem: known.kind },
+				"[MUSIC] Skipped a track nobody can play from here.",
+			);
 			return { text: known.advice, problem: known.kind };
 		}
 
-		this.#logger.warn(
-			{ err: toError(error), guildId: this.guildId },
-			"[MUSIC] A track could not be opened. Moving on.",
-		);
+		const repeats = throttle.repeats(`${this.guildId}:open:${known?.kind ?? "unknown"}`);
+		if (repeats !== null) {
+			this.#logger.warn(
+				{ err: toError(error), guildId: this.guildId, track: track.url, ...repeats },
+				"[MUSIC] Skipped a track that could not be opened.",
+			);
+		}
 		return { text: known?.advice ?? "it could not be opened.", problem: known?.kind ?? "error" };
 	}
 

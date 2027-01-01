@@ -1,4 +1,12 @@
-import { LabelBuilder, MessageFlags, ModalBuilder, TextInputBuilder, TextInputStyle } from "discord.js";
+import {
+	DiscordAPIError,
+	LabelBuilder,
+	MessageFlags,
+	ModalBuilder,
+	RESTJSONErrorCodes,
+	TextInputBuilder,
+	TextInputStyle,
+} from "discord.js";
 import { strings } from "@config/strings";
 import { customId, defineButton } from "@core/button";
 import { checkOpenControl, refusalText } from "@core/checks";
@@ -76,7 +84,12 @@ export default defineButton({
 		if (problem !== null)
 			throw new UserFacingError(`${escapeMarkdown(problem)} Ask the staff to choose another role for verifying.`);
 
-		await member.roles.add(config.roleId, "Verification passed");
+		await member.roles.add(config.roleId, "Verification passed").catch((error: unknown) => {
+			if (error instanceof DiscordAPIError && error.code === RESTJSONErrorCodes.MissingPermissions) {
+				throw new UserFacingError(strings.verification.cannotGiveRole);
+			}
+			throw error;
+		});
 		await markVerified(guild.id, interaction.user.id);
 
 		await interaction.reply({

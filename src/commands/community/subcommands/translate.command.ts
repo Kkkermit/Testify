@@ -61,7 +61,7 @@ export default defineCommand({
 			.join("")
 			.trim();
 
-		if (translated.length === 0) throw new UserFacingError("I could not translate that.");
+		if (translated.length === 0) throw new UserFacingError("The translation came back empty. Try other words.");
 
 		await reply(interaction, {
 			embeds: [

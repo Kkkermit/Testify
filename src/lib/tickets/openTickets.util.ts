@@ -64,8 +64,8 @@ export async function closeTicketFrom(
 	reader: GuildMember | undefined,
 ): Promise<void> {
 	const setup = await getTicketSetup(guild.id, { evenIfOff: true });
-	if (setup === null) throw new UserFacingError("The ticket system is not set up here.");
-	if (!mayClose(reader, setup.handlerRoleId || null)) throw new UserFacingError(strings.ticket.noPermissions);
+	if (setup === null) throw new UserFacingError(strings.ticket.notSetUp);
+	if (!mayClose(reader, setup.handlerRoleId || null)) throw new UserFacingError(strings.ticket.staffOnly);
 
 	const ticket = await getTicketByChannel(channelId);
 	if (ticket?.guildId !== guild.id) throw new UserFacingError("That ticket is not open in this server.");
@@ -75,7 +75,7 @@ export async function closeTicketFrom(
 		await deleteTicket(channelId);
 		return;
 	}
-	if (channel.type !== ChannelType.GuildText) throw new UserFacingError(strings.ticket.error);
+	if (channel.type !== ChannelType.GuildText) throw new UserFacingError(strings.ticket.notText);
 
 	if (ticketClosing(channelId)) throw new UserFacingError(strings.ticket.alreadyClosing);
 	await requireTranscriptPostable(client, setup);

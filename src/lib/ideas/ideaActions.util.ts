@@ -60,7 +60,7 @@ function ideaText(input: string): string {
 
 	if (value === "") throw new UserFacingError("Say what your idea is.");
 	if (value.length > IDEA_LIMITS.maxText) {
-		throw new UserFacingError(`Keep an idea under ${formatNumber(IDEA_LIMITS.maxText)} characters.`);
+		throw new UserFacingError(`Keep an idea to ${formatNumber(IDEA_LIMITS.maxText)} characters.`);
 	}
 
 	return value;

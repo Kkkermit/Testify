@@ -26,7 +26,7 @@ function wordingFrom(interaction: ComponentInteraction): { title: string; descri
 	const title = roleMenuBody.shape.title.safeParse(formValue(interaction, "title"));
 	const description = roleMenuBody.shape.description.safeParse(formValue(interaction, "description"));
 	if (!title.success) throw new UserFacingError("A menu needs a title of up to 80 characters, without HTML.");
-	if (!description.success) throw new UserFacingError("Keep the description under 1,000 characters, without HTML.");
+	if (!description.success) throw new UserFacingError("Keep the description to 1,000 characters, without HTML.");
 
 	return { title: title.data, description: description.data };
 }

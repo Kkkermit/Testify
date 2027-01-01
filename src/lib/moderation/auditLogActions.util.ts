@@ -72,7 +72,7 @@ export async function readAuditLogOverview(guild: Guild): Promise<AuditLogConfig
 	};
 }
 
-export const AUDIT_LOG_OFF = "Audit logging has been turned off since. Turn it on again before changing it.";
+export const AUDIT_LOG_OFF = "Audit logging is off. Turn it on before changing what it records.";
 
 /** Checks only the channels the patch names, so one that broke since never blocks changing something else. */
 export async function applyAuditLog(

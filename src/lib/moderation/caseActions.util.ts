@@ -1,6 +1,7 @@
 import { type EmbedBuilder, type Guild, PermissionFlagsBits } from "discord.js";
 import { theme } from "@config/theme";
 import { type TestifyClient } from "@core/client";
+import { reportDatabaseTrouble } from "@core/databaseDown";
 import { toError, UserFacingError } from "@core/errors";
 import { type WarnRecord } from "@database/models/moderation.schema";
 import {
@@ -121,6 +122,7 @@ export async function postToCaseLog(guild: Guild, notice: EmbedBuilder): Promise
 
 /** Never throws: the action it records has already happened, so a failure here is logged rather than reported as one. */
 export async function recordCase(guild: Guild, input: CaseInput): Promise<ModCase | null> {
+	const client = guild.client as TestifyClient;
 	try {
 		const number = await nextCaseNumber(guild.id);
 		const modCase = toModCase(
@@ -135,15 +137,17 @@ export async function recordCase(guild: Guild, input: CaseInput): Promise<ModCas
 			}),
 		);
 		await postToCaseLog(guild, caseEmbed(modCase)).catch((error: unknown) => {
-			(guild.client as TestifyClient).logger.warn(
+			if (reportDatabaseTrouble(client.logger, "CASES", error)) return;
+			client.logger.warn(
 				{ err: toError(error), guildId: guild.id },
 				"[CASES] A case could not be posted to the log channel. Check the bot can still send messages there.",
 			);
 		});
 		return modCase;
 	} catch (error) {
-		(guild.client as TestifyClient).logger.error(
-			{ err: toError(error), guildId: guild.id },
+		if (reportDatabaseTrouble(client.logger, "CASES", error)) return null;
+		client.logger.error(
+			{ err: toError(error), guildId: guild.id, action: input.action },
 			"[CASES] A moderation case could not be recorded. The action itself went through.",
 		);
 		return null;
