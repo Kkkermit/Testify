@@ -1,4 +1,4 @@
-# Switching off a whole feature
+# How Testify's feature switches are built
 
 People who run their own copy of Testify do not all want everything. Some have no use for music; some do not want
 a casino in a server for teenagers. Until 2.3.4 there was no clean way to take a feature out. Music was spread over
@@ -17,7 +17,7 @@ sidebar, the help articles and the docs, as if they had never been there.
 
 ## One declaration per feature
 
-The trick is that each feature says once, in one place, everything it owns. That place is
+Each feature says once, in one place, everything it owns. That place is
 [`shared/src/botFeatures.ts`](../../shared/src/botFeatures.ts), and it lives in the package the bot and the
 dashboard both import, so they read the same list:
 
@@ -26,6 +26,7 @@ music: {
 	label: "Music",
 	commands: ["music", "play"],
 	buttons: ["music", "musicadd"],
+	events: ["musicListeners"],
 	jobs: ["music-scratch"],
 	routes: [guild("music"), "/control/music"],
 	screens: [guild("music")],
@@ -100,4 +101,4 @@ on Windows.
 ---
 
 _Testify is an open-source Discord bot with a web dashboard. The code is on
-[GitHub](https://github.com/Kkkermit/Testify), and a star there helps other people find it._
+[GitHub](https://github.com/Kkkermit/Testify)._

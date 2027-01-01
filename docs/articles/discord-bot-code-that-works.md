@@ -1,8 +1,8 @@
-# Discord bot code that works going into 2027
+# Discord bot code that works in 2027
 
 A lot of the Discord bot code you find by searching no longer runs. Discord and discord.js have both changed, and old
 tutorials and repositories stay online. This page has a small bot you can copy, the reasons older code stops working
-with the error each one gives, and a complete bot to start from. It was checked in December 2026 with discord.js 14.28
+with the error each one gives, and a complete bot to start from. It was checked in January 2027 with discord.js 14.29
 and Node.js 24.
 
 ## A small bot you can copy
@@ -51,17 +51,17 @@ Invite it to a server with the `bot` and `applications.commands` scopes, and typ
 
 ## Why older Discord bot code stops working
 
-| What you see                                                   | Why                                                                                   | What to do                                                                                    |
-| -------------------------------------------------------------- | ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| `MessageEmbed is not a constructor`                            | The code is for discord.js 13. Version 14 renamed the builders                        | Use `EmbedBuilder`, `ActionRowBuilder`, `ButtonBuilder` and `AttachmentBuilder`               |
-| `Cannot read properties of undefined (reading 'FLAGS')`        | `Intents.FLAGS` went in version 14                                                    | Use `GatewayIntentBits`                                                                       |
-| `Valid intents must be provided for the Client`                | The code is for discord.js 12 or older, which needed no intents                       | Pass `intents` to `new Client`                                                                |
-| `Used disallowed intents`                                      | The code asks for an intent that is off for your bot                                  | Turn it on in the Developer Portal, under **Bot**, or stop asking for it                      |
-| The bot is online but ignores `!ping`                          | It listens for the old `message` event, or cannot read messages                       | Listen for `messageCreate`, and turn on the **Message Content** intent in the code and portal |
-| A music bot cannot join a voice channel, or closes with `4017` | Since March 2026, Discord refuses voice connections without its end-to-end encryption | Update the voice library. `@discordjs/voice` 0.19.2 supports it                               |
-| Music joins, then plays nothing                                | YouTube changes often, and `ytdl-core` has had no release since July 2023             | Use a downloader that is still updated, such as `yt-dlp`                                      |
-| A warning that `ready` was renamed to `clientReady`            | It still works in version 14, and stops in version 15                                 | Listen for `Events.ClientReady`                                                               |
-| A warning that `ephemeral` is deprecated                       | Private replies are now a flag                                                        | Use `flags: MessageFlags.Ephemeral`                                                           |
+| What you see                                                   | Why                                                                                                             | What to do                                                                                           |
+| -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `MessageEmbed is not a constructor`                            | The code is for discord.js 13. Version 14 renamed the builders                                                  | Use `EmbedBuilder`, `ActionRowBuilder`, `ButtonBuilder` and `AttachmentBuilder`                      |
+| `Cannot read properties of undefined (reading 'FLAGS')`        | `Intents.FLAGS` went in version 14                                                                              | Use `GatewayIntentBits`                                                                              |
+| `Valid intents must be provided for the Client`                | The code is for discord.js 12 or older, which needed no intents                                                 | Pass `intents` to `new Client`                                                                       |
+| `Used disallowed intents`                                      | The code asks for an intent that is off for your bot                                                            | Turn it on in the Developer Portal, under **Bot**, or stop asking for it                             |
+| The bot is online but ignores `!ping`                          | It listens for the old `message` event, or cannot read messages                                                 | Listen for `messageCreate`, and turn on the **Message Content** intent in the code and portal        |
+| A music bot cannot join a voice channel, or closes with `4017` | Since March 2026, Discord refuses voice connections without its end-to-end encryption, except in Stage channels | Update `@discordjs/voice` to 0.19.1 or newer. [More on music bots](discord-music-bot-not-working.md) |
+| Music joins, then plays nothing                                | YouTube changes often, and `ytdl-core` has had no release since July 2023                                       | Use a downloader that is still updated, such as `yt-dlp`                                             |
+| A warning that `ready` was renamed to `clientReady`            | It still works in version 14, and stops in version 15                                                           | Listen for `Events.ClientReady`                                                                      |
+| A warning that `ephemeral` is deprecated                       | Private replies are now a flag                                                                                  | Use `flags: MessageFlags.Ephemeral`                                                                  |
 
 ## How to tell if a bot's code still works
 
@@ -100,7 +100,7 @@ npm run dev
 
 It needs a MongoDB database as well as a token, and [Setting up Testify](../setup.md) covers both from the start. It is
 a big project, so if you want to learn by reading, begin with
-[one command, two surfaces](one-command-two-surfaces.md), which follows a single command through the code. To add your
+[slash and prefix commands from the same code](one-command-two-surfaces.md), which follows a single command through it. To add your
 own, see [adding a command](../conventions/adding-a-command.md), and to put your own name on it,
 [make it your own](../customising.md).
 
@@ -109,7 +109,7 @@ own, see [adding a command](../conventions/adding-a-command.md), and to put your
 ### Which language should I write a Discord bot in?
 
 JavaScript or TypeScript with discord.js, and Python with discord.py, are both widely used and still updated. Choose the
-one you know. TypeScript catches a renamed method before the bot starts, which is the fault most old bot code has.
+one you know. TypeScript catches a renamed method before the bot starts.
 
 ### Can I copy the code and use it for my own bot?
 

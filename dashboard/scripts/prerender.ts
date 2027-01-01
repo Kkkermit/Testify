@@ -30,10 +30,9 @@ const server = await createServer({
 try {
 	const { prerenderSite } = (await server.ssrLoadModule("/src/features/docs/prerender.ts")) as typeof Prerender;
 	const manifest = JSON.parse(await readFile(join(DASHBOARD, "..", "package.json"), "utf8")) as {
-		version: string;
 		repository?: { url?: string };
 	};
-	const site = await prerenderSite(repositoryUrl(manifest), manifest.version);
+	const site = await prerenderSite(repositoryUrl(manifest));
 
 	await write(join(DIST, "prerender", "pages.json"), JSON.stringify(site.pages));
 	await write(join(DIST, "llms.txt"), site.llms);

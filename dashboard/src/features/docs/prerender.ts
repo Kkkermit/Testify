@@ -8,6 +8,7 @@ import {
 	PAGES_BY_SECTION,
 	pagesByHeading,
 	sourcesOf,
+	titleContext,
 } from "@/features/docs/docs.pages";
 import {
 	alertOf,
@@ -140,33 +141,36 @@ function configurationHtml(template: string): string {
 	return `<table><thead><tr><th>Variable</th><th></th><th>What it does</th></tr></thead><tbody>${rows.join("")}</tbody></table>`;
 }
 
-function pageLinks(): string {
-	const items = DOC_PAGES.map(
-		(page) =>
-			`<li><a href="/docs/${page.slug}">${escapeHtml(english(page.titleKey))}</a>: ${escapeHtml(english(page.summaryKey))}</li>`,
-	);
+/** Summaries only on the index, where they are the page; on a short help article they were most of its words. */
+function pageLinks(summaries: boolean): string {
+	const items = DOC_PAGES.map((page) => {
+		const summary = summaries ? `: ${escapeHtml(english(page.summaryKey))}` : "";
+		return `<li><a href="/docs/${page.slug}">${escapeHtml(english(page.titleKey))}</a>${summary}</li>`;
+	});
 	return `<nav aria-label="Docs"><h2>Docs</h2><ul>${items.join("")}</ul></nav>`;
 }
 
-function article(title: string, lead: string | null, body: string): string {
+function article(title: string, lead: string | null, body: string, index = false): string {
 	const intro = lead === null ? "" : `<p>${escapeHtml(lead)}</p>`;
-	return `<main><article><h1>${escapeHtml(title)}</h1>${intro}${body}</article>${pageLinks()}</main>`;
+	return `<main><article><h1>${escapeHtml(title)}</h1>${intro}${body}</article>${pageLinks(index)}</main>`;
 }
 
-const CODE_OR_LINK = /^[ \t]*(```|~~~)[\s\S]*?^[ \t]*\1[ \t]*$|`[^`\n]+`|\]\(([^)\s]+)\)/gm;
+/** Code, which is kept as it is, or a link: in brackets, in a raw HTML tag, or listed at the foot of the file. */
+const CODE_OR_LINK =
+	/^[ \t]*(```|~~~)[\s\S]*?^[ \t]*\1[ \t]*$|`[^`\n]+`|(\]\(|(?:href|src)="|^\[[^\]\n]+\]:[ \t]+)([^)"\s]+)/gm;
 
 /** A page's Markdown is read from `/docs/<slug>.md`, so its links lead to the other pages' Markdown and to GitHub. */
 function withMarkdownLinks(markdown: string, context: LinkContext): string {
-	return markdown.replace(CODE_OR_LINK, (found: string, _fence?: string, href?: string) => {
-		if (href === undefined) return found;
+	return markdown.replace(CODE_OR_LINK, (found: string, _fence?: string, before?: string, href?: string) => {
+		if (before === undefined || href === undefined) return found;
 		const to = destinationOf(href, context);
-		if (to.kind === "external") return `](${to.href})`;
+		if (to.kind === "external") return `${before}${to.href}`;
 		if (to.kind !== "route") return found;
 
 		const [, slug, hash = ""] = /^\/docs\/([\w-]+)(#.*)?$/.exec(to.to) ?? [];
 		return slug === undefined
-			? `](${to.to.replace(/^\/source-code/, `${context.repository}/blob/HEAD`)})`
-			: `](/docs/${slug}.md${hash})`;
+			? `${before}${to.to.replace(/^\/source-code/, `${context.repository}/blob/HEAD`)}`
+			: `${before}/docs/${slug}.md${hash}`;
 	});
 }
 
@@ -177,24 +181,28 @@ function pageMarkdown(
 	repository: string,
 	headings: Readonly<Record<string, string>>,
 ): string {
-	const head = `# ${english(page.titleKey)}\n\n${english(page.summaryKey)}\n`;
+	const head = `# ${english(page.titleKey)}\n\n${english(page.summaryKey)}`;
 	if (page.kind === "configuration") {
 		const rows = variablesIn(template).map(
 			(variable) => `| \`${variable.name}\` | ${variable.description.replaceAll("|", "\\|")} |`,
 		);
-		return `${head}\n| Variable | What it does |\n| --- | --- |\n${rows.join("\n")}\n`;
+		return `${head}\n\n| Variable | What it does |\n| --- | --- |\n${rows.join("\n")}\n`;
 	}
 	const anchors = new Set(prepareDoc(sources).headings.map((heading) => heading.id));
-	const bodies = sources.map((source) =>
-		withMarkdownLinks(source.markdown.trim(), linkContext(source.file, anchors, repository, headings)),
-	);
+	const bodies = sources.map((source) => {
+		const body = source.markdown.trim();
+		return withMarkdownLinks(
+			source.dropTitle === true ? body.replace(/^# .*\s+/, "") : body,
+			linkContext(source.file, anchors, repository, headings),
+		);
+	});
 	return `${[head, ...bodies].join("\n\n")}\n`;
 }
 
-export async function prerenderSite(repository: string, version: string): Promise<PrerenderedSite> {
+export async function prerenderSite(repository: string): Promise<PrerenderedSite> {
 	// The home pages and the index first, so a sitemap read top-down starts where a visitor would.
 	const pages: Record<string, PrerenderedPage> = {
-		...prerenderHomes({ repository, version }),
+		...prerenderHomes(repository),
 		"/docs": { title: "", description: null, html: "" },
 	};
 	const markdown: Record<string, string> = {};
@@ -210,8 +218,9 @@ export async function prerenderSite(repository: string, version: string): Promis
 				: page.kind === "configuration"
 					? configurationHtml(template)
 					: "";
+		const context = titleContext(page);
 		pages[`/docs/${page.slug}`] = {
-			title: titleOf(english(page.titleKey), english("docs.titleContext"), BOT),
+			title: titleOf(english(page.titleKey), context === null ? undefined : english(context), BOT),
 			description: english(page.summaryKey),
 			html: article(english(page.titleKey), english(page.summaryKey), body),
 			name: english(page.titleKey),
@@ -222,7 +231,7 @@ export async function prerenderSite(repository: string, version: string): Promis
 	pages["/docs"] = {
 		title: titleOf(english("docs.titleContext"), BOT),
 		description: english("docs.subtitle"),
-		html: article(english("docs.title"), english("docs.subtitle"), ""),
+		html: article(english("docs.title"), english("docs.subtitle"), "", true),
 		name: english("docs.title"),
 	};
 

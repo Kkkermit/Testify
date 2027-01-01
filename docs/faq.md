@@ -9,22 +9,15 @@ pay if you outgrow the free database, or rent a server to run the bot on.
 
 ### How is Testify different from MEE6, Dyno or Carl-bot?
 
-MEE6, Dyno and Carl-bot are hosted bots: a company runs each one, you add it to your server, and each sells a paid plan
-for some features or higher limits. They suit you if you want a bot with nothing to look after.
-
-Testify can be added the same way, and covers much of the same ground: moderation, levelling, role menus, tickets,
-logging and welcome messages, plus an economy, a casino and music. The differences are that every feature is free, the
-code is open, and you can run your own copy, with your own name and picture, keeping your server's data in a database
-you control.
-
-[Testify compared with MEE6, Dyno and Carl-bot](comparison.md) goes further: what it covers, and the questions to ask
-of any bot before you add it.
+Every feature is free, the code is open, and you can run your own copy under your own name.
+[Testify as an alternative to MEE6, Dyno and Carl-bot](comparison.md) lists the command for each job, and what Testify
+can't do.
 
 ### Can I use it to learn discord.js, or as a template for my own bot?
 
 Yes. Each command is one TypeScript file that runs as both a slash command and a prefix command, the bot finds a new
 command file on its own, and the code is MIT-licensed. Start with
-[One command, two surfaces](articles/one-command-two-surfaces.md), then copy a file in `src/commands/`.
+[slash and prefix commands from the same code](articles/one-command-two-surfaces.md), then copy a file in `src/commands/`.
 [How the code fits together](contributing.md#how-the-code-fits-together) explains the layout.
 
 ### Do I need to know how to code?
@@ -63,8 +56,8 @@ so if either is off. It never asks for **Presence**.
 
 ### Can I switch off commands I don't want?
 
-Yes. On the dashboard's **Commands** screen you can switch any command off in one server, and the bot's owner can switch
-it off in every server. To remove a whole feature, such as music or the casino, see
+Yes, all but `/help`, `/privacy` and `/delete-my-data`. On the dashboard's **Commands** screen you can switch a command
+off in one server, and the bot's owner can switch it off in every server. To remove a whole feature, such as music or the casino, see
 [Switching features off](features.md#switching-features-off). Or delete the command's file; nothing else needs
 changing.
 
@@ -104,19 +97,25 @@ The bot takes its name and picture from your Discord application, so renaming it
 
 ## Troubleshooting
 
-| What you see                                      | What to do                                                                                                          |
-| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `The bot is not configured yet`                   | The message lists the settings that are wrong. Optional ones can be left blank                                      |
-| `There is no .env file yet`, but you made one     | Windows may have saved it as `.env.txt`. Turn on **File name extensions** in Explorer's **View** menu and rename it |
-| `Cannot find module` … `dist/index.js`            | The bot is not compiled yet. Run `npm run build`, then `npm start`                                                  |
-| `running scripts is disabled on this system`      | PowerShell is blocking npm. Use Command Prompt, or run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once   |
-| `Node could not look up the database's address`   | Your network can't look up the Atlas address. Try another network, or Atlas's non-SRV connection string             |
-| `The database rejected your username or password` | The password in `MONGODB_URI` is wrong. It is the database user's from Atlas, not the one you sign in with          |
-| `Two privileged intents are switched off`         | Turn on the two privileged intents in the Developer Portal                                                          |
-| `You have … commands and Discord allows 100`      | You added too many commands of your own. Move some under a shared parent command                                    |
-| `EBADENGINE` during install                       | Your Node.js is older than 24.11. Install a newer one, or run `nvm use`                                             |
-| `Sign in to confirm you're not a bot`             | YouTube is refusing the computer the bot runs on. Run `npm run music:setup`, or set `/play` to SoundCloud only      |
-| `ECANCELED`, or the bot keeps restarting itself   | The project is in a synced folder such as iCloud Drive. Move it, or rename the folder to end in `.nosync`           |
+| What you see                                                            | What to do                                                                                                                      |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `The bot is not configured yet`                                         | The message lists the settings that are wrong. Optional ones can be left blank                                                  |
+| `There is no .env file yet`, but you made one                           | Windows may have saved it as `.env.txt`. Turn on **File name extensions** in Explorer's **View** menu and rename it             |
+| `Cannot find module` … `dist/index.js`                                  | The bot is not compiled yet. Run `npm run build`, then `npm start`                                                              |
+| `running scripts is disabled on this system`                            | PowerShell is blocking npm. Use Command Prompt, or run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once               |
+| `Node could not look up the database's address`                         | Your network can't look up the Atlas address. Try another network, or Atlas's non-SRV connection string                         |
+| `The database rejected your username or password`                       | The password in `MONGODB_URI` is wrong. It is the database user's from Atlas, not the one you sign in with                      |
+| `Two privileged intents are switched off`, or `Used disallowed intents` | Turn on the two privileged intents in the Developer Portal                                                                      |
+| `An invalid token was provided`                                         | The token is wrong, or was reset since. Copy a new one from the Developer Portal, under **Bot**                                 |
+| `The application did not respond`                                       | The bot is offline, or took longer than the three seconds Discord allows. Check the terminal for an error                       |
+| `Missing Access` or error `50001`                                       | The bot can't see that channel. Give its role **View Channel** there                                                            |
+| `Missing Permissions` or error `50013`                                  | The bot's role lacks a permission, or sits below the role or member it should change. Move it up in **Server Settings → Roles** |
+| `You have … commands and Discord allows 100`                            | You added too many commands of your own. Move some under a shared parent command                                                |
+| `EBADENGINE` during install                                             | Your Node.js is older than 24.11. Install a newer one, or run `nvm use`                                                         |
+| `Sign in to confirm you're not a bot`                                   | YouTube is refusing the computer the bot runs on. Run `npm run music:setup`, or set `/play` to SoundCloud only                  |
+| `ECANCELED`, or the bot keeps restarting itself                         | The project is in a synced folder such as iCloud Drive. Move it, or rename the folder to end in `.nosync`                       |
+
+Music has [a page of its own](articles/discord-music-bot-not-working.md), including close code `4017`.
 
 Still stuck? Ask in the [Discord server](https://discord.gg/xcMVwAVjSD) or
 [open an issue](https://github.com/Kkkermit/Testify/issues/new/choose).

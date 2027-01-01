@@ -3,15 +3,32 @@
 # llms.txt and each docs page's Markdown (/docs/<page>.md) are the same docs as text, for tools that read rather than
 # render. The icons are allowed so a search result can show the site's own. The scripts, styles, fonts and the few API
 # answers a public page is drawn from are allowed so a search engine can draw it; a header keeps them out of results.
+# The screens public pages link to are allowed for the same header to be read: a page refused here can still be listed by
+# its address alone.
 User-agent: *
 Allow: /$
+Allow: /?
 Allow: /de$
+Allow: /de/$
+Allow: /de?
 Allow: /es$
+Allow: /es/$
+Allow: /es?
 Allow: /fr$
+Allow: /fr/$
+Allow: /fr?
 Allow: /it$
+Allow: /it/$
+Allow: /it?
 Allow: /ja$
+Allow: /ja/$
+Allow: /ja?
 Allow: /nl$
+Allow: /nl/$
+Allow: /nl?
 Allow: /ru$
+Allow: /ru/$
+Allow: /ru?
 Allow: /docs
 Allow: /terms
 Allow: /privacy
@@ -28,4 +45,9 @@ Allow: /api/bot$
 Allow: /api/site$
 Allow: /api/support$
 Allow: /api/support/articles/
+Allow: /status$
+Allow: /appearance$
+Allow: /sign-in$
+Allow: /guilds$
+Allow: /source-code$
 Disallow: /

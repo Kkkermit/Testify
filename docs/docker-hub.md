@@ -27,6 +27,6 @@ and the hosting guide, https://testify.lol/docs/docker, covers updating, the hea
 - `<version>`, such as `2.8.0`: one release, for pinning
 - `sha-<commit>`: one build
 
-Images are built for `linux/amd64` and `linux/arm64`, so they run on a Raspberry Pi. The same image is published as
-`ghcr.io/kkkermit/testify`, which the compose files use by default; Docker Hub limits how often an anonymous user can
+Images are built for `linux/amd64` and `linux/arm64`. The arm64 image has not been tried on a real ARM machine yet. The
+same image is published as `ghcr.io/kkkermit/testify`, which the compose files use by default; Docker Hub limits how often an anonymous user can
 pull.

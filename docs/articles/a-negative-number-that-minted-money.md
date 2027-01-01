@@ -95,7 +95,7 @@ leaves the bundle it belongs in.
 
 ## What held up
 
-The audit also tried things that did not work, which is worth recording too.
+The audit also tried things that did not work.
 
 - **Inputs:** all 212 API routes and 125 request schemas were sent MongoDB query operators, `__proto__` keys,
   non-finite numbers, control characters and hostile ids. Nothing got past validation.
@@ -114,4 +114,4 @@ of cases someone remembered is how the lottery got missed.
 ---
 
 _Testify is an open-source Discord bot with a web dashboard. The code is on
-[GitHub](https://github.com/Kkkermit/Testify), and a star there helps other people find it._
+[GitHub](https://github.com/Kkkermit/Testify)._

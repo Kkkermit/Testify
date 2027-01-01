@@ -2,7 +2,7 @@
 
 Testify has more than 5,000 tests. Every pull request runs them on Windows, with coverage and a real MongoDB, and every
 night they run on Windows, Linux and macOS. Windows is the one checked on every change because it is what most
-people clone the bot onto, and it is the system most open-source projects test least.
+people clone the bot onto.
 
 More interesting than the number is the handful of ways a suite this size can report green while checking
 nothing, and what it took to stop each one.
@@ -94,4 +94,4 @@ looks like protection.
 ---
 
 _Testify is an open-source Discord bot with a web dashboard. The code is on
-[GitHub](https://github.com/Kkkermit/Testify), and a star there helps other people find it._
+[GitHub](https://github.com/Kkkermit/Testify)._

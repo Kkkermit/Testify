@@ -19,7 +19,7 @@ your own computer until you put a web server in front of it (see [Putting it on 
 | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
 | `SITE_ENABLED`      | `false` switches the website off, so the bot opens no port at all. It changes nothing while the dashboard is on, which serves the website too |
 | `SITE_GITHUB_TOKEN` | Optional. A GitHub token raises GitHub's limit of 60 requests an hour and shows the repository's traffic                                      |
-| `INDEXNOW_KEY`      | Optional. Tells Bing and other search engines about the site's pages each time the bot starts                                                 |
+| `INDEXNOW_KEY`      | Optional. Tells Bing and other search engines which pages changed when the bot starts                                                         |
 
 The docs on the website are this repository's own Markdown files, built into the page, so they always match the version
 you run. The source code browser and the repository's numbers come from GitHub when somebody opens that page, and are
@@ -30,8 +30,9 @@ days of traffic, so the bot saves each day it reads, for up to a year.
 
 Each public page is sent as readable HTML before the app loads, so search engines and AI tools that don't run
 JavaScript can read it. With `DASHBOARD_BASE_URL` set to the site's public address, the bot also serves a sitemap at
-`/sitemap.xml`, names it in `robots.txt`, and gives each page a canonical address. [`/llms.txt`](https://llmstxt.org)
-lists the docs for AI tools, and each docs page is also available as Markdown at `/docs/<page>.md`.
+`/sitemap.xml` with the day each page last changed, names it in `robots.txt`, and gives each page a canonical address.
+[`/llms.txt`](https://llmstxt.org) lists the docs for AI tools, and each docs page is also available as Markdown at
+`/docs/<page>.md`. If `www.` in front of your address reaches the bot too, visitors are sent on to the address without it.
 
 The home page has its own address in each of the eight languages: `/` in English, and `/de`, `/es`, `/fr`, `/it`,
 `/ja`, `/nl` and `/ru`. Each version tells search engines about the others, so a search in French can show the French
@@ -45,7 +46,7 @@ To get the site into search results sooner, add it to [Google Search Console](ht
 and [Bing Webmaster Tools](https://www.bing.com/webmasters), and submit `https://<your-address>/sitemap.xml` in each.
 
 [IndexNow](https://www.indexnow.org) goes further for Bing, Yandex, Seznam and Naver: with `INDEXNOW_KEY` set and
-`DASHBOARD_BASE_URL` an `https://` address, the bot sends them every page in the sitemap each time it starts. Google
+`DASHBOARD_BASE_URL` an `https://` address, the bot sends them the pages that are new or changed when it starts. Google
 does not take part. The key is any 8 to 128 letters, digits or dashes you make up, and it is not a secret: the site
 serves it at `/<key>.txt` so the search engines can check the pages came from you. To make one:
 

@@ -85,7 +85,7 @@ describe("the legal pages", () => {
 	it("says what the code actually does", () => {
 		const text = prose(PRIVACY);
 
-		expect(text).toMatch(/Messages in servers are never stored/);
+		expect(text).toMatch(/Ordinary messages in servers are never stored/);
 		// `directMessageLog.event.ts` writes a DM into the database, so the notice has to say so.
 		expect(text).toMatch(/Direct messages are the exception/);
 		expect(text).toMatch(/encrypted at rest/i);

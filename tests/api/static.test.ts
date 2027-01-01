@@ -5,9 +5,11 @@ import { gunzipSync } from "node:zlib";
 import { Hono } from "hono";
 import { type ApiBindings } from "@api/context";
 import { dashboardBuilt, dashboardRoot, resolveAsset, serveDashboard } from "@api/static";
+import { HOUR_MS } from "@config/constants";
 import { INSTANCE_DEFAULTS, resetInstance, useInstance } from "@config/instance";
 import { BOT_LANGUAGES } from "@config/languages";
 import { type Guide, type GuideSource, guidesOf } from "@lib/site/guidePages.util";
+import { type PublishedPages } from "@lib/site/indexNow.util";
 import { type LinkPreview } from "@lib/site/linkPreview.util";
 import { resetSupportDesk } from "@lib/support/supportDesk.util";
 import { inviteUrl, type SupportCatalogueEntry } from "@testify/shared";
@@ -342,7 +344,7 @@ describe("the pre-rendered pages", () => {
 		const guide = await app.request("/docs/guides/getting-started");
 
 		expect(unknown.status).toBe(404);
-		expect(unknown.headers.get("x-robots-tag")).toBe("noindex, nofollow, noarchive");
+		expect(unknown.headers.get("x-robots-tag")).toBe("noindex");
 		expect(await unknown.text()).toContain('<div id="root"></div>');
 		expect([known.status, known.headers.get("x-robots-tag")]).toEqual([200, null]);
 		expect(guide.status).toBe(200);
@@ -372,7 +374,7 @@ describe("the pre-rendered pages", () => {
 		const app = new Hono<ApiBindings>();
 		const published = serveDashboard(app, root, () => card(), "https://bot.example");
 
-		expect(published()).toEqual([]);
+		expect([...published.hashes()]).toEqual([]);
 		expect((await app.request("/docs/no-such-page")).status).toBe(200);
 	});
 
@@ -458,6 +460,83 @@ describe("the pre-rendered pages", () => {
 		expect(markdown.headers.get("content-type")).toContain("text/markdown");
 		expect(await markdown.text()).toBe("# Setup\n");
 		expect((await app.request("/prerender/pages.json")).status).toBe(404);
+	});
+
+	/** An assistant handed the file's text has no address to put in front of `/docs/setup.md`. */
+	it("gives every link in a file read on its own the site's address, and leaves it alone without one", async () => {
+		const text = "- [Setup](/docs/setup.md)\n- [Code](https://github.com/a/b)\n\n[more]: /docs/faq.md\n";
+		const full =
+			"- [Setup](https://bot.example/docs/setup.md)\n- [Code](https://github.com/a/b)\n\n[more]: https://bot.example/docs/faq.md\n";
+		const readWith = async (publicUrl: string | null, headers: Record<string, string> = {}): Promise<string> => {
+			writeFileSync(join(root, "llms.txt"), text);
+			const answer = await appWith(publicUrl).request("/llms.txt", { headers });
+			if (answer.headers.get("content-encoding") !== "gzip") return answer.text();
+			return gunzipSync(Buffer.from(await answer.arrayBuffer())).toString("utf8");
+		};
+
+		expect(await readWith("https://bot.example/")).toBe(full);
+		expect(await readWith("https://bot.example/", { "Accept-Encoding": "gzip" })).toBe(full);
+		expect(await readWith(null)).toBe(text);
+	});
+});
+
+describe("a docs page asked for again, or as Markdown", () => {
+	const files = { "/docs/setup": { title: "Setup · {bot}", description: "Every step.", html: "<main>Setup</main>" } };
+
+	function docsApp(): { app: Hono<ApiBindings>; published: PublishedPages } {
+		writeFileSync(join(root, "index.html"), '<!doctype html><head></head><body><div id="root"></div></body>');
+		mkdirSync(join(root, "prerender"), { recursive: true });
+		writeFileSync(join(root, "prerender", "pages.json"), JSON.stringify(files));
+		mkdirSync(join(root, "docs"), { recursive: true });
+		writeFileSync(join(root, "docs", "setup.md"), "# Setup\n");
+		const app = new Hono<ApiBindings>();
+		return { app, published: serveDashboard(app, root, undefined, "https://bot.example") };
+	}
+
+	/** Otherwise every recrawl fetches the whole site again. */
+	it("answers a copy already held with 304 and no body, gzipped or not", async () => {
+		const { app } = docsApp();
+		for (const path of ["/docs/setup", "/docs/setup.md"]) {
+			for (const headers of [{}, { "Accept-Encoding": "gzip" }]) {
+				const tag = (await app.request(path, { headers })).headers.get("etag") ?? "";
+				const again = await app.request(path, { headers: { ...headers, "If-None-Match": tag } });
+
+				expect({ path, status: again.status }).toEqual({ path, status: 304 });
+				expect(await again.text()).toBe("");
+			}
+		}
+	});
+
+	it("gives a reader that prefers Markdown the page's Markdown, and a browser or a search engine the page", async () => {
+		const { app } = docsApp();
+		const typeFor = async (accept?: string): Promise<string | null> =>
+			(await app.request("/docs/setup", { headers: accept === undefined ? {} : { Accept: accept } })).headers.get(
+				"content-type",
+			);
+
+		expect(await typeFor("text/markdown, text/html, */*")).toContain("text/markdown");
+		for (const accept of [
+			undefined,
+			"*/*",
+			"text/html,application/xhtml+xml,*/*;q=0.8",
+			"text/markdown;q=0.5, text/html",
+			"*/*, text/markdown;q=0.1",
+		]) {
+			expect({ accept, type: await typeFor(accept) }).toEqual({ accept, type: "text/html; charset=UTF-8" });
+		}
+		expect((await app.request("/docs/setup")).headers.get("vary")).toContain("Accept,");
+	});
+
+	/** A search engine trusts a date only while it is true, so a page with none recorded gives none. */
+	it("dates a page in the sitemap once its last change is known", async () => {
+		const { app, published } = docsApp();
+		expect(await (await app.request("/sitemap.xml")).text()).not.toContain("lastmod");
+
+		published.date(new Map([["https://bot.example/docs/setup", new Date("2027-01-01T10:00:00Z")]]));
+
+		expect(await (await app.request("/sitemap.xml")).text()).toContain(
+			"<loc>https://bot.example/docs/setup</loc><lastmod>2027-01-01T10:00:00.000Z</lastmod>",
+		);
 	});
 });
 
@@ -681,6 +760,55 @@ describe("the help articles as pages", () => {
 		expect(page).toContain(`</article>${NAV}</main></div></div>`);
 	});
 
+	/** The build writes the docs' text files without the articles, since only the server knows them. */
+	it("adds every article to the text copies of the docs, and dates each by its own words", async () => {
+		appWith(fakeSource());
+		mkdirSync(join(root, "docs"), { recursive: true });
+		for (const name of ["llms-full.txt", "docs/guides.md", "docs/setup.md"])
+			writeFileSync(join(root, name), "# Docs\n");
+		const full = new Hono<ApiBindings>();
+		const published = serveDashboard(full, root, card, "https://bot.example", fakeSource());
+		const article =
+			"### [Adding Helper to your server](https://bot.example/docs/guides/add-the-bot)\n\n### Steps\n1. Open the **invite** link.";
+
+		expect(await (await full.request("/llms-full.txt")).text()).toContain(article);
+		expect(await (await full.request("/docs/guides.md")).text()).toContain(article);
+		expect(await (await full.request("/docs/setup.md")).text()).toBe("# Docs\n");
+		expect(published.hashes().get("/docs/guides/add-the-bot")).toBeDefined();
+	});
+
+	/** Reading every article holds up the bot's one thread, and a stranger may ask as often as the limit allows. */
+	it("fills the articles in once for everybody asking, and again when a new name should show", async () => {
+		const source = fakeSource();
+		const read = jest.spyOn(source, "read");
+		writeFileSync(join(root, "llms-full.txt"), "# Docs\n");
+		const clock = jest.spyOn(Date, "now").mockReturnValue(0);
+		const app = appWith(source);
+
+		await app.request("/llms-full.txt");
+		const once = read.mock.calls.length;
+		for (const headers of [{}, { "Accept-Encoding": "gzip" }]) await app.request("/llms-full.txt", { headers });
+		expect(read).toHaveBeenCalledTimes(once);
+
+		clock.mockReturnValue(HOUR_MS);
+		await app.request("/llms-full.txt");
+		expect(read).toHaveBeenCalledTimes(once * 2);
+	});
+
+	/** The list of pages is left out of every other page's date, and on the index it is the page. */
+	it("counts a new page as a change to the docs index, and to no other page", () => {
+		const hashesWith = (nav: string): ReadonlyMap<string, string> => {
+			const page = { title: "Docs", description: "Docs", html: `<main>Docs<nav>${nav}</nav></main>` };
+			appWith(fakeSource(), { "/docs": page, "/docs/setup": page });
+			return serveDashboard(new Hono<ApiBindings>(), root).hashes();
+		};
+		const before = hashesWith("Setup");
+		const after = hashesWith("Setup, FAQ");
+
+		expect(after.get("/docs")).not.toBe(before.get("/docs"));
+		expect(after.get("/docs/setup")).toBe(before.get("/docs/setup"));
+	});
+
 	it("lists every written article on the guides page, by topic, each a link, and leaves the command pages to the command list", async () => {
 		const page = await (await appWith(fakeSource()).request("/docs/guides")).text();
 
@@ -703,7 +831,7 @@ describe("the help articles as pages", () => {
 			const page = await response.text();
 
 			expect({ path, status: response.status }).toEqual({ path, status: 404 });
-			expect(response.headers.get("x-robots-tag")).toBe("noindex, nofollow, noarchive");
+			expect(response.headers.get("x-robots-tag")).toBe("noindex");
 			expect(page).toContain('<div id="root"></div>');
 			expect(page).not.toContain("canonical");
 		}
@@ -725,7 +853,7 @@ describe("the help articles as pages", () => {
 		const hidden = await off.request("/docs/guides/music");
 
 		expect(hidden.status).toBe(404);
-		expect(hidden.headers.get("x-robots-tag")).toBe("noindex, nofollow, noarchive");
+		expect(hidden.headers.get("x-robots-tag")).toBe("noindex");
 		expect(await (await off.request("/docs/guides")).text()).not.toContain("/docs/guides/music");
 		expect(await (await off.request("/sitemap.xml")).text()).not.toContain("/docs/guides/music");
 	});
