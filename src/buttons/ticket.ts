@@ -1,7 +1,7 @@
 import { ChannelType, MessageFlags } from "discord.js";
 import { strings } from "@config/strings";
 import { customId, defineButton } from "@core/button";
-import { checkOpenControl, refusalText } from "@core/checks";
+import { checkOpenControl, refusalError } from "@core/checks";
 import { UserFacingError } from "@core/errors";
 import { readerLanguage } from "@core/language";
 import { getTicketByChannel, getTicketSetup } from "@database/repositories/ticketRepository";
@@ -39,7 +39,7 @@ export default defineButton({
 				{ userId: interaction.user.id, guildId: guild.id, locale: interaction.locale },
 				TICKET_COMMAND,
 			);
-			if (refused !== null) throw new UserFacingError(refusalText(refused));
+			if (refused !== null) throw refusalError(refused);
 
 			await interaction.deferReply({ flags: MessageFlags.Ephemeral });
 			const channel = await openTicket(guild, setup, interaction.user);

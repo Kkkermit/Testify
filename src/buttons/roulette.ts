@@ -1,6 +1,6 @@
 import { type ButtonInteraction, MessageFlags } from "discord.js";
 import { type ComponentInteraction, defineButton } from "@core/button";
-import { checkCasinoPlay, refusalText } from "@core/checks";
+import { checkCasinoPlay, refusalError } from "@core/checks";
 import { type TestifyClient } from "@core/client";
 import { UserFacingError } from "@core/errors";
 import { findRound } from "@database/repositories/rouletteRepository";
@@ -35,7 +35,7 @@ function seatOf(interaction: ComponentInteraction): Seat | null {
 
 async function admit(client: TestifyClient, seat: Seat): Promise<void> {
 	const refused = await checkCasinoPlay(client, seat, "roulette");
-	if (refused !== null) throw new UserFacingError(refusalText(refused));
+	if (refused !== null) throw refusalError(refused);
 }
 
 /** Tables with a drawing still to start, which will show every press made before it does. */

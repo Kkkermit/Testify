@@ -189,7 +189,9 @@ describe("the heist", () => {
 	/** Joining is a way in to the economy, so it is refused wherever `/heist` itself would be. */
 	it("asks the gates every control anybody may press asks", async () => {
 		formingHeist();
-		jest.mocked(checkOpenControl).mockResolvedValueOnce("The bot is paused.");
+		jest
+			.mocked(checkOpenControl)
+			.mockResolvedValueOnce({ failure: "The bot is paused.", reason: "paused", detail: null });
 		const interaction = pressed({ user: { id: "500000000000000009" } });
 
 		await expect(

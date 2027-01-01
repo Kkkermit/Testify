@@ -17,7 +17,7 @@ import {
 	OUTCOME_TONES,
 	type OutcomeFilter,
 	placeLabel,
-	refusalLabel,
+	reasonLabel,
 	SURFACE_LABELS,
 } from "@/features/owner/audit.utils";
 import { NarrowedBy, PersonLookup } from "@/features/owner/components/Narrowing";
@@ -245,7 +245,6 @@ function EntryItem({ entry, onNarrow }: { entry: ActivityEntry; onNarrow: Narrow
 	const Icon = KIND_ICONS[entry.kind];
 	const place = placeLabel(entry);
 	const serverName = entry.guild?.name ?? entry.guild?.id ?? "";
-	const reason = entry.reason === null ? null : refusalLabel(entry.reason);
 
 	return (
 		<li className="flex items-start gap-3 px-4 py-3 max-sm:flex-wrap">
@@ -293,10 +292,10 @@ function EntryItem({ entry, onNarrow }: { entry: ActivityEntry; onNarrow: Narrow
 						<span className="text-muted-foreground">{t(place)}</span>
 					)}
 				</p>
+				{entry.outcome !== "ok" && <Why entry={entry} />}
 				<p className="text-muted-foreground text-xs tabular-nums">
 					<time dateTime={entry.at}>{dateAndTime(entry.at)}</time>
 					{entry.durationMs !== null && <> · {t("owner.audit.took", { time: formatMs(entry.durationMs) })}</>}
-					{entry.reason !== null && <> · {reason === null ? entry.reason : t(reason)}</>}
 				</p>
 				{entry.options.length > 0 && <Sent entry={entry} />}
 			</div>
@@ -313,12 +312,46 @@ function EntryItem({ entry, onNarrow }: { entry: ActivityEntry; onNarrow: Narrow
 	);
 }
 
+/** Why it did not work: the reason in the reader's language, then whatever that leaves out, as it was stored. */
+function Why({ entry }: { entry: ActivityEntry }): React.JSX.Element {
+	const { t } = useTranslation();
+	const label = entry.reason === null ? null : reasonLabel(entry.reason);
+	const told = entry.reason === null && entry.detail !== null;
+
+	return (
+		<p className="text-sm wrap-anywhere">
+			<strong className="font-medium">{t("owner.audit.why")}</strong>{" "}
+			{entry.reason !== null
+				? t("owner.audit.whySentence", { reason: label === null ? entry.reason : t(label) })
+				: t(told ? "owner.audit.whyTold" : "owner.audit.whyNotKept")}
+			{entry.detail !== null && (
+				<>
+					{" "}
+					{/* What somebody was told is in their own language; everything else is the bot's English. */}
+					<span lang={told ? undefined : "en"}>{entry.detail}</span>
+				</>
+			)}
+			{entry.reference !== null && (
+				<>
+					{" "}
+					<Link
+						to={`/owner?tab=logs&q=${encodeURIComponent(entry.reference)}`}
+						className={cn(LINK, "text-accent underline underline-offset-2")}
+					>
+						{t("owner.audit.findInLogs", { reference: entry.reference })}
+					</Link>
+				</>
+			)}
+		</p>
+	);
+}
+
 /** What a command was given, folded away so a long `/eval` does not push the rest of the page down. */
 function Sent({ entry }: { entry: ActivityEntry }): React.JSX.Element {
 	const { t } = useTranslation();
 
 	return (
-		<details className="group mt-1">
+		<details>
 			<summary className={cn(LINK, "cursor-pointer text-xs")}>
 				{t("owner.audit.whatWasSent", { number: entry.options.length })}
 			</summary>

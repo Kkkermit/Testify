@@ -1,7 +1,13 @@
 import messageReport from "@buttons/messageReport";
 import moderationForm from "@buttons/moderationForm";
 
-const checkContextMenu = jest.fn<Promise<string | null>, []>(() => Promise.resolve(null));
+interface Refusal {
+	failure: string;
+	reason: string;
+	detail: string | null;
+}
+
+const checkContextMenu = jest.fn<Promise<Refusal | null>, []>(() => Promise.resolve(null));
 
 jest.mock("@core/checks", () => ({
 	...jest.requireActual<object>("@core/checks"),
@@ -60,16 +66,21 @@ describe("the right-click forms on submit", () => {
 
 	/** A form can sit open while a role is taken away, so the gates are asked again on the submit. */
 	it("asks the gates again, and acts on nobody when one refuses", async () => {
-		checkContextMenu.mockResolvedValue("You need these permissions: `moderate members`");
+		checkContextMenu.mockResolvedValue({ failure: "You need a role.", reason: "you_lack", detail: "Needs Timeout." });
 		const warn = submitted({ reason: "Spam" });
 		const report = submitted({ reason: "Spam" });
 
-		await moderationForm.run(warn as never, { client, action: "warn", args: [TARGET, MODERATOR] });
-		await messageReport.run(report as never, { client, action: "send", args: ["5", "8", MODERATOR] });
+		// Thrown rather than answered here, or the audit trail would have it down as having worked.
+		const why = { reason: "you_lack", detail: "Needs Timeout.", reference: null };
+		await expect(
+			moderationForm.run(warn as never, { client, action: "warn", args: [TARGET, MODERATOR] }),
+		).rejects.toMatchObject({ message: "You need a role.", why });
+		await expect(
+			messageReport.run(report as never, { client, action: "send", args: ["5", "8", MODERATOR] }),
+		).rejects.toMatchObject({ why });
 
 		expect(warnFromMenu).not.toHaveBeenCalled();
 		expect(sendReport).not.toHaveBeenCalled();
-		expect(warn.reply).toHaveBeenCalledWith(expect.objectContaining({ flags: 64 }));
 		checkContextMenu.mockResolvedValue(null);
 	});
 

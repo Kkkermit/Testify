@@ -5,6 +5,7 @@ import { type CommandInput } from "@core/command";
 import { toError, UserFacingError } from "@core/errors";
 import { ErrorThrottle } from "@core/errorThrottle";
 import { permissionList, say } from "@core/language";
+import { because, needsPermissions } from "@core/why";
 import { saveMusicSettings } from "@database/repositories/musicSettingsRepository";
 import { LENS_EVENTS, recordEvent, recordMusicProblem } from "@lib/bot/shardlens.util";
 import { reply } from "@lib/discord/reply.util";
@@ -70,6 +71,7 @@ function requireJoinable(channel: VoiceBasedChannel, language: BotLanguage): voi
 	if (missing.length > 0) {
 		throw new UserFacingError(
 			say(language, "iNeedIn", { channel: channel.toString(), permissions: permissionList(language, missing) }),
+			because("bot_lacks", needsPermissions(missing, channel)),
 		);
 	}
 	if (channel.full && me.voice.channelId !== channel.id && !held.has(PermissionFlagsBits.MoveMembers)) {

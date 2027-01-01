@@ -148,6 +148,34 @@ export function escapeMarkdown(text: string): string {
 		.replaceAll(/^(\s*)-#/gm, "$1\\-#");
 }
 
+/** Discord draws a message's bold and code marks; a page shows words as they come, so it is sent them without. */
+export function withoutMarks(message: string): string {
+	return message.replace(/\*\*(.+?)\*\*/g, "$1").replace(/`([^`]+)`/g, "$1");
+}
+
+const IN_UTC = new Intl.DateTimeFormat("en-GB", { dateStyle: "long", timeStyle: "short", timeZone: "UTC" });
+
+const MENTION_KINDS = { "@": "user", "@!": "user", "@&": "role", "#": "channel" } as const;
+
+type MentionKind = (typeof MENTION_KINDS)[keyof typeof MENTION_KINDS];
+
+/**
+ * What only Discord draws, in words for a page or a record: a mention as `nameOf` says, or as it came when that is null,
+ * a time in UTC whatever its style, since "in 5 minutes" is wrong by the time it is read, a command and an emoji.
+ */
+export function spelledOut(message: string, nameOf: (kind: MentionKind, id: string) => string | null): string {
+	return message
+		.replace(
+			/<(@!?|@&|#)(\d+)>/g,
+			(mention, mark: keyof typeof MENTION_KINDS, id: string) => nameOf(MENTION_KINDS[mark], id) ?? mention,
+		)
+		.replace(/<t:(-?\d{1,11})(?::[a-zA-Z])?>/g, (_, seconds: string) => {
+			return `${IN_UTC.format(Number(seconds) * SECOND_MS)} UTC`;
+		})
+		.replace(/<(\/[^:<>]+):\d+>/g, "$1")
+		.replace(/<a?(:\w+:)\d+>/g, "$1");
+}
+
 /** Somebody else's words as one line of the bot's own text: flattened, cut and escaped. */
 export function oneLine(text: string, max: number): string {
 	return escapeMarkdown(truncate(text.replace(/\s+/g, " ").trim(), max));

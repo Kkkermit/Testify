@@ -1,6 +1,6 @@
 import { PermissionFlagsBits } from "discord.js";
 import { defineButton } from "@core/button";
-import { checkOpenControl, refusalText } from "@core/checks";
+import { checkOpenControl, refusalError } from "@core/checks";
 import { UserFacingError } from "@core/errors";
 import { APPEAL_COMMAND, APPEAL_ID, decideOnAppeal } from "@lib/appeals";
 import { modalForm } from "@lib/discord";
@@ -20,7 +20,7 @@ export default defineButton({
 			{ userId: interaction.user.id, guildId: guild.id },
 			APPEAL_COMMAND,
 		);
-		if (refused !== null) throw new UserFacingError(refusalText(refused));
+		if (refused !== null) throw refusalError(refused);
 
 		const [appealId = ""] = context.args;
 		const action = context.action.replace(/-save$/, "");

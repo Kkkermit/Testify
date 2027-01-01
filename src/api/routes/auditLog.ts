@@ -1,10 +1,11 @@
 import { Hono } from "hono";
 import { auditChange, counted } from "@api/audit";
 import { actorOf, type ApiBindings, guildOf } from "@api/context";
-import { tooManyRequests, withoutMarks } from "@api/errors";
+import { tooManyRequests } from "@api/errors";
 import { requireGuild } from "@api/middleware/session";
 import { parseBody } from "@api/validate";
 import { SECOND_MS } from "@config/constants";
+import { withoutMarks } from "@lib/format";
 import { applyAuditLog, checkAuditTest, readAuditLogOverview, sendAuditLogTest } from "@lib/moderation";
 import { type AuditLogConfigResponse, auditLogPatchSchema, type AuditLogTestResult } from "@testify/shared";
 

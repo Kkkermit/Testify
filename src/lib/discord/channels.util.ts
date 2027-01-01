@@ -19,6 +19,7 @@ import {
 import { type BotLanguage } from "@config/languages";
 import { UserFacingError } from "@core/errors";
 import { permissionList, say } from "@core/language";
+import { because, needsPermissions } from "@core/why";
 
 /** View Channel, then Send Messages, or Send Messages in Threads for a thread, which Discord asks there instead. */
 function postingNeeds(channel: GuildBasedChannel, also: readonly PermissionResolvable[]): PermissionResolvable[] {
@@ -109,6 +110,7 @@ export function requireBotCan(
 	if (missing.length > 0) {
 		throw new UserFacingError(
 			say(language, "iNeedIn", { channel: channel.toString(), permissions: permissionList(language, missing) }),
+			because("bot_lacks", needsPermissions(missing, channel)),
 		);
 	}
 }

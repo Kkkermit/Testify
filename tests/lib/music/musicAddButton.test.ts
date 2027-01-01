@@ -58,7 +58,7 @@ beforeEach(() => {
 describe("the Add to queue button", () => {
 	/** It carries no owner, so the music system's switch and DJ roles are the only thing standing in the way. */
 	it("refuses somebody the music system would refuse, before any form appears", async () => {
-		checkMusicControl.mockResolvedValue("You need a DJ role to use the music commands here.");
+		checkMusicControl.mockResolvedValue({ failure: "You need a DJ role here.", reason: "music", detail: null });
 		const interaction = pressed();
 
 		await expect(musicAdd.run(interaction as never, context("open"))).rejects.toThrow(/DJ role/);
@@ -69,7 +69,11 @@ describe("the Add to queue button", () => {
 describe("submitting the form", () => {
 	/** A form can sit open while somebody changes the roles, so the submit is checked again. */
 	it("checks access again on the submit", async () => {
-		checkMusicControl.mockResolvedValue("The music system is switched off in this server.");
+		checkMusicControl.mockResolvedValue({
+			failure: "The music system is switched off.",
+			reason: "music",
+			detail: null,
+		});
 		const interaction = submitted("some song");
 
 		await expect(musicAdd.run(interaction as never, context("submit"))).rejects.toThrow(/switched off/);

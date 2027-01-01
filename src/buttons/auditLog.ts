@@ -3,6 +3,7 @@ import { defineButton } from "@core/button";
 import { type TestifyClient } from "@core/client";
 import { UserFacingError } from "@core/errors";
 import { durationIn, permissionList, readerLanguage, say } from "@core/language";
+import { because, needsPermissions, timeLeft } from "@core/why";
 import { disableAuditLog } from "@database/repositories/auditLogRepository";
 import { dashboardHint } from "@lib/bot";
 import { type ContainerMessage, pickedChannelId } from "@lib/discord";
@@ -44,7 +45,10 @@ export default defineButton({
 		const { guild } = interaction;
 		const language = readerLanguage(interaction);
 		if (!interaction.memberPermissions.has(PermissionFlagsBits.ManageGuild)) {
-			throw new UserFacingError(say(language, "youNeed", { permissions: permissionList(language, ["ManageGuild"]) }));
+			throw new UserFacingError(
+				say(language, "youNeed", { permissions: permissionList(language, ["ManageGuild"]) }),
+				because("you_lack", needsPermissions(["ManageGuild"])),
+			);
 		}
 
 		const state = await readAuditLogOverview(guild);
@@ -122,7 +126,10 @@ export default defineButton({
 			case "test": {
 				const { allowed, retryAfterMs } = checkAuditTest(guild.id, interaction.user.id);
 				if (!allowed) {
-					throw new UserFacingError(say(language, "cooldown", { time: durationIn(language, retryAfterMs) }));
+					throw new UserFacingError(
+						say(language, "cooldown", { time: durationIn(language, retryAfterMs) }),
+						because("cooldown", timeLeft(retryAfterMs)),
+					);
 				}
 				await interaction.deferUpdate();
 				const sent = await sendAuditLogTest(client, guild, interaction.user.id, language);

@@ -136,7 +136,7 @@ describe("checkCommand", () => {
 		expect(built.description).toContain("/delete-my-data");
 		expect(built.description).toContain("does not lift the block");
 		expect(built.color).toBe(refusalEmbed("x").toJSON().color);
-		expect(refusalText(refusal!)).toContain("**Reason:** Spamming");
+		expect(refusalText({ failure: refusal!, reason: "blacklisted", detail: null })).toContain("**Reason:** Spamming");
 	});
 
 	/** Somebody blocked by mistake has nobody to ask unless the refusal names the owners. */
@@ -378,12 +378,22 @@ describe("checkCommand", () => {
 		];
 
 		const wrong: string[] = [];
+		const details: Record<string, string> = {};
 		for (const [reason, run] of cases) {
 			clearCooldowns();
-			const refusal = (await run()) as { reason: string; failure: unknown } | null;
+			const refusal = (await run()) as { reason: string; failure: unknown; detail: string | null } | null;
 			if (refusal?.reason !== reason || refusal.failure === null) wrong.push(`${reason}: ${String(refusal?.reason)}`);
+			if (typeof refusal?.detail === "string") details[reason] = refusal.detail;
 		}
 		expect(wrong).toEqual([]);
+		// The rest are said in full by their reason.
+		expect(details).toEqual({
+			blacklisted: "Blocked for: Spamming",
+			music: "It is switched off in this server.",
+			you_lack: "Needs Ban Members.",
+			bot_lacks: "Needs Manage Roles.",
+			cooldown: "Time left: 5 seconds.",
+		});
 	});
 });
 
@@ -402,10 +412,12 @@ describe("commands that have been switched off", () => {
 	});
 
 	it("words a titled refusal as one piece of text where no heading fits", () => {
-		expect(refusalText({ title: "Under maintenance", message: "Back later." })).toBe(
+		const off = { reason: "off_everywhere", detail: null } as const;
+
+		expect(refusalText({ ...off, failure: { title: "Under maintenance", message: "Back later." } })).toBe(
 			"**Under maintenance**\nBack later.",
 		);
-		expect(refusalText("Plain.")).toBe("Plain.");
+		expect(refusalText({ ...off, failure: "Plain." })).toBe("Plain.");
 	});
 
 	it("refuses the bot owner too", async () => {
@@ -578,7 +590,7 @@ describe("checkMusicControl", () => {
 		const client = createMockClient();
 		client.paused = true;
 
-		await expect(ask(plainMember, client)).resolves.toMatch(/paused/);
+		await expect(ask(plainMember, client)).resolves.toMatchObject({ reason: "paused" });
 	});
 
 	it("refuses a blacklisted account", async () => {
@@ -590,19 +602,25 @@ describe("checkMusicControl", () => {
 	it("refuses when /play is switched off in the server", async () => {
 		offInGuild.mockResolvedValueOnce(["play"]);
 
-		await expect(ask(plainMember)).resolves.toMatch(/switched off/);
+		await expect(ask(plainMember)).resolves.toMatchObject({
+			reason: "off_here",
+			detail: "The command behind it is /play.",
+		});
 	});
 
 	it("refuses when the music system is off, for a manager too", async () => {
 		musicSettings.mockResolvedValue({ enabled: false, djRoleIds: [] });
 
-		await expect(ask(manager)).resolves.toMatch(/music system is switched off/);
+		await expect(ask(manager)).resolves.toMatchObject({
+			failure: expect.stringMatching(/music system is switched off/) as string,
+			detail: "It is switched off in this server.",
+		});
 	});
 
 	it("holds a member without a DJ role back, and lets a manager through", async () => {
 		musicSettings.mockResolvedValue({ enabled: true, djRoleIds: ["role-dj"] });
 
-		await expect(ask(plainMember)).resolves.toMatch(/DJ role/);
+		await expect(ask(plainMember)).resolves.toMatchObject({ reason: "music", detail: "They have no DJ role." });
 		await expect(ask(manager)).resolves.toBeNull();
 		await expect(ask({ roles: ["role-dj"], permissions: "0" })).resolves.toBeNull();
 	});
@@ -677,7 +695,7 @@ describe("the casino's switches", () => {
 		it("refuses while the bot is paused, or for a blacklisted account", async () => {
 			const client = createMockClient();
 			client.paused = true;
-			await expect(checkCasinoPlay(client, who, "slots")).resolves.toMatch(/paused/);
+			await expect(checkCasinoPlay(client, who, "slots")).resolves.toMatchObject({ reason: "paused" });
 
 			findBlacklistEntry.mockResolvedValueOnce({ reason: "spam" });
 			expect(refusalText((await checkCasinoPlay(createMockClient(), who, "slots"))!)).toMatch(/blocked/);
@@ -686,15 +704,20 @@ describe("the casino's switches", () => {
 		it("refuses when /casino is switched off in the server", async () => {
 			offInGuild.mockResolvedValueOnce(["casino"]);
 
-			await expect(checkCasinoPlay(createMockClient(), who, "slots")).resolves.toMatch(/switched off/);
+			await expect(checkCasinoPlay(createMockClient(), who, "slots")).resolves.toMatchObject({ reason: "off_here" });
 		});
 
 		it("refuses when the casino or that game is off", async () => {
 			casinoSettings.mockResolvedValue(closed);
-			await expect(checkCasinoPlay(createMockClient(), who, "slots")).resolves.toMatch(/closed/);
+			await expect(checkCasinoPlay(createMockClient(), who, "slots")).resolves.toMatchObject({
+				reason: "casino",
+				detail: "It was the whole casino.",
+			});
 
 			casinoSettings.mockResolvedValue({ ...closed, enabled: true, disabledGames: ["slots"] });
-			await expect(checkCasinoPlay(createMockClient(), who, "slots")).resolves.toMatch(/Slots is switched off/);
+			await expect(checkCasinoPlay(createMockClient(), who, "slots")).resolves.toMatchObject({
+				detail: "It was Slots.",
+			});
 		});
 	});
 });
@@ -714,21 +737,25 @@ describe("checkContextMenu", () => {
 		const client = createMockClient();
 		const moderator = PermissionFlagsBits.ModerateMembers;
 
-		await expect(checkContextMenu(client, pressing(0n, moderator), warn)).resolves.toMatch(
-			/You need.*moderate members/,
-		);
-		await expect(checkContextMenu(client, pressing(moderator, 0n), timeout)).resolves.toMatch(
-			/I need.*moderate members/,
-		);
+		await expect(checkContextMenu(client, pressing(0n, moderator), warn)).resolves.toMatchObject({
+			failure: expect.stringMatching(/You need.*moderate members/) as string,
+			reason: "you_lack",
+		});
+		await expect(checkContextMenu(client, pressing(moderator, 0n), timeout)).resolves.toMatchObject({
+			failure: expect.stringMatching(/I need.*moderate members/) as string,
+			reason: "bot_lacks",
+		});
 		await expect(checkContextMenu(client, pressing(moderator, moderator), timeout)).resolves.toBeNull();
 	});
 
-	it("refuses in the reader's own language", async () => {
+	/** The audit trail is the owner's to read, so what it keeps is in English under the names Discord gives. */
+	it("refuses in the reader's own language, and keeps why in English", async () => {
 		const french = { ...pressing(0n, 0n), locale: "fr" };
 
-		await expect(checkContextMenu(createMockClient(), french, warn)).resolves.toBe(
-			"Il vous faut ces permissions : `Exclure temporairement des membres`",
-		);
+		await expect(checkContextMenu(createMockClient(), french, warn)).resolves.toMatchObject({
+			failure: "Il vous faut ces permissions : `Exclure temporairement des membres`",
+			detail: "Needs Timeout Members.",
+		});
 	});
 
 	/** Turning `/warn` off has to take the Warn action with it, or the switch only hides half of the feature. */
@@ -737,7 +764,7 @@ describe("checkContextMenu", () => {
 
 		const refusal = await checkContextMenu(createMockClient(), pressing(PermissionFlagsBits.ModerateMembers, 0n), warn);
 
-		expect(refusal).toMatch(/switched off in this server/);
+		expect(refusal).toMatchObject({ reason: "off_here", detail: "The command behind it is /warn." });
 	});
 });
 

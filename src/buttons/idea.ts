@@ -1,6 +1,6 @@
 import { PermissionFlagsBits } from "discord.js";
 import { defineButton } from "@core/button";
-import { checkOpenControl, refusalText } from "@core/checks";
+import { checkOpenControl, refusalError } from "@core/checks";
 import { UserFacingError } from "@core/errors";
 import { findIdea, voteOnIdea } from "@database/repositories/ideaRepository";
 import { modalForm } from "@lib/discord";
@@ -21,7 +21,7 @@ export default defineButton({
 			{ userId: interaction.user.id, guildId: guild.id },
 			IDEA_COMMAND,
 		);
-		if (refused !== null) throw new UserFacingError(refusalText(refused));
+		if (refused !== null) throw refusalError(refused);
 
 		const [ideaId = ""] = context.args;
 		const { action } = context;

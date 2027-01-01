@@ -1,8 +1,8 @@
 import { MessageFlags } from "discord.js";
 import { defineButton } from "@core/button";
-import { checkContextMenu } from "@core/checks";
+import { checkContextMenu, refusalError } from "@core/checks";
 import { UserFacingError } from "@core/errors";
-import { refusalEmbed, withoutPings } from "@lib/discord";
+import { withoutPings } from "@lib/discord";
 import { userInfoCard } from "@lib/info";
 import {
 	assertMenuTarget,
@@ -42,10 +42,7 @@ export default defineButton({
 		if (gate === undefined || targetId === undefined) return;
 
 		const refusal = await checkContextMenu(client, interaction, gate);
-		if (refusal !== null) {
-			await interaction.reply({ embeds: [refusalEmbed(refusal)], flags: MessageFlags.Ephemeral });
-			return;
-		}
+		if (refusal !== null) throw refusalError(refusal);
 
 		const target = await client.users.fetch(targetId).catch(() => null);
 		if (target === null) throw new UserFacingError("Discord no longer knows that account.");

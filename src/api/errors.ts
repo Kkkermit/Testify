@@ -6,6 +6,7 @@ import { UserFacingError } from "@core/errors";
 import { say } from "@core/language";
 import { storageFull } from "@core/storageFull";
 import { readerSees } from "@lib/discord";
+import { spelledOut, withoutMarks } from "@lib/format";
 import { type ApiErrorBody } from "@testify/shared";
 
 export interface ApiIssue {
@@ -136,16 +137,11 @@ function unanswered(error: unknown): boolean {
 
 /** A command may mention a channel, which Discord draws as its name only to somebody who can see it. */
 function namingChannels(message: string, guild: Guild | undefined, reader: GuildMember | undefined): string {
-	return message.replace(/<#(\d+)>/g, (mention, id: string) => {
-		const channel = guild?.channels.cache.get(id);
-		if (channel === undefined) return mention;
+	return spelledOut(message, (kind, id) => {
+		const channel = kind === "channel" ? guild?.channels.cache.get(id) : undefined;
+		if (channel === undefined) return null;
 		return readerSees(channel, reader) ? `#${channel.name}` : "a channel you cannot see";
 	});
-}
-
-/** Discord draws a refusal's bold and code marks; the page shows words as they come, so it is sent them without. */
-export function withoutMarks(message: string): string {
-	return message.replace(/\*\*(.+?)\*\*/g, "$1").replace(/`([^`]+)`/g, "$1");
 }
 
 /**

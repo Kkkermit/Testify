@@ -98,7 +98,9 @@ describe("the casino's game buttons", () => {
 
 	/** Play again deals a new game, so it has to pass the gates the command does, not only the old message's. */
 	it("refuses Play again while the casino is closed", async () => {
-		jest.mocked(checkCasinoPlay).mockResolvedValueOnce("The casino is closed in this server.");
+		jest
+			.mocked(checkCasinoPlay)
+			.mockResolvedValueOnce({ failure: "The casino is closed.", reason: "casino", detail: null });
 
 		await expect(run(pressed(), "again", ["slots", "line", "100"])).rejects.toThrow(/closed/);
 		expect(playInstant).not.toHaveBeenCalled();
