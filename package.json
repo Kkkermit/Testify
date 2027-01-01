@@ -1,6 +1,6 @@
 {
 	"name": "testify",
-	"version": "2.11.1",
+	"version": "2.11.2",
 	"private": true,
 	"description": "Free, open-source Discord bot in TypeScript, to add or self-host: every command works as slash and prefix, with a web dashboard",
 	"main": "dist/index.js",
