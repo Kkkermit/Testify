@@ -276,8 +276,8 @@ function surfaceOf(interaction: ComponentInteraction): ActivitySurface {
 
 /** What was typed into a form or picked from a menu, and what the rest of the custom ID carries. */
 function carriedBy(interaction: ComponentInteraction): string[] {
-	// A page number or a slot says nothing about anybody, and is in too many messages by chance.
-	const packed = parseCustomId(interaction.customId).args.filter((arg) => arg.length > 2);
+	// A page, a slot or an amount the bot worked out says nothing about anybody.
+	const packed = parseCustomId(interaction.customId).args.filter((arg) => !/^\d{1,16}$/.test(arg));
 	if (!interaction.isModalSubmit()) {
 		return interaction.isAnySelectMenu() ? [...packed, ...interaction.values] : packed;
 	}

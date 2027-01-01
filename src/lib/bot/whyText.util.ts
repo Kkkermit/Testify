@@ -15,12 +15,20 @@ const QUOTED = /“([^”]+)”|"([^"]+)"|\*\*(.+?)\*\*|`([^`]+)`/g;
 /** A word, or a number with its thousands separated as the bot writes one. */
 const WORD = /\d{1,3}(?:,\d{3})+|[\p{L}\p{N}]+/gu;
 
-/** This many typed words in a row are taken out wherever they are; fewer, only in quotes or as all that was typed. */
+/**
+ * This many typed words in a row are taken out wherever they are. Fewer only inside quotes, bold or code, which is how a
+ * message repeats them: taken out of a sentence the bot always says, the gap would tell which word was typed.
+ */
 const RUN = 5;
 /** Long enough to have been cut out of something typed, rather than to be a word the message shares with it. */
 const CUT = 8;
 
-const plainWord = (word: string): string => word.replaceAll(",", "").toLowerCase();
+/** `0005,000` typed and `5,000` shown are one number. */
+const plainWord = (word: string): string =>
+	word
+		.replaceAll(",", "")
+		.replace(/^0+(?=\d+$)/, "")
+		.toLowerCase();
 const wordsOf = (text: string): string[] => (text.match(WORD) ?? []).map(plainWord);
 const spaced = (words: readonly string[]): string => ` ${words.join(" ")} `;
 
@@ -33,7 +41,9 @@ function repeats(excerpt: string, typed: string): boolean {
 	return words.length > 0 && spaced(wordsOf(typed)).includes(spaced(words));
 }
 
-function withoutTyped(message: string, given: readonly string[]): string {
+/** `names` are taken out wherever they are. */
+function withoutTyped(message: string, typed: readonly string[], names: readonly string[]): string {
+	const given = [...typed, ...names];
 	let text = message.replace(QUOTED, (whole, ...groups: (string | undefined)[]) => {
 		const excerpt = groups.slice(0, 4).find((group) => group !== undefined) ?? "";
 		return given.some((value) => repeats(excerpt, value)) ? TAKEN : whole;
@@ -49,8 +59,8 @@ function withoutTyped(message: string, given: readonly string[]): string {
 	const taken = new Set<number>();
 	for (const value of given) {
 		const theirs = wordsOf(value);
-		const length = Math.min(RUN, theirs.length);
-		if (length === 0) continue;
+		const length = names.includes(value) ? Math.min(RUN, theirs.length) : RUN;
+		if (length === 0 || theirs.length < length) continue;
 
 		const runs = new Set(theirs.slice(length - 1).map((_, at) => spaced(theirs.slice(at, at + length))));
 		for (let at = 0; at + length <= words.length; at += 1) {
@@ -141,10 +151,11 @@ export function keptWhy(
 
 	// Only a feature's own words repeat what somebody gave; a gate's detail is the bot's.
 	const given = why.reason === null ? typed.map((value) => value.trim()).filter((value) => value !== "") : [];
-	const names = given.filter((value) => SNOWFLAKE.test(value)).flatMap((id) => namesOf(id, place));
+	const ids = given.filter((value) => SNOWFLAKE.test(value));
+	const names = [...ids, ...ids.flatMap((id) => namesOf(id, place))];
 	// `1 000 000` is typed as three words and shown as one number.
-	const numbers = given.filter((value) => /^[\d\s_]+$/.test(value)).map((value) => value.replace(/\D/g, ""));
-	const words = withoutTyped(named(why.detail ?? "", place, given), [...given, ...names, ...numbers]);
+	const numbers = given.filter((value) => /^[\d\s_,]+$/.test(value)).map((value) => value.replace(/\D/g, ""));
+	const words = withoutTyped(named(why.detail ?? "", place, given), [...given, ...numbers], names);
 	const plain = withoutMarks(words)
 		.replace(/\\([^\p{L}\p{N}\s])/gu, "$1")
 		.replace(/^-# /gm, "")

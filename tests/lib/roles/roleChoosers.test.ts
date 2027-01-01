@@ -94,13 +94,25 @@ describe("choosing a role the bot hands out by itself, in Discord", () => {
 		expect(setAutoRoles).toHaveBeenCalledWith(guild.id, ["plain"]);
 	});
 
+	it("ends as refused when no role picked can be given out", async () => {
+		const { guild } = server(MANAGE_ROLES);
+
+		await expect(autoRole.run(picked(guild, ["admin"], MANAGE_ROLES) as never, context("roles"))).rejects.toMatchObject(
+			{ answer: null },
+		);
+	});
+
 	/** `/verify` asked only Manage Server, so Admin could be made the prize for pressing Verify. */
 	it("refuses a verified role from somebody without Manage Roles, or one above them", async () => {
 		const withoutRoles = server(MANAGE_SERVER).guild;
-		await verifySetup.run(picked(withoutRoles, ["plain"], MANAGE_SERVER) as never, context("role"));
+		await expect(
+			verifySetup.run(picked(withoutRoles, ["plain"], MANAGE_SERVER) as never, context("role")),
+		).rejects.toMatchObject({ answer: null });
 
 		const withRoles = server(MANAGE_ROLES).guild;
-		await verifySetup.run(picked(withRoles, ["admin"], MANAGE_ROLES) as never, context("role"));
+		await expect(
+			verifySetup.run(picked(withRoles, ["admin"], MANAGE_ROLES) as never, context("role")),
+		).rejects.toMatchObject({ answer: null });
 
 		expect(saveVerifyConfig).not.toHaveBeenCalled();
 	});

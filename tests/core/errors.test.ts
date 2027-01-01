@@ -3,9 +3,10 @@ import { type APIEmbed, DiscordAPIError, MessageFlags } from "discord.js";
 import mongoose from "mongoose";
 import { isCategory } from "@config/categories";
 import { noteAnswered } from "@core/answered";
+import { refusalError } from "@core/checks";
 import { type TestifyClient } from "@core/client";
 import { type Command, type CommandInput } from "@core/command";
-import { runButton, runCommand, ServiceError, SetupError, toError, UserFacingError } from "@core/errors";
+import { runButton, runCommand, ServiceError, SetupError, toError, toldInPanel, UserFacingError } from "@core/errors";
 import { createMockClient, createMockInteraction, GUILD_ID } from "@tests/helpers/mocks";
 import { FAKE } from "@tests/helpers/support";
 
@@ -206,6 +207,27 @@ describe("runCommand", () => {
 		);
 
 		expect(interaction.reply).toHaveBeenCalledWith(expect.objectContaining({ flags: MessageFlags.Ephemeral }));
+	});
+
+	it("sends a gate's refusal as the gate words it, and nothing for one the panel already shows", async () => {
+		const failure = {
+			title: "You are blocked",
+			message: "Ask the owner.",
+			fields: [{ name: "Reason", value: "Spam" }],
+		};
+		const press = async (error: Error) => {
+			const interaction = createMockInteraction();
+			const ending = await runButton(interaction as never, () => Promise.reject(error), createMockClient(), "board");
+			return { ending, sent: jest.mocked(interaction.reply).mock.calls };
+		};
+
+		const gate = await press(refusalError({ failure, reason: "blacklisted", detail: null }));
+		const panel = await press(toldInPanel("Admin is out of reach."));
+
+		expect(JSON.stringify(gate.sent)).toContain('"title":"You are blocked"');
+		expect(gate.ending).toMatchObject({ outcome: "refused", why: { reason: "blacklisted" } });
+		expect(panel.sent).toEqual([]);
+		expect(panel.ending).toMatchObject({ outcome: "refused", why: { detail: "Admin is out of reach." } });
 	});
 
 	/** Editing a public "thinking…" put the error in front of the whole channel. */

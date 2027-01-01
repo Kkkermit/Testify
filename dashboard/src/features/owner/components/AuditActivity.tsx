@@ -327,8 +327,7 @@ function Why({ entry }: { entry: ActivityEntry }): React.JSX.Element {
 			{entry.detail !== null && (
 				<>
 					{" "}
-					{/* What somebody was told is in their own language; everything else is the bot's English. */}
-					<span lang={told ? undefined : "en"}>{entry.detail}</span>
+					<span lang="en">{entry.detail}</span>
 				</>
 			)}
 			{entry.reference !== null && (

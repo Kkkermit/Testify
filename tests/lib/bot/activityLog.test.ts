@@ -314,6 +314,39 @@ describe("what the audit trail records", () => {
 		expect(latest()).not.toHaveProperty("reference");
 	});
 
+	/** The gap in a sentence the bot always says would show which word was typed. */
+	it.each(["in", "plain text"])("leaves the bot's own sentence whole when %s was typed", (question) => {
+		const why = because(null, "Ask in 3 to 100 characters of plain text.");
+
+		recordCommandActivity(createMockInteraction({ options: { question } }), askLike, {
+			surface: "slash",
+			outcome: "refused",
+			why,
+			channelId: null,
+		});
+
+		expect(latest()).toMatchObject({ detail: why.detail });
+	});
+
+	it.each([
+		["a typed amount", "money:set:dep", "0005,000", "You do not have [not kept] in your wallet."],
+		["an amount the bot worked out", "money:dep:5000", null, "You do not have 5,000 in your wallet."],
+	])("takes out %s only if somebody typed it", (_what, customId, typed, kept) => {
+		const interaction = createMockInteraction();
+		Object.assign(interaction, {
+			customId,
+			isModalSubmit: () => typed !== null,
+			isButton: () => typed === null,
+			isAnySelectMenu: () => false,
+			fields: { fields: new Collection([["amount", { value: typed }]]) },
+		});
+		const why = because(null, "You do not have **5,000** in your wallet.");
+
+		recordComponentActivity(interaction as never, { outcome: "refused", why });
+
+		expect(latest()).toMatchObject({ detail: kept });
+	});
+
 	it("keeps nothing a form was given or a custom ID carries, by its ID or by its name", () => {
 		const bob = createMockUser({ id: "300000000000000003", username: "bob" });
 		const client = createMockClient({ users: { cache: new Collection([[bob.id, bob]]) } as never });

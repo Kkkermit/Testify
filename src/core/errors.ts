@@ -35,11 +35,16 @@ export class UserFacingError extends Error {
 		message: string,
 		/** Kept in place of the message, for a refusal that has a reason of its own or is worded in the reader's language. */
 		readonly why: Why | null = null,
+		/** What the reader is sent, where that is not the message alone; null when they have been told already. */
+		readonly answer?: EmbedBuilder | null,
 	) {
 		super(message);
 		this.name = "UserFacingError";
 	}
 }
+
+/** For a panel that has just been redrawn with the refusal on it: thrown, so it is not recorded as having worked. */
+export const toldInPanel = (message: string): UserFacingError => new UserFacingError(message, null, null);
 
 export class ServiceError extends Error {
 	constructor(
@@ -197,7 +202,7 @@ async function reportFailure(
 	const failed = (why: Why): Ending => ({ outcome: "failed", why });
 
 	if (error instanceof UserFacingError) {
-		await tell(interaction, failureEmbed(error.message));
+		if (error.answer !== null) await tell(interaction, error.answer ?? failureEmbed(error.message));
 		return { outcome: "refused", why: error.why ?? because(null, error.message) };
 	}
 

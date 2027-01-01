@@ -1,7 +1,8 @@
 import { SECOND_MS } from "@config/constants";
 import { defineCommand } from "@core/command";
+import { UserFacingError } from "@core/errors";
 import { erasePanel } from "@lib/account";
-import { errorEmbed, reply, successEmbed } from "@lib/discord";
+import { reply, successEmbed } from "@lib/discord";
 
 export default defineCommand({
 	name: "delete-my-data",
@@ -23,12 +24,13 @@ export default defineCommand({
 			() => true,
 			() => false,
 		);
+		if (!sent) {
+			throw new UserFacingError(
+				"Your direct messages are closed, so run `/delete-my-data` instead. Only you will see its answer.",
+			);
+		}
 		await interaction.replyBriefly(
-			sent
-				? successEmbed("I've sent you a direct message. Carry on there, where only you can see it.")
-				: errorEmbed(
-						"Your direct messages are closed, so run `/delete-my-data` instead. Only you will see its answer.",
-					),
+			successEmbed("I've sent you a direct message. Carry on there, where only you can see it."),
 		);
 	},
 });

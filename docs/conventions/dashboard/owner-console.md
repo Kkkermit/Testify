@@ -305,7 +305,9 @@ but only the bot's owners read it, on the Audit trail tab. It is not the per-ser
   switched-off feature, the database away, a right-click's gate.
 - **Why is kept in plain words, without what was typed.** `keptWhy` in `src/lib/bot/whyText.util.ts` is the one place it
   is made, for the trail and the command log alike. A feature's message can repeat an `unlogged` option, what a form was
-  given or what a custom ID carries, so those come back out of it as `[not kept]`, by ID and by name. Then mentions,
+  given or who a custom ID names, so those come back out of it as `[not kept]`: IDs and names anywhere, and typed words
+  inside quotes, bold or code, or five in a row. **So a refusal repeats what was typed only in one of those**; a lone word
+  taken out of a fixed sentence would show by its gap what was typed. Then mentions,
   times, commands and emoji are written out as words (`spelledOut`), since the page would show an ID and a unix time,
   secrets are scrubbed and it is cut at `ACTIVITY_LIMITS.maxDetail`. Only an entry that has a `detail` or a `reference`
   stores the field; `activityPage` reads a missing one as null, as it does for entries from before they were kept.

@@ -466,7 +466,7 @@ export const activityPage: ActivityPage = {
 			outcome: "refused",
 			reason: null,
 			detail:
-				"You can have 25 reminders waiting at once, across every server. Delete one with /remind delete, or wait for the next one, which goes off on 31 July 2026 at 14:14 UTC. A reminder that repeats counts once, however often it goes off, and a server you have left still counts until its reminder is gone.",
+				"You can have 25 reminders waiting at once, across every server. Delete one from /remind list, or wait for the next one, which goes off on 31 July 2026 at 14:14 UTC. A reminder that repeats counts once, however often it goes off, and a server you have left still counts until its reminder is gone.",
 			reference: null,
 			actor: { id: "100000000000000003", tag: "casey" },
 			guild: null,

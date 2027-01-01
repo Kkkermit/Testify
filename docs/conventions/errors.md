@@ -12,7 +12,9 @@ if (!account) throw new UserFacingError("You do not have an account yet. Use `/e
   the dashboard shows a message as plain text.
   The audit trail keeps the message as why it was refused. A refusal with a reason of its own, or worded in the reader's
   language, gives one as the second argument (`because("bot_lacks", needsPermissions(missing, channel))`), and a gate's
-  `Refusal` is thrown with `refusalError`.
+  `Refusal` is thrown with `refusalError`. A panel redrawn with the refusal on it throws `toldInPanel`, which answers
+  nothing more; returning instead records the press as having worked. Repeat what somebody typed only in quotes, bold or
+  code, which is where the trail looks for it to take it out.
 - **Any other throw** is a bug: caught by `runCommand`, logged with its stack and with who ran it, where and how long it
   took as fields, and the user gets a generic apology.
 - **Never interpolate a raw error into a user-visible embed.** It leaks internal paths and can exceed the

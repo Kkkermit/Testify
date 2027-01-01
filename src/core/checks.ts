@@ -15,6 +15,7 @@ import { ownerContacts } from "@lib/bot/owners.util";
 import { CASINO_COMMAND, CASINO_SETTINGS_SUBCOMMAND, CASINO_STATS_SUBCOMMAND } from "@lib/casino/casino.constants";
 import { CASINO_GAME_LABELS, casinoRefusal, readCasinoSettings } from "@lib/casino/casinoSettings.util";
 import { ageRestricted } from "@lib/discord/channels.util";
+import { refusalEmbed } from "@lib/discord/embeds.util";
 import { containsLink, linksBarred } from "@lib/moderation/contentFilter.util";
 import { MUSIC_SYSTEM_SUBCOMMAND } from "@lib/music/music.constants";
 import { musicRefusal, normaliseMusicSettings } from "@lib/music/musicSettings.util";
@@ -43,9 +44,13 @@ export function refusalText({ failure }: Refusal): string {
 	return [`**${failure.title}**`, failure.message, ...fields].join("\n");
 }
 
-/** A gate's refusal to throw from a button or a form, which keeps the gate's own reason. */
+/** A gate's refusal to throw from a button or a form, which keeps the gate's own reason and its look. */
 export function refusalError(refusal: Refusal): UserFacingError {
-	return new UserFacingError(refusalText(refusal), because(refusal.reason, refusal.detail));
+	return new UserFacingError(
+		refusalText(refusal),
+		because(refusal.reason, refusal.detail),
+		refusalEmbed(refusal.failure),
+	);
 }
 
 export const OWNER_ONLY_REFUSAL = say("en", "ownerOnly");
