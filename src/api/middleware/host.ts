@@ -24,6 +24,11 @@ export function servesHost(hostname: string, env: Pick<Env, "DASHBOARD_BASE_URL"
 	return PRIVATE_SUFFIXES.some((suffix) => name.endsWith(suffix));
 }
 
+/** The configured name with `www.` in front, which people type and old links use, so it is sent on rather than refused. */
+function isWww(hostname: string, configured: string): boolean {
+	return hostname.toLowerCase() === `www.${new URL(configured).hostname.toLowerCase()}`;
+}
+
 const escapeHtml = (text: string): string =>
 	text.replace(/[&<>"']/g, (character) => `&#${String(character.charCodeAt(0))};`);
 
@@ -56,7 +61,18 @@ export function refuseUnknownHost(env: Env): ReturnType<typeof createMiddleware<
 			return undefined;
 		}
 
+		// A Host header such as `www.127.0.0.1` is no address at all, and reading it would throw.
+		if (!URL.canParse(context.req.url)) return context.body(null, 400);
 		const hostname = new URL(context.req.url).hostname;
+
+		if (
+			env.DASHBOARD_BASE_URL !== undefined &&
+			["GET", "HEAD"].includes(context.req.method) &&
+			isWww(hostname, env.DASHBOARD_BASE_URL)
+		) {
+			const { pathname, search } = new URL(context.req.url);
+			return context.redirect(`${env.DASHBOARD_BASE_URL.replace(/\/+$/, "")}${pathname}${search}`, 301);
+		}
 
 		if (!servesHost(hostname, env)) {
 			if (noteOtherAddress(hostname)) {

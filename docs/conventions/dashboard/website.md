@@ -63,10 +63,14 @@ each other language (`/de`, `/fr` and the rest, from `BOT_LANGUAGES`), `/docs`, 
 `robots.txt` says the same, which `wellKnown.test.ts` holds it to, along with a home for every language the dashboard's
 `LOCALES` lists. `robots.txt` also allows `/assets/`, `/fonts/` and the public API answers those pages are drawn from:
 Google runs no script it may not fetch, so without them it judged each page by its text alone and never saw its
-layout. The header still keeps every one of them out of results. A docs page is titled `<page> · Discord bot docs ·
-<bot>` (`docs.titleContext`), since "Quick start · Docs" says nothing of what it is about to somebody reading a
-result, and `docs/articles/discord-bot-code-that-works.md` answers a search for bot code by year, so its year,
-versions and table of errors are checked again each December. The source browser is not indexed: a crawler sees an
+layout. The header still keeps every one of them out of results. The screens public pages link to (`/status`,
+`/appearance`, `/sign-in`, `/guilds`, `/source-code`) are allowed too, because a crawler refused a page never reads its
+`noindex` and can list the bare address. Each home page is also allowed with a query, or a tagged link such as
+`/?ref=list` is refused and its credit lost. A docs page is titled `<page> · Discord bot docs · <bot>`
+(`docs.titleContext`), since "Quick start · Docs" says nothing of what it is about to somebody reading a result; an
+article and the comparison say it themselves, so `titleContext` leaves it off and the title fits. The articles
+`discord-bot-code-that-works.md` and `discord-music-bot-not-working.md` name a year and versions, so both are checked
+again each December. The source browser is not indexed: a crawler sees an
 empty shell titled like the home page there, and a source file is GitHub's to be found by, not this copy's.
 `serveDashboard` answers a path with a file extension under `/source-code/` with the page rather than a 404, because
 `src/core/loader.ts` is a route there, not an asset. Anywhere else an extension or a segment starting with a dot
@@ -83,7 +87,11 @@ never run the app, so they used to see an empty `<div id="root">`. Four things a
   and `destinationOf` are the ones the website uses; it writes `dist/prerender/pages.json`, `llms.txt`, `llms-full.txt`
   and `docs/<page>.md`. A raw HTML tag in a file is dropped, as the website drops it, and `verify:bundle` fails a build
   without these files. A page's Markdown links to the other pages' Markdown and, for any other file, to GitHub
-  (`withMarkdownLinks`), since a path relative to the repository leads nowhere from `/docs/<page>.md`. `/terms` and `/privacy` are written from `legal.content.ts` and the English strings
+  (`withMarkdownLinks`), since a path relative to the repository leads nowhere from `/docs/<page>.md`. The server makes
+  those links absolute under `DASHBOARD_BASE_URL`, adds the help articles, which the build cannot know, to
+  `llms-full.txt` and `/docs/guides.md`, and answers `/docs/<page>` with the Markdown when `Accept` prefers it, as some
+  coding assistants ask. The docs navigation carries each page's summary only on `/docs`: on every page it was most of
+  what a short help article said. `/terms` and `/privacy` are written from `legal.content.ts` and the English strings
   (`features/legal/prerender.ts`), without the operator's card, which only the running bot knows, and the home pages
   from the landing page's own strings (`features/site/prerender.ts`, below). A link to a heading inside a section a docs
   page shows lands on that page (`pagesByHeading`), not in the source browser; the in-browser docs, which load one
@@ -110,15 +118,23 @@ never run the app, so they used to see an empty `<div id="root">`. Four things a
 - **Only a public address is ever published.** The canonical link, the structured data's addresses, `/sitemap.xml`
   and the `Sitemap:` line added to `robots.txt` all need `DASHBOARD_BASE_URL`; without it there is no sitemap, rather
   than one full of `localhost`. With an `https` address and `INDEXNOW_KEY`, the bot serves `/<key>.txt` and, once the
-  website is listening, posts the sitemap's own list, help articles included, to IndexNow once per start; a failure
-  is one `[WEBSITE]` warning and nothing else, and the call is not recorded on the status page.
+  website is listening, posts the pages that changed to IndexNow; a failure is one `[WEBSITE]` warning and nothing
+  else, and the call is not recorded on the status page.
+- **A page is dated by its words, never by the start.** `sitepages` keeps a hash of each page, without the navigation
+  every docs page shares, and the day it last changed, under its full address, so a site that moves announces itself again. `announcePages` compares them once per start, gives the sitemap
+  its `<lastmod>` dates, and marks a page announced only once IndexNow has taken it. A date that moved on every deploy
+  would teach a search engine to ignore it.
 
 **The bot gzips what it serves of the website itself**, because the first load is over a megabyte unpacked and a proxy in
-front compresses nothing unless told to. A script, stylesheet or text file is packed once and held; a page is packed as
+front compresses nothing unless told to. A script, stylesheet or text file is packed once and held, and the two text files with every help article are filled in
+once in ten minutes, gzipped or not: each filling reads every article, and nobody may make the bot do that on demand; a page is packed as
 it is sent. API answers are left as they are, since one can mix a secret with something the caller wrote; the help
 articles, the command list and the source browser's files hold neither, so those few are packed (`FIXED_ANSWERS`: the
 help index is 67 kB, and 17 kB packed). Add to that list only an answer with neither in it. `/index.html`
-is sent to `/`: the file itself has no name or preview filled in, and would be cached past its release.
+is sent to `/`: the file itself has no name or preview filled in, and would be cached past its release. Every answer
+carries an `ETag`, so a browser or a crawler holding the same page is sent a 304. `robots.txt` and the sitemap are
+outside the rate limit, since a crawler refused the first stops reading the site, and `www.` in front of the configured
+name is sent on to it with a 301 (`host.ts`).
 
 **The home page has an address in each language**, `/` for English and `/de`, `/es`, `/fr`, `/it`, `/ja`, `/nl` and
 `/ru` for the rest (`homePath` in `i18n/languages.ts`), so a search engine can show each reader the version in their

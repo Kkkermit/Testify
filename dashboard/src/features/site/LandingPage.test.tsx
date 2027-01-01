@@ -13,7 +13,7 @@ jest.mock("@/lib/redirect");
 
 /** The hero, where the page's own buttons are; the first getting-started step repeats Add to Discord further down. */
 async function hero(): Promise<HTMLElement> {
-	return screen.findByRole("region", { name: /run your server from the message box/i });
+	return screen.findByRole("region", { name: /one free discord bot/i });
 }
 
 function signedOut(): void {

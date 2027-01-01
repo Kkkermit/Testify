@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, ChevronDown, ExternalLink, Languages } from "lucide-react";
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, NavLink, useParams } from "react-router";
 import { Card, CARD_HEADING, SectionHeading, PAGE_TITLE, Skeleton } from "@/components/primitives";
@@ -20,6 +20,7 @@ import {
 	PAGES_BY_FILE,
 	PAGES_BY_SECTION,
 	sourcesOf,
+	titleContext,
 } from "@/features/docs/docs.pages";
 import { prepareDoc } from "@/features/docs/markdownDoc.utils";
 import { useSupportArticle } from "@/features/help/useSupport";
@@ -38,12 +39,13 @@ export function DocsPage(): React.JSX.Element {
 	const page = articleId === undefined ? docPage(slug) : docPage("guides");
 	// A guide is titled by itself, as the server titles it, or every guide would share one title in a search result.
 	const guide = useSupportArticle(articleId ?? null).data?.answer ?? null;
+	const titled = page === undefined ? null : titleContext(page);
 	const [title, context] =
 		guide !== null
 			? [guide.title, t("docs.titleContext")]
 			: page === undefined
 				? [t("docs.titleContext"), undefined]
-				: [t(page.titleKey), t("docs.titleContext")];
+				: [t(page.titleKey), titled === null ? undefined : t(titled)];
 	usePageTitle(title, context);
 
 	return (
@@ -69,10 +71,22 @@ export function DocsPage(): React.JSX.Element {
 
 function DocsNav({ current }: { current: string | undefined }): React.JSX.Element {
 	const { t } = useTranslation();
+	const list = useRef<HTMLElement>(null);
+
+	// The list scrolls on its own on a wide screen, and opened at its top it hid the page being read.
+	useEffect(() => {
+		const nav = list.current;
+		const link = nav?.querySelector<HTMLElement>(":scope > div [aria-current=page]");
+		if (nav === null || link === null || link === undefined) return;
+		const bottom = link.offsetTop + link.offsetHeight;
+		if (link.offsetTop < nav.scrollTop || bottom > nav.scrollTop + nav.clientHeight) {
+			nav.scrollTop = link.offsetTop - nav.clientHeight / 2;
+		}
+	}, [current]);
 
 	const groups = DOC_GROUPS.map((group) => (
 		<div key={group} className="flex flex-col gap-1">
-			<SectionHeading as="h2">{t(GROUP_LABELS[group])}</SectionHeading>
+			<SectionHeading>{t(GROUP_LABELS[group])}</SectionHeading>
 			<ul className="flex flex-col">
 				{DOC_PAGES.filter((page) => page.group === group).map((page) => (
 					<li key={page.slug}>
@@ -97,6 +111,7 @@ function DocsNav({ current }: { current: string | undefined }): React.JSX.Elemen
 
 	return (
 		<nav
+			ref={list}
 			aria-label={t("docs.nav")}
 			className="lg:sticky lg:top-6 lg:max-h-[calc(100dvh-3rem)] lg:self-start lg:overflow-y-auto"
 		>

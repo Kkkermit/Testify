@@ -1,4 +1,4 @@
-# One command, two surfaces
+# Slash and prefix commands from the same code
 
 Discord gives a bot two ways to be spoken to. Slash commands are the modern one: Discord draws a menu, checks the
 options' types and limits, and hands the bot a structured interaction. Prefix commands are the old one, `!ban
@@ -53,10 +53,10 @@ export interface CommandInput {
 A real slash interaction already has this shape, so it is passed through as it is. The prefix surface builds an
 object with the same shape out of a message.
 
-## Only one file knows prefix commands exist
+## One file turns a message into a command
 
-That object is built in [`src/core/prefix.ts`](../../src/core/prefix.ts), and nothing else in the codebase
-mentions prefixes. It does three things:
+That object is built in [`src/core/prefix.ts`](../../src/core/prefix.ts), and a command rarely needs
+to know which of the two ran it. It does three things:
 
 1. **Finds the command.** The prefix is matched in any case, so `T?help`, which is what a phone's
    auto-capitalisation types, still runs `t?help`. A command's name or any of its aliases resolve to it.
@@ -114,4 +114,4 @@ a much smaller thing to get right than 46 pairs of files.
 ---
 
 _Testify is an open-source Discord bot with a web dashboard. The code is on
-[GitHub](https://github.com/Kkkermit/Testify), and a star there helps other people find it._
+[GitHub](https://github.com/Kkkermit/Testify)._

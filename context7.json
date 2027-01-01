@@ -1,0 +1,8 @@
+{
+	"$schema": "https://context7.com/schema/context7.json",
+	"projectTitle": "Testify Discord Bot",
+	"description": "Free, open-source Discord bot in TypeScript on discord.js v14 and MongoDB, to add or self-host, with a web dashboard. Each command works as a slash command and a prefix command.",
+	"folders": ["docs"],
+	"excludeFolders": ["docs/wiki", "docs/images", "docs/conventions/decisions", "docs/conventions/dashboard"],
+	"excludeFiles": ["code-of-conduct.md", "future-feature.md", "docker-hub.md", "showcase.md"]
+}

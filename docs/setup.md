@@ -28,11 +28,11 @@ You need:
 
 ### Node.js
 
-| Version        | Works       | Notes                                              |
-| -------------- | ----------- | -------------------------------------------------- |
-| 22 and older   | No          | `npm ci` warns with `EBADENGINE`                   |
-| 24.11 or newer | Recommended | The version in `.nvmrc`, and the only one CI tests |
-| 25 and newer   | Allowed     | It installs, but no check here runs on it          |
+| Version       | Works       | Notes                                              |
+| ------------- | ----------- | -------------------------------------------------- |
+| 23 and older  | No          | `npm ci` warns with `EBADENGINE`                   |
+| 24.11 to 24.x | Recommended | The version in `.nvmrc`, and the only one CI tests |
+| 25 and newer  | Allowed     | It installs, but no check here runs on it          |
 
 Check your version with `node -v`. If you need several versions side by side, [nvm](https://github.com/nvm-sh/nvm)
 (or [nvm-windows](https://github.com/coreybutler/nvm-windows)) installs them, and `nvm use` in the project folder picks
