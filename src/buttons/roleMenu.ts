@@ -1,6 +1,6 @@
 import { MessageFlags } from "discord.js";
 import { defineButton } from "@core/button";
-import { checkOpenControl, refusalText } from "@core/checks";
+import { checkOpenControl, refusalError } from "@core/checks";
 import { UserFacingError } from "@core/errors";
 import { findRoleMenu } from "@database/repositories/roleMenuRepository";
 import { escapeMarkdown } from "@lib/format";
@@ -18,7 +18,7 @@ export default defineButton({
 			{ userId: interaction.user.id, guildId: guild.id },
 			"role-menu",
 		);
-		if (refused !== null) throw new UserFacingError(refusalText(refused));
+		if (refused !== null) throw refusalError(refused);
 
 		const [menuId = ""] = context.args;
 		const menu = await findRoleMenu(guild.id, menuId);

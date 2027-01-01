@@ -1,6 +1,6 @@
 import { MessageFlags } from "discord.js";
 import { defineButton } from "@core/button";
-import { checkOpenControl, refusalText } from "@core/checks";
+import { checkOpenControl, refusalError } from "@core/checks";
 import { UserFacingError } from "@core/errors";
 import { embed, pressedPrivately, redrawPanel } from "@lib/discord";
 import { acknowledgeNotice, NOTICE_ACK_ID, NOTICE_COMMAND, noticeBoardFor } from "@lib/notices";
@@ -17,7 +17,7 @@ export default defineButton({
 			{ userId, guildId: interaction.guildId, locale: interaction.locale },
 			NOTICE_COMMAND,
 		);
-		if (refused !== null) throw new UserFacingError(refusalText(refused));
+		if (refused !== null) throw refusalError(refused);
 
 		const [noticeId = ""] = context.args;
 		const claim = await acknowledgeNotice(noticeId, userId);

@@ -64,6 +64,25 @@ describeWithMongo("the audit trail's store", () => {
 		expect(await names(".*")).toEqual([]);
 	});
 
+	/** Most rows worked, and a collection of them is kept for a month, so they carry no empty fields. */
+	it("reads why as null for an entry that worked or is older than it, and stores nothing for either", async () => {
+		await appendActivity([
+			done("ping"),
+			done("ban", { outcome: "refused", reason: "you_lack", detail: "Needs Ban Members." }),
+			done("play", { outcome: "failed", reason: "unexpected", reference: "DXQV6Z" }),
+		]);
+
+		const kept = (await activityPage({}, 10)).entries.map(({ name, detail, reference }) => [name, detail, reference]);
+		const worked = await ActivityLog.collection.findOne({ name: "ping" });
+
+		expect(kept).toEqual([
+			["play", null, "DXQV6Z"],
+			["ban", "Needs Ban Members.", null],
+			["ping", null, null],
+		]);
+		expect(Object.keys(worked ?? {}).filter((field) => field === "detail" || field === "reference")).toEqual([]);
+	});
+
 	it("narrows to one person, one server and owner-only commands", async () => {
 		await appendActivity([
 			done("ping"),

@@ -18,6 +18,7 @@ import { readerLanguage, say } from "@core/language";
 import { scrubSecrets } from "@core/logRing";
 import { reportStorageFull } from "@core/storageFull";
 import { formatMs } from "@core/terminal";
+import { because, type Why } from "@core/why";
 import { triageRow } from "@lib/bot/errorTriage.util";
 import { postToLogChannel } from "@lib/bot/logChannel.util";
 import { codeBlock, logAuthor, loggedOptionsText, loggedUser, whoAndWhere } from "@lib/bot/logFields.util";
@@ -30,7 +31,11 @@ type Answerable = CommandInput | ComponentInteraction | ContextMenuCommandIntera
 
 /** Throw this when the user needs to read the message: a bad argument, not enough money, a missing role. */
 export class UserFacingError extends Error {
-	constructor(message: string) {
+	constructor(
+		message: string,
+		/** Kept in place of the message, for a refusal that has a reason of its own or is worded in the reader's language. */
+		readonly why: Why | null = null,
+	) {
 		super(message);
 		this.name = "UserFacingError";
 	}
@@ -86,16 +91,17 @@ function errorReference(): string {
 	return randomBytes(4).readUInt32BE(0).toString(36).toUpperCase().padStart(6, "0").slice(-6);
 }
 
-interface RunOutcome {
+/** How something ended, and why when it did not work. */
+export interface Ending {
 	outcome: ActivityOutcome;
-	/** Set only for an unexpected failure, which is the one kind written to the log with a reference. */
-	reference: string | null;
+	why: Why | null;
+}
+
+interface RunOutcome extends Ending {
 	/** What the command threw, undefined when it finished. */
 	error: unknown;
 	durationMs: number;
 }
-
-const outcomeOf = (error: unknown): ActivityOutcome => (error instanceof UserFacingError ? "refused" : "failed");
 
 export async function runCommand(
 	interaction: CommandInput,
@@ -107,11 +113,11 @@ export async function runCommand(
 		await measured(client, interaction, () => dispatch(interaction, command, client));
 		const durationMs = answeredAfter(interaction, started);
 		noteSlow(client, interaction, command, durationMs);
-		return { outcome: "ok", reference: null, error: undefined, durationMs };
+		return { outcome: "ok", why: null, error: undefined, durationMs };
 	} catch (error) {
 		const durationMs = answeredAfter(interaction, started);
-		const reference = await reportFailure(interaction, error, client, { label: command.name, command, durationMs });
-		return { outcome: outcomeOf(error), reference, error, durationMs };
+		const ending = await reportFailure(interaction, error, client, { label: command.name, command, durationMs });
+		return { ...ending, error, durationMs };
 	}
 }
 
@@ -121,8 +127,8 @@ export async function answerFailure(
 	client: TestifyClient,
 	label: string,
 	command?: Command,
-): Promise<void> {
-	await reportFailure(interaction, error, client, { label, command });
+): Promise<Ending> {
+	return reportFailure(interaction, error, client, { label, command });
 }
 
 export async function runButton(
@@ -130,14 +136,13 @@ export async function runButton(
 	handler: () => Promise<void>,
 	client: TestifyClient,
 	label: string,
-): Promise<ActivityOutcome> {
+): Promise<Ending> {
 	const started = Date.now();
 	try {
 		await measured(client, interaction, handler);
-		return "ok";
+		return { outcome: "ok", why: null };
 	} catch (error) {
-		await reportFailure(interaction, error, client, { label, durationMs: Date.now() - started });
-		return outcomeOf(error);
+		return reportFailure(interaction, error, client, { label, durationMs: Date.now() - started });
 	}
 }
 
@@ -186,14 +191,23 @@ async function reportFailure(
 	error: unknown,
 	client: TestifyClient,
 	attempt: Attempt,
-): Promise<string | null> {
+): Promise<Ending> {
 	const { label, command } = attempt;
 	const fields = attemptFields(interaction, attempt);
-	if (error instanceof UserFacingError || error instanceof SetupError) {
-		if (error instanceof SetupError)
-			client.logger.warn({ ...fields, err: error }, "[SETUP] A command needs a setting this bot does not have.");
+	const failed = (why: Why): Ending => ({ outcome: "failed", why });
+
+	if (error instanceof UserFacingError) {
 		await tell(interaction, failureEmbed(error.message));
-		return null;
+		return { outcome: "refused", why: error.why ?? because(null, error.message) };
+	}
+
+	if (error instanceof SetupError) {
+		client.logger.warn(
+			{ ...fields, err: error },
+			"[SETUP] Something could not run because a setting is missing or wrong. The error says which one.",
+		);
+		await tell(interaction, failureEmbed(error.message));
+		return failed(because("setup", error.message));
 	}
 
 	if (error instanceof ServiceError) {
@@ -203,21 +217,33 @@ async function reportFailure(
 			status: error.status,
 			err: error,
 		};
-		if (error.theirs) client.logger.warn(context, "[SERVICE] An outside service did not answer, so a command failed.");
-		else client.logger.error(context, "[SERVICE_ERROR] An outside service refused a request, or its answer changed.");
+		if (error.theirs) {
+			client.logger.warn(
+				context,
+				"[SERVICE] An outside service did not answer, so what needed it failed. It usually comes back on its own.",
+			);
+		} else {
+			client.logger.error(
+				context,
+				"[SERVICE_ERROR] An outside service refused a request, or its answer changed. Check its API key, then its API.",
+			);
+		}
 		await tell(interaction, failureEmbed(say(readerLanguage(interaction), "serviceDown", { service: error.service })));
-		return null;
+		const answered = error.status === null ? "did not answer" : `answered with status ${String(error.status)}`;
+		return failed(
+			because(error.theirs ? "service_down" : "service_refused", `It was ${error.service}, which ${answered}.`),
+		);
 	}
 
 	if (databaseDown(error)) {
 		reportDatabaseDown(client.logger, label, error);
 		await tell(interaction, failureEmbed(say(readerLanguage(interaction), "databaseDown")));
-		return null;
+		return failed(because("database_down"));
 	}
 
 	if (reportStorageFull(client.logger, label, error)) {
 		await tell(interaction, failureEmbed(say(readerLanguage(interaction), "storageFull")));
-		return null;
+		return failed(because("storage_full"));
 	}
 
 	if (error instanceof DiscordAPIError && error.code === RESTJSONErrorCodes.UnknownInteraction) {
@@ -225,7 +251,7 @@ async function reportFailure(
 			fields,
 			"[COMMAND] Discord closed an interaction before it was answered. The bot or the network was slow.",
 		);
-		return null;
+		return failed(because("interaction_closed"));
 	}
 
 	const reference = errorReference();
@@ -250,7 +276,7 @@ async function reportFailure(
 			components: [triageRow(null)],
 		});
 	}
-	return reference;
+	return failed({ ...because("unexpected"), reference });
 }
 
 /** Somewhere only the person who asked can see: never over a public reply, and never over a button's message. */

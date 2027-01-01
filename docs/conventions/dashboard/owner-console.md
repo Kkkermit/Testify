@@ -283,6 +283,21 @@ but only the bot's owners read it, on the Audit trail tab. It is not the per-ser
   log uses, so an `unlogged` option is named and its value never is. A value is cut at `ACTIVITY_LIMITS.maxValue`
   characters, or `maxCode` for an owner-only command, whose code is the thing to read. A button, menu or form is
   kept as its custom ID's prefix and action, never its arguments, and never what was typed into a form.
+- **A refused or failed entry says why.** `reason` is a code from `ACTIVITY_REASONS`: one of `REFUSAL_REASONS`, which
+  the usage figures count as well, `not_yours` for a press on somebody else's panel, or one of `FAILURE_REASONS`, kept
+  apart so a failure never counts as a refusal. `detail` is what the code leaves out, in English, such as the
+  permission that was missing or how long a cooldown had left; with no code, a feature refused in its own words and
+  `detail` is them. `reference` finds an unexpected failure in the Logs tab, and the entry links there. Every gate in
+  `checks.ts` answers with a `Refusal` holding all of it, a button or form throws one with `refusalError` rather than
+  answering it, which once recorded the press as having worked, and `runCommand`, `runButton` and `answerFailure` hand
+  back how it ended as a `Why` (`src/core/why.ts`). What the dispatchers stop themselves is recorded too: a
+  switched-off feature, the database away, a right-click's gate.
+- **Why is kept in plain words, without what was typed.** `keptWhy` in `src/lib/bot/whyText.util.ts` is the one place it
+  is made, for the trail and the command log alike. A feature's message can repeat an `unlogged` option, what a form was
+  given or what a custom ID carries, so those come back out of it as `[not kept]`, by ID and by name. Then mentions,
+  times, commands and emoji are written out as words (`spelledOut`), since the page would show an ID and a unix time,
+  secrets are scrubbed and it is cut at `ACTIVITY_LIMITS.maxDetail`. Only an entry that has a `detail` or a `reference`
+  stores the field; `activityPage` reads a missing one as null, as it does for entries from before they were kept.
 - **The dashboard is mirrored at one point.** `write()` in `src/api/audit.ts` records the trail entry after the
   server's own audit entry is written, so a route cannot record one and forget the other, and an entry made by a
   command is not recorded twice. A change with no server is a console action.

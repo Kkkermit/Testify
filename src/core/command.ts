@@ -355,6 +355,16 @@ export function givenOptions(input: CommandInput, command: Command): GivenOption
 	}));
 }
 
+/** What was given for the options this command never logs, so a message that quotes one can be kept without it. */
+export function unloggedValues(input: CommandInput, command: Command): string[] {
+	return readOptions(input, command)
+		.filter(({ option }) => option.unlogged === true)
+		.flatMap(({ option, value }) => {
+			const choice = option.choices?.find((candidate) => String(candidate.value) === value);
+			return choice === undefined ? [value] : [value, choice.name];
+		});
+}
+
 export function typedText(input: CommandInput, command: Command): string[] {
 	return readOptions(input, command)
 		.filter(({ option }) => option.type === "string" && option.takesLinks !== true)

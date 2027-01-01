@@ -1,6 +1,6 @@
 import { type MessageComponentInteraction } from "discord.js";
 import { defineButton } from "@core/button";
-import { checkCasinoPlay, refusalText } from "@core/checks";
+import { checkCasinoPlay, refusalError } from "@core/checks";
 import { type TestifyClient } from "@core/client";
 import { UserFacingError } from "@core/errors";
 import { attachHandMessage, type HandRecord } from "@database/repositories/casinoRepository";
@@ -30,7 +30,7 @@ const stale = (): UserFacingError =>
 /** Every new game passes the gates the command does, not only the ones the old message was sent through. */
 async function admit(client: TestifyClient, player: Player, game: CasinoGame): Promise<void> {
 	const refused = await checkCasinoPlay(client, player, game);
-	if (refused !== null) throw new UserFacingError(refusalText(refused));
+	if (refused !== null) throw refusalError(refused);
 }
 
 async function playAgain(

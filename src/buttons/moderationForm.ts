@@ -1,8 +1,7 @@
 import { MessageFlags } from "discord.js";
 import { defineButton } from "@core/button";
-import { checkContextMenu } from "@core/checks";
+import { checkContextMenu, refusalError } from "@core/checks";
 import { UserFacingError } from "@core/errors";
-import { refusalEmbed } from "@lib/discord";
 import { MODERATION_FORM_ID, TIMEOUT_MENU, timeoutFromMenu, WARN_MENU, warnFromMenu } from "@lib/moderation";
 
 export default defineButton({
@@ -16,10 +15,7 @@ export default defineButton({
 
 		// A role can change while the form is open, so the press's gates are asked again.
 		const refusal = await checkContextMenu(client, interaction, action === "warn" ? WARN_MENU : TIMEOUT_MENU);
-		if (refusal !== null) {
-			await interaction.reply({ embeds: [refusalEmbed(refusal)], flags: MessageFlags.Ephemeral });
-			return;
-		}
+		if (refusal !== null) throw refusalError(refusal);
 
 		const target = await client.users.fetch(targetId).catch(() => null);
 		if (target === null) throw new UserFacingError("Discord no longer knows that account.");

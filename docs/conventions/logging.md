@@ -90,7 +90,8 @@ username, id and account age, and the server and channel by name and id. The log
 server, where a mention renders as nobody, so the name is always written out beside it. A run's options are read by
 `givenOptions` in `src/core/command.ts` from the command's own declaration, on both surfaces, and appear in the
 command log and in an error post. **An option marked `unlogged: true` is named but its value never is** — `/ask`'s
-question, because the privacy notice promises it is not kept. The notice names both logs
+question, because the privacy notice promises it is not kept. A refused or failed run says why in the same words as the
+audit trail, through `keptWhy`, which takes such a value back out of a message that repeats it. The notice names both logs
 (`legal.commandsL3`, `legal.commandsL6`); change it with them. Options, code and stacks go out through `scrubSecrets`:
 the channel can have more readers than the bot has owners. The error post is sent after the reader is answered, since
 Discord's rate limit on a busy channel would otherwise use up their three seconds. It carries the triage buttons

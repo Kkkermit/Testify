@@ -33,3 +33,4 @@ export * from "./startupFailure.util";
 export * from "./status.util";
 export * from "./usageReport.util";
 export * from "./usageSections.util";
+export * from "./whyText.util";

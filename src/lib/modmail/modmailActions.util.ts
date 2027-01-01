@@ -13,7 +13,7 @@ import {
 	type User,
 } from "discord.js";
 import { MINUTE_MS } from "@config/constants";
-import { checkOpenControl, refusalText } from "@core/checks";
+import { checkOpenControl, refusalError, refusalText } from "@core/checks";
 import { type TestifyClient } from "@core/client";
 import { toError, UserFacingError } from "@core/errors";
 import {
@@ -123,7 +123,7 @@ export async function applyModmailSettings(
 /** The pause, the blacklist and `/modmail`'s switch in that server, asked before every step a member takes. */
 export async function requireModmailAccess(client: TestifyClient, userId: string, guildId: string): Promise<void> {
 	const refused = await checkOpenControl(client, { userId, guildId }, MODMAIL_COMMAND);
-	if (refused !== null) throw new UserFacingError(refusalText(refused));
+	if (refused !== null) throw refusalError(refused);
 }
 
 /** Opens a thread for the member's first message; the claim goes first so two forms sent at once open one. */

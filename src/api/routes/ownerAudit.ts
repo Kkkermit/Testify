@@ -39,6 +39,8 @@ ownerAudit.get("/activity", async (context) => {
 		developer: entry.developer,
 		outcome: entry.outcome,
 		reason: entry.reason,
+		detail: entry.detail,
+		reference: entry.reference,
 		actor: { id: entry.actorId, tag: entry.actorTag },
 		guild:
 			entry.guildId === null ? null : { id: entry.guildId, name: client.guilds.cache.get(entry.guildId)?.name ?? null },

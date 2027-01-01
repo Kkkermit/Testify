@@ -8,8 +8,11 @@ if (!account) throw new UserFacingError("You do not have an account yet. Use `/e
 
 - **`UserFacingError`** — the message is shown to the user verbatim. Use it for anything they did wrong or can
   fix. Write it as advice, not an accusation.
-  Discord's bold and code marks are fine in it: the API takes them off (`withoutMarks` in `src/api/errors.ts`), since
+  Discord's bold and code marks are fine in it: the API takes them off (`withoutMarks` in `@lib/format`), since
   the dashboard shows a message as plain text.
+  The audit trail keeps the message as why it was refused. A refusal with a reason of its own, or worded in the reader's
+  language, gives one as the second argument (`because("bot_lacks", needsPermissions(missing, channel))`), and a gate's
+  `Refusal` is thrown with `refusalError`.
 - **Any other throw** is a bug: caught by `runCommand`, logged with its stack and with who ran it, where and how long it
   took as fields, and the user gets a generic apology.
 - **Never interpolate a raw error into a user-visible embed.** It leaks internal paths and can exceed the

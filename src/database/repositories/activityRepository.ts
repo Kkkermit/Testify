@@ -5,7 +5,19 @@ import { DmLog } from "@database/models/moderation.schema";
 import { literalPattern } from "@database/query.util";
 import { ACTIVITY_KINDS, type ActivityKind, type ActivityQuery, type ActivitySummary } from "@testify/shared";
 
-export type StoredActivity = ActivityRecord & { _id: Types.ObjectId };
+type ActivityRow = ActivityRecord & { _id: Types.ObjectId };
+
+export interface StoredActivity extends Omit<ActivityRow, "detail" | "reference"> {
+	detail: string | null;
+	reference: string | null;
+}
+
+/** An entry that worked has neither field, and nor has one from before they were kept. */
+const readActivity = (row: ActivityRow): StoredActivity => ({
+	...row,
+	detail: row.detail ?? null,
+	reference: row.reference ?? null,
+});
 
 /** The driver gives each entry its `_id` as it sends it, so a batch sent again after it landed in part finds those. */
 function alreadyWritten(error: unknown): boolean {
@@ -46,9 +58,9 @@ export async function activityPage(
 	const found = await ActivityLog.find(filter)
 		.sort({ _id: -1 })
 		.limit(perPage + 1)
-		.lean<StoredActivity[]>()
+		.lean<ActivityRow[]>()
 		.exec();
-	const entries = found.slice(0, perPage);
+	const entries = found.slice(0, perPage).map(readActivity);
 	return {
 		entries,
 		nextBefore: found.length > perPage ? (entries.at(-1)?._id.toHexString() ?? null) : null,

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { REFUSAL_REASONS } from "./analytics";
 import { snowflake } from "./schemas";
 
 /** The owner console's Audit tab: everything done with the bot and the dashboard, and the direct messages it was sent. */
@@ -16,6 +17,24 @@ export const ACTIVITY_SURFACES = ["slash", "prefix", "menu", "button", "form", "
 
 export type ActivitySurface = (typeof ACTIVITY_SURFACES)[number];
 
+/** Why something allowed still failed; apart from `REFUSAL_REASONS`, which is also what the usage figures count. */
+export const FAILURE_REASONS = [
+	"service_down",
+	"service_refused",
+	"database_down",
+	"storage_full",
+	"setup",
+	"interaction_closed",
+	"unexpected",
+] as const;
+
+export type FailureReason = (typeof FAILURE_REASONS)[number];
+
+/** Why an entry was refused or failed: what stopped a command or a button, a press on somebody else's panel, or a failure. */
+export const ACTIVITY_REASONS = [...REFUSAL_REASONS, "not_yours", ...FAILURE_REASONS] as const;
+
+export type ActivityReason = (typeof ACTIVITY_REASONS)[number];
+
 export const ACTIVITY_LIMITS = {
 	/** Entries delete themselves after this many days. */
 	keepDays: 30,
@@ -23,6 +42,8 @@ export const ACTIVITY_LIMITS = {
 	/** An option's value is cut to this; `/eval`'s code gets `maxCode`. */
 	maxValue: 1_000,
 	maxCode: 4_000,
+	/** Why something was refused or failed is cut to this. */
+	maxDetail: 500,
 } as const;
 
 export const DIRECT_MESSAGE_LIMITS = {
@@ -46,8 +67,12 @@ export interface ActivityEntry {
 	/** An owner-only command, whoever ran it. */
 	developer: boolean;
 	outcome: ActivityOutcome;
-	/** Why a refused one was refused, such as `owner_only` or `cooldown`. */
+	/** An `ActivityReason`; null when it worked, or when what the person was told in `detail` is the whole of it. */
 	reason: string | null;
+	/** In English: what `reason` leaves out, such as the permission that was missing, or what the person was told. */
+	detail: string | null;
+	/** What an unexpected failure is found by in the log, and what the person was given. */
+	reference: string | null;
 	actor: { id: string; tag: string };
 	/** Null in a direct message and for an owner-console action; `name` is the bot's cache, so null once it left. */
 	guild: { id: string; name: string | null } | null;

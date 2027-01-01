@@ -1,7 +1,7 @@
 import { LabelBuilder, MessageFlags, ModalBuilder, TextInputBuilder, TextInputStyle } from "discord.js";
 import { strings } from "@config/strings";
 import { customId, defineButton } from "@core/button";
-import { checkOpenControl, refusalText } from "@core/checks";
+import { checkOpenControl, refusalError } from "@core/checks";
 import { UserFacingError } from "@core/errors";
 import {
 	getPendingCode,
@@ -26,7 +26,7 @@ export default defineButton({
 			{ userId: interaction.user.id, guildId: guild.id, locale: interaction.locale },
 			"verify",
 		);
-		if (refused !== null) throw new UserFacingError(refusalText(refused));
+		if (refused !== null) throw refusalError(refused);
 
 		const config = await getVerifyConfig(guild.id);
 		if (!config) throw new UserFacingError("Verification is not set up in this server.");

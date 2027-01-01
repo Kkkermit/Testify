@@ -12,14 +12,16 @@ import { parseCustomId } from "@core/button";
 import { checkCommand, checkContextMenu, missingPermissions } from "@core/checks";
 import { type TestifyClient } from "@core/client";
 import { reportDatabaseTrouble } from "@core/databaseDown";
-import { answerFailure, runButton, runCommand, toError } from "@core/errors";
+import { answerFailure, type Ending, runButton, runCommand, toError } from "@core/errors";
 import { ErrorThrottle } from "@core/errorThrottle";
 import { defineEvent } from "@core/event";
 import { readerLanguage, say } from "@core/language";
+import { because } from "@core/why";
 import { databaseBack } from "@database/connection";
 import {
 	logCommandUse,
 	measured,
+	recordAbsentCommand,
 	recordCommandActivity,
 	recordCommandTime,
 	recordComponentActivity,
@@ -36,20 +38,39 @@ async function refuse(interaction: Answerable, refusal: Parameters<typeof refusa
 	await interaction.reply({ embeds: [refusalEmbed(refusal)], flags: MessageFlags.Ephemeral });
 }
 
+/** What was stopped before it ran. Before the answer, which an expired interaction refuses, so the attempt is always kept. */
+function recordStopped(client: TestifyClient, interaction: Answerable, ending: Ending): void {
+	if (interaction.isChatInputCommand()) {
+		const run = { ...ending, surface: "slash", channelId: interaction.channelId } as const;
+		const command = client.commands.get(interaction.commandName);
+		if (command !== undefined) recordCommandActivity(interaction, command, run);
+		else recordAbsentCommand(interaction, { ...run, name: interaction.commandName });
+	} else if (interaction.isContextMenuCommand()) {
+		recordMenuActivity(interaction, ending);
+	} else if (interaction.isMessageComponent() || interaction.isModalSubmit()) {
+		recordComponentActivity(interaction, ending);
+	}
+}
+
 /** A switched-off feature's button, command or action can still arrive from an old message or Discord's cached menu. */
-async function refuseSwitchedOff(interaction: Answerable): Promise<void> {
+async function refuseSwitchedOff(client: TestifyClient, interaction: Answerable): Promise<void> {
+	recordStopped(client, interaction, { outcome: "refused", why: because("feature_off") });
 	await refuse(interaction, say(readerLanguage(interaction), "featureOff", { bot: botName() }));
 }
 
-async function refuseWithoutDatabase(interaction: Interaction): Promise<void> {
-	if (interaction.isAutocomplete()) await interaction.respond([]);
-	else if (interaction.isRepliable()) await refuse(interaction, say(readerLanguage(interaction), "databaseDown"));
+async function refuseWithoutDatabase(client: TestifyClient, interaction: Interaction): Promise<void> {
+	if (interaction.isAutocomplete()) {
+		await interaction.respond([]);
+	} else if (interaction.isRepliable()) {
+		recordStopped(client, interaction, { outcome: "failed", why: because("database_down") });
+		await refuse(interaction, say(readerLanguage(interaction), "databaseDown"));
+	}
 }
 
 async function runContextMenu(client: TestifyClient, interaction: ContextMenuCommandInteraction): Promise<void> {
 	const menu = client.contextMenus.get(interaction.commandName);
 	if (!menu) {
-		if (partIsOff(client.featuresOff, "menus", interaction.commandName)) await refuseSwitchedOff(interaction);
+		if (partIsOff(client.featuresOff, "menus", interaction.commandName)) await refuseSwitchedOff(client, interaction);
 		return;
 	}
 	if (!interaction.inCachedGuild()) return;
@@ -58,16 +79,17 @@ async function runContextMenu(client: TestifyClient, interaction: ContextMenuCom
 	try {
 		refusal = await checkContextMenu(client, interaction, menu);
 	} catch (error) {
-		await answerFailure(interaction, error, client, menu.name);
+		recordMenuActivity(interaction, await answerFailure(interaction, error, client, menu.name));
 		return;
 	}
 	if (refusal !== null) {
-		await refuse(interaction, refusal);
+		recordMenuActivity(interaction, { outcome: "refused", why: because(refusal.reason, refusal.detail) });
+		await refuse(interaction, refusal.failure);
 		return;
 	}
 
 	const started = Date.now();
-	const outcome = await runButton(
+	const ending = await runButton(
 		interaction,
 		async () => {
 			if (menu.type === "user" && interaction.isUserContextMenuCommand()) await menu.run(interaction, client);
@@ -76,7 +98,7 @@ async function runContextMenu(client: TestifyClient, interaction: ContextMenuCom
 		client,
 		menu.name,
 	);
-	recordMenuActivity(interaction, { outcome, durationMs: Date.now() - started });
+	recordMenuActivity(interaction, { ...ending, durationMs: Date.now() - started });
 }
 
 const autocompleteFailures = new ErrorThrottle();
@@ -86,7 +108,7 @@ export default defineEvent({
 	name: Events.InteractionCreate,
 	async run(client, interaction: Interaction) {
 		if (!(await databaseBack())) {
-			await refuseWithoutDatabase(interaction);
+			await refuseWithoutDatabase(client, interaction);
 			return;
 		}
 
@@ -134,7 +156,7 @@ export default defineEvent({
 			const subcommand = interaction.options.getSubcommand(false);
 			if (commandIsOff(client.featuresOff, interaction.commandName, subcommand)) {
 				recordRefusal(client, interaction.commandName, "feature_off", "slash", interaction.guildId);
-				await refuseSwitchedOff(interaction);
+				await refuseSwitchedOff(client, interaction);
 				return;
 			}
 			if (!command) {
@@ -149,37 +171,22 @@ export default defineEvent({
 			try {
 				refusal = await checkCommand(interaction, command, client);
 			} catch (error) {
-				await answerFailure(interaction, error, client, command.name, command);
+				const ending = await answerFailure(interaction, error, client, command.name, command);
+				recordStopped(client, interaction, ending);
 				return;
 			}
 			if (refusal !== null) {
 				recordRefusal(client, command.name, refusal.reason, "slash", interaction.guildId);
-				// Before the answer, which an expired interaction refuses, so the attempt is kept whatever Discord says.
-				recordCommandActivity(interaction, command, {
-					surface: "slash",
-					outcome: "refused",
-					reason: refusal.reason,
-					channelId: interaction.channelId,
-				});
+				recordStopped(client, interaction, { outcome: "refused", why: because(refusal.reason, refusal.detail) });
 				await refuse(interaction, refusal.failure);
 				return;
 			}
 
-			const { outcome, reference, durationMs } = await runCommand(interaction, command, client);
+			const { outcome, why, durationMs } = await runCommand(interaction, command, client);
 			recordCommandTime(durationMs, outcome !== "failed");
-			logCommandUse(client, interaction, command, {
-				surface: "slash",
-				outcome,
-				reference,
-				durationMs,
-				channelId: interaction.channelId,
-			});
-			recordCommandActivity(interaction, command, {
-				surface: "slash",
-				outcome,
-				durationMs,
-				channelId: interaction.channelId,
-			});
+			const run = { surface: "slash", outcome, why, durationMs, channelId: interaction.channelId } as const;
+			logCommandUse(client, interaction, command, run);
+			recordCommandActivity(interaction, command, run);
 			mentionNoticesAfterCommand(interaction.user.id, client.logger, (unread) =>
 				interaction.followUp({ embeds: [noticeHint(unread, `/${NOTICE_COMMAND}`)], flags: MessageFlags.Ephemeral }),
 			);
@@ -196,17 +203,18 @@ export default defineEvent({
 		const { id, action, args } = parseCustomId(interaction.customId);
 		const button = client.buttons.get(id);
 		if (!button) {
-			if (partIsOff(client.featuresOff, "buttons", id)) await refuseSwitchedOff(interaction);
+			if (partIsOff(client.featuresOff, "buttons", id)) await refuseSwitchedOff(client, interaction);
 			return;
 		}
 
 		if (button.ownerOnly === true && args.at(-1) !== interaction.user.id) {
+			recordStopped(client, interaction, { outcome: "refused", why: because("not_yours") });
 			await refuse(interaction, say(readerLanguage(interaction), "notYours"));
 			return;
 		}
 
 		const started = Date.now();
-		const outcome = await runButton(interaction, () => button.run(interaction, { client, action, args }), client, id);
-		recordComponentActivity(interaction, { id, action, outcome, durationMs: Date.now() - started });
+		const ending = await runButton(interaction, () => button.run(interaction, { client, action, args }), client, id);
+		recordComponentActivity(interaction, { ...ending, durationMs: Date.now() - started });
 	},
 });
