@@ -229,13 +229,18 @@ const repeated: Omit<LogLine, "seq">[] = [
 		},
 	})),
 	...[
-		{ refused: { scanner: 214, unauthorised: 3 }, lookedFor: ["/.env", "/wp-login.php", "/.git/config", "/admin.php"] },
-		{ refused: { scanner: 180 }, lookedFor: ["/.env", "/phpmyadmin/index.php"] },
-		{ refused: { scanner: 9, rate_limited: 2, missing_manage_guild: 1 }, lookedFor: ["/.env"] },
+		{
+			refused: { scanner: 214, unauthorised: 3 },
+			spanMs: 3_600_000,
+			lookedFor: ["/.env", "/wp-login.php", "/.git/config", "/admin.php"],
+		},
+		{ refused: { scanner: 180 }, spanMs: 3_600_000, lookedFor: ["/.env", "/phpmyadmin/index.php"] },
+		{ refused: { scanner: 9, rate_limited: 2, missing_manage_guild: 1 }, spanMs: 3_600_000, lookedFor: ["/.env"] },
 	].map((context, index) => ({
 		at: loggedAt(200 + index * 3_600),
 		level: "info",
-		message: "[API_REFUSED] Requests turned away in the last hour, by reason. LOG_LEVEL=debug names each one.",
+		message:
+			"[API_REFUSED] Requests the website refused or could not finish, counted by reason. Scanners are normal on a public address. LOG_LEVEL=debug shows each refusal.",
 		context,
 	})),
 	...Array.from({ length: 60 }, (_, index) => ({

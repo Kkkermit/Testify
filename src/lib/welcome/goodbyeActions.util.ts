@@ -1,7 +1,8 @@
 import { type Guild, type GuildMember, type MessageCreateOptions, type PartialGuildMember } from "discord.js";
-import { LIMITS } from "@config/constants";
+import { DAY_MS, LIMITS } from "@config/constants";
 import { type TestifyClient } from "@core/client";
 import { toError } from "@core/errors";
+import { RateLimiter } from "@core/rateLimiter";
 import { getGoodbyeSettings, saveGoodbyeSettings } from "@database/repositories/goodbyeRepository";
 import { canPostIn } from "@lib/discord/channels.util";
 import { embed } from "@lib/discord/embeds.util";
@@ -76,6 +77,9 @@ export function farewellFor(
 	};
 }
 
+/** A channel set up wrong fails for everybody who leaves, so a server's is named once a day. */
+const named = new RateLimiter({ limit: 1, windowMs: DAY_MS });
+
 export async function sendGoodbye(client: TestifyClient, member: GuildMember | PartialGuildMember): Promise<void> {
 	const settings = await getGoodbyeSettings(member.guild.id);
 	if (settings?.enabled !== true || settings.channelId === null) return;
@@ -84,9 +88,10 @@ export async function sendGoodbye(client: TestifyClient, member: GuildMember | P
 	if (channel?.isTextBased() !== true || !channel.isSendable()) return;
 
 	await channel.send(farewellFor(member, settings)).catch((error: unknown) => {
+		if (!named.check(member.guild.id).allowed) return;
 		client.logger.warn(
-			{ err: toError(error), guildId: member.guild.id },
-			"[GOODBYE] Could not post the goodbye. Check the bot can still send messages in that channel.",
+			{ err: toError(error), guildId: member.guild.id, channelId: channel.id },
+			"[GOODBYE] Could not post the goodbye. Check that the bot can still send messages in that channel.",
 		);
 	});
 }

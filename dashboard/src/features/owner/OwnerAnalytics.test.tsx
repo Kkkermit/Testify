@@ -282,7 +282,8 @@ describe("the logs tab", () => {
 		expect(screen.queryByText(/^Refreshed at /)).toBeNull();
 	});
 
-	const refused = async () => (await screen.findByText(/Requests turned away/)).closest("details") as HTMLElement;
+	const refused = async () =>
+		(await screen.findByText(/Requests the website refused/)).closest("details") as HTMLElement;
 
 	/** The same hourly line said for days is one thing to read, and its own figures wait until it is opened. */
 	it("shows a repeated line once with its count, and each time it was logged when opened", async () => {
@@ -294,12 +295,12 @@ describe("the logs tab", () => {
 		expect(screen.getByText(/5 of 5 different lines from 68 matching/)).toBeInTheDocument();
 		expect(screen.queryByRole("list", { name: "Each time it was logged" })).toBeNull();
 
-		await user.click(within(group).getByText(/Requests turned away/));
+		await user.click(within(group).getByText(/Requests the website refused/));
 		const times = await within(group).findByRole("list", { name: "Each time it was logged" });
 
 		expect(within(times).getAllByRole("listitem")).toHaveLength(3);
 		expect(times).toHaveTextContent('{"scanner":180}');
-		expect(times).not.toHaveTextContent("Requests turned away");
+		expect(times).not.toHaveTextContent("Requests the website refused");
 		await expectNoViolations(container);
 	});
 
@@ -345,7 +346,7 @@ describe("the logs tab", () => {
 
 		await user.click(screen.getByRole("button", { name: "Every line" }));
 
-		expect(await screen.findAllByText(/Requests turned away/)).toHaveLength(3);
+		expect(await screen.findAllByText(/Requests the website refused/)).toHaveLength(3);
 		expect(search()).toContain("lines=all");
 		expect(screen.getByText(/68 of 68 matching lines/)).toBeInTheDocument();
 		await user.click(screen.getByRole("button", { name: "Group repeats" }));
