@@ -106,7 +106,10 @@ export async function playInstant(
 			await responder.editReply(instantSettledMessage(outcome, bet, wallet, player.userId, outcome.still()));
 		} catch (error) {
 			// A message deleted mid-spin is not a failure; the money was settled before it was shown.
-			client.logger.debug({ err: toError(error) }, "[CASINO] Could not reveal a settled game");
+			client.logger.debug(
+				{ err: toError(error), guildId: player.guildId },
+				"[CASINO] Could not show how a game ended. Its money was settled first.",
+			);
 		}
 	});
 }

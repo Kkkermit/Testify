@@ -1,4 +1,4 @@
-import { Collection } from "discord.js";
+import { CannotSendMessagesToThisUserErrorCodes, Collection, DiscordAPIError } from "discord.js";
 import { type TestifyClient } from "@core/client";
 import { UserFacingError } from "@core/errors";
 import { countReminders, createReminder, type StoredReminder } from "@database/repositories/reminderRepository";
@@ -67,7 +67,7 @@ describe("what a reminder says", () => {
 	});
 
 	it("refuses one longer than the limit", () => {
-		expect(() => reminderText("x".repeat(501))).toThrow(/under 500/);
+		expect(() => reminderText("x".repeat(501))).toThrow(/to 500 characters/);
 	});
 });
 
@@ -103,6 +103,14 @@ describe("delivering a reminder", () => {
 		expect(await deliverReminder(client, REMINDER)).toBe("channel");
 		expect(channelSend).toHaveBeenCalledWith(expect.objectContaining({ allowedMentions: { users: [USER] } }));
 		expect(dm).not.toHaveBeenCalled();
+	});
+
+	it("gives up on somebody Discord will not let it message, and on somebody it shares no server with", async () => {
+		for (const code of CannotSendMessagesToThisUserErrorCodes) {
+			const refusal = new DiscordAPIError({ message: "Cannot send", code }, code, 403, "POST", "u", {});
+			const { client } = clientWith({ member: false, dm: jest.fn(() => Promise.reject(refusal)) });
+			expect(await deliverReminder(client, REMINDER)).toBeNull();
+		}
 	});
 
 	/** Discord being down is not the same as the person being unreachable, so the reminder is kept for a retry. */

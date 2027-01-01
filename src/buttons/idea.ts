@@ -68,7 +68,8 @@ export default defineButton({
 
 		const reasonInput = interaction.isModalSubmit() ? interaction.fields.getTextInputValue("reason") : "";
 		const parsed = ideaDecision.safeParse({ status, reason: reasonInput });
-		if (!parsed.success) throw new UserFacingError("Keep the reason under 500 characters, without HTML.");
+		if (!parsed.success)
+			throw new UserFacingError(`Keep the reason to ${String(IDEA_LIMITS.maxReason)} characters, without HTML.`);
 
 		if (interaction.isModalSubmit() && !interaction.isFromMessage()) return;
 		await interaction.deferUpdate();

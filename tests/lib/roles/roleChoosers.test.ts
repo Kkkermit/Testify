@@ -1,4 +1,4 @@
-import { type Guild, PermissionFlagsBits, PermissionsBitField } from "discord.js";
+import { DiscordAPIError, type Guild, PermissionFlagsBits, PermissionsBitField, RESTJSONErrorCodes } from "discord.js";
 import autoRole from "@buttons/autoRole";
 import levelling from "@buttons/levelling";
 import verify from "@buttons/verify";
@@ -136,6 +136,16 @@ describe("pressing Verify", () => {
 
 		await expect(verify.run(submitted(guild) as never, context("submit", []))).rejects.toThrow(UserFacingError);
 		expect(add).not.toHaveBeenCalled();
+	});
+
+	it("asks for Manage Roles when the bot has lost it, rather than failing as a bug", async () => {
+		const { guild, add } = server(MANAGE_SERVER);
+		jest.mocked(getVerifyConfig).mockResolvedValue({ guildId: guild.id, roleId: "plain" } as never);
+		jest.mocked(getPendingCode).mockResolvedValue({ code: "ABC123" } as never);
+		const code = RESTJSONErrorCodes.MissingPermissions;
+		add.mockRejectedValueOnce(new DiscordAPIError({ message: "Missing Permissions", code }, code, 403, "PUT", "u", {}));
+
+		await expect(verify.run(submitted(guild) as never, context("submit", []))).rejects.toThrow(/Manage Roles/);
 	});
 
 	it("lets somebody who lost the role verify again, and refuses only somebody holding it", async () => {

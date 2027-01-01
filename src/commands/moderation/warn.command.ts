@@ -1,4 +1,4 @@
-import { PermissionFlagsBits } from "discord.js";
+import { PermissionFlagsBits, type User } from "discord.js";
 import { defineCommand, inGuild } from "@core/command";
 import { UserFacingError } from "@core/errors";
 import { clearWarnings, editWarning, getWarnings, removeWarning } from "@database/repositories/moderationRepository";
@@ -26,6 +26,12 @@ const WARN_ID_OPTION = {
 
 /** The newest, since each holds two reasons and a field has room for no more. */
 const EDITS_SHOWN = 4;
+
+function noSuchWarning(target: User, warnId: string): UserFacingError {
+	return new UserFacingError(
+		`${escapeMarkdown(target.username)} has no warning with the ID \`${warnId}\`. \`/warn list\` shows theirs.`,
+	);
+}
 
 export default defineCommand({
 	name: "warn",
@@ -139,7 +145,7 @@ export default defineCommand({
 					readWarnLadder(guild.id),
 				]);
 				const warning = record?.warnings.find((candidate) => candidate.warnId === warnId);
-				if (!warning) throw new UserFacingError(`No warning with ID \`${warnId}\` for ${target}.`);
+				if (!warning) throw noSuchWarning(target, warnId);
 				const nameOf = await peopleById(interaction.client, [
 					warning.executorId,
 					...warning.edits.map(({ editedById }) => editedById),
@@ -202,7 +208,7 @@ export default defineCommand({
 					id: interaction.user.id,
 					tag: interaction.user.username,
 				});
-				if (!updated) throw new UserFacingError(`No warning with ID \`${warnId}\` for ${target}.`);
+				if (!updated) throw noSuchWarning(target, warnId);
 
 				await reply(interaction, { embeds: [successEmbed(`Warning \`${warnId}\` has been updated.`)] });
 			},
@@ -217,7 +223,7 @@ export default defineCommand({
 				const warnId = interaction.options.getString("warn-id", true);
 
 				const removed = await removeWarning(guild.id, target.id, warnId);
-				if (!removed) throw new UserFacingError(`No warning with ID \`${warnId}\` for ${target}.`);
+				if (!removed) throw noSuchWarning(target, warnId);
 
 				await reply(interaction, { embeds: [successEmbed(`Warning \`${warnId}\` has been removed.`)] });
 			},
@@ -231,7 +237,7 @@ export default defineCommand({
 				const target = interaction.options.getUser("user", true);
 
 				const cleared = await clearWarnings(guild.id, target.id);
-				if (!cleared) throw new UserFacingError(`${target} has no warnings.`);
+				if (!cleared) throw new UserFacingError(`${escapeMarkdown(target.username)} has no warnings.`);
 
 				await reply(interaction, { embeds: [successEmbed(`Cleared every warning for ${personText(target)}.`)] });
 			},

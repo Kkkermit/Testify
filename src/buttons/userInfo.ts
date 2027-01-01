@@ -13,7 +13,7 @@ export default defineButton({
 		if (targetId === undefined) throw new UserFacingError("That button is no longer valid.");
 
 		const target = await client.users.fetch(targetId).catch(() => null);
-		if (!target) throw new UserFacingError("I could not find that user any more.");
+		if (!target) throw new UserFacingError("Discord no longer knows that account.");
 
 		if (action === "info") {
 			const member = await interaction.guild?.members.fetch(targetId).catch(() => null);

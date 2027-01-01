@@ -129,15 +129,24 @@ describe("ending, rerolling and deleting", () => {
 	});
 
 	/** The library's own errors name its internals; the reader gets advice instead. */
-	it("turns a failure from the library into advice", async () => {
+	it("turns a refusal from the library into advice", async () => {
 		const leaked: string[] = [];
 		for (const [name, action, call] of actions) {
-			call.mockImplementationOnce(() => Promise.reject(new Error("Unknown giveaway 500000000000000001")));
+			// eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- The library rejects with a string.
+			call.mockImplementationOnce(() => Promise.reject("No giveaway found with message Id 500000000000000001."));
 			const error = await action(client, GUILD, MESSAGE).catch((caught: unknown) => caught);
 			if (!(error instanceof UserFacingError) || error.message.includes(MESSAGE)) leaked.push(name);
 		}
 
 		expect(leaked).toEqual([]);
+	});
+
+	/** A database that was down read as a giveaway that did not exist, and nothing was logged. */
+	it("lets a real failure through, so it is logged rather than blamed on the message ID", async () => {
+		for (const [, action, call] of actions) {
+			call.mockImplementationOnce(() => Promise.reject(new Error("database is down")));
+			await expect(action(client, GUILD, MESSAGE)).rejects.not.toBeInstanceOf(UserFacingError);
+		}
 	});
 });
 

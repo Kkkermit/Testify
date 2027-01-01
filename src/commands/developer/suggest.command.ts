@@ -25,7 +25,8 @@ export default defineCommand({
 
 	async run(interaction, client) {
 		const channelId = client.env.CHANNEL_SUGGESTION_LOG;
-		if (channelId === undefined) throw new SetupError("Suggestions are not configured on this instance.");
+		if (channelId === undefined)
+			throw new SetupError("Suggestions are not set up on this bot. Only whoever runs it can do that.");
 
 		const suggestion = interaction.options.getString("suggestion", true);
 		if (containsProfanity(suggestion)) throw new UserFacingError(strings.generic.profanity);

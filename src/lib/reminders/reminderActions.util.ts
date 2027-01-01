@@ -1,4 +1,4 @@
-import { DiscordAPIError, RESTJSONErrorCodes } from "discord.js";
+import { CannotSendMessagesToThisUserErrorCodes, DiscordAPIError, RESTJSONErrorCodes } from "discord.js";
 import { type TestifyClient } from "@core/client";
 import { UserFacingError } from "@core/errors";
 import { countReminders, createReminder, type StoredReminder } from "@database/repositories/reminderRepository";
@@ -28,7 +28,7 @@ export function reminderText(input: string): string {
 
 	if (value === "") throw new UserFacingError("Say what to remind you of.");
 	if (value.length > REMINDER_LIMITS.maxText) {
-		throw new UserFacingError(`Keep a reminder under ${String(REMINDER_LIMITS.maxText)} characters.`);
+		throw new UserFacingError(`Keep a reminder to ${String(REMINDER_LIMITS.maxText)} characters.`);
 	}
 
 	return value;
@@ -64,7 +64,7 @@ export async function setReminder(request: {
 
 /** Discord's answers that mean this route will never work for this person, as opposed to failing for now. */
 const NEVER = new Set<number>([
-	RESTJSONErrorCodes.CannotSendMessagesToThisUser,
+	...CannotSendMessagesToThisUserErrorCodes,
 	RESTJSONErrorCodes.UnknownUser,
 	RESTJSONErrorCodes.UnknownChannel,
 	RESTJSONErrorCodes.MissingAccess,

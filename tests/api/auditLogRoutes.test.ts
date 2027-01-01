@@ -160,11 +160,11 @@ describe("saving the configuration", () => {
 		const response = await send("PATCH", { events: { banAdd: true } });
 
 		expect(response.status).toBe(400);
-		expect(await messageOf(response)).toContain("turned off since");
+		expect(await messageOf(response)).toContain("Audit logging is off");
 
 		configured();
 		changed.mockResolvedValueOnce(false);
-		expect(await messageOf(await send("PATCH", { events: { banAdd: true } }))).toContain("turned off since");
+		expect(await messageOf(await send("PATCH", { events: { banAdd: true } }))).toContain("Audit logging is off");
 	});
 
 	it("rejects an event the bot cannot log and a channel that is not a snowflake", async () => {

@@ -1,7 +1,9 @@
 import { type Guild, type GuildMember, type Invite, PermissionFlagsBits } from "discord.js";
 import { SECOND_MS } from "@config/constants";
 import { type TestifyClient } from "@core/client";
+import { reportDatabaseTrouble } from "@core/databaseDown";
 import { toError } from "@core/errors";
+import { ErrorThrottle } from "@core/errorThrottle";
 import { getInviteSettings, markLeft, recordJoin, standingOf } from "@database/repositories/inviteRepository";
 import { personById, personText } from "@lib/discord/people.util";
 import { formatNumber } from "@lib/format/format.util";
@@ -27,6 +29,8 @@ const seen = new Map<string, ServerInvites>();
 const crowds = new Map<string, { codes: ReadonlySet<string>; left: number; at: number }>();
 
 const CROWD_GAP_MS = 10 * SECOND_MS;
+
+const throttle = new ErrorThrottle();
 
 export function canReadInvites(guild: Guild): boolean {
 	return guild.members.me?.permissions.has(PermissionFlagsBits.ManageGuild) === true;
@@ -144,7 +148,13 @@ export async function trackJoin(client: TestifyClient, member: GuildMember): Pro
 		}
 		return code === null ? null : { code, vanity, inviterId: invite?.inviterId ?? null };
 	}).catch((error: unknown) => {
-		client.logger.warn({ err: toError(error), guildId: guild.id }, "[INVITES] Could not record how a member joined.");
+		if (reportDatabaseTrouble(client.logger, "INVITES", error)) return null;
+		const repeats = throttle.repeats(guild.id);
+		if (repeats === null) return null;
+		client.logger.warn(
+			{ err: toError(error), guildId: guild.id, ...repeats },
+			"[INVITES] Could not record how a member joined.",
+		);
 		return null;
 	});
 }

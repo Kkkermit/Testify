@@ -58,7 +58,8 @@ export default defineButton({
 			status: DECISIONS[action],
 			reason: interaction.fields.getTextInputValue("reason"),
 		});
-		if (!parsed.success) throw new UserFacingError("Give a reason under 500 characters, without HTML.");
+		if (!parsed.success)
+			throw new UserFacingError(`Give a reason of up to ${String(APPEAL_LIMITS.maxReason)} characters, without HTML.`);
 
 		await interaction.deferUpdate();
 		await decideOnAppeal(context.client, guild, appealId, parsed.data, interaction.user);

@@ -14,7 +14,7 @@ export default defineCommand({
 	async run(interaction) {
 		const expression = interaction.options.getString("expression", true).trim();
 
-		if (expression.length > 200) throw new UserFacingError("That expression is too long.");
+		if (expression.length > 200) throw new UserFacingError("Keep the expression to 200 characters.");
 
 		const result = formatResult(calculate(expression));
 

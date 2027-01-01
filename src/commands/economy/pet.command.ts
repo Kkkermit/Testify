@@ -54,7 +54,7 @@ export default defineCommand({
 				if (!pet?.petId) throw new UserFacingError(NO_PET);
 
 				const name = interaction.options.getString("name", true).trim();
-				if (name.length === 0) throw new UserFacingError("Give it an actual name.");
+				if (name.length === 0) throw new UserFacingError("Give your pet an actual name.");
 
 				if (!(await updatePet(guild.id, interaction.user.id, pet.petId, { name }))) throw new UserFacingError(GONE);
 				await reply(interaction, {

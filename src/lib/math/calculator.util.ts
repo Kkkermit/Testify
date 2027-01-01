@@ -694,7 +694,7 @@ function evaluateStep(node: CalculatorNode): number {
 		case "call": {
 			const fn = Object.hasOwn(CALCULATOR_FUNCTIONS, node.name) ? CALCULATOR_FUNCTIONS[node.name] : undefined;
 			if (fn === undefined) {
-				throw new UserFacingError(`I will not evaluate \`${node.name.slice(0, 40)}\` — this is a calculator.`);
+				throw new UserFacingError(`I do not know a function called \`${node.name.slice(0, 40)}\`.`);
 			}
 			const [least, most] = fn.arity;
 			if (node.args.length < least || node.args.length > most) {

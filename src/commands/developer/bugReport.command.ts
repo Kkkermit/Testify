@@ -32,7 +32,8 @@ export default defineCommand({
 
 	async run(interaction, client) {
 		const channelId = client.env.CHANNEL_BUG_REPORT_LOG;
-		if (channelId === undefined) throw new SetupError("Bug reporting is not configured on this instance.");
+		if (channelId === undefined)
+			throw new SetupError("Bug reports are not set up on this bot. Only whoever runs it can do that.");
 
 		const user = loggedUser(interaction.user);
 		const landed = await postToLogChannel(client, channelId, {

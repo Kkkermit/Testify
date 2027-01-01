@@ -276,14 +276,18 @@ describe("guardJoin", () => {
 	});
 
 	/** A failure here must not stop the welcome, auto-roles and the rest of the join from running. */
-	it("contains its own failures", async () => {
+	it("contains its own failures, and writes one line for a whole raid of them", async () => {
 		jest.mocked(getRaidSettings).mockRejectedValue(new Error("database down"));
 		const warn = jest.fn();
 		const logged = createMockClient({ logger: { warn } } as never);
 
-		await expect(
-			guardJoin(logged, memberOf(guildWith()) as unknown as GuildMember, new JoinWatch(), NOW),
-		).resolves.toBeUndefined();
-		expect(warn).toHaveBeenCalledWith(expect.anything(), "[RAID] Could not check a join");
+		for (let joins = 0; joins < 3; joins += 1) {
+			await guardJoin(logged, memberOf(guildWith()) as unknown as GuildMember, new JoinWatch(), NOW);
+		}
+		expect(warn).toHaveBeenCalledTimes(1);
+		expect(warn).toHaveBeenCalledWith(
+			expect.anything(),
+			"[RAID] Could not finish the raid checks on somebody who joined.",
+		);
 	});
 });
