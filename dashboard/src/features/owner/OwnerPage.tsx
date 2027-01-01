@@ -57,6 +57,7 @@ export function OwnerPage(): React.JSX.Element {
 						run={runFrom(params.get("run"))}
 						level={levelFrom(params.get("level"))}
 						search={params.get("q") ?? ""}
+						grouped={params.get("lines") !== "all"}
 						paused={params.get("paused") === "1"}
 						onRun={(next) => {
 							put("run", next);
@@ -66,6 +67,9 @@ export function OwnerPage(): React.JSX.Element {
 						}}
 						onSearch={(next) => {
 							put("q", next, true);
+						}}
+						onGrouped={(next) => {
+							put("lines", next ? null : "all");
 						}}
 						onPause={(next) => {
 							put("paused", next ? "1" : "0");

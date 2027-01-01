@@ -77,6 +77,7 @@ describe("no route serves a secret", () => {
 		"/api/owner/stats",
 		"/api/analytics/usage",
 		"/api/analytics/logs",
+		"/api/analytics/logs/groups",
 		"/api/control",
 		"/api/guilds/900000000000000001/levelling",
 		"/api/guilds/900000000000000001/settings",
