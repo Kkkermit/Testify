@@ -11,6 +11,7 @@ dashboard.</h3>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue?style=for-the-badge"></a>
   <a href="https://github.com/Kkkermit/Testify/pkgs/container/testify"><img alt="Docker image on ghcr.io" src="https://img.shields.io/badge/docker-ghcr.io-2496ED?style=for-the-badge&logo=docker&logoColor=white"></a>
   <a href="https://discord.gg/xcMVwAVjSD"><img alt="Support server on Discord" src="https://img.shields.io/badge/support-Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white"></a>
+  <a href="https://deepwiki.com/Kkkermit/Testify"><img alt="Ask DeepWiki" height="28" src="https://deepwiki.com/badge.svg"></a>
 </p>
 
 <p align="center">
@@ -177,7 +178,6 @@ you, you can [buy the author a coffee](https://buymeacoffee.com/kkermit).
 <a href="https://www.star-history.com/#Kkkermit/Testify&Date">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=Kkkermit/Testify&type=Date&theme=dark" />
-    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=Kkkermit/Testify&type=Date" />
     <img alt="Testify's GitHub stars over time" src="https://api.star-history.com/svg?repos=Kkkermit/Testify&type=Date" />
   </picture>
 </a>
