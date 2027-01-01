@@ -57,7 +57,7 @@ export default defineButton({
 		const isHandler = member?.roles.cache.has(setup.handlerRoleId) === true;
 
 		if (!isHandler && ticket.ownerId !== interaction.user.id) {
-			throw new UserFacingError(strings.ticket.staffOnly);
+			throw new UserFacingError(strings.ticket.notYours);
 		}
 
 		// Only the handler role may act on somebody else's ticket; the owner gets close and nothing more.

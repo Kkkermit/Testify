@@ -30,6 +30,7 @@ export const strings = {
 		noRoom: "This server has as many channels as Discord allows, so no ticket can open. Ask an admin to delete one.",
 		staffRoleGone: "The role that handles tickets has been deleted. Ask an admin to pick another with `/ticket setup`.",
 		staffOnly: "Only the staff who handle tickets can do that.",
+		notYours: "Only the staff who handle tickets, and the member who opened this one, can do that.",
 		notText:
 			"This ticket's channel is no longer a text channel. Ask an admin to turn it back into one, or to delete it.",
 		welcomeTitle: "Welcome, and thanks for opening a ticket. Please describe your problem in detail.",

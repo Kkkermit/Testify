@@ -1,10 +1,7 @@
-import { CannotSendMessagesToThisUserErrorCodes, DiscordAPIError } from "discord.js";
 import { botName } from "@core/brand";
 import { defineCommand } from "@core/command";
 import { UserFacingError } from "@core/errors";
-import { embed, personText, reply, successEmbed } from "@lib/discord";
-
-const REFUSED = new Set<number | string>(CannotSendMessagesToThisUserErrorCodes);
+import { embed, personText, refusesDirectMessages, reply, successEmbed } from "@lib/discord";
 
 export default defineCommand({
 	name: "dm",
@@ -33,7 +30,7 @@ export default defineCommand({
 				],
 			});
 		} catch (error) {
-			if (!(error instanceof DiscordAPIError) || !REFUSED.has(error.code)) throw error;
+			if (!refusesDirectMessages(error)) throw error;
 			throw new UserFacingError(
 				"Discord would not deliver that. Their direct messages are closed, or they share no server with me.",
 			);

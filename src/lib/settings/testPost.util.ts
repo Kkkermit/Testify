@@ -1,7 +1,8 @@
-import { DiscordAPIError, type GuildMember, type MessageCreateOptions, RESTJSONErrorCodes } from "discord.js";
+import { type GuildMember, type MessageCreateOptions } from "discord.js";
 import { strings } from "@config/strings";
 import { getWelcome } from "@database/repositories/welcomeRepository";
 import { birthdayPost } from "@lib/birthdays/birthdayActions.util";
+import { refusesDirectMessages } from "@lib/discord/directMessages.util";
 import { announcementMessage } from "@lib/moderation/announcements.util";
 import { farewellFor } from "@lib/welcome/goodbyeActions.util";
 import { greetingFor } from "@lib/welcome/welcomeActions.util";
@@ -53,9 +54,7 @@ export async function sendTestPost(test: TestPost, member: GuildMember): Promise
 		await member.send(message);
 		return "sent";
 	} catch (error) {
-		if (error instanceof DiscordAPIError && error.code === RESTJSONErrorCodes.CannotSendMessagesToThisUser) {
-			return "closed";
-		}
+		if (refusesDirectMessages(error)) return "closed";
 		throw error;
 	}
 }
