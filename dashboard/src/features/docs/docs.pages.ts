@@ -31,6 +31,7 @@ export const DOC_FILES = [
 	"docs/security.md",
 	"docs/dashboard/guide.md",
 	"docs/articles/discord-bot-code-that-works.md",
+	"docs/articles/typescript-discord-bot-source-code.md",
 	"docs/articles/discord-bot-with-a-web-dashboard.md",
 	"docs/articles/discord-ticket-bot.md",
 	"docs/articles/discord-casino-and-economy-bot.md",
@@ -78,6 +79,8 @@ export const LOADERS: Record<DocFile, () => Promise<string>> = {
 	"docs/dashboard/guide.md": async () => (await import("@repo/docs/dashboard/guide.md?raw")).default,
 	"docs/articles/discord-bot-code-that-works.md": async () =>
 		(await import("@repo/docs/articles/discord-bot-code-that-works.md?raw")).default,
+	"docs/articles/typescript-discord-bot-source-code.md": async () =>
+		(await import("@repo/docs/articles/typescript-discord-bot-source-code.md?raw")).default,
 	"docs/articles/discord-bot-with-a-web-dashboard.md": async () =>
 		(await import("@repo/docs/articles/discord-bot-with-a-web-dashboard.md?raw")).default,
 	"docs/articles/discord-ticket-bot.md": async () =>
@@ -361,6 +364,14 @@ export const DOC_PAGES: readonly DocPage[] = [
 		titleKey: "docs.pages.workingCode",
 		summaryKey: "docs.pages.workingCodeSummary",
 		sources: [{ file: "docs/articles/discord-bot-code-that-works.md" }],
+	},
+	{
+		slug: "typescript-discord-bot-source-code",
+		group: "learn",
+		kind: "markdown",
+		titleKey: "docs.pages.buildOn",
+		summaryKey: "docs.pages.buildOnSummary",
+		sources: [{ file: "docs/articles/typescript-discord-bot-source-code.md" }],
 	},
 	{
 		slug: "discord-bot-with-a-web-dashboard",

@@ -79,7 +79,8 @@ Running Testify? [Add your server to the showcase](docs/showcase.md).
 
 ## Source code by feature
 
-Building your own bot? Each page explains how one part works and links to its files:
+Building your own bot? [Start from Testify](docs/articles/typescript-discord-bot-source-code.md), or see how one part
+works:
 [a small bot to copy](docs/articles/discord-bot-code-that-works.md),
 [a web dashboard](docs/articles/discord-bot-with-a-web-dashboard.md),
 [tickets](docs/articles/discord-ticket-bot.md),
@@ -157,7 +158,7 @@ Code, typo fixes and translations are all welcome, and so are first-timers.
 are a good place to start.
 
 Pull requests go into the `develop` branch. Before opening one, run `npm run check`, which runs most of what CI does.
-[Contributing](docs/contributing.md) covers the rest, and everyone taking part follows the
+[Contributing](docs/contributing.md) covers the rest, and everyone follows the
 [code of conduct](docs/code-of-conduct.md).
 
 <p align="center">
@@ -169,8 +170,8 @@ Pull requests go into the `develop` branch. Before opening one, run `npm run che
 ## Support
 
 For help, join the [Discord server](https://discord.gg/xcMVwAVjSD). To report a bug or
-suggest a feature, [open an issue](https://github.com/Kkkermit/Testify/issues/new/choose). If Testify is useful to
-you, you can [buy the author a coffee](https://buymeacoffee.com/kkermit).
+suggest a feature, [open an issue](https://github.com/Kkkermit/Testify/issues/new/choose). You can also
+[buy the author a coffee](https://buymeacoffee.com/kkermit).
 
 ## Star history
 

@@ -4,8 +4,14 @@
 
 ### Does it cost anything?
 
-No. Discord bots are free to make and run, and MongoDB Atlas has a free tier that is enough for most servers. You only
-pay if you outgrow the free database, or rent a server to run the bot on.
+No. Every feature is free, and there is no premium tier, whether you add the running bot or host your own copy. For
+your own, MongoDB Atlas has a free tier that is enough for most servers, so you only pay if you outgrow it or rent a
+server to run the bot on.
+
+### Can one bot do tickets, levels, music and a casino?
+
+Yes. Testify has all four, along with moderation, an economy, giveaways and welcome messages, set up in Discord or on one
+web dashboard. Switch off any you don't want. [Every feature](features.md) is listed with what it does.
 
 ### How is Testify different from MEE6, Dyno or Carl-bot?
 
@@ -16,7 +22,8 @@ can't do.
 ### Can I use it to learn discord.js, or as a template for my own bot?
 
 Yes. Each command is one TypeScript file that runs as both a slash command and a prefix command, the bot finds a new
-command file on its own, and the code is MIT-licensed. Start with
+command file on its own, and the code is MIT-licensed. [Source code to build on](articles/typescript-discord-bot-source-code.md)
+takes you from a fork to your first command. To see how one file does both jobs, read
 [slash and prefix commands from the same code](articles/one-command-two-surfaces.md), then copy a file in `src/commands/`.
 [How the code fits together](contributing.md#how-the-code-fits-together) explains the layout.
 
@@ -58,8 +65,8 @@ so if either is off. It never asks for **Presence**.
 
 Yes, all but `/help`, `/privacy` and `/delete-my-data`. On the dashboard's **Commands** screen you can switch a command
 off in one server, and the bot's owner can switch it off in every server. To remove a whole feature, such as music or the casino, see
-[Switching features off](features.md#switching-features-off). Or delete the command's file; nothing else needs
-changing.
+[Switching features off](features.md#switching-features-off). Or delete the command's file: the bot runs without
+it, and `npm run check` names the lists that still mention it.
 
 ### What is the difference between `npm run dev` and `npm start`?
 
