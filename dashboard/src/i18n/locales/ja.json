@@ -3256,7 +3256,7 @@
 			"workingCode": "2027 年に動く Discord ボットのコード",
 			"workingCodeSummary": "コピーして使える小さな discord.js v14 ボット、古いコードが動かなくなった理由とそれぞれのエラー、そして出発点になる完成したボット。",
 			"buildOn": "土台にできる TypeScript 製 Discord ボットのソースコード",
-			"buildOnSummary": "フォークして使える TypeScript 製の完成した discord.js v14 ボット。不要な機能を切り、1 つのファイルで最初のコマンドを追加し、自分のボットに仕上げる手順。",
+			"buildOnSummary": "フォークして使える TypeScript 製の完成した discord.js v14 ボット。不要な機能をオフにし、1 つのファイルで最初のコマンドを追加し、自分のボットに仕上げる手順。",
 			"webDashboard": "ウェブダッシュボード付き Discord ボットの作り方",
 			"webDashboardSummary": "Discord でサインインし、サーバーを一覧表示して設定を保存する Node.js のファイル 1 つと、権限のない人を通してしまうよくある間違い。",
 			"ticketBot": "Discord チケットボットのソースコード",

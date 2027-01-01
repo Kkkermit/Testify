@@ -79,9 +79,8 @@ Running Testify? [Add your server to the showcase](docs/showcase.md).
 
 ## Source code by feature
 
-Building your own bot? [Start from Testify](docs/articles/typescript-discord-bot-source-code.md), or see how one part
-works:
-[a small bot to copy](docs/articles/discord-bot-code-that-works.md),
+Building your own bot? Start from [Testify](docs/articles/typescript-discord-bot-source-code.md) or
+[a small bot to copy](docs/articles/discord-bot-code-that-works.md). See how one part works:
 [a web dashboard](docs/articles/discord-bot-with-a-web-dashboard.md),
 [tickets](docs/articles/discord-ticket-bot.md),
 [economy and casino](docs/articles/discord-casino-and-economy-bot.md),
