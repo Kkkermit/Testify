@@ -26,15 +26,15 @@ const isError = (value: unknown): value is Record<string, unknown> =>
 	"stack" in value &&
 	(typeof value.stack === "string" || ("message" in value && typeof value.message === "string"));
 
-/**
- * The same level, tag, sentence and first error, leaving out what varies. The command a line is about counts too, since
- * some sentences leave it to a field and one failure in two commands is two things to fix; no other field does.
- */
+/** The fields naming the part of the bot a line is about: one failure in two of them is two things to fix. */
+const ABOUT = ["command", "event", "handler", "step"] as const;
+
+/** The same level, tag, sentence and first error, leaving out what varies, about the same part of the bot. */
 export function logGroupId({ level, message, context }: Pick<LogRecord, "level" | "message" | "context">): string {
 	const error = Object.values(context).find(isError);
 	const failure =
 		error === undefined ? null : [error.name, error.code, sameWords(String(error.message ?? error.stack))];
-	const said = JSON.stringify([level, sameWords(message), context.command, failure]);
+	const said = JSON.stringify([level, sameWords(message), ABOUT.map((field) => context[field]), failure]);
 
 	return createHash("sha256").update(said).digest("hex").slice(0, 16);
 }

@@ -55,6 +55,11 @@ describe("which log lines say the same thing", () => {
 			line("[SERVICE] No answer, so a command failed.", { command: "cat", err: new Error("timeout") }),
 		],
 		[
+			"handler, with one error",
+			line("[MESSAGE_HANDLER_ERROR] Failed.", { handler: "afk", err: new Error("timeout") }),
+			line("[MESSAGE_HANDLER_ERROR] Failed.", { handler: "levelling", err: new Error("timeout") }),
+		],
+		[
 			"error code, under one message",
 			line("[EVENT_ERROR] Failed.", { err: failed("Refused", 50_001) }),
 			line("[EVENT_ERROR] Failed.", { err: failed("Refused", 50_013) }),

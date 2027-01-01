@@ -257,8 +257,9 @@ interaction's token in it, and its `requestBody`. Six things about the history a
 - **Lines that say the same thing are shown once, with a count, until Every line is chosen** (`?lines=all`). The same is
   one rule, `logGroupId` in `src/lib/bot/logGroups.util.ts`, for lines in memory and stored ones: the level, the tag and
   sentence, and the first error's name, code and message, once ids, references, dates, numbers and durations are taken
-  out. Fields never split a group, or the hourly `[API_REFUSED]` line would be a group an hour; `command` is the one
-  exception, so one service failing two commands is two things. A number that names a failure stays: an HTTP status, an
+  out. Fields never split a group, or each `[API_REFUSED]` line would be a group of its own; the exceptions are the four
+  that name the part of the bot a line is about (`command`, `event`, `handler`, `step`), so one service failing two
+  commands is two things. A number that names a failure stays: an HTTP status, an
   error's code. `/analytics/logs/groups` groups every matching line of the run, never the page shown, so a count is
   true, and `/analytics/logs?group=` reads one group's lines, which the tab asks for when it is opened and again when it
   has a newer one. The id is a hash, so an open group survives the refresh. It is worked out once a line: 2,000 lines
