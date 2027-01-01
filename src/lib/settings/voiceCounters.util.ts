@@ -1,5 +1,6 @@
 import { type Guild } from "discord.js";
 import { type TestifyClient } from "@core/client";
+import { reportDatabaseTrouble } from "@core/databaseDown";
 import { toError, UserFacingError } from "@core/errors";
 import { getVoiceCounter, setVoiceCounter } from "@database/repositories/voiceCounterRepository";
 import { formatNumber } from "@lib/format/format.util";
@@ -26,9 +27,10 @@ export async function syncVoiceCounters(client: TestifyClient, guild: Guild): Pr
 /** Not waited for, since Discord can hold a rename back for ten minutes. */
 export function refreshVoiceCounters(client: TestifyClient, guild: Guild): void {
 	void syncVoiceCounters(client, guild).catch((error: unknown) => {
+		if (reportDatabaseTrouble(client.logger, "MEMBER_COUNT", error)) return;
 		client.logger.warn(
 			{ err: toError(error), guildId: guild.id },
-			"[MEMBER_COUNT] Could not bring the counter channels up to date.",
+			"[MEMBER_COUNT] Could not bring the counter channels up to date. They are tried again when somebody joins or leaves.",
 		);
 	});
 }

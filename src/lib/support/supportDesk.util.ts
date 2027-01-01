@@ -33,6 +33,8 @@ const MODEL_CALLS_PER_HOUR = 120;
 const CACHE_MS = 10 * MINUTE_MS;
 const CACHE_SIZE = 500;
 const SUGGESTIONS = 10;
+const HOLDS_A_SECRET =
+	"[SUPPORT] A help article was held back, because it seems to hold a secret. Take it out of the article, then restart the bot.";
 
 /** A fixed hour, so a flood of questions costs the owner at most this many model calls before search takes over. */
 export class HourlyBudget {
@@ -80,6 +82,7 @@ export class SupportDesk {
 	readonly #cache = new Map<string, { at: number; id: string | null; by: ChosenBy }>();
 	#catalogue: { key: string; entries: readonly SupportCatalogueEntry[] } | null = null;
 	#modelFailing = false;
+	readonly #withheld = new Set<string>();
 
 	constructor(options: DeskOptions) {
 		this.#entries = new Map(options.entries.map((entry) => [entry.id, entry]));
@@ -222,10 +225,10 @@ export class SupportDesk {
 		const leak = findLeak(`${article.title}\n${article.body}`, this.#secrets);
 		if (leak === null) return article;
 
-		this.#logger.warn(
-			{ article: entry.id, rule: leak },
-			"[SUPPORT] A help article was withheld because it looked like it held a secret. Edit it.",
-		);
+		if (!this.#withheld.has(entry.id)) {
+			this.#withheld.add(entry.id);
+			this.#logger.warn({ article: entry.id, rule: leak }, HOLDS_A_SECRET);
+		}
 		return null;
 	}
 
@@ -255,7 +258,7 @@ function buildEntries(client: TestifyClient, secrets: readonly string[]): Suppor
 
 		client.logger.warn(
 			{ file: result.file, reason: result.reason },
-			"[SUPPORT] A help article was skipped. Fix its frontmatter.",
+			"[SUPPORT] A help article was skipped. Correct the details at the top of its file, then restart the bot.",
 		);
 		return [];
 	});
@@ -267,7 +270,7 @@ function buildEntries(client: TestifyClient, secrets: readonly string[]): Suppor
 	for (const problem of problems.filter((candidate) => !switchedOff(candidate.missing))) {
 		client.logger.warn(
 			problem,
-			"[SUPPORT] A help article links to something that does not exist. Fix its frontmatter.",
+			"[SUPPORT] A help article links to an article or a command that does not exist. Correct the details at the top of its file.",
 		);
 	}
 
@@ -282,10 +285,7 @@ function buildEntries(client: TestifyClient, secrets: readonly string[]): Suppor
 			secrets,
 		);
 		if (leak !== null) {
-			client.logger.warn(
-				{ article: entry.id, rule: leak },
-				"[SUPPORT] A help article was left out because it looked like it held a secret. Edit it.",
-			);
+			client.logger.warn({ article: entry.id, rule: leak }, HOLDS_A_SECRET);
 		}
 		return leak === null;
 	});

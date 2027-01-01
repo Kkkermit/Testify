@@ -1,5 +1,6 @@
 import { type Guild, type User } from "discord.js";
 import { type TestifyClient } from "@core/client";
+import { reportDatabaseTrouble } from "@core/databaseDown";
 import { toError } from "@core/errors";
 import { allOf } from "@core/language";
 import { recordAudit } from "@database/repositories/dashboardAuditRepository";
@@ -216,9 +217,11 @@ async function recordAfter(
 			}),
 		);
 	} catch (error) {
-		(guild.client as TestifyClient).logger.error(
-			{ err: toError(error), guildId: guild.id },
-			"[SETTINGS] A change made in Discord could not be recorded. The change itself went through.",
+		const { logger } = guild.client as TestifyClient;
+		if (reportDatabaseTrouble(logger, "SETTINGS", error)) return;
+		logger.error(
+			{ err: toError(error), guildId: guild.id, userId: user.id },
+			"[SETTINGS] A setting changed in Discord was saved, but its audit record was not.",
 		);
 	}
 }

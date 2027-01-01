@@ -1,8 +1,8 @@
 import { ChannelType, type Guild, type GuildMember, GuildVerificationLevel } from "discord.js";
 import { DAY_MS } from "@config/constants";
+import { reportDatabaseTrouble } from "@core/databaseDown";
 import { toError } from "@core/errors";
 import { type Logger } from "@core/logger";
-import { reportStorageFull } from "@core/storageFull";
 import { type ServerDay } from "@database/models/insights.schema";
 import {
 	dayKey,
@@ -28,7 +28,7 @@ import {
 /** A server's insights: what Discord says about it, and what the bot has counted there. */
 
 /** Writes what has been counted since the last flush; a failed write is kept for the next one. */
-export async function flushActivity(logger: Pick<Logger, "debug" | "warn">): Promise<void> {
+export async function flushActivity(logger: Pick<Logger, "warn" | "error">): Promise<void> {
 	const batch = activity.drain();
 	if (batch.servers.length === 0) return;
 
@@ -36,8 +36,11 @@ export async function flushActivity(logger: Pick<Logger, "debug" | "warn">): Pro
 		await saveActivity(batch);
 	} catch (error) {
 		activity.restore(error instanceof UnsavedActivity ? error.unsaved : batch);
-		if (reportStorageFull(logger, "INSIGHTS", error)) return;
-		logger.warn({ err: toError(error) }, "[INSIGHTS] Could not save activity counts. They will be retried.");
+		if (reportDatabaseTrouble(logger, "INSIGHTS", error)) return;
+		logger.warn(
+			{ err: toError(error) },
+			"[INSIGHTS] Could not save the activity counts. They stay in memory and are tried again in a minute.",
+		);
 	}
 }
 
@@ -49,7 +52,10 @@ export function countMove(
 ): void {
 	recordMove({ guildId: member.guild.id, userId: member.id, username: member.user.username, kind }).catch(
 		(error: unknown) => {
-			client.logger.debug({ err: toError(error) }, "[INSIGHTS] Could not record a member joining or leaving");
+			client.logger.debug(
+				{ err: toError(error), guildId: member.guild.id },
+				"[INSIGHTS] Could not record a member joining or leaving.",
+			);
 		},
 	);
 }
