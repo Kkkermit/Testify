@@ -89,7 +89,11 @@ function limiterPair(window: { limit: number; windowMs: number }): {
  * The website's and the dashboard's HTTP API, inside the bot process so it reads the live cache; every route runs
  * behind an error boundary.
  */
-export function createApi(client: TestifyClient, env: Env): Hono<ApiBindings> {
+export function createApi(
+	client: TestifyClient,
+	env: Env,
+	refusals = new RefusalTally(client.logger),
+): Hono<ApiBindings> {
 	const app = new Hono<ApiBindings>();
 	const general = limiterPair(GENERAL_LIMIT);
 	const signIn = limiterPair(SIGN_IN_LIMIT);
@@ -97,7 +101,6 @@ export function createApi(client: TestifyClient, env: Env): Hono<ApiBindings> {
 	const erasing = limiterPair(ERASE_LIMIT);
 	const appealing = limiterPair(APPEAL_LIMIT);
 	const reading = limiterPair(SOURCE_LIMIT);
-	const refusals = new RefusalTally(client.logger);
 	const header = visitorHeader(env);
 	const oauth = oauthConfigFrom(env);
 	const github = new GitHubReader({
@@ -154,8 +157,9 @@ export function createApi(client: TestifyClient, env: Env): Hono<ApiBindings> {
 		const problem = asProblem(error, context.get("guild"), readerOf(context));
 
 		if (problem instanceof UpstreamProblem) {
-			// One line a minute and a count, since every open page goes on asking through an outage.
-			if (refusals.outage(problem.code)) {
+			// Bounded and counted, since every open page goes on asking through an outage.
+			const line = upstreamLine(problem);
+			if (refusals.outage(problem.code, `${String(problem.upstreamStatus)}:${line}`)) {
 				client.logger.warn(
 					{
 						service: problem.service,
@@ -163,9 +167,7 @@ export function createApi(client: TestifyClient, env: Env): Hono<ApiBindings> {
 						path: context.req.path,
 						method: context.req.method,
 					},
-					problem.advice === null
-						? `[API] ${problem.service} did not answer a request. The page offers a retry; nothing in the bot failed.`
-						: `[API] ${problem.service} refused a request. ${problem.advice}`,
+					line,
 				);
 			}
 		} else if (
@@ -175,7 +177,7 @@ export function createApi(client: TestifyClient, env: Env): Hono<ApiBindings> {
 		) {
 			client.logger.error(
 				{ err: toError(error), path: context.req.path, method: context.req.method },
-				"[API_ERROR] A dashboard request failed",
+				"[API_ERROR] A request to the website failed.",
 			);
 		} else {
 			// The website asks who is signed in of every visitor, so nobody being is not worth a count.
@@ -188,7 +190,7 @@ export function createApi(client: TestifyClient, env: Env): Hono<ApiBindings> {
 					// The field and the rule it broke, never the value, since `code: "invalid"` alone says nothing.
 					...(problem.issues.length > 0 ? { issues: problem.issues.map((i) => `${i.path} ${i.message}`) } : {}),
 				},
-				"[API] A dashboard request was refused",
+				"[API] A request to the website was refused.",
 			);
 		}
 
@@ -232,6 +234,13 @@ export function createApi(client: TestifyClient, env: Env): Hono<ApiBindings> {
 	return app;
 }
 
+function upstreamLine({ service, advice, theirs }: UpstreamProblem): string {
+	if (advice !== null) return `[API] ${service} refused a request. ${advice}`;
+	return theirs
+		? `[API] ${service} could not answer a request. The page offers another try; nothing in the bot failed.`
+		: `[API] ${service} refused a request, and its status says why. The page offers another try.`;
+}
+
 /** `bodyLimit` wants a response from `onError`, and throwing from inside it is what reaches the boundary. */
 function raise(problem: ApiProblem): never {
 	throw problem;
@@ -264,7 +273,7 @@ const HEADERS_TIMEOUT_MS = 20 * SECOND_MS;
 function warnIfProxyUntrusted(client: TestifyClient, env: Env): void {
 	if (!env.DASHBOARD_TRUST_PROXY && env.NODE_ENV === "production" && env.DASHBOARD_BASE_URL?.startsWith("https://")) {
 		client.logger.warn(
-			"[WEBSITE] DASHBOARD_TRUST_PROXY is off while the dashboard is served over HTTPS, so it sits behind a proxy whose address the per-address rate limit will see instead of each visitor's. Set DASHBOARD_TRUST_PROXY=true.",
+			"[WEBSITE] DASHBOARD_TRUST_PROXY is off, but the website is on HTTPS, so a proxy is in front of it and every visitor is counted as one. Set DASHBOARD_TRUST_PROXY=true.",
 		);
 	}
 }
@@ -289,7 +298,8 @@ interface ListenOptions {
 export function startApi(client: TestifyClient, env: Env, options: ListenOptions = {}): RunningApi {
 	const retries = options.retries ?? LISTEN_RETRIES;
 	const retryDelayMs = options.retryDelayMs ?? LISTEN_RETRY_MS;
-	const app = createApi(client, env);
+	const refusals = new RefusalTally(client.logger);
+	const app = createApi(client, env, refusals);
 
 	warnIfProxyUntrusted(client, env);
 
@@ -329,7 +339,7 @@ export function startApi(client: TestifyClient, env: Env, options: ListenOptions
 			if (remaining > 0 && worthRetrying(error)) {
 				client.logger.warn(
 					{ port: env.DASHBOARD_PORT, attemptsLeft: remaining },
-					"[WEBSITE] The port is still busy. Trying again shortly.",
+					"[WEBSITE] The website's port is still in use. Trying again in a few seconds.",
 				);
 				retry = setTimeout(() => attempt(remaining - 1), retryDelayMs);
 				retry.unref();
@@ -356,6 +366,7 @@ export function startApi(client: TestifyClient, env: Env, options: ListenOptions
 		close: () =>
 			new Promise<void>((resolve) => {
 				closed = true;
+				refusals.tell();
 				if (retry !== null) clearTimeout(retry);
 				if (server === null) return resolve();
 

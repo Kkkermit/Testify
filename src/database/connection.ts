@@ -27,26 +27,26 @@ export function explainConnectionFailure(error: unknown, uri: string): string {
 		return [
 			"Node could not look up the database's address.",
 			"",
-			"A `mongodb+srv://` string needs a DNS SRV lookup. Node does those with its",
-			"own resolver rather than the operating system's, and it could not reach the",
-			"servers it was told to use:",
+			"A `mongodb+srv://` string needs a DNS SRV lookup. Node does those with",
+			"its own resolver rather than the operating system's, and it could not",
+			"reach the servers it was told to use:",
 			"",
 			`  ${servers.join(", ")}`,
 			"",
-			"This is why `nslookup` can work while the bot still fails — they do not ask",
-			"the same resolver. An address starting `fe80::` above is the usual cause:",
-			"that is your router advertised over IPv6, and Node's resolver cannot use it.",
+			"This is why `nslookup` can work while the bot still fails: they do not ask",
+			"the same resolver. An address starting `fe80::` above is the usual cause.",
+			"That is your router over IPv6, and Node's resolver cannot use it.",
 			"",
 			"Either of these fixes it:",
-			"  1. Set real DNS servers — 1.1.1.1 and 8.8.8.8.",
+			"  1. Set real DNS servers, such as 1.1.1.1 and 8.8.8.8.",
 			"     macOS: System Settings → Network → your connection → Details → DNS.",
 			"     Then check `cat /etc/resolv.conf` shows them.",
 			"  2. Use a connection string with no SRV lookup in it. In Atlas:",
 			"     Connect → Drivers → Node.js 2.2.12 or earlier. It starts `mongodb://`",
 			"     and names the hosts directly.",
 			"",
-			`  Confirm the diagnosis with:  nslookup -type=SRV ${srvHostOf(uri)}`,
-			"  If that works but this does not, it is definitely the resolver above.",
+			"If this works, the resolver above is what is wrong:",
+			`  nslookup -type=SRV ${srvHostOf(uri)}`,
 		].join("\n");
 	}
 
@@ -55,7 +55,7 @@ export function explainConnectionFailure(error: unknown, uri: string): string {
 			"That database hostname does not exist.",
 			"",
 			"Check MONGODB_URI for a typo, and that the cluster has not been deleted.",
-			"A paused Atlas cluster looks like this too — resume it in Atlas.",
+			"A paused Atlas cluster looks like this too. Resume it in Atlas.",
 		].join("\n");
 	}
 
@@ -75,8 +75,8 @@ export function explainConnectionFailure(error: unknown, uri: string): string {
 		return [
 			"The database rejected your username or password.",
 			"",
-			"Check them in Atlas under Database Access. If the password contains any of",
-			"@ : / ? # [ ] then it has to be percent-encoded in the connection string.",
+			"Check them in Atlas under Database Access. If the password contains any",
+			"of @ : / ? # [ ] then it has to be percent-encoded in MONGODB_URI.",
 		].join("\n");
 	}
 
@@ -85,7 +85,7 @@ export function explainConnectionFailure(error: unknown, uri: string): string {
 			"The database did not answer in time.",
 			"",
 			"The usual cause is that your IP address is not allowed. In Atlas go to",
-			"Network Access and add your current IP, or 0.0.0.0/0 while you are testing.",
+			"Network Access and add your current IP, or 0.0.0.0/0 while you test.",
 		].join("\n");
 	}
 
@@ -151,7 +151,7 @@ export async function connectDatabase(options: ConnectOptions): Promise<typeof m
 	mongoose.connection.on("disconnected", () => {
 		// Only worth saying after a connection has been lost, and not when shutting down closed it.
 		if (everConnected && !closing)
-			options.logger.warn("[DATABASE] Lost the connection to MongoDB. Mongoose is reconnecting on its own.");
+			options.logger.warn("[DATABASE] Lost the connection to MongoDB. The bot is reconnecting on its own.");
 	});
 	mongoose.connection.on("reconnected", () => {
 		options.logger.info("[DATABASE] Reconnected to MongoDB.");
@@ -159,7 +159,10 @@ export async function connectDatabase(options: ConnectOptions): Promise<typeof m
 	mongoose.connection.on("error", (error: unknown) => {
 		// The retry loop below reports a failure to connect, so this would only say the same thing twice.
 		if (everConnected && !closing)
-			options.logger.error({ err: toError(error) }, "[DATABASE_ERROR] The MongoDB connection reported an error.");
+			options.logger.error(
+				{ err: toError(error) },
+				"[DATABASE_ERROR] The connection to MongoDB failed. The bot keeps trying to reconnect.",
+			);
 	});
 
 	for (let attempt = 1; attempt <= retries; attempt += 1) {
@@ -174,8 +177,8 @@ export async function connectDatabase(options: ConnectOptions): Promise<typeof m
 
 			const delay = retryDelayMs * attempt;
 			options.logger.warn(
-				`[DATABASE] Cannot reach MongoDB at ${hostOf(options.uri)} yet (try ${String(attempt)} of ${String(retries)}). ` +
-					`Trying again in ${String(delay / 1000)}s — is it running?`,
+				{ host: hostOf(options.uri), attempt, of: retries, delayMs: delay },
+				"[DATABASE] Cannot reach MongoDB yet, so the bot is trying again. Check that it is running and lets this host in.",
 			);
 			await new Promise((done) => setTimeout(done, delay));
 		}

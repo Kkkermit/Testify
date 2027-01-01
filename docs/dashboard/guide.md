@@ -970,7 +970,7 @@ All behind `requireOwner`, which answers **404** so a manager never learns the c
 | Triage the fleet      | `/owner` → Overview → a server row → the detail card → "Open its settings" or Leave                    |
 | Understand usage      | `/owner?tab=usage` → a window (7/30/90 days) → busiest and least-used commands                         |
 | Turn a command off    | `/owner?tab=commands` → bot-wide switches; the per-server equivalent is `/guilds/:id/commands`         |
-| Find out what broke   | `/owner?tab=logs` → level filter and a search that matches message **and** context                     |
+| Find out what broke   | `/owner?tab=logs` → repeats counted once, a level filter and a search of message **and** context       |
 | Run a command         | `/owner?tab=run` → pick one → the form is generated from its own options → the reply is drawn below    |
 | Block somebody        | `/owner?tab=blacklist` → paste an ID, give a reason → the row appears with a name if Discord knows one |
 | Tell everybody        | `/owner?tab=notifications` → post now or later, set how long it stays up, see who gave a thumbs up     |

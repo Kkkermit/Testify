@@ -79,10 +79,11 @@ function silentLogger(): Logger {
 
 describe("applyLevelRewards", () => {
 	/** Without Manage Roles, rewards are skipped and warned about once, never shown to the member as an error. */
-	it("skips everything and warns when the bot cannot manage roles", async () => {
+	it("skips everything and warns once when the bot cannot manage roles", async () => {
 		const { member, add } = memberStub({ canManageRoles: false });
 		const logger = silentLogger();
 		const outcome = await applyLevelRewards(member, config({ rewards }), 10, logger);
+		await applyLevelRewards(member, config({ rewards }), 10, logger);
 
 		expect(outcome.added).toEqual([]);
 		expect(outcome.skipped).toEqual([BRONZE, SILVER]);

@@ -74,7 +74,7 @@ beforeEach(() => {
 describe("the buttons on a posted idea", () => {
 	/** Anybody may press it, so the pause, the blacklist and the command's switch are what stand in the way. */
 	it("refuses somebody the bot would refuse before a vote lands", async () => {
-		gate.mockResolvedValue("You are blocked.");
+		gate.mockResolvedValue({ failure: "You are blocked.", reason: "blacklisted", detail: null });
 
 		await expect(idea.run(pressed("button", MEMBER) as never, context("up", ID))).rejects.toThrow(/blocked/);
 		expect(voted).not.toHaveBeenCalled();

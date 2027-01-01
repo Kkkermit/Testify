@@ -31,11 +31,18 @@ function discordError(code: number): DiscordAPIError {
 	return new DiscordAPIError({ message: "refused", code }, code, 403, "DELETE", "u", {});
 }
 
-async function expire(unban: jest.Mock, entry = softban, reason: string | null = null): Promise<void> {
+async function expire(unban: jest.Mock, entry = softban, reason: string | null = null): Promise<jest.Mock> {
+	const warn = jest.fn();
 	claimed.mockReset();
 	claimed.mockResolvedValueOnce(entry).mockResolvedValue(null);
 	const guild = { id: GUILD_ID, bans: { remove: unban, fetch: jest.fn(() => Promise.resolve({ reason })) } };
-	await processExpiredSoftbans(createMockClient({ guilds: { cache: mockCollection([[GUILD_ID, guild]]) } } as never));
+	await processExpiredSoftbans(
+		createMockClient({
+			guilds: { cache: mockCollection([[GUILD_ID, guild]]) },
+			logger: { info: jest.fn(), warn },
+		} as never),
+	);
+	return warn;
 }
 
 beforeEach(() => {
@@ -44,12 +51,15 @@ beforeEach(() => {
 });
 
 describe("lifting expired softbans", () => {
-	it("leaves one Discord refused active, to be tried again later, and tells a moderator", async () => {
-		await expire(jest.fn(() => Promise.reject(discordError(RESTJSONErrorCodes.MissingPermissions))));
+	/** It is tried every ten minutes for as long as Discord refuses, and each try was a line. */
+	it("leaves one Discord refused active, to be tried again later, and tells a moderator and the log once", async () => {
+		const refused = jest.fn(() => Promise.reject(discordError(RESTJSONErrorCodes.MissingPermissions)));
+		expect(await expire(refused)).toHaveBeenCalledTimes(1);
+		expect(await expire(refused)).not.toHaveBeenCalled();
 
 		expect(claimed.mock.calls[0]?.[0].getTime()).toBeGreaterThan(Date.now());
 		expect(finished).not.toHaveBeenCalled();
-		expect(tellSoftbanStuck).toHaveBeenCalledTimes(1);
+		expect(tellSoftbanStuck).toHaveBeenCalledTimes(2);
 	});
 
 	/** A reason Discord refuses as too long would be refused again every ten minutes, so the member stayed banned. */

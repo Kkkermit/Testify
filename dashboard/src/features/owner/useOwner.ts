@@ -17,6 +17,8 @@ import {
 	type GuildUsageReport,
 	type LiveRead,
 	type LogFeed,
+	type LogGroup,
+	type LogGroups,
 	type LogRuns,
 	type OwnerGuildFilter,
 	type OwnerGuildPage,
@@ -156,23 +158,58 @@ export function useGuildUsage(guildId: string, days: number): UseQueryResult<Gui
 	});
 }
 
-export function useLogs(
-	run: string | null,
-	level: ReportedLogLevel,
-	search: string,
-	paused: boolean,
-	enabled = true,
-): UseQueryResult<LogFeed> {
-	const query = new URLSearchParams({ level, limit: "300" });
+/** What the Logs tab shows: a past run's id, or null for the run going now, and how its lines are narrowed. */
+export interface LogView {
+	run: string | null;
+	level: ReportedLogLevel;
+	search: string;
+	paused: boolean;
+}
+
+/** The page stays readable, and the summary says how many there are in all. */
+const LOG_ROWS = 300;
+
+function logAddress(path: string, { run, level, search }: LogView, more: Record<string, string>): string {
+	const query = new URLSearchParams({ level, ...more });
 	if (search.trim() !== "") query.set("q", search.trim());
 	if (run !== null) query.set("run", run);
+	return `${path}?${query.toString()}`;
+}
 
+/** A past run cannot change, so only the run going now is read again on a timer. */
+const readOften = ({ run, paused }: LogView) => ({
+	refetchInterval: run === null && !paused ? 5_000 : (false as const),
+	staleTime: run === null ? 0 : 60_000,
+});
+
+export function useLogs(view: LogView, enabled = true): UseQueryResult<LogFeed> {
 	return useQuery({
-		queryKey: keys.owner.logs(run ?? "now", level, search.trim()),
-		queryFn: () => api.get<LogFeed>(`/analytics/logs?${query.toString()}`),
-		refetchInterval: run === null && !paused ? 5_000 : false,
-		staleTime: run === null ? 0 : 60_000,
+		queryKey: keys.owner.logs("lines", view.run ?? "now", view.level, view.search.trim()),
+		queryFn: () => api.get<LogFeed>(logAddress("/analytics/logs", view, { limit: String(LOG_ROWS) })),
+		...readOften(view),
 		enabled,
+	});
+}
+
+export function useLogGroups(view: LogView, enabled = true): UseQueryResult<LogGroups> {
+	return useQuery({
+		queryKey: keys.owner.logs("groups", view.run ?? "now", view.level, view.search.trim()),
+		queryFn: () => api.get<LogGroups>(logAddress("/analytics/logs/groups", view, { limit: String(LOG_ROWS) })),
+		...readOften(view),
+		enabled,
+	});
+}
+
+/** The newest `limit` lines of one group, kept on screen while newer ones are read. */
+export function useLogGroup(view: LogView, { id, newest }: LogGroup, limit: number): UseQueryResult<LogFeed> {
+	return useQuery({
+		queryKey: keys.owner.logGroup(view.run ?? "now", view.level, view.search.trim(), id, newest.seq, limit),
+		queryFn: () =>
+			api.get<LogFeed>(
+				logAddress("/analytics/logs", view, { group: id, until: String(newest.seq), limit: String(limit) }),
+			),
+		placeholderData: keepPreviousData,
+		staleTime: Infinity,
 	});
 }
 

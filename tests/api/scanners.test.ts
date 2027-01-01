@@ -1,6 +1,6 @@
 import { isProbe } from "@api/middleware/scanners";
 import { createApi } from "@api/server";
-import { HOUR_MS, MINUTE_MS } from "@config/constants";
+import { DAY_MS, HOUR_MS, MINUTE_MS } from "@config/constants";
 import { type Env } from "@config/env";
 import { type TestifyClient } from "@core/client";
 import { SCREEN_ROUTES } from "@testify/shared";
@@ -129,7 +129,7 @@ describe("a scanner", () => {
 		}
 	});
 
-	it("is told to the operator once an hour, by what it looked for and never by its address", async () => {
+	it("is told to the operator within the hour once it is blocked and once a day otherwise, never by its address", async () => {
 		const client = readyClient();
 		const told = jest.spyOn(client.logger, "info");
 		const { ask, scan } = siteFor({}, client);
@@ -142,14 +142,18 @@ describe("a scanner", () => {
 		expect(told.mock.calls[0]?.[0]).toEqual({
 			refused: { scanner: 13, scanner_blocked: 3 },
 			lookedFor: [`/${"x".repeat(59)}`, "/.env"],
+			spanMs: HOUR_MS,
 		});
 		expect(JSON.stringify(told.mock.calls)).not.toContain(SCANNER);
 
 		await ask("/.git/config", `${VISITOR}, ${SCANNER}`);
-		jest.advanceTimersByTime(HOUR_MS);
+		jest.advanceTimersByTime(DAY_MS - 1);
+		expect(told).toHaveBeenCalledTimes(1);
+		jest.advanceTimersByTime(1);
 		expect(told.mock.calls[1]?.[0]).toEqual({
 			refused: { scanner: 1, scanner_unplaced: 1 },
 			lookedFor: ["/.git/config"],
+			spanMs: DAY_MS,
 		});
 	});
 });

@@ -17,6 +17,9 @@ export interface ActivityRecord {
 	developer: boolean;
 	outcome: ActivityOutcome;
 	reason: string | null;
+	/** Left out of an entry that worked, so most rows carry neither. */
+	detail?: string;
+	reference?: string;
 	actorId: string;
 	actorTag: string;
 	/** Null in a direct message, and for an owner-console action. */
@@ -41,6 +44,8 @@ const activitySchema = new Schema<ActivityRecord>(
 		developer: { type: Boolean, required: true, default: false },
 		outcome: { type: String, enum: ACTIVITY_OUTCOMES, required: true },
 		reason: { type: String, default: null },
+		detail: { type: String },
+		reference: { type: String },
 		actorId: { type: String, required: true },
 		actorTag: { type: String, required: true },
 		guildId: { type: String, default: null },

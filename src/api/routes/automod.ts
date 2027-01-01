@@ -72,7 +72,7 @@ automod.delete("/:ruleId", async (context) => {
 	return context.json(await rulesFor(guild, botIdOf(context)));
 });
 
-const ruleGone = (): ApiProblem => notFound("rule_not_found", "There is no AutoMod rule with that id in this server.");
+const ruleGone = (): ApiProblem => notFound("rule_not_found", "There is no AutoMod rule with that ID in this server.");
 
 /** A refusal keeps Discord's code in the log, where the host can read it, and tells the reader where else to try. */
 function answerFor(
@@ -94,7 +94,7 @@ function answerFor(
 			status: change.status,
 			code: change.code,
 		},
-		`[AUTOMOD] Discord refused to ${verb} an AutoMod rule. Its code says why; the rule can still be changed in Discord.`,
+		`[AUTOMOD] Discord refused to ${verb} an AutoMod rule, and the code field is its reason. The rule can still be changed in Discord.`,
 	);
 	throw new ApiProblem(
 		409,

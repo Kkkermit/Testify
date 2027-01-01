@@ -1,5 +1,7 @@
+import { Collection } from "discord.js";
 import { type Command } from "@core/command";
 import { createLogger } from "@core/logger";
+import { because } from "@core/why";
 import { type ActivityRecord } from "@database/models/activityLog.schema";
 import { appendActivity } from "@database/repositories/activityRepository";
 import { getActivitySettings } from "@database/repositories/botSettingsRepository";
@@ -12,7 +14,7 @@ import {
 	recordDashboardActivity,
 } from "@lib/bot/activityLog.util";
 import { ACTIVITY_DEFAULTS, ACTIVITY_LIMITS } from "@testify/shared";
-import { createMockInteraction } from "@tests/helpers/mocks";
+import { CHANNEL_ID, createMockClient, createMockInteraction, createMockUser } from "@tests/helpers/mocks";
 
 jest.mock("@database/repositories/activityRepository", () => ({ appendActivity: jest.fn(() => Promise.resolve()) }));
 jest.mock("@database/repositories/botSettingsRepository", () => ({ getActivitySettings: jest.fn() }));
@@ -257,7 +259,7 @@ describe("what the audit trail records", () => {
 		recordCommandActivity(interaction, evalLike, {
 			surface: "slash",
 			outcome: "refused",
-			reason: "owner_only",
+			why: because("owner_only"),
 			channelId: interaction.channelId,
 		});
 
@@ -278,6 +280,7 @@ describe("what the audit trail records", () => {
 		recordCommandActivity(interaction, askLike, {
 			surface: "slash",
 			outcome: "ok",
+			why: null,
 			durationMs: 12,
 			channelId: interaction.channelId,
 		});
@@ -288,16 +291,121 @@ describe("what the audit trail records", () => {
 	/** The rest of a custom ID is whatever its handler packed into it, which can be anything. */
 	it("names a button by its handler and action, and never by what the rest of its ID carries", () => {
 		const interaction = createMockInteraction();
-		Object.assign(interaction, { isModalSubmit: () => false, isButton: () => true });
+		Object.assign(interaction, { customId: "casino:spin:slots:500", isModalSubmit: () => false, isButton: () => true });
 
-		recordComponentActivity(interaction as never, {
-			id: "casino",
-			action: "spin",
-			outcome: "failed",
-			durationMs: 40,
+		recordComponentActivity(interaction as never, { outcome: "ok", why: null, durationMs: 40 });
+
+		expect(latest()).toMatchObject({ kind: "component", surface: "button", name: "casino · spin", outcome: "ok" });
+	});
+
+	/** What an `/ask` was told quotes the question, which the notice says is never kept. */
+	it.each([
+		["No article answers “is bob cheating on me”.", "No article answers [not kept]."],
+		["No article answers **Is Bob cheat…**", "No article answers [not kept]"],
+		["I looked for is bob cheating on me in the articles.", "I looked for [not kept] in the articles."],
+		["Ask about one thing at a time, in `/ask`.", "Ask about one thing at a time, in /ask."],
+	])("keeps what somebody was told, less what they typed: %s", (told, kept) => {
+		const interaction = createMockInteraction({ options: { question: "Is Bob cheating on me" } });
+		const why = because(null, told);
+
+		recordCommandActivity(interaction, askLike, { surface: "slash", outcome: "refused", why, channelId: null });
+
+		expect(latest()).toMatchObject({ reason: null, detail: kept });
+		expect(latest()).not.toHaveProperty("reference");
+	});
+
+	/** The gap in a sentence the bot always says would show which word was typed. */
+	it.each(["in", "plain text"])("leaves the bot's own sentence whole when %s was typed", (question) => {
+		const why = because(null, "Ask in 3 to 100 characters of plain text.");
+
+		recordCommandActivity(createMockInteraction({ options: { question } }), askLike, {
+			surface: "slash",
+			outcome: "refused",
+			why,
+			channelId: null,
 		});
 
-		expect(latest()).toMatchObject({ kind: "component", surface: "button", name: "casino · spin", outcome: "failed" });
+		expect(latest()).toMatchObject({ detail: why.detail });
+	});
+
+	it.each([
+		["a typed amount", "money:set:dep", "0005,000", "You do not have [not kept] in your wallet."],
+		["an amount the bot worked out", "money:dep:5000", null, "You do not have 5,000 in your wallet."],
+	])("takes out %s only if somebody typed it", (_what, customId, typed, kept) => {
+		const interaction = createMockInteraction();
+		Object.assign(interaction, {
+			customId,
+			isModalSubmit: () => typed !== null,
+			isButton: () => typed === null,
+			isAnySelectMenu: () => false,
+			fields: { fields: new Collection([["amount", { value: typed }]]) },
+		});
+		const why = because(null, "You do not have **5,000** in your wallet.");
+
+		recordComponentActivity(interaction as never, { outcome: "refused", why });
+
+		expect(latest()).toMatchObject({ detail: kept });
+	});
+
+	it("keeps nothing a form was given or a custom ID carries, by its ID or by its name", () => {
+		const bob = createMockUser({ id: "300000000000000003", username: "bob" });
+		const client = createMockClient({ users: { cache: new Collection([[bob.id, bob]]) } as never });
+		const interaction = createMockInteraction({ overrides: { client: client as never } });
+		Object.assign(interaction, {
+			customId: `moderation:warn:${bob.id}`,
+			isModalSubmit: () => true,
+			isButton: () => false,
+			fields: { fields: new Collection([["reason", { value: "he shouted at my sister all night long" }]]) },
+		});
+		const told =
+			"**bob** (<@300000000000000003>) was warned in <#500000000000000005> already: shouted at my sister all night.\n" +
+			"-# Each can be given 1 warning a minute.";
+
+		recordComponentActivity(interaction as never, { outcome: "refused", why: because(null, told) });
+
+		expect(latest()).toMatchObject({
+			name: "moderation · warn",
+			surface: "form",
+			detail:
+				"[not kept] ([not kept]) was warned in #general already: [not kept]. Each can be given 1 warning a minute.",
+		});
+	});
+
+	/** Discord draws these; on the page and in the database they would be raw IDs and unix times. */
+	it("writes out what only Discord draws, by name where the bot has one", () => {
+		const bob = createMockUser({ id: "300000000000000003", username: "bob" });
+		const client = createMockClient({ users: { cache: new Collection([[bob.id, bob]]) } as never });
+		const interaction = createMockInteraction({ overrides: { client: client as never } });
+		const told =
+			"Claimed by <@300000000000000003>, not <@!300000000000000009>, in <#500000000000000005> for <@&600000000000000006>. " +
+			"Try </ticket close:700000000000000001> <t:1700000000:R> <:wave:700000000000000002>";
+
+		recordCommandActivity(interaction, evalLike, {
+			surface: "slash",
+			outcome: "refused",
+			why: because(null, told),
+			channelId: null,
+		});
+
+		expect(latest()?.detail).toBe(
+			"Claimed by @bob, not @300000000000000009, in #general for @Staff. " +
+				"Try /ticket close 14 November 2023 at 22:13 UTC :wave:",
+		);
+	});
+
+	it("keeps no secret a message repeats, and cuts a long one", () => {
+		const interaction = createMockInteraction({ options: { question: "x" } });
+		const told = `The database at mongodb://root:hunter2@db/testify said no. ${"word ".repeat(200)}`;
+
+		recordCommandActivity(interaction, askLike, {
+			surface: "slash",
+			outcome: "refused",
+			why: because(null, told),
+			channelId: CHANNEL_ID,
+		});
+
+		expect(latest()?.detail).not.toContain("hunter2");
+		expect(latest()?.detail).toHaveLength(ACTIVITY_LIMITS.maxDetail);
 	});
 
 	it("records an owner-console action whatever the switches say, and a server's change only with its switch on", async () => {

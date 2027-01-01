@@ -65,7 +65,7 @@ export async function useItem(
 	now = Date.now(),
 ): Promise<UseResult> {
 	const definition = findShopItem(itemId);
-	if (!definition) return { used: false, message: `There is no item with the id \`${itemId}\`.` };
+	if (!definition) return { used: false, message: "That item is no longer in the shop, so it cannot be used." };
 	if (!definition.usable) return { used: false, message: `${definition.name} is not something you can use.` };
 
 	const { name, emoji, trip } = definition;

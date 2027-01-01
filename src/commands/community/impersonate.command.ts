@@ -21,7 +21,9 @@ export default defineCommand({
 
 	async run(interaction) {
 		const channel = inTextChannel(interaction);
-		if (!("createWebhook" in channel)) throw new UserFacingError("I cannot create a webhook in this channel.");
+		if (!("createWebhook" in channel)) {
+			throw new UserFacingError("Discord allows no webhook in a thread. Run this in an ordinary channel instead.");
+		}
 
 		const content = interaction.options.getString("message", true);
 		if (containsProfanity(content)) throw new UserFacingError(strings.generic.profanity);

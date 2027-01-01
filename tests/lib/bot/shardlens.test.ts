@@ -295,9 +295,10 @@ describe("what the SDK catches", () => {
 		jest.spyOn(Date, "now").mockReturnValue(later);
 		caught("interactionCreate", new TypeError("hook broke"));
 		jest.mocked(Date.now).mockRestore();
-		expect(about("interactionCreate")[1]?.[1]).toBe(
-			"[SHARDLENS] The SDK is still catching failures in interactionCreate, 2 more since the last line, and carrying on.",
-		);
+		expect(about("interactionCreate")[1]).toEqual([
+			expect.objectContaining({ repeatedSince: 2 }),
+			"[SHARDLENS] The SDK caught a failure in interactionCreate and carried on.",
+		]);
 
 		caught("erase_500");
 		expect(about("erase_500")).toEqual([

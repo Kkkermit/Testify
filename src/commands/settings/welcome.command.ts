@@ -54,7 +54,7 @@ export default recordsSettings(
 				async run(interaction) {
 					const guild = inGuild(interaction);
 					if ((await getWelcome(guild.id, { picture: false })) === null) {
-						throw new UserFacingError("Set the welcome system up first with `/welcome setup`.");
+						throw new UserFacingError("The welcome system is not set up. Run `/welcome setup` first.");
 					}
 
 					const file = interaction.options.getAttachment("image", true);
@@ -116,7 +116,8 @@ export default recordsSettings(
 					const guild = inGuild(interaction);
 					const settings = await getWelcome(guild.id);
 					const config = normaliseWelcome(settings);
-					if (config === null) throw new UserFacingError("The welcome system is not set up. Try `/welcome setup`.");
+					if (config === null)
+						throw new UserFacingError("The welcome system is not set up. Run `/welcome setup` first.");
 
 					await interaction.deferReply();
 

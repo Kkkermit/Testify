@@ -1,4 +1,4 @@
-import { type Guild, PermissionFlagsBits, PermissionsBitField } from "discord.js";
+import { DiscordAPIError, type Guild, PermissionFlagsBits, PermissionsBitField, RESTJSONErrorCodes } from "discord.js";
 import autoRole from "@buttons/autoRole";
 import levelling from "@buttons/levelling";
 import verify from "@buttons/verify";
@@ -94,13 +94,25 @@ describe("choosing a role the bot hands out by itself, in Discord", () => {
 		expect(setAutoRoles).toHaveBeenCalledWith(guild.id, ["plain"]);
 	});
 
+	it("ends as refused when no role picked can be given out", async () => {
+		const { guild } = server(MANAGE_ROLES);
+
+		await expect(autoRole.run(picked(guild, ["admin"], MANAGE_ROLES) as never, context("roles"))).rejects.toMatchObject(
+			{ answer: null },
+		);
+	});
+
 	/** `/verify` asked only Manage Server, so Admin could be made the prize for pressing Verify. */
 	it("refuses a verified role from somebody without Manage Roles, or one above them", async () => {
 		const withoutRoles = server(MANAGE_SERVER).guild;
-		await verifySetup.run(picked(withoutRoles, ["plain"], MANAGE_SERVER) as never, context("role"));
+		await expect(
+			verifySetup.run(picked(withoutRoles, ["plain"], MANAGE_SERVER) as never, context("role")),
+		).rejects.toMatchObject({ answer: null });
 
 		const withRoles = server(MANAGE_ROLES).guild;
-		await verifySetup.run(picked(withRoles, ["admin"], MANAGE_ROLES) as never, context("role"));
+		await expect(
+			verifySetup.run(picked(withRoles, ["admin"], MANAGE_ROLES) as never, context("role")),
+		).rejects.toMatchObject({ answer: null });
 
 		expect(saveVerifyConfig).not.toHaveBeenCalled();
 	});
@@ -136,6 +148,16 @@ describe("pressing Verify", () => {
 
 		await expect(verify.run(submitted(guild) as never, context("submit", []))).rejects.toThrow(UserFacingError);
 		expect(add).not.toHaveBeenCalled();
+	});
+
+	it("asks for Manage Roles when the bot has lost it, rather than failing as a bug", async () => {
+		const { guild, add } = server(MANAGE_SERVER);
+		jest.mocked(getVerifyConfig).mockResolvedValue({ guildId: guild.id, roleId: "plain" } as never);
+		jest.mocked(getPendingCode).mockResolvedValue({ code: "ABC123" } as never);
+		const code = RESTJSONErrorCodes.MissingPermissions;
+		add.mockRejectedValueOnce(new DiscordAPIError({ message: "Missing Permissions", code }, code, 403, "PUT", "u", {}));
+
+		await expect(verify.run(submitted(guild) as never, context("submit", []))).rejects.toThrow(/Manage Roles/);
 	});
 
 	it("lets somebody who lost the role verify again, and refuses only somebody holding it", async () => {

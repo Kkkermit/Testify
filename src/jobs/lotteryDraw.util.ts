@@ -105,10 +105,19 @@ export async function runLotteryDraws(client: TestifyClient): Promise<void> {
 		// The prizes are paid by now, so a channel that refuses the post must not hold back the other servers' draws.
 		try {
 			const channel = await client.channels.fetch(lottery.announcementChannelId);
-			if (channel?.isSendable() !== true || !canPostNow(channel, [PermissionFlagsBits.EmbedLinks])) continue;
+			if (channel?.isSendable() !== true || !canPostNow(channel, [PermissionFlagsBits.EmbedLinks])) {
+				client.logger.info(
+					where,
+					"[LOTTERY] A draw could not be announced, because the bot may not post in its channel. The prizes were paid.",
+				);
+				continue;
+			}
 			await channel.send({ embeds: [drawEmbed(lottery, winners, tickets)] });
 		} catch (error) {
-			client.logger.warn({ ...where, err: toError(error) }, "[LOTTERY] A draw could not be announced in its channel.");
+			client.logger.warn(
+				{ ...where, err: toError(error) },
+				"[LOTTERY] A draw could not be announced in its channel. The prizes were paid.",
+			);
 		}
 	}
 }

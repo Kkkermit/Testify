@@ -1,8 +1,11 @@
 import { type TestifyClient } from "@core/client";
 import { toError } from "@core/errors";
+import { ErrorThrottle } from "@core/errorThrottle";
 import { claimDueReminder, finishReminder } from "@database/repositories/reminderRepository";
 import { recordAction } from "@lib/bot";
 import { deliverReminder, REMINDER_LIMITS } from "@lib/reminders";
+
+const throttle = new ErrorThrottle();
 
 /** Each due reminder is claimed for a lease and deleted only once it is sent, so a restart mid-send repeats it. */
 export async function deliverDueReminders(client: TestifyClient, now: Date = new Date()): Promise<void> {
@@ -23,12 +26,15 @@ export async function deliverDueReminders(client: TestifyClient, now: Date = new
 			await finishReminder(reminder.id);
 		} catch (error) {
 			const stale = now.getTime() - reminder.dueAt.getTime() > REMINDER_LIMITS.giveUpAfterMs;
-			client.logger.warn(
-				{ err: toError(error), userId: reminder.userId },
-				stale
-					? "[REMINDERS] A reminder a day overdue still could not be sent, so it was dropped."
-					: "[REMINDERS] A reminder could not be sent. It will be tried again in a couple of minutes.",
-			);
+			const repeats = stale ? {} : throttle.repeats(reminder.id);
+			if (repeats !== null) {
+				client.logger.warn(
+					{ err: toError(error), userId: reminder.userId, ...repeats },
+					stale
+						? "[REMINDERS] A reminder a day overdue still could not be sent, so it was dropped."
+						: "[REMINDERS] A reminder could not be sent. It is tried again every couple of minutes, for a day.",
+				);
+			}
 			if (stale) await finishReminder(reminder.id);
 		}
 	}

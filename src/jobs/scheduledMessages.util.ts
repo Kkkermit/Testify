@@ -1,8 +1,11 @@
 import { type TestifyClient } from "@core/client";
 import { toError } from "@core/errors";
+import { ErrorThrottle } from "@core/errorThrottle";
 import { claimDueSchedule, settleSchedule } from "@database/repositories/scheduledMessageRepository";
 import { recordAction } from "@lib/bot";
 import { deliverSchedule, nextAfter, SCHEDULE_TIMING } from "@lib/scheduledMessages";
+
+const throttle = new ErrorThrottle();
 
 /** Each due post is claimed for a lease and moved on only once it is sent, so a restart mid-send posts it again. */
 export async function postDueSchedules(client: TestifyClient, now: Date = new Date()): Promise<void> {
@@ -31,9 +34,11 @@ export async function postDueSchedules(client: TestifyClient, now: Date = new Da
 			await settleSchedule(due, next);
 		} catch (error) {
 			// Left claimed, so it is tried again once the lease runs out, and skipped once it is an hour late.
+			const repeats = throttle.repeats(due.id);
+			if (repeats === null) continue;
 			client.logger.warn(
-				{ ...where, err: toError(error) },
-				"[SCHEDULED] A scheduled message could not be posted. It will be tried again in a couple of minutes.",
+				{ ...where, err: toError(error), ...repeats },
+				"[SCHEDULED] A scheduled message could not be posted. It is tried again every couple of minutes, for an hour.",
 			);
 		}
 	}

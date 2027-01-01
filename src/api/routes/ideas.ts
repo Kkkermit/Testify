@@ -60,7 +60,7 @@ ideas.delete("/:ideaId", async (context) => {
 	const { ideaId } = parseParams(context, ideaParams);
 
 	const removed = await removeIdea(guild, ideaId);
-	if (removed === null) throw notFound("idea_not_found", "There is no idea with that id in this server.");
+	if (removed === null) throw notFound("idea_not_found", "There is no idea with that ID in this server.");
 	await auditChange(context, { action: "ideas.delete", summary: `Deleted idea #${String(removed.number)}` });
 
 	return context.body(null, 204);

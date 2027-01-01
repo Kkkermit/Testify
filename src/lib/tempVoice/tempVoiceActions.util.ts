@@ -65,7 +65,7 @@ export async function applyTempVoiceSettings(
 	const lobbyChannelId = patch.lobbyChannelId === undefined ? current.lobbyChannelId : patch.lobbyChannelId;
 
 	if (patch.enabled === true && lobbyChannelId === null) {
-		throw new UserFacingError("Pick or make a lobby before turning this on.");
+		throw new UserFacingError("Pick or make a lobby before turning join-to-create on.");
 	}
 	if (
 		patch.lobbyChannelId !== undefined &&
@@ -128,6 +128,9 @@ export async function makeLobby(guild: Guild, updatedBy: string | null): Promise
 	}).catch((error: unknown) => {
 		if (error instanceof DiscordAPIError && error.code === RESTJSONErrorCodes.MissingPermissions) {
 			throw new UserFacingError("Discord would not let me make a channel there. Check my permissions.");
+		}
+		if (error instanceof DiscordAPIError && error.code === RESTJSONErrorCodes.MaximumNumberOfGuildChannelsReached) {
+			throw new UserFacingError("This server has as many channels as Discord allows. Delete one, then try again.");
 		}
 		throw error;
 	});

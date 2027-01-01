@@ -231,7 +231,7 @@ secret `main()` hands to `hideInLogs` (`secretValues` in `env.ts`) and anything 
 message, whole stack, every field it carries and its `cause`, except `requestBody`: what a failed request was sending
 can be words somebody wrote. The same redacted context is what the terminal and pino print, so the terminal and a host's log
 collector never see more than the console — pino's own error serializer printed a failed reply's `url`, with the
-interaction's token in it, and its `requestBody`. Five things about the history are load-bearing:
+interaction's token in it, and its `requestBody`. Six things about the history are load-bearing:
 
 - **Each start is a run, named by a UUID the ring makes.** `LogArchive` in `src/lib/bot/logArchive.util.ts` records
   the run with `beginLogRun`, which deletes every run past `LOG_LIMITS.runsKept` (6) with its lines, so a seventh
@@ -254,6 +254,17 @@ interaction's token in it, and its `requestBody`. Five things about the history 
   a pattern, so `(` or `.*` finds those characters. The list shows a field as its name and its value, so
   `logFieldPattern` in `shared/src/logs.ts` lets `guildId=9…` find the `"guildId":"9…"` it is kept as. The runs list counts what the search finds in each run at the
   level chosen (`matched`), which is how an old failure's reference is found without opening six runs.
+- **Lines that say the same thing are shown once, with a count, until Every line is chosen** (`?lines=all`). The same is
+  one rule, `logGroupId` in `src/lib/bot/logGroups.util.ts`, for lines in memory and stored ones: the level, the tag and
+  sentence, and the first error's name, code, status and message and those of its `cause`, once ids, references, dates,
+  numbers and durations are taken out. Fields never split a group, or each `[API_REFUSED]` line would be a group of its
+  own; the exceptions are in `ABOUT`: the part of the bot a line is about (`command`, `event`, `handler`, `step`,
+  `where`) and why it was written (`code`, `status`, `reason`), since a sentence often says to read that field. A number
+  that names a failure stays: an HTTP status, an error's code, a port. The count is of lines, so a throttled failure
+  happened more often than it says (`repeatedSince`). `/analytics/logs/groups` groups every matching line of the run,
+  never the page shown, and `/analytics/logs?group=&until=` reads one group's lines up to the one its row shows, which
+  the tab asks for, naming the run, when it is opened and again when it has a newer one. The id is a hash, so an open group survives the refresh. It is worked out once a line: 2,000 lines
+  take about 15 ms the first time and under 1 ms after.
 - **Deleting goes through `UndoProvider`, and Delete my data reaches every run.** `DELETE /control/logs/:runId`
   deletes a past run whole and empties the run going now, and is audit-logged as `logs.delete`. `eraseAccount` drops
   every line that mentions the person's id from the ring, from what it has not sent, and from every stored run
@@ -283,6 +294,23 @@ but only the bot's owners read it, on the Audit trail tab. It is not the per-ser
   log uses, so an `unlogged` option is named and its value never is. A value is cut at `ACTIVITY_LIMITS.maxValue`
   characters, or `maxCode` for an owner-only command, whose code is the thing to read. A button, menu or form is
   kept as its custom ID's prefix and action, never its arguments, and never what was typed into a form.
+- **A refused or failed entry says why.** `reason` is a code from `ACTIVITY_REASONS`: one of `REFUSAL_REASONS`, which
+  the usage figures count as well, `not_yours` for a press on somebody else's panel, or one of `FAILURE_REASONS`, kept
+  apart so a failure never counts as a refusal. `detail` is what the code leaves out, in English, such as the
+  permission that was missing or how long a cooldown had left; with no code, a feature refused in its own words and
+  `detail` is them. `reference` finds an unexpected failure in the Logs tab, and the entry links there. Every gate in
+  `checks.ts` answers with a `Refusal` holding all of it, a button or form throws one with `refusalError` rather than
+  answering it, which once recorded the press as having worked, and `runCommand`, `runButton` and `answerFailure` hand
+  back how it ended as a `Why` (`src/core/why.ts`). What the dispatchers stop themselves is recorded too: a
+  switched-off feature, the database away, a right-click's gate.
+- **Why is kept in plain words, without what was typed.** `keptWhy` in `src/lib/bot/whyText.util.ts` is the one place it
+  is made, for the trail and the command log alike. A feature's message can repeat an `unlogged` option, what a form was
+  given or who a custom ID names, so those come back out of it as `[not kept]`: IDs and names anywhere, and typed words
+  inside quotes, bold or code, or five in a row. **So a refusal repeats what was typed only in one of those**; a lone word
+  taken out of a fixed sentence would show by its gap what was typed. Then mentions,
+  times, commands and emoji are written out as words (`spelledOut`), since the page would show an ID and a unix time,
+  secrets are scrubbed and it is cut at `ACTIVITY_LIMITS.maxDetail`. Only an entry that has a `detail` or a `reference`
+  stores the field; `activityPage` reads a missing one as null, as it does for entries from before they were kept.
 - **The dashboard is mirrored at one point.** `write()` in `src/api/audit.ts` records the trail entry after the
   server's own audit entry is written, so a route cannot record one and forget the other, and an entry made by a
   command is not recorded twice. A change with no server is a console action.

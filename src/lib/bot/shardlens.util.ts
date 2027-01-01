@@ -182,21 +182,14 @@ export function shardlensConfigured(env: Env): boolean {
 /** The SDK already warns when the collector cannot be reached, so these say nothing new while it is away. */
 const SAID_BY_THE_SDK = new Set(["network", "config"]);
 
-/** What the SDK caught and carried on from, which it only counts; a failure that repeats is one line, then a summary. */
+/** What the SDK caught and carried on from, which it only counts; a failure that repeats is written less and less often. */
 function reportSdkFailure(client: TestifyClient, throttle: ErrorThrottle, name: string, error: unknown): void {
 	const err = error === undefined ? undefined : toError(error);
-	const verdict = throttle.consider(`${name}:${err?.name ?? ""}:${err?.message ?? ""}`);
-	if (verdict === null) return;
+	const repeats = throttle.repeats(`${name}:${err?.name ?? ""}:${err?.message ?? ""}`);
+	if (repeats === null) return;
 
-	const context = {
-		...(err === undefined ? {} : { err }),
-		where: name,
-		...(verdict.suppressed > 0 ? { repeatedSince: verdict.suppressed } : {}),
-	};
-	const message =
-		verdict.suppressed > 0
-			? `[SHARDLENS] The SDK is still catching failures in ${name}, ${String(verdict.suppressed)} more since the last line, and carrying on.`
-			: `[SHARDLENS] The SDK caught a failure in ${name} and carried on.`;
+	const context = { ...(err === undefined ? {} : { err }), where: name, ...repeats };
+	const message = `[SHARDLENS] The SDK caught a failure in ${name} and carried on.`;
 	if (SAID_BY_THE_SDK.has(name)) client.logger.debug(context, message);
 	else client.logger.warn(context, message);
 }

@@ -39,7 +39,9 @@ describe("the ticket panel's open button", () => {
 	});
 
 	it("opens nothing for somebody an open control refuses", async () => {
-		jest.mocked(checkOpenControl).mockResolvedValueOnce("You are blocked from using this bot.");
+		jest
+			.mocked(checkOpenControl)
+			.mockResolvedValueOnce({ failure: "You are blocked.", reason: "blacklisted", detail: null });
 		const pressed = press();
 
 		await expect(

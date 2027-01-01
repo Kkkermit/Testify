@@ -732,6 +732,20 @@ describe("a downloader that says why it stopped", () => {
 		expect(session.notice()).toContain("music:setup");
 	});
 
+	it("warns once when a host YouTube has turned away fails the whole queue", async () => {
+		const { session } = sessionWith(["a", "b", "c"]);
+		await session.play(0);
+
+		for (let tracks = 0; tracks < 3; tracks += 1) {
+			lastProblemHandler()("ERROR: Sign in to confirm you're not a bot");
+			await player.goIdle();
+		}
+
+		expect(LOGGER.warn.mock.calls).toEqual([
+			[expect.objectContaining({ guildId: session.guildId }), expect.stringContaining("not a bot")],
+		]);
+	});
+
 	/** YouTube refuses a first download now and then, and the fresh try plays it; warning then was a false alarm. */
 	it("stays quiet about a 403 that the fresh try gets past", async () => {
 		const { session } = sessionWith(["a", "b"]);

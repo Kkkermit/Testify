@@ -254,7 +254,10 @@ describe("the thumbs up on a notification", () => {
 	});
 
 	it("asks the open controls first, in a server and in a direct message", async () => {
-		jest.mocked(checkOpenControl).mockResolvedValueOnce(null).mockResolvedValueOnce("The bot is paused.");
+		jest
+			.mocked(checkOpenControl)
+			.mockResolvedValueOnce(null)
+			.mockResolvedValueOnce({ failure: "The bot is paused.", reason: "paused", detail: null });
 
 		await noticeAck.run({ ...press(READER), guildId: null } as never, as([]));
 		await expect(noticeAck.run(press(READER) as never, as([]))).rejects.toBeInstanceOf(UserFacingError);

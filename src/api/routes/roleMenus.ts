@@ -26,7 +26,7 @@ const manageRoles = requirePermission(PermissionFlagsBits.ManageRoles);
 async function menuOf(context: Context<ApiBindings>, guild: Guild): Promise<StoredRoleMenu> {
 	const { menuId } = parseParams(context, roleMenuParams);
 	const menu = await findRoleMenu(guild.id, menuId);
-	if (menu === null) throw notFound("role_menu_not_found", "There is no role menu with that id in this server.");
+	if (menu === null) throw notFound("role_menu_not_found", "There is no role menu with that ID in this server.");
 
 	return menu;
 }

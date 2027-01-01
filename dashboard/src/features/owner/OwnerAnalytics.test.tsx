@@ -1,3 +1,4 @@
+import { type LogFeed } from "@testify/shared";
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
@@ -6,7 +7,7 @@ import { commandBar, levelFrom, shortDay, windowFrom } from "@/features/owner/ow
 import { OwnerPage } from "@/features/owner/OwnerPage";
 import { i18next } from "@/i18n";
 import { expectNoViolations } from "@/test/axe";
-import { logFeed, logRuns, PAST_RUN, shardlensStatus, usageReport } from "@/test/fixtures/owner";
+import { groupsIn, logFeed, logRuns, PAST_RUN, shardlensStatus, usageReport } from "@/test/fixtures/owner";
 import { renderWithProviders } from "@/test/renderWithProviders";
 import { server } from "@/test/setup";
 
@@ -107,6 +108,12 @@ describe("the usage tab", () => {
 
 		expect(await screen.findByRole("table", { name: /commands run per day/i })).toBeInTheDocument();
 	});
+});
+
+/** The feed a few seconds on, with one more line at its top. */
+const withNewer = (message: string): LogFeed => ({
+	...logFeed,
+	lines: [{ seq: 1_000, at: "2026-08-01T12:01:00.000Z", level: "info", message, context: {} }, ...logFeed.lines],
 });
 
 describe("the logs tab", () => {
@@ -247,10 +254,7 @@ describe("the logs tab", () => {
 		renderTab("logs");
 		await screen.findByText("Logged in");
 
-		const latest = { at: "2026-08-01T12:01:00.000Z", level: "info", message: "[HEARTBEAT] Still here", context: {} };
-		server.use(
-			http.get("/api/analytics/logs", () => HttpResponse.json({ ...logFeed, lines: [latest, ...logFeed.lines] })),
-		);
+		server.use(http.get("/api/analytics/logs/groups", () => HttpResponse.json(groupsIn(withNewer("[X] Still here")))));
 		await user.click(screen.getByRole("button", { name: "Refresh" }));
 
 		expect(await screen.findByText("Still here")).toBeInTheDocument();
@@ -264,7 +268,7 @@ describe("the logs tab", () => {
 		await screen.findByText("Logged in");
 
 		server.use(
-			http.get("/api/analytics/logs", () =>
+			http.get("/api/analytics/logs/groups", () =>
 				HttpResponse.json({ error: { code: "internal", message: "The log store is busy." } }, { status: 500 }),
 			),
 		);
@@ -276,6 +280,98 @@ describe("the logs tab", () => {
 		expect(note.closest("[role=status]")).toHaveClass("text-destructive-text");
 		expect(screen.getByText("Logged in")).toBeInTheDocument();
 		expect(screen.queryByText(/^Refreshed at /)).toBeNull();
+	});
+
+	const refused = async () =>
+		(await screen.findByText(/Requests the website refused/)).closest("details") as HTMLElement;
+
+	/** The same hourly line said for days is one thing to read, and its own figures wait until it is opened. */
+	it("shows a repeated line once with its count, and each time it was logged when opened", async () => {
+		const user = userEvent.setup();
+		const { container } = renderTab("logs");
+		const group = await refused();
+
+		expect(group).toHaveTextContent(/3 lines.*First seen .*, last seen /);
+		expect(screen.getByText(/5 of 5 different lines from 68 matching/)).toBeInTheDocument();
+		expect(screen.queryByRole("list", { name: "Each time it was logged" })).toBeNull();
+
+		await user.click(within(group).getByText(/Requests the website refused/));
+		const times = await within(group).findByRole("list", { name: "Each time it was logged" });
+
+		expect(within(times).getAllByRole("listitem")).toHaveLength(3);
+		expect(times).toHaveTextContent('{"scanner":180}');
+		expect(times).not.toHaveTextContent("Requests the website refused");
+		await expectNoViolations(container);
+	});
+
+	it("lists the newest fifty of a group, and all of them when asked", async () => {
+		const user = userEvent.setup();
+		renderTab("logs");
+		await user.click(await screen.findByText("/leaderboard took 3.0s to answer."));
+		const times = await screen.findByRole("list", { name: "Each time it was logged" });
+
+		expect(within(times).getAllByRole("listitem")).toHaveLength(50);
+		expect(screen.getByText("Showing the newest 50 of 60.")).toBeInTheDocument();
+		await user.click(screen.getByRole("button", { name: "Show all 60" }));
+
+		expect(await screen.findByText("Showing all 60.")).toBeInTheDocument();
+		expect(within(times).getAllByRole("listitem")).toHaveLength(60);
+		expect(screen.getByRole("button", { name: "Show only the newest 50" })).toHaveFocus();
+	});
+
+	/** Ids and line numbers start again with each run, so a restart or a pause could show another moment's lines. */
+	it("opens a group on the run and the moment its row was read from", async () => {
+		const user = userEvent.setup();
+		const asked: string[] = [];
+		server.use(
+			http.get("/api/analytics/logs", ({ request }) => {
+				asked.push(new URL(request.url).search);
+				return HttpResponse.json({ ...logFeed, lines: [], matched: 0 });
+			}),
+		);
+		renderTab("logs");
+		await user.click(await screen.findByText("/leaderboard took 3.0s to answer."));
+
+		const times = await screen.findByRole("list", { name: "Each time it was logged" });
+		expect(within(times).getAllByRole("listitem")).toHaveLength(1);
+		const newest = groupsIn(logFeed).groups.find(({ count }) => count === 60)?.newest;
+		expect(asked.at(-1)).toContain(`until=${String(newest?.seq)}`);
+		expect(asked.at(-1)).toContain(`run=${logFeed.run}`);
+	});
+
+	/** Read every five seconds, so a line that moved down or gained a twin must not close what somebody is reading. */
+	it.each(["", "&lines=all"])("keeps an open line open when a newer one arrives (%s)", async (shown) => {
+		const user = userEvent.setup();
+		renderWithProviders(<OwnerPage />, { path: "/owner", route: `/owner?tab=logs${shown}` });
+		const sentence = (await screen.findAllByText(/^\/ban failed/))[0]!;
+		const line = sentence.closest("details")!;
+		await user.click(sentence);
+
+		const newer = withNewer("[X] Still here");
+		server.use(
+			http.get("/api/analytics/logs", () => HttpResponse.json(newer)),
+			http.get("/api/analytics/logs/groups", () => HttpResponse.json(groupsIn(newer))),
+		);
+		await user.click(screen.getByRole("button", { name: "Refresh" }));
+
+		expect(await screen.findByText("Still here")).toBeInTheDocument();
+		expect(line).toBeInTheDocument();
+		expect(line.open).toBe(true);
+	});
+
+	it("shows every line when asked, and keeps the choice in the address", async () => {
+		const user = userEvent.setup();
+		const { search } = renderTab("logs");
+		await refused();
+
+		await user.click(screen.getByRole("button", { name: "Every line" }));
+
+		expect(await screen.findAllByText(/Requests the website refused/)).toHaveLength(3);
+		expect(search()).toContain("lines=all");
+		expect(screen.getByText(/68 of 68 matching lines/)).toBeInTheDocument();
+		await user.click(screen.getByRole("button", { name: "Group repeats" }));
+		await refused();
+		expect(search()).not.toContain("lines=");
 	});
 });
 

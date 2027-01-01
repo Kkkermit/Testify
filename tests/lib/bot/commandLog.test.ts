@@ -1,5 +1,6 @@
 import { type APIEmbed, embedLength } from "discord.js";
 import { type Command } from "@core/command";
+import { because } from "@core/why";
 import {
 	COMMAND_LOG_LIMITS,
 	CommandLog,
@@ -51,7 +52,13 @@ const give: Command = {
 	run: () => Promise.resolve(),
 };
 
-const slashRun: CommandRun = { surface: "slash", outcome: "ok", durationMs: 42.4, channelId: CHANNEL_ID };
+const slashRun: CommandRun = {
+	surface: "slash",
+	outcome: "ok",
+	why: null,
+	durationMs: 42.4,
+	channelId: CHANNEL_ID,
+};
 
 function entry(setup: MockInteractionSetup = {}, run: Partial<CommandRun> = {}, command = music): CommandLogEntry {
 	return commandLogEntry(
@@ -116,12 +123,29 @@ describe("a command log entry", () => {
 });
 
 describe("a command log embed", () => {
-	it("tells a person's own mistake from a failure of the bot's", () => {
-		const resultOf = (outcome: CommandRun["outcome"]) =>
-			fields(commandLogEmbed(entry({}, { outcome })).toJSON()).Result;
+	it("says why a command was refused or failed, and sends the reader to the log only for a bug", () => {
+		const shown = (run: Partial<CommandRun>, setup: MockInteractionSetup = {}, command = music) => {
+			const { Result, Why } = fields(commandLogEmbed(entry(setup, run, command)).toJSON());
+			return { Result, Why };
+		};
+		const note = { options: { user: createMockUser(), note: "my secret question" } };
 
-		expect(resultOf("refused")).not.toContain("error log");
-		expect(resultOf("failed")).toContain("error log");
+		expect(shown({ outcome: "refused", why: because(null, "I can’t pay “My secret…”.") }, note, give)).toEqual({
+			Result: "Refused",
+			Why: "I can’t pay \\[not kept].",
+		});
+		expect(shown({ outcome: "refused", why: because("bot_lacks", "Needs Connect in #radio.") })).toEqual({
+			Result: "Refused",
+			Why: "The bot lacked a permission. Needs Connect in #radio.",
+		});
+		expect(shown({ outcome: "failed", why: because("database_down") })).toEqual({
+			Result: "Failed",
+			Why: "The database could not be reached.",
+		});
+		expect(shown({ outcome: "failed", why: { ...because("unexpected"), reference: "DXQV6Z" } })).toEqual({
+			Result: "Failed · reference `DXQV6Z`",
+			Why: undefined,
+		});
 	});
 
 	it("uses the server's prefix for a prefix run, and says what was typed", () => {

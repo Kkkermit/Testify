@@ -1,6 +1,6 @@
 import { type Guild, PermissionFlagsBits } from "discord.js";
 import { defineButton } from "@core/button";
-import { UserFacingError } from "@core/errors";
+import { toldInPanel, UserFacingError } from "@core/errors";
 import { getAutoRoles, setAutoRoles } from "@database/repositories/autoRoleRepository";
 import { chooserProblem, offerProblem, splitOffer } from "@lib/roles";
 import { AUTOROLE_PANEL_ID, autoRolePanel, MAX_AUTO_ROLES, recordsSettings } from "@lib/settings";
@@ -53,6 +53,7 @@ export default recordsSettings(
 					);
 					await setAutoRoles(guild.id, kept);
 					await show(kept, refused.length > 0 ? refused.join("\n") : undefined);
+					if (kept.length === 0 && refused.length > 0) throw toldInPanel(refused.join("\n"));
 					return;
 				}
 

@@ -20,7 +20,7 @@ jest.mock("@database/repositories/insightsRepository", () => ({
 }));
 
 const NOW = new Date("2026-09-27T12:00:00.000Z");
-const logger = { debug: jest.fn(), warn: jest.fn() };
+const logger = { debug: jest.fn(), warn: jest.fn(), error: jest.fn() };
 
 function day(dayKey: string, overrides: Partial<ServerDay> = {}): ServerDay {
 	return { guildId: "g", day: dayKey, messages: 0, joins: 0, leaves: 0, expiresAt: NOW, ...overrides };

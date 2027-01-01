@@ -9,6 +9,8 @@ import {
 	type DirectMessagePage,
 	type GuildUsageReport,
 	type LogFeed,
+	type LogGroups,
+	type LogLine,
 	type LogRuns,
 	type OwnerGuildDetail,
 	type RuntimeInfo,
@@ -201,23 +203,94 @@ export const guildUsage: GuildUsageReport = {
 const CURRENT_RUN = "6f0d7c1e-2a4b-4c8d-9e1f-0a2b3c4d5e6f";
 export const PAST_RUN = "1b2c3d4e-5f60-4718-8a9b-0c1d2e3f4a5b";
 
+const loggedAt = (secondsBefore: number): string =>
+	new Date(Date.parse("2026-08-01T11:58:59.000Z") - secondsBefore * 1_000).toISOString();
+
+/** One failure three times over, each with its own reference and stack; then the hourly count of refused requests. */
+const repeated: Omit<LogLine, "seq">[] = [
+	...["0A1B2C", "ZZTOP9", "QX41M0"].map((reference, index) => ({
+		at: loggedAt(index * 40),
+		level: "error",
+		message: `[COMMAND_ERROR] /ban failed. Its reference is ${reference}.`,
+		context: {
+			reference,
+			command: "ban",
+			surface: "slash",
+			userId: `10000000000000000${String(index + 1)}`,
+			guildId: aGuild.id,
+			channelId: "700000000000000001",
+			durationMs: 412 + index * 90,
+			err: {
+				name: "DiscordAPIError[50013]",
+				message: "Missing Permissions",
+				stack: `DiscordAPIError[50013]: Missing Permissions\n    at handleErrors (rest.js:762:13)\n    at ban.command.js:${String(40 + index)}:5`,
+				code: 50013,
+			},
+		},
+	})),
+	...[
+		{
+			refused: { scanner: 214, unauthorised: 3 },
+			spanMs: 3_600_000,
+			lookedFor: ["/.env", "/wp-login.php", "/.git/config", "/admin.php"],
+		},
+		{ refused: { scanner: 180 }, spanMs: 3_600_000, lookedFor: ["/.env", "/phpmyadmin/index.php"] },
+		{ refused: { scanner: 9, rate_limited: 2, missing_manage_guild: 1 }, spanMs: 3_600_000, lookedFor: ["/.env"] },
+	].map((context, index) => ({
+		at: loggedAt(200 + index * 3_600),
+		level: "info",
+		message:
+			"[API_REFUSED] Requests the website refused or could not finish, counted by reason. Scanners are normal on a public address. LOG_LEVEL=debug shows each refusal.",
+		context,
+	})),
+	...Array.from({ length: 60 }, (_, index) => ({
+		at: loggedAt(11_000 + index * 60),
+		level: "warn",
+		message: `[COMMAND] /leaderboard took ${(3 + index / 10).toFixed(1)}s to answer.`,
+		context: { command: "leaderboard", guildId: aGuild.id, durationMs: 3_000 + index * 100 },
+	})),
+];
+
+const loggedNow: Omit<LogLine, "seq">[] = [
+	{
+		at: "2026-08-01T12:00:00.000Z",
+		level: "error",
+		message: "[BAN] Failed to ban member",
+		context: { guildId: aGuild.id },
+	},
+	{ at: "2026-08-01T11:59:00.000Z", level: "info", message: "[READY] Logged in", context: {} },
+	...repeated,
+];
+
 export const logFeed: LogFeed = {
 	run: CURRENT_RUN,
 	current: true,
-	lines: [
-		{
-			at: "2026-08-01T12:00:00.000Z",
-			level: "error",
-			message: "[BAN] Failed to ban member",
-			context: { guildId: aGuild.id },
-		},
-		{ at: "2026-08-01T11:59:00.000Z", level: "info", message: "[READY] Logged in", context: {} },
-	],
-	buffered: 2,
+	lines: loggedNow.map((line, index) => ({ seq: loggedNow.length - index, ...line })),
+	buffered: loggedNow.length,
 	capacity: 2_000,
 	loggerLevel: "info",
-	matched: 2,
+	matched: loggedNow.length,
 };
+
+/** The bot's own rule is `logGroupId`; these lines differ only in a reference or a time taken. */
+const groupOf = ({ message }: LogLine): string => message.replace(/ is [A-Z\d]{6}\.|\d/g, "");
+
+export function groupsIn({ lines, ...feed }: LogFeed): LogGroups {
+	const ids = [...new Set(lines.map(groupOf))];
+	const groups = ids.flatMap((id) => {
+		const same = lines.filter((line) => groupOf(line) === id);
+		const [newest] = same;
+		return newest === undefined ? [] : [{ id, count: same.length, firstAt: same.at(-1)?.at ?? newest.at, newest }];
+	});
+	return { ...feed, groups, grouped: groups.length };
+}
+
+export function linesAsked(feed: LogFeed, query: URLSearchParams): LogFeed {
+	const group = query.get("group");
+	const until = Number(query.get("until") ?? Infinity);
+	const lines = group === null ? feed.lines : feed.lines.filter((line) => line.seq <= until && groupOf(line) === group);
+	return { ...feed, lines: lines.slice(0, Number(query.get("limit") ?? 200)), matched: lines.length };
+}
 
 /** What a crash leaves: a past run with no shutdown, holding the error that ended it with its whole stack. */
 export const pastLogFeed: LogFeed = {
@@ -225,6 +298,7 @@ export const pastLogFeed: LogFeed = {
 	current: false,
 	lines: [
 		{
+			seq: 140,
 			at: "2026-07-30T09:15:00.000Z",
 			level: "error",
 			message: "[COMMAND_ERROR] A command failed.",
@@ -250,15 +324,15 @@ export const logRuns: LogRuns = {
 	runs: [
 		{
 			id: CURRENT_RUN,
-			startedAt: "2026-08-01T11:58:00.000Z",
+			startedAt: "2026-08-01T07:50:00.000Z",
 			endedAt: null,
 			lastAt: "2026-08-01T12:00:00.000Z",
 			version: "2.4.1",
 			current: true,
 			matched: null,
-			lines: 2,
-			errors: 1,
-			warnings: 0,
+			lines: logFeed.buffered,
+			errors: 4,
+			warnings: 60,
 		},
 		{
 			id: PAST_RUN,
@@ -327,6 +401,8 @@ export const activityPage: ActivityPage = {
 			options: [{ name: "code", value: "client.guilds.cache.size" }],
 			summary: null,
 			durationMs: 84,
+			detail: null,
+			reference: null,
 		},
 		{
 			id: "66a1f0c0e4b0a1b2c3d4e5f2",
@@ -343,6 +419,8 @@ export const activityPage: ActivityPage = {
 			options: [],
 			summary: null,
 			durationMs: null,
+			detail: null,
+			reference: null,
 		},
 		{
 			id: "66a1f0c0e4b0a1b2c3d4e5f3",
@@ -359,6 +437,84 @@ export const activityPage: ActivityPage = {
 			options: [],
 			summary: "Changed the welcome message",
 			durationMs: null,
+			detail: null,
+			reference: null,
+		},
+		{
+			id: "66a1f0c0e4b0a1b2c3d4e5f4",
+			at: "2026-07-31T12:01:00.000Z",
+			kind: "component",
+			developer: false,
+			outcome: "refused",
+			reason: "you_lack",
+			detail: "Needs Manage Server.",
+			reference: null,
+			actor: { id: "100000000000000003", tag: "casey" },
+			guild: { id: aGuild.id, name: aGuild.name },
+			channelId: "300000000000000001",
+			surface: "button",
+			name: "starboard · edit",
+			options: [],
+			summary: null,
+			durationMs: 21,
+		},
+		{
+			id: "66a1f0c0e4b0a1b2c3d4e5f5",
+			at: "2026-07-31T12:00:00.000Z",
+			kind: "command",
+			developer: false,
+			outcome: "refused",
+			reason: null,
+			detail:
+				"You can have 25 reminders waiting at once, across every server. Delete one from /remind list, or wait for the next one, which goes off on 31 July 2026 at 14:14 UTC. A reminder that repeats counts once, however often it goes off, and a server you have left still counts until its reminder is gone.",
+			reference: null,
+			actor: { id: "100000000000000003", tag: "casey" },
+			guild: null,
+			channelId: null,
+			surface: "slash",
+			name: "remind me",
+			options: [
+				{ name: "when", value: "2h" },
+				{ name: "about", value: null },
+			],
+			summary: null,
+			durationMs: 48,
+		},
+		{
+			id: "66a1f0c0e4b0a1b2c3d4e5f6",
+			at: "2026-07-31T11:59:00.000Z",
+			kind: "command",
+			developer: false,
+			outcome: "failed",
+			reason: "unexpected",
+			detail: null,
+			reference: "DXQV6Z",
+			actor: { id: "100000000000000002", tag: "sam" },
+			guild: { id: aGuild.id, name: aGuild.name },
+			channelId: "300000000000000001",
+			surface: "slash",
+			name: "economy work",
+			options: [],
+			summary: null,
+			durationMs: 1_204,
+		},
+		{
+			id: "66a1f0c0e4b0a1b2c3d4e5f7",
+			at: "2026-07-31T11:58:00.000Z",
+			kind: "command",
+			developer: false,
+			outcome: "failed",
+			reason: null,
+			detail: null,
+			reference: null,
+			actor: { id: "100000000000000002", tag: "sam" },
+			guild: { id: aGuild.id, name: aGuild.name },
+			channelId: "300000000000000001",
+			surface: "prefix",
+			name: "play",
+			options: [],
+			summary: null,
+			durationMs: 310,
 		},
 	],
 	next: null,

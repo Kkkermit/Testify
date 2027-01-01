@@ -196,7 +196,10 @@ function loadEvents(client: TestifyClient, off: ReadonlySet<BotFeature>): number
 				const err = toError(error);
 				const repeats = throttle.repeats(`${handler.name}:${err.name}:${err.message}`);
 				if (repeats === null) return;
-				client.logger.error({ err, event: handler.name, ...repeats }, "[EVENT_ERROR] An event handler failed.");
+				client.logger.error(
+					{ err, event: handler.name, ...repeats },
+					"[EVENT_ERROR] Something the bot does when Discord sends an event failed. The event field says which.",
+				);
 			});
 		};
 

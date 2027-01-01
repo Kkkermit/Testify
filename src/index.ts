@@ -39,7 +39,7 @@ async function dateOldDirectMessages(logger: Logger): Promise<void> {
 		if (dated > 0) {
 			logger.info(
 				{ dated },
-				`[DATABASE] Dated ${String(dated)} direct messages an older version kept, so they are deleted 90 days after they were sent.`,
+				"[DATABASE] Dated the direct messages an older version kept, so they are deleted 90 days after they were sent.",
 			);
 		}
 	} catch (error) {

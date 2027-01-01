@@ -24,7 +24,7 @@ async function move(
 	const updated = action === "dep" ? await deposit(guildId, userId, amount) : await withdraw(guildId, userId, amount);
 	if (!updated) {
 		throw new UserFacingError(
-			`You do not have ${formatNumber(amount)} in your ${action === "dep" ? "wallet" : "bank"}.`,
+			`You do not have **${formatNumber(amount)}** in your ${action === "dep" ? "wallet" : "bank"}.`,
 		);
 	}
 

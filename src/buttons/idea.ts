@@ -1,6 +1,6 @@
 import { PermissionFlagsBits } from "discord.js";
 import { defineButton } from "@core/button";
-import { checkOpenControl, refusalText } from "@core/checks";
+import { checkOpenControl, refusalError } from "@core/checks";
 import { UserFacingError } from "@core/errors";
 import { findIdea, voteOnIdea } from "@database/repositories/ideaRepository";
 import { modalForm } from "@lib/discord";
@@ -21,7 +21,7 @@ export default defineButton({
 			{ userId: interaction.user.id, guildId: guild.id },
 			IDEA_COMMAND,
 		);
-		if (refused !== null) throw new UserFacingError(refusalText(refused));
+		if (refused !== null) throw refusalError(refused);
 
 		const [ideaId = ""] = context.args;
 		const { action } = context;
@@ -68,7 +68,8 @@ export default defineButton({
 
 		const reasonInput = interaction.isModalSubmit() ? interaction.fields.getTextInputValue("reason") : "";
 		const parsed = ideaDecision.safeParse({ status, reason: reasonInput });
-		if (!parsed.success) throw new UserFacingError("Keep the reason under 500 characters, without HTML.");
+		if (!parsed.success)
+			throw new UserFacingError(`Keep the reason to ${String(IDEA_LIMITS.maxReason)} characters, without HTML.`);
 
 		if (interaction.isModalSubmit() && !interaction.isFromMessage()) return;
 		await interaction.deferUpdate();

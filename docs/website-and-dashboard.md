@@ -136,9 +136,10 @@ The owner console is only for the user IDs in `DISCORD_OWNER_IDS`. To everybody 
 
 Its **Audit trail** tab lists what was done with the bot and the dashboard over the last 30 days: every command and
 what it was sent, every button, menu and form, every dashboard change, and every attempt at an owner-only command such
-as `/eval`. Beside it are the direct messages people sent the bot, kept for 90 days, which you can answer from there.
-A message in a mod mail conversation is never kept, because it belongs to that server's staff. Each kind can be
-switched off on the **Control** tab, except owner-only commands and what is done in the console itself.
+as `/eval`. One that was refused or failed says why. Beside it are the direct messages people sent the bot, kept for 90
+days, which you can answer from there. A message in a mod mail conversation is never kept, because it belongs to that
+server's staff. Each kind can be switched off on the **Control** tab, except owner-only commands and what is done in the
+console itself.
 
 ### Putting it on the internet
 

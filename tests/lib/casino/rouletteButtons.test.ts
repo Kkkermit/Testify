@@ -80,7 +80,9 @@ describe("the roulette table's buttons", () => {
 	});
 
 	it("refuses a player the casino would refuse, before any chip goes down", async () => {
-		jest.mocked(checkCasinoPlay).mockResolvedValueOnce("The casino is closed in this server.");
+		jest
+			.mocked(checkCasinoPlay)
+			.mockResolvedValueOnce({ failure: "The casino is closed.", reason: "casino", detail: null });
 
 		await expect(run(pressed(), "bet", [ROUND, "odd"])).rejects.toThrow(/closed/);
 		expect(placeBets).not.toHaveBeenCalled();

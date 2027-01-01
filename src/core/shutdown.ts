@@ -18,7 +18,7 @@ let stopping = false;
 const WHY: Record<string, string> = {
 	SIGINT: "Ctrl+C was pressed",
 	SIGTERM: "the host asked it to, as a deploy or a restart does",
-	dashboard: "an owner shut it down from the dashboard",
+	dashboard: "an owner shut it down from the dashboard, and only the host can start it again",
 };
 
 /** Docker kills a container ten seconds after asking it to stop, so one step that hangs must not hold back the rest. */
@@ -86,7 +86,10 @@ export async function shutdown(client: TestifyClient, reason: string, code = 0):
 			await withinTime(run, Math.max(LATE_STEP_MS, Math.min(SHUTDOWN_STEP_MS, deadline - Date.now())));
 		} catch (error) {
 			failed = true;
-			client.logger.error({ err: toError(error), step }, "[SHUTDOWN_ERROR] Something went wrong while shutting down.");
+			client.logger.error(
+				{ err: toError(error), step },
+				"[SHUTDOWN_ERROR] One step of shutting down failed. The step field says which, and the others still run.",
+			);
 		}
 	}
 

@@ -1,10 +1,12 @@
 import { runInNewContext } from "node:vm";
-import { type APIEmbed, MessageFlags } from "discord.js";
+import { type APIEmbed, DiscordAPIError, MessageFlags } from "discord.js";
+import mongoose from "mongoose";
 import { isCategory } from "@config/categories";
 import { noteAnswered } from "@core/answered";
+import { refusalError } from "@core/checks";
 import { type TestifyClient } from "@core/client";
 import { type Command, type CommandInput } from "@core/command";
-import { runButton, runCommand, ServiceError, toError, UserFacingError } from "@core/errors";
+import { runButton, runCommand, ServiceError, SetupError, toError, toldInPanel, UserFacingError } from "@core/errors";
 import { createMockClient, createMockInteraction, GUILD_ID } from "@tests/helpers/mocks";
 import { FAKE } from "@tests/helpers/support";
 
@@ -45,7 +47,7 @@ describe("runCommand", () => {
 		expect(reference).toBeDefined();
 		expect(client.logger.error).toHaveBeenCalledWith(expect.objectContaining({ reference }), expect.any(String));
 		// The run log keeps the same reference, which is what links a failed run to its log lines.
-		expect(outcome).toMatchObject({ outcome: "failed", reference, error: failure });
+		expect(outcome).toMatchObject({ outcome: "failed", why: { reason: "unexpected", reference }, error: failure });
 	});
 
 	it("says who ran a slow command, where and how long it took", async () => {
@@ -123,26 +125,45 @@ describe("runCommand", () => {
 
 		expect(JSON.stringify(interaction.sent)).toContain("database is full");
 		expect(client.logger.error).not.toHaveBeenCalled();
-		expect(outcome).toMatchObject({ outcome: "failed", reference: null, error: full });
+		expect(outcome).toMatchObject({ outcome: "failed", why: { reason: "storage_full", reference: null }, error: full });
 	});
 
 	it.each([
-		["no answer", new ServiceError("svc", new Error("ECONNREFUSED")), "warn"],
-		["a 503", new ServiceError("svc", new Error("HTTP 503"), 503), "warn"],
-		["a refused key", new ServiceError("svc", new Error("HTTP 401"), 401), "error"],
-		["an answer in another shape", new ServiceError("svc", new Error("Unexpected response shape"), 200), "error"],
-	] as const)("logs %s from an outside service at the level its cause deserves", async (_what, failure, level) => {
-		const logger = { error: jest.fn(), warn: jest.fn() };
+		["no answer", new ServiceError("svc", new Error("ECONNREFUSED")), "warn", "It was svc, which did not answer."],
+		[
+			"a 503",
+			new ServiceError("svc", new Error("HTTP 503"), 503),
+			"warn",
+			"It was svc, which answered with status 503.",
+		],
+		[
+			"a refused key",
+			new ServiceError("svc", new Error("HTTP 401"), 401),
+			"error",
+			"It was svc, which answered with status 401.",
+		],
+		[
+			"an answer in another shape",
+			new ServiceError("svc", new Error("Unexpected response shape"), 200),
+			"error",
+			"It was svc, which answered with status 200.",
+		],
+	] as const)(
+		"logs %s from an outside service at the level its cause deserves",
+		async (_what, failure, level, detail) => {
+			const logger = { error: jest.fn(), warn: jest.fn() };
 
-		await runCommand(
-			createMockInteraction(),
-			command(() => Promise.reject(failure)),
-			createMockClient({ logger } as never),
-		);
+			const { why } = await runCommand(
+				createMockInteraction(),
+				command(() => Promise.reject(failure)),
+				createMockClient({ logger } as never),
+			);
 
-		expect(logger.error).toHaveBeenCalledTimes(level === "error" ? 1 : 0);
-		expect(logger.warn).toHaveBeenCalledTimes(level === "warn" ? 1 : 0);
-	});
+			expect(logger.error).toHaveBeenCalledTimes(level === "error" ? 1 : 0);
+			expect(logger.warn).toHaveBeenCalledTimes(level === "warn" ? 1 : 0);
+			expect(why).toEqual({ reason: level === "warn" ? "service_down" : "service_refused", detail, reference: null });
+		},
+	);
 
 	/** A refusal is the reader's to fix and is never logged as a failure, so it has no reference to follow. */
 	it("returns no reference for a failure that was not logged as a bug", async () => {
@@ -155,7 +176,25 @@ describe("runCommand", () => {
 			client,
 		);
 
-		expect(outcome).toMatchObject({ outcome: "refused", reference: null, error: refusal });
+		expect(outcome).toMatchObject({
+			outcome: "refused",
+			why: { reason: null, detail: "You need 500 more coins.", reference: null },
+			error: refusal,
+		});
+	});
+
+	it.each([
+		["setup", new SetupError("Suggestions are not configured.")],
+		["database_down", new mongoose.Error("Operation `reminders.find()` buffering timed out after 10000ms")],
+		["interaction_closed", new DiscordAPIError({ message: "x", code: 10062 }, 10062, 404, "POST", "u", {})],
+	] as const)("ends with %s when that is what stopped it", async (reason, failure) => {
+		const client = createMockClient({ logger: { error: jest.fn(), warn: jest.fn(), debug: jest.fn() } } as never);
+		const run = command(() => Promise.reject(failure));
+
+		expect(await runCommand(createMockInteraction(), run, client)).toMatchObject({
+			outcome: "failed",
+			why: { reason, reference: null },
+		});
 	});
 
 	it("answers privately when nothing has been sent yet", async () => {
@@ -168,6 +207,27 @@ describe("runCommand", () => {
 		);
 
 		expect(interaction.reply).toHaveBeenCalledWith(expect.objectContaining({ flags: MessageFlags.Ephemeral }));
+	});
+
+	it("sends a gate's refusal as the gate words it, and nothing for one the panel already shows", async () => {
+		const failure = {
+			title: "You are blocked",
+			message: "Ask the owner.",
+			fields: [{ name: "Reason", value: "Spam" }],
+		};
+		const press = async (error: Error) => {
+			const interaction = createMockInteraction();
+			const ending = await runButton(interaction as never, () => Promise.reject(error), createMockClient(), "board");
+			return { ending, sent: jest.mocked(interaction.reply).mock.calls };
+		};
+
+		const gate = await press(refusalError({ failure, reason: "blacklisted", detail: null }));
+		const panel = await press(toldInPanel("Admin is out of reach."));
+
+		expect(JSON.stringify(gate.sent)).toContain('"title":"You are blocked"');
+		expect(gate.ending).toMatchObject({ outcome: "refused", why: { reason: "blacklisted" } });
+		expect(panel.sent).toEqual([]);
+		expect(panel.ending).toMatchObject({ outcome: "refused", why: { detail: "Admin is out of reach." } });
 	});
 
 	/** Editing a public "thinking…" put the error in front of the whole channel. */

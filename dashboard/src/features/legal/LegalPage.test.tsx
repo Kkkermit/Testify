@@ -76,7 +76,7 @@ describe("the legal pages", () => {
 	it("says when the text last changed, and sums it up before the detail", () => {
 		renderWithProviders(<LegalPage document={TERMS} />, { path: "/terms" });
 
-		expect(screen.getByText("Last updated 24 Dec 2026")).toBeInTheDocument();
+		expect(screen.getByText("Last updated 1 Jan 2027")).toBeInTheDocument();
 		expect(screen.getByRole("heading", { level: 2, name: "At a glance" })).toBeInTheDocument();
 		expect(screen.getByText(english("legal.termsGlanceCoinsV"))).toBeInTheDocument();
 	});
@@ -234,6 +234,8 @@ describe("the legal pages", () => {
 		const direct = /DIRECT_MESSAGE_LIMITS = \{[^}]*?keepDays: (\d+)/s.exec(activity)?.[1];
 		expect(text).toContain(`The audit trail: ${String(trail)} days`);
 		expect(text).toContain(`Entries are deleted after ${String(trail)} days`);
+		expect(botSource("src/database/models/activityLog.schema.ts")).toMatch(/\bdetail: \{ type: String \}/);
+		expect(text).toMatch(/refused or failed, the entry also says why/);
 		expect(text).toContain(`Direct messages you send the bot: ${String(direct)} days`);
 		expect(text).toContain(`kept in the bot’s database for ${String(direct)} days`);
 		expect(botSource("src/database/models/activityLog.schema.ts")).toContain("ACTIVITY_LIMITS.keepDays * 24 * 60 * 60");

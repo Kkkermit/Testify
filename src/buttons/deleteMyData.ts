@@ -1,5 +1,6 @@
 import { MessageFlags } from "discord.js";
 import { defineButton } from "@core/button";
+import { toldInPanel } from "@core/errors";
 import {
 	ERASE_CONFIRM_FIELD,
 	ERASE_PANEL_ID,
@@ -35,8 +36,9 @@ export default defineButton({
 
 				const typed = interaction.fields.getTextInputValue(ERASE_CONFIRM_FIELD);
 				if (!confirmsName(typed, interaction.user.username, userId)) {
-					await interaction.update(erasePanel(userId, "That was not your username, so nothing was deleted."));
-					return;
+					const refused = "That was not your username, so nothing was deleted.";
+					await interaction.update(erasePanel(userId, refused));
+					throw toldInPanel(refused);
 				}
 
 				await interaction.deferUpdate();

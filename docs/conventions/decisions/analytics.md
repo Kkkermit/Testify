@@ -96,7 +96,7 @@ collections beside the bot's. These things about it are load-bearing:
 - **Nothing here is wrapped in a `try`.** The SDK never throws into the bot and counts its own failures; its lines go
   to the logger tagged `[SHARDLENS]`. What it catches reaches only `lens.on("error")`, already stripped of secrets, so
   `reportSdkFailure` logs each with the SDK's name for it as `where`, through an `ErrorThrottle`: once, then a summary
-  a minute. `network` and `config` are `debug`, since the SDK itself warns once that the collector is away.
+  less and less often. `network` and `config` are `debug`, since the SDK itself warns once that the collector is away.
 - **Shutdown flushes it before the archive closes and the client goes**, in half the step, since the SDK can then take
   another second spooling what it could not send; and Delete my data calls `forgetInAnalytics`, which asks the
   collector through `lens.forgetUser` to delete what it holds under the person's hashes and, in audit mode, under

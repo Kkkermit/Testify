@@ -50,8 +50,11 @@ async function apply(interaction: CommandInput, mode: "add" | "remove"): Promise
 	if (!member) throw new UserFacingError(strings.moderation.memberNotFound);
 
 	const hasRole = member.roles.cache.has(role.id);
-	if (mode === "add" && hasRole) throw new UserFacingError(`${target} already has ${role}.`);
-	if (mode === "remove" && !hasRole) throw new UserFacingError(`${target} does not have ${role}.`);
+	// Named rather than mentioned, so the refusal still reads where Discord is not there to draw a mention.
+	const named = `the **${escapeMarkdown(role.name)}** role`;
+	const who = escapeMarkdown(target.username);
+	if (mode === "add" && hasRole) throw new UserFacingError(`${who} already has ${named}.`);
+	if (mode === "remove" && !hasRole) throw new UserFacingError(`${who} does not have ${named}.`);
 
 	if (mode === "add") await member.roles.add(role, `Added by ${interaction.user.username}`);
 	else await member.roles.remove(role, `Removed by ${interaction.user.username}`);

@@ -1,6 +1,6 @@
 import { ECONOMY } from "@config/constants";
 import { defineButton } from "@core/button";
-import { checkOpenControl, refusalText } from "@core/checks";
+import { checkOpenControl, refusalError } from "@core/checks";
 import { UserFacingError } from "@core/errors";
 import { findAccount } from "@database/repositories/economyRepository";
 import { activeHeists, finishHeist, HEIST_ID, heistForming, readyAt } from "@lib/economy";
@@ -18,7 +18,7 @@ export default defineButton({
 		if (guildId === null || state === undefined) throw new UserFacingError("That heist has already finished.");
 
 		const refused = await checkOpenControl(context.client, { userId: interaction.user.id, guildId }, "heist");
-		if (refused !== null) throw new UserFacingError(refusalText(refused));
+		if (refused !== null) throw refusalError(refused);
 
 		if (context.action === "start") {
 			const [, leaderId] = context.args;

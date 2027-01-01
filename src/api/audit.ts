@@ -1,5 +1,6 @@
 import { type Context } from "hono";
 import { type ApiBindings } from "@api/context";
+import { reportDatabaseTrouble } from "@core/databaseDown";
 import { toError } from "@core/errors";
 import { recordAudit } from "@database/repositories/dashboardAuditRepository";
 import { LENS_EVENTS, recordDashboardActivity, recordEvent } from "@lib/bot";
@@ -59,7 +60,13 @@ async function write(
 			...(entry.after === undefined ? {} : { after: entry.after }),
 		});
 	} catch (error) {
-		context.get("client").logger.error({ err: toError(error) }, "[API] Could not write a dashboard audit record");
+		const { logger } = context.get("client");
+		if (!reportDatabaseTrouble(logger, "AUDIT", error)) {
+			logger.error(
+				{ err: toError(error), action: entry.action, guildId, userId: session.userId },
+				"[API_ERROR] A change made on the dashboard was saved, but its audit record was not.",
+			);
+		}
 	}
 	recordDashboardActivity({
 		actorId: session.userId,

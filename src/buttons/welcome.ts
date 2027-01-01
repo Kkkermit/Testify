@@ -73,7 +73,7 @@ export default recordsSettings(
 
 				case "edit": {
 					if (!interaction.isMessageComponent()) return;
-					if (config === null) throw new UserFacingError("Pick a channel first.");
+					if (config === null) throw new UserFacingError("Pick a channel for the greeting first.");
 
 					await interaction.showModal(
 						modalForm({

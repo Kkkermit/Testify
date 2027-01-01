@@ -1,4 +1,5 @@
 import { ButtonStyle, PermissionFlagsBits } from "discord.js";
+import { strings } from "@config/strings";
 import { customId } from "@core/button";
 import { defineCommand, inGuild } from "@core/command";
 import { UserFacingError } from "@core/errors";
@@ -30,7 +31,7 @@ export default defineCommand({
 				const target = interaction.options.getUser("user", true);
 
 				const deleted = await deleteAccount(guild.id, target.id);
-				if (!deleted) throw new UserFacingError(`${escapeMarkdown(target.username)} does not have an account here.`);
+				if (!deleted) throw new UserFacingError(strings.economy.targetNoAccount(escapeMarkdown(target.username)));
 
 				await reply(interaction, { embeds: [successEmbed(`Wiped the economy account of ${personText(target)}.`)] });
 			},
