@@ -9,9 +9,9 @@ dashboard.</h3>
   <a href="https://github.com/Kkkermit/Testify/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/Kkkermit/Testify/ci.yml?style=for-the-badge&label=CI&logo=githubactions&logoColor=white"></a>
   <a href="https://github.com/Kkkermit/Testify/releases"><img alt="Latest release" src="https://img.shields.io/github/package-json/v/Kkkermit/Testify?style=for-the-badge&label=release&color=8b5cf6"></a>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue?style=for-the-badge"></a>
-  <a href="https://github.com/Kkkermit/Testify/pkgs/container/testify"><img alt="Docker image on ghcr.io" src="https://img.shields.io/badge/docker-ghcr.io-2496ED?style=for-the-badge&logo=docker&logoColor=white"></a>
+  <a href="https://github.com/Kkkermit/Testify/pkgs/container/testify"><img alt="Docker image on ghcr.io" src="https://img.shields.io/badge/docker-ghcr.io-2496ED?style=for-the-badge&logo=docker&logoColor=white"></a><br>
   <a href="https://discord.gg/xcMVwAVjSD"><img alt="Support server on Discord" src="https://img.shields.io/badge/support-Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white"></a>
-  <a href="https://deepwiki.com/Kkkermit/Testify"><img alt="Ask DeepWiki" height="28" src="https://deepwiki.com/badge.svg"></a>
+  <a href="https://deepwiki.com/Kkkermit/Testify"><img alt="Ask DeepWiki" src="https://img.shields.io/badge/Ask-DeepWiki-0F766E?style=for-the-badge"></a>
 </p>
 
 <p align="center">
@@ -168,7 +168,7 @@ Pull requests go into the `develop` branch. Before opening one, run `npm run che
 
 ## Support
 
-For help with setup or anything else, join the [Discord server](https://discord.gg/xcMVwAVjSD). To report a bug or
+For help, join the [Discord server](https://discord.gg/xcMVwAVjSD). To report a bug or
 suggest a feature, [open an issue](https://github.com/Kkkermit/Testify/issues/new/choose). If Testify is useful to
 you, you can [buy the author a coffee](https://buymeacoffee.com/kkermit).
 
